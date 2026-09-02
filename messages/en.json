@@ -4532,6 +4532,20 @@
           "workflowAssetDisposal": "Approval steps before an asset is disposed of.",
           "notificationTemplate": "Wording of the notifications these workflows send."
         }
+      },
+      "handover": {
+        "title": "Someone has to take these approvals over",
+        "description": "{name} is the only approver on {count} workflow stage(s). Removing them leaves those stages with nobody able to act, and any document waiting there stops moving with no error shown to anyone. Pick who takes over each one.",
+        "waiting": "{count} waiting",
+        "pickReplacement": "Choose who takes over",
+        "confirm": "Hand over",
+        "applying": "Handing over…",
+        "success": "Approvals handed over",
+        "lastAssigneeTitle": "This is the last approver on the stage",
+        "lastAssigneeDescription": "{name} is the only person assigned to this stage. Removing them with nobody in their place cannot be saved, so pick who takes over first.",
+        "replaceAndRemove": "Replace and remove",
+        "removeAllTitle": "This leaves the stage with no approver",
+        "removeAllDescription": "Removing these {count} people leaves this stage with nobody assigned, which cannot be saved. Pick who takes over first."
       }
     },
     "runningCode": {

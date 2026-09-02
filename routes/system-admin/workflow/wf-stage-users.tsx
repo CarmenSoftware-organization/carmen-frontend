@@ -18,7 +18,13 @@ import {
 } from "@/components/ui/field";
 import type { User } from "@/types/workflows";
 import { cn } from "@/lib/utils";
+import { WfLastAssigneeDialog } from "./wf-last-assignee-dialog";
 import type { WorkflowCreateModel } from "./wf-form-schema";
+
+/** ชนิดของ assigned_users ตามสคีมาฟอร์ม — หลวมกว่า `User` ตรงที่ department เป็น optional */
+type StageAssignee = NonNullable<
+  WorkflowCreateModel["data"]["stages"][number]["assigned_users"]
+>[number];
 
 interface WfStageUsersProps {
   readonly form: UseFormReturn<WorkflowCreateModel>;
@@ -147,6 +153,10 @@ function WfStageUsersEditor({
 }: Omit<WfStageUsersProps, "readOnly">) {
   const [userSearch, setUserSearch] = useState("");
   const [assignedOnly, setAssignedOnly] = useState(false);
+  // คนที่กดเอาออกแล้วจะทำให้ stage ไม่เหลือใคร — รอคนแทนก่อนค่อยเอาออกจริง
+  const [pendingRemoval, setPendingRemoval] = useState<StageAssignee[] | null>(
+    null,
+  );
   const t = useTranslations("systemAdmin.workflow");
   const path = `data.stages.${index}.assigned_users` as const;
 
@@ -173,16 +183,36 @@ function WfStageUsersEditor({
         : "indeterminate";
   const isFiltered = q !== "" || assignedOnly;
 
+  const setAssigned = (next: StageAssignee[]) =>
+    form.setValue(path, next, DIRTY);
+
   const toggleUser = (user: User) => {
     if (isDisabled) return;
     const current = form.getValues(path) ?? [];
-    form.setValue(
-      path,
-      assignedUserIds.has(user.user_id)
-        ? current.filter((u) => u.user_id !== user.user_id)
-        : [...current, user],
-      DIRTY,
-    );
+    if (!assignedUserIds.has(user.user_id)) {
+      setAssigned([...current, user]);
+      return;
+    }
+    // เอาคนสุดท้ายออก = stage นี้เหลือคนอนุมัติ 0 คน ซึ่ง backend ปฏิเสธตอนกดบันทึกอยู่แล้ว
+    // ถามหาคนแทนตรงนี้เลยดีกว่าปล่อยให้กรอกต่อจนเสร็จแล้วค่อยเด้ง
+    if (current.length === 1 && !isHod) {
+      setPendingRemoval([user]);
+      return;
+    }
+    setAssigned(current.filter((u) => u.user_id !== user.user_id));
+  };
+
+  /** เอาทุกคนที่ค้างอยู่ออก แล้วใส่คนแทน — ยกเลิก = ไม่เอาใครออก · จุดเดียวที่ปิดกล่องถามคนแทน */
+  const resolvePendingRemoval = (replacement?: StageAssignee) => {
+    const leaving = pendingRemoval;
+    setPendingRemoval(null);
+    if (!leaving || !replacement) return;
+    const leavingIds = new Set(leaving.map((u) => u.user_id));
+    const current = form.getValues(path) ?? [];
+    setAssigned([
+      ...current.filter((u) => !leavingIds.has(u.user_id)),
+      replacement,
+    ]);
   };
 
   // กดที่ header: ยังไม่ครบ → เลือกทุกคนที่มองเห็น, ครบแล้ว → เอาทุกคนที่มองเห็นออก
@@ -192,18 +222,20 @@ function WfStageUsersEditor({
     const current = form.getValues(path) ?? [];
     if (headerState === true) {
       const removeIds = new Set(visibleUsers.map((u) => u.user_id));
-      form.setValue(
-        path,
-        current.filter((u) => !removeIds.has(u.user_id)),
-        DIRTY,
-      );
+      const remaining = current.filter((u) => !removeIds.has(u.user_id));
+      // เอาออกยกชุดจนไม่เหลือใครก็ทำให้ stage ว่างได้เหมือนกัน ถามหาคนแทนก่อน
+      // แล้วเอาออกทั้งชุดตามที่กด (ไม่ใช่แค่คนสุดท้าย)
+      if (remaining.length === 0 && current.length > 0 && !isHod) {
+        setPendingRemoval(current);
+        return;
+      }
+      setAssigned(remaining);
     } else {
       const currentIds = new Set(current.map((u) => u.user_id));
-      form.setValue(
-        path,
-        [...current, ...visibleUsers.filter((u) => !currentIds.has(u.user_id))],
-        DIRTY,
-      );
+      setAssigned([
+        ...current,
+        ...visibleUsers.filter((u) => !currentIds.has(u.user_id)),
+      ]);
     }
   };
 
@@ -375,6 +407,12 @@ function WfStageUsersEditor({
           </div>
         </FieldSet>
       )}
+
+      <WfLastAssigneeDialog
+        leaving={pendingRemoval}
+        candidates={users.filter((u) => !assignedUserIds.has(u.user_id))}
+        onResolve={resolvePendingRemoval}
+      />
     </FieldGroup>
   );
 }
