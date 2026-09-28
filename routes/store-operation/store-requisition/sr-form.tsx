@@ -266,8 +266,12 @@ export function StoreRequisitionForm({
                 readOnly={isView}
                 disabled={actions.isPending}
                 onToLocInfoChange={setToLocInfo}
-                savedFromLocation={storeRequisition?.from_location}
-                savedToLocation={storeRequisition?.to_location}
+                // ทำซ้ำใบ: ฟอร์มได้ id คลังจากใบต้นทางมาแล้ว ป้ายก็ต้องมาจากใบนั้น
+                // ไม่งั้นคลังที่อยู่หลังหน้าแรกของ lookup ขึ้น Select Location
+                savedFromLocation={
+                  (storeRequisition ?? duplicateFrom)?.from_location
+                }
+                savedToLocation={(storeRequisition ?? duplicateFrom)?.to_location}
                 workflowName={
                   storeRequisition?.workflow?.name ??
                   storeRequisition?.workflow_name
