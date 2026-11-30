@@ -44,6 +44,7 @@ import { budgetGroupFormSchema } from "./budget-group-form-schema";
 import { type BudgetDetail, budgetChipStatus } from "./budget-types";
 import { BudgetLineRevisions } from "./budget-line-revisions";
 import { useCreateBudget, useUpdateBudget } from "./use-budget";
+import { useRevisionLabel } from "./use-revision-label";
 
 const FORM_ID = "budget-line-form";
 const LIST_PATH = "/general-ledger/budget";
@@ -69,6 +70,7 @@ export function BudgetLineForm({
   readOnly,
 }: BudgetLineFormProps) {
   const t = useTranslations("accounting.glBudget");
+  const revisionLabel = useRevisionLabel();
   const buCode = useBuCode();
   const errorToast = useErrorToast();
   const formatAmount = useAmountFormatter();
@@ -311,7 +313,7 @@ export function BudgetLineForm({
           title={title}
           subtitle={
             budget
-              ? `${year} · ${t("revisionShort", { n: budget.revision })} · ${budget.name}`
+              ? `${year} · ${revisionLabel(budget.revision)} · ${budget.name}`
               : t("editorDesc", { year })
           }
           badges={

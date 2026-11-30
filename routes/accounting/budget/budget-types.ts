@@ -42,8 +42,10 @@ export interface BudgetLinesDelta {
   remove: { id: string }[];
 }
 
-/** จำนวน revision สูงสุดต่อปีบัญชี (เท่า Carmen4: Revision 1–4) — backend บังคับเท่ากัน */
+/** จำนวน revision ที่ใส่เลขได้ต่อปีบัญชี (เท่า Carmen4: Revision 1–4) — backend บังคับเท่ากัน */
 export const MAX_BUDGET_REVISIONS = 4;
+/** จำนวนชุดสูงสุดที่ยัง live ต่อปี = งบประจำปี (revision 0) + Revision 1–4 */
+export const MAX_BUDGET_LIVE_SETS = MAX_BUDGET_REVISIONS + 1;
 
 export type BudgetCopyTarget = "next_revision" | "next_year";
 

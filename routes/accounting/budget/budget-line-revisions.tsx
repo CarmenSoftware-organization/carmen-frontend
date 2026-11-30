@@ -10,10 +10,11 @@ import { groupBudgetLines } from "./budget-groups";
 import { budgetRepository } from "./budget-repository";
 import { MAX_BUDGET_REVISIONS } from "./budget-types";
 import { BUDGET_QUERY_KEYS, useBudgetsOfYear } from "./use-budget";
+import { useRevisionLabel } from "./use-revision-label";
 
 const PERIODS = Array.from({ length: 12 }, (_, i) => i + 1);
 
-/** ยอดของบรรทัดนี้ใน "ทุก revision" ของปีเดียวกัน — อ่านอย่างเดียว (แบบคอลัมน์ Revision 1–4 ของ Carmen4) */
+/** ยอดของบรรทัดนี้ใน "ทุก revision" ของปีเดียวกัน — อ่านอย่างเดียว (แบบคอลัมน์ Annual + Revision 1–4 ของ Carmen4) */
 export function BudgetLineRevisions({
   year,
   groupKey,
@@ -23,6 +24,7 @@ export function BudgetLineRevisions({
   readonly groupKey: string | null;
 }) {
   const t = useTranslations("accounting.glBudget");
+  const revisionLabel = useRevisionLabel();
   const buCode = useBuCode() ?? "";
   const formatAmount = useAmountFormatter();
 
@@ -33,9 +35,9 @@ export function BudgetLineRevisions({
   );
 
   // key เดียวกับ useBudget → แคชร่วมกับหน้า list/ฟอร์ม
-  // คอลัมน์ตายตัว Rev 1–4 (+ revision > 4 ของข้อมูลเก่าต่อท้าย) — ไม่มี revision นั้น = null
+  // คอลัมน์ตายตัว Annual (0) + Rev 1–4 (+ revision > 4 ของข้อมูลเก่าต่อท้าย) — ไม่มี revision นั้น = null
   const columns = useMemo(() => {
-    const nums = Array.from({ length: MAX_BUDGET_REVISIONS }, (_, i) => i + 1);
+    const nums = Array.from({ length: MAX_BUDGET_REVISIONS + 1 }, (_, i) => i);
     for (const b of budgets)
       if (!nums.includes(b.revision)) nums.push(b.revision);
     return nums.map((n) => {
@@ -116,7 +118,7 @@ export function BudgetLineRevisions({
                   b?.status === "active" && "bg-primary/10",
                 )}
               >
-                {t("revisionShort", { n })}
+                {revisionLabel(n)}
                 {b && (
                   <div className="text-xs font-normal">
                     {t(`status.${b.status}`)}
