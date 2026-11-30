@@ -1,5 +1,6 @@
 import { useTranslations } from "use-intl";
 import { cn } from "@/lib/utils";
+import { CELL_SUB_CLASS } from "@/components/ui/data-grid/cell-text";
 import type { PartKind, PreviewSegment } from "./running-code-config";
 import { typeLabelKey } from "./running-code-labels";
 
@@ -64,7 +65,10 @@ export function RunningCodeTypeText({
       </span>
       {label && (
         <span
-          className="text-muted-foreground text-micro truncate font-mono font-normal tracking-tight"
+          className={cn(
+            CELL_SUB_CLASS,
+            "truncate font-mono font-normal tracking-tight",
+          )}
           title={type}
         >
           {type}
