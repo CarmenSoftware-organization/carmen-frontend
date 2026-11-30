@@ -12,6 +12,8 @@ interface LookupCostCenterProps {
   readonly size?: "xs" | "sm" | "default";
   readonly modal?: boolean;
   readonly allowDeselect?: boolean;
+  readonly id?: string;
+  readonly ariaDescribedBy?: string;
 }
 
 /**
@@ -30,6 +32,8 @@ export function LookupCostCenter({
   size,
   modal,
   allowDeselect,
+  id,
+  ariaDescribedBy,
 }: LookupCostCenterProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -71,6 +75,8 @@ export function LookupCostCenter({
       size={size}
       modal={modal}
       allowDeselect={allowDeselect}
+      id={id}
+      ariaDescribedBy={ariaDescribedBy}
     />
   );
 }

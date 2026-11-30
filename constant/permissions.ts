@@ -211,10 +211,7 @@ export const PERMISSIONS = {
       ...crud("accounting.gl.jv_template"),
       generate: "accounting.gl.jv_template.generate",
     },
-    gl_budget: {
-      ...crud("accounting.gl.budget"),
-      activate: "accounting.gl.budget.activate",
-    },
+    gl_budget: crud("accounting.gl.budget"),
   },
   operation_plan: {
     view: "operation_plan.view",
