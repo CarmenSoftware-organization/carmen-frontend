@@ -43,3 +43,8 @@ export interface BudgetLinesDelta {
 }
 
 export type BudgetCopyTarget = "next_revision" | "next_year";
+
+/** ชิปสถานะใช้สีจุดชุดเดียวกับเอกสารอื่น — superseded ใช้สีเทาของ inactive */
+export function budgetChipStatus(status: BudgetStatus): string {
+  return status === "superseded" ? "inactive" : status;
+}

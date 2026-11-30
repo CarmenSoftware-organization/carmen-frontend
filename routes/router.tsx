@@ -948,14 +948,14 @@ export const router = createBrowserRouter([
                   import("./accounting/budget/budget-list.route"),
               },
               {
-                path: "budget/compare",
+                path: "budget/new",
                 lazy: () =>
-                  import("./accounting/budget/budget-compare.route"),
+                  import("./accounting/budget/budget-new.route"),
               },
               {
-                path: "budget/:id",
+                path: "budget/:budgetId/line",
                 lazy: () =>
-                  import("./accounting/budget/budget-detail.route"),
+                  import("./accounting/budget/budget-line.route"),
               },
               {
                 path: "recurring-voucher",

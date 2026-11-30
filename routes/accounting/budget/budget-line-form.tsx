@@ -1,24 +1,20 @@
 import { useMemo, useState } from "react";
+import { useNavigate } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "use-intl";
 import { toast } from "sonner";
-import { AlertTriangle, Lock } from "lucide-react";
+import { AlertTriangle, Loader2, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { StatusChip } from "@/components/ui/status-chip";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { DocFormHeader } from "@/components/share/doc-form-header";
 import { LineDimensionStrip } from "@/components/dimension/line-dimension-strip";
 import { LookupChartOfAccountById } from "@/components/lookup/lookup-chart-of-account-by-id";
 import { LookupCostCenter } from "@/components/lookup/lookup-cost-center";
@@ -38,63 +34,41 @@ import { visibleLineDimensions } from "@/lib/visible-line-dimensions";
 import type { DimensionRef } from "@/types/gl-dimension";
 import { type BudgetGroup, groupDelta, identityChanged } from "./budget-groups";
 import { budgetGroupFormSchema } from "./budget-group-form-schema";
-import type { BudgetDetail } from "./budget-types";
-import { useUpdateBudget } from "./use-budget";
+import { type BudgetDetail, budgetChipStatus } from "./budget-types";
+import { BudgetLineRevisions } from "./budget-line-revisions";
+import { useCreateBudget, useUpdateBudget } from "./use-budget";
 
+const LIST_PATH = "/general-ledger/budget";
 const PERIODS = Array.from({ length: 12 }, (_, i) => i + 1);
 const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
 
-interface BudgetGroupEditorProps {
-  readonly open: boolean;
-  readonly onOpenChange: (open: boolean) => void;
-  readonly budget: BudgetDetail;
-  /** null = เพิ่มกลุ่มใหม่ */
+interface BudgetLineFormProps {
+  readonly year: number;
+  /** null = ปีนี้ยังไม่มีชุดงบ — สร้าง draft ตอน Save */
+  readonly budget: BudgetDetail | null;
+  /** null = เพิ่มบรรทัดใหม่ */
   readonly group: BudgetGroup | null;
   readonly prev: BudgetGroup | undefined;
+  readonly readOnly: boolean;
 }
 
-/** Sheet แก้กลุ่มบรรทัดงบหนึ่งกลุ่ม (12 งวด + dimension + ยอดปีก่อน + ล็อกงวดปิด) */
-export function BudgetGroupEditor({
-  open,
-  onOpenChange,
+/** ฟอร์มเต็มหน้าของบรรทัดงบหนึ่งบรรทัด (12 งวด + dimension + ยอดปีก่อน + ล็อกงวดปิด) */
+export function BudgetLineForm({
+  year,
   budget,
   group,
   prev,
-}: BudgetGroupEditorProps) {
-  return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="w-full gap-0 sm:max-w-2xl">
-        {/* mount เฉพาะตอนเปิด — state ฟอร์มรีเซ็ตทุกครั้งที่เปิดกลุ่มใหม่ */}
-        {open && (
-          <EditorBody
-            budget={budget}
-            group={group}
-            prev={prev}
-            onClose={() => onOpenChange(false)}
-          />
-        )}
-      </SheetContent>
-    </Sheet>
-  );
-}
-
-function EditorBody({
-  budget,
-  group,
-  prev,
-  onClose,
-}: {
-  readonly budget: BudgetDetail;
-  readonly group: BudgetGroup | null;
-  readonly prev: BudgetGroup | undefined;
-  readonly onClose: () => void;
-}) {
+  readOnly,
+}: BudgetLineFormProps) {
   const t = useTranslations("accounting.glBudget");
   const tc = useTranslations("common");
   const buCode = useBuCode();
   const errorToast = useErrorToast();
   const formatAmount = useAmountFormatter();
+  const navigate = useNavigate();
+  const create = useCreateBudget();
   const update = useUpdateBudget();
+  const [tab, setTab] = useState("annual");
 
   const [costCenterId, setCostCenterId] = useState<string | null>(
     group?.cost_center_id ?? null,
@@ -124,10 +98,10 @@ function EditorBody({
     () =>
       new Map(
         (periods.data ?? [])
-          .filter((p) => p.fiscal_year === budget.fiscal_year)
+          .filter((p) => p.fiscal_year === year)
           .map((p) => [p.period_number, p]),
       ),
-    [periods.data, budget.fiscal_year],
+    [periods.data, year],
   );
   const isLocked = (n: number) => {
     const s = periodRows.get(n)?.status;
@@ -186,13 +160,21 @@ function EditorBody({
     setAmounts((cur) => cur.map((a, i) => (i === idx ? value : a)));
 
   const copyFromPrev = () => {
-    if (!prev) return;
+    if (!prev || readOnly) return;
     setAmounts((cur) =>
       cur.map((a, i) => (isLocked(i + 1) ? a : (prev.amounts[i] ?? 0))),
     );
   };
 
+  // กลับ list พร้อมปี + revision เดิม (ชุดที่เพิ่งสร้างไม่ส่ง rev → list เลือกเอง)
+  const backToList = (rev?: number) => {
+    const sp = new URLSearchParams({ year: String(year) });
+    if (rev != null) sp.set("rev", String(rev));
+    navigate(`${LIST_PATH}?${sp.toString()}`);
+  };
+
   const save = () => {
+    if (readOnly) return;
     setSubmitAttempted(true);
     const parsed = budgetGroupFormSchema.safeParse({
       cost_center_id: costCenterId,
@@ -216,22 +198,33 @@ function EditorBody({
       details.add.length + details.update.length + details.remove.length ===
       0
     ) {
-      onClose();
+      backToList(budget?.revision);
       return;
     }
-    update.mutate(
-      { id: budget.id, doc_version: budget.doc_version, details },
-      {
-        onSuccess: () => {
-          toast.success(t("groupSaved"));
-          onClose();
+    const patch = (id: string, docVersion: number, rev?: number) =>
+      update.mutate(
+        { id, doc_version: docVersion, details },
+        {
+          onSuccess: () => {
+            toast.success(t("groupSaved"));
+            backToList(rev);
+          },
+          // 409 (งวดปิด / ซ้ำ / dimension) แสดงผ่าน error catalog
+          onError: errorToast,
         },
-        // 409 (งวดปิด / ซ้ำ / dimension) แสดงผ่าน error catalog
-        onError: errorToast,
-      },
+      );
+    if (budget) {
+      patch(budget.id, budget.doc_version, budget.revision);
+      return;
+    }
+    // ปีนี้ยังไม่มีชุดงบ → สร้าง draft ก่อน แล้ว PATCH บรรทัดด้วย doc_version 0
+    create.mutate(
+      { fiscal_year: year, name: `Budget ${year}` },
+      { onSuccess: ({ id }) => patch(id, 0), onError: errorToast },
     );
   };
 
+  const saving = create.isPending || update.isPending;
   const accountError =
     submitAttempted && !accountId ? t("accountRequired") : undefined;
   const dimensionsLoadError =
@@ -239,16 +232,61 @@ function EditorBody({
       ? t("dimensionsLoadError")
       : undefined;
 
-  return (
-    <>
-      <SheetHeader className="border-b">
-        <SheetTitle>{group ? t("editGroup") : t("addGroup")}</SheetTitle>
-        <SheetDescription>
-          {t("editorDesc", { year: budget.fiscal_year })}
-        </SheetDescription>
-      </SheetHeader>
+  const title = group
+    ? [costCenter?.code, account?.code].filter(Boolean).join(" · ") ||
+      t("editGroup")
+    : t("addGroup");
 
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
+  return (
+    <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col gap-3 px-4">
+      <div className="bg-card rounded-lg border py-3">
+        <DocFormHeader
+          title={title}
+          subtitle={
+            budget
+              ? `${year} · ${t("revisionShort", { n: budget.revision })} · ${budget.name}`
+              : t("editorDesc", { year })
+          }
+          onBack={() => backToList(budget?.revision)}
+          inlineBack
+          badges={
+            budget && (
+              <StatusChip
+                status={budgetChipStatus(budget.status)}
+                label={t(`status.${budget.status}`)}
+              />
+            )
+          }
+          actions={
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => backToList(budget?.revision)}
+              >
+                {tc("cancel")}
+              </Button>
+              {!readOnly && (
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={saving}
+                  onClick={save}
+                >
+                  {saving && <Loader2 className="animate-spin" />}
+                  {tc("save")}
+                </Button>
+              )}
+            </>
+          }
+        />
+      </div>
+
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto">
+        {readOnly && budget && budget.status !== "draft" && (
+          <p className="text-muted-foreground">{t("readOnlyHint")}</p>
+        )}
         {inactiveNames.length > 0 && (
           <div
             role="status"
@@ -261,14 +299,18 @@ function EditorBody({
           </div>
         )}
 
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Field>
+            <FieldLabel>{t("fiscalYear")}</FieldLabel>
+            <Input value={String(year)} readOnly disabled />
+          </Field>
           <Field>
             <FieldLabel>{t("costCenter")}</FieldLabel>
             <LookupCostCenter
               value={costCenterId}
               onValueChange={(id) => setCostCenterId(id)}
               allowDeselect
-              modal
+              disabled={readOnly}
             />
           </Field>
           <Field data-invalid={accountError ? true : undefined}>
@@ -282,6 +324,7 @@ function EditorBody({
                 setAccountId(next);
               }}
               error={accountError}
+              disabled={readOnly}
             />
             {accountError && <FieldError>{accountError}</FieldError>}
           </Field>
@@ -294,7 +337,7 @@ function EditorBody({
               dimensions={visibleDimensions}
               value={dimensions}
               onChange={setDimensions}
-              readOnly={false}
+              readOnly={readOnly}
               disabled={dimensionQuery.isPending || dimensionQuery.isError}
               requiredIds={requiredIds}
               invalidIds={submitAttempted ? invalidIds : undefined}
@@ -304,98 +347,102 @@ function EditorBody({
           </Field>
         )}
 
-        <div className="flex items-center justify-between gap-2">
-          <h3 className="font-medium">{t("periods")}</h3>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={!prev}
-            onClick={copyFromPrev}
-          >
-            {t("copyFromPrevious")}
-          </Button>
-        </div>
+        <Tabs value={tab} onValueChange={setTab}>
+          <TabsList>
+            <TabsTrigger value="annual">{t("tabAnnual")}</TabsTrigger>
+            <TabsTrigger value="revisions">{t("tabRevisions")}</TabsTrigger>
+          </TabsList>
+          <TabsContent value="annual" className="flex flex-col gap-2">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="font-medium">{t("periods")}</h3>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={!prev || readOnly}
+                onClick={copyFromPrev}
+              >
+                {t("copyFromPrevious")}
+              </Button>
+            </div>
 
-        <table className="w-full border-collapse">
-          <thead>
-            <tr className="text-muted-foreground border-b text-left">
-              <th className="px-2 py-1.5 font-medium">{t("period")}</th>
-              <th className="px-2 py-1.5 font-medium">{t("periodEnd")}</th>
-              <th className="px-2 py-1.5 text-right font-medium">
-                {t("previousYear")}
-              </th>
-              <th className="px-2 py-1.5 text-right font-medium">
-                {t("thisYear")}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {PERIODS.map((n) => {
-              const locked = isLocked(n);
-              const end = periodRows.get(n)?.end_date;
-              return (
-                <tr key={n} className="border-b last:border-b-0">
-                  <td className="px-2 py-1 tabular-nums">{n}</td>
-                  <td className="text-muted-foreground px-2 py-1 whitespace-nowrap tabular-nums">
-                    {end ? end.split("-").reverse().join("/") : "—"}
+            <table className="w-full border-collapse">
+              <thead>
+                <tr className="text-muted-foreground border-b text-left">
+                  <th className="px-2 py-1.5 font-medium">{t("period")}</th>
+                  <th className="px-2 py-1.5 font-medium">{t("periodEnd")}</th>
+                  <th className="px-2 py-1.5 text-right font-medium">
+                    {t("previousYear")}
+                  </th>
+                  <th className="px-2 py-1.5 text-right font-medium">
+                    {t("thisYear")}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {PERIODS.map((n) => {
+                  const locked = isLocked(n);
+                  const end = periodRows.get(n)?.end_date;
+                  return (
+                    <tr key={n} className="border-b last:border-b-0">
+                      <td className="px-2 py-1 tabular-nums">{n}</td>
+                      <td className="text-muted-foreground px-2 py-1 whitespace-nowrap tabular-nums">
+                        {end ? end.split("-").reverse().join("/") : "—"}
+                      </td>
+                      <td className="text-muted-foreground px-2 py-1 text-right tabular-nums">
+                        {prev ? formatAmount(prev.amounts[n - 1] ?? 0) : "—"}
+                      </td>
+                      <td className="px-2 py-1">
+                        <div className="flex items-center justify-end gap-1.5">
+                          {locked && (
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <span
+                                  className="text-muted-foreground"
+                                  role="img"
+                                  aria-label={t("periodLocked")}
+                                >
+                                  <Lock className="size-3.5" />
+                                </span>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                {t("periodLocked")}
+                              </TooltipContent>
+                            </Tooltip>
+                          )}
+                          <AmountCell
+                            value={amounts[n - 1] ?? 0}
+                            disabled={locked || readOnly}
+                            ariaLabel={t("periodAmountLabel", { n })}
+                            onCommit={(v) => setAmount(n - 1, v)}
+                          />
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+              <tfoot>
+                <tr className="border-t font-medium">
+                  <td className="px-2 py-1.5" colSpan={2}>
+                    {t("total")}
                   </td>
-                  <td className="text-muted-foreground px-2 py-1 text-right tabular-nums">
-                    {prev ? formatAmount(prev.amounts[n - 1] ?? 0) : "—"}
+                  <td className="text-muted-foreground px-2 py-1.5 text-right tabular-nums">
+                    {prevTotal == null ? "—" : formatAmount(prevTotal)}
                   </td>
-                  <td className="px-2 py-1">
-                    <div className="flex items-center justify-end gap-1.5">
-                      {locked && (
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <span
-                              className="text-muted-foreground"
-                              role="img"
-                              aria-label={t("periodLocked")}
-                            >
-                              <Lock className="size-3.5" />
-                            </span>
-                          </TooltipTrigger>
-                          <TooltipContent>{t("periodLocked")}</TooltipContent>
-                        </Tooltip>
-                      )}
-                      <AmountCell
-                        value={amounts[n - 1] ?? 0}
-                        disabled={locked}
-                        ariaLabel={t("periodAmountLabel", { n })}
-                        onCommit={(v) => setAmount(n - 1, v)}
-                      />
-                    </div>
+                  <td className="px-2 py-1.5 text-right tabular-nums">
+                    {formatAmount(total)}
                   </td>
                 </tr>
-              );
-            })}
-          </tbody>
-          <tfoot>
-            <tr className="border-t font-medium">
-              <td className="px-2 py-1.5" colSpan={2}>
-                {t("total")}
-              </td>
-              <td className="text-muted-foreground px-2 py-1.5 text-right tabular-nums">
-                {prevTotal == null ? "—" : formatAmount(prevTotal)}
-              </td>
-              <td className="px-2 py-1.5 text-right tabular-nums">
-                {formatAmount(total)}
-              </td>
-            </tr>
-          </tfoot>
-        </table>
+              </tfoot>
+            </table>
+          </TabsContent>
+          <TabsContent value="revisions">
+            <BudgetLineRevisions year={year} groupKey={group?.key ?? null} />
+          </TabsContent>
+        </Tabs>
       </div>
-
-      <SheetFooter className="flex-row justify-end border-t">
-        <Button type="button" variant="outline" onClick={onClose}>
-          {tc("cancel")}
-        </Button>
-        <Button type="button" disabled={update.isPending} onClick={save}>
-          {tc("save")}
-        </Button>
-      </SheetFooter>
-    </>
+    </div>
   );
 }
 

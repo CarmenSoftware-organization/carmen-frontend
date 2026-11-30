@@ -1,283 +1,596 @@
 "use no memo";
 
-import { useMemo, useState } from "react";
-import { useNavigate } from "react-router";
+import { useCallback, useMemo, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router";
 import { useTranslations } from "use-intl";
-import { GitCompare, Loader2, RefreshCw } from "lucide-react";
-import { listReturnState } from "@/hooks/use-list-return";
-import { useIsMobile } from "@/hooks/use-mobile";
-import { useGridPagination } from "@/hooks/use-grid-pagination";
-import { useDataGridState } from "@/hooks/use-data-grid-state";
-import { useListFilters } from "@/hooks/use-list-filters";
-import { useCan } from "@/hooks/use-can";
-import { useAmountFormatter } from "@/hooks/use-number-formatter";
+import { toast } from "sonner";
+import {
+  type ColumnDef,
+  getCoreRowModel,
+  useReactTable,
+} from "@tanstack/react-table";
+import {
+  CalendarPlus,
+  CheckCircle2,
+  Copy,
+  Loader2,
+  Trash2,
+} from "lucide-react";
 import {
   DataGrid,
   DataGridContainer,
   DataGridScrollArea,
 } from "@/components/ui/data-grid/data-grid";
 import { DataGridTable } from "@/components/ui/data-grid/data-grid-table";
-import { DataGridPagination } from "@/components/ui/data-grid/data-grid-pagination";
-import { MultiSelectFilter } from "@/components/ui/multi-select-filter";
-import { ErrorState } from "@/components/ui/error-state";
+import { DataGridColumnHeader } from "@/components/ui/data-grid/data-grid-column-header";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { CellAction } from "@/components/ui/cell-action";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { DeleteDialog } from "@/components/ui/delete-dialog";
+import { ErrorState } from "@/components/ui/error-state";
 import { Input } from "@/components/ui/input";
-import EmptyComponent from "@/components/empty-component";
-import { ListPageShell } from "@/components/share/list-page-shell";
-import { listGridMaxH } from "@/components/share/list-grid-max-h";
-import { DocumentListActions } from "@/components/share/document-list-actions";
 import {
-  ListCard,
-  ListCardRow,
-  ListCardSkeleton,
-  ListCardStatusRow,
-} from "@/components/share/list-card";
-import { ListToolbar } from "@/components/list-filter/list-toolbar";
-import { SaveViewDialog } from "@/components/list-filter/save-view-dialog";
-import { LIST_PAGE_KEYS } from "@/constant/list-page-keys";
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { StatusChip } from "@/components/ui/status-chip";
+import { ListPageShell } from "@/components/share/list-page-shell";
+import { DocumentListActions } from "@/components/share/document-list-actions";
 import { PERMISSIONS } from "@/constant/permissions";
-import { cn } from "@/lib/utils";
-import { rowNumber } from "@/lib/row-number";
-import type { FilterFieldDef } from "@/types/list-filter";
-import type { Budget, BudgetStatus } from "./budget-types";
-import { useBudgets } from "./use-budget";
-import { budgetChipStatus, useBudgetTable } from "./use-budget-table";
-import { BudgetCreateDialog } from "./budget-create-dialog";
+import { useCan } from "@/hooks/use-can";
+import { useErrorToast } from "@/hooks/use-error-toast";
+import { useAmountFormatter } from "@/hooks/use-number-formatter";
+import {
+  type BudgetGroup,
+  groupBudgetLines,
+  groupDelta,
+} from "./budget-groups";
+import {
+  type Budget,
+  type BudgetCopyTarget,
+  budgetChipStatus,
+  type BudgetDetail,
+} from "./budget-types";
+import {
+  useActivateBudget,
+  useBudget,
+  useBudgetsOfYear,
+  useCopyBudget,
+  useDeleteBudget,
+  useUpdateBudget,
+} from "./use-budget";
+import { type GroupLabeled, useBudgetLabels } from "./use-budget-labels";
+import { usePreviousYearGroups } from "./use-previous-year-groups";
 
-const DEFAULT_SORT = "fiscal_year:desc";
-const STATUSES: BudgetStatus[] = ["draft", "active", "superseded"];
+const BASE_PATH = "/general-ledger/budget";
 
-/** หน้ารายการชุดงบประมาณ GL — โครงเดียวกับ `JvTemplateList` */
+/**
+ * หน้ารายการบรรทัดงบ (แบบ Carmen4) — เลือกปี + revision แล้วแถว = บรรทัด
+ * (cost center × บัญชี × dimension) คลิกแถวเปิดฟอร์มเต็มหน้าทีละบรรทัด
+ */
 export default function BudgetList() {
+  const [params, setParams] = useSearchParams();
+  const [yearDraft, setYearDraft] = useState<string | null>(null);
+
+  const yearParam = Number(params.get("year"));
+  const year =
+    Number.isInteger(yearParam) && yearParam > 0
+      ? yearParam
+      : new Date().getFullYear();
+  const revParam = Number(params.get("rev"));
+
+  const list = useBudgetsOfYear(year);
+  const budgets = useMemo(
+    () => [...(list.data?.data ?? [])].sort((a, b) => a.revision - b.revision),
+    [list.data],
+  );
+  // ค่าตั้งต้น = active ถ้ามี ไม่งั้น revision ล่าสุด
+  const selected =
+    budgets.find((b) => b.revision === revParam) ??
+    budgets.find((b) => b.status === "active") ??
+    budgets[budgets.length - 1];
+
+  const detail = useBudget(selected?.id);
+
+  const setSelection = (nextYear: number, rev?: number) => {
+    const sp = new URLSearchParams({ year: String(nextYear) });
+    if (rev != null) sp.set("rev", String(rev));
+    setParams(sp, { replace: true });
+  };
+
+  const commitYear = () => {
+    const v = Number(yearDraft);
+    if (yearDraft !== null && Number.isInteger(v) && v >= 1000 && v <= 9999) {
+      if (v !== year) setSelection(v);
+    }
+    setYearDraft(null);
+  };
+
+  if (list.error) {
+    return <ErrorState error={list.error} onRetry={() => list.refetch()} />;
+  }
+
+  return (
+    <BudgetListBody
+      year={year}
+      yearDraft={yearDraft}
+      onYearDraft={setYearDraft}
+      onCommitYear={commitYear}
+      budgets={budgets}
+      selectedId={selected?.id}
+      isLoading={list.isLoading}
+      detail={detail.data}
+      detailLoading={Boolean(selected) && detail.isLoading}
+      detailError={detail.error}
+      onRetryDetail={() => detail.refetch()}
+      onSelect={(rev) => setSelection(year, rev)}
+      onSelectAfterCopy={setSelection}
+    />
+  );
+}
+
+interface BodyProps {
+  readonly year: number;
+  readonly yearDraft: string | null;
+  readonly onYearDraft: (v: string | null) => void;
+  readonly onCommitYear: () => void;
+  readonly budgets: Budget[];
+  readonly selectedId: string | undefined;
+  readonly isLoading: boolean;
+  readonly detail: BudgetDetail | undefined;
+  readonly detailLoading: boolean;
+  readonly detailError: unknown;
+  readonly onRetryDetail: () => void;
+  readonly onSelect: (rev: number) => void;
+  readonly onSelectAfterCopy: (year: number, rev?: number) => void;
+}
+
+function BudgetListBody({
+  year,
+  yearDraft,
+  onYearDraft,
+  onCommitYear,
+  budgets,
+  selectedId,
+  isLoading,
+  detail,
+  detailLoading,
+  detailError,
+  onRetryDetail,
+  onSelect,
+  onSelectAfterCopy,
+}: BodyProps) {
   const t = useTranslations("accounting.glBudget");
-  const tc = useTranslations("common");
+  const tt = useTranslations("toast");
   const navigate = useNavigate();
-  const { can, canWrite } = useCan();
+  const errorToast = useErrorToast();
   const formatAmount = useAmountFormatter();
-  const [createOpen, setCreateOpen] = useState(false);
-  const [displayMode, setDisplayMode] = useState<"list" | "grid">("list");
-  const [saveViewDialogOpen, setSaveViewDialogOpen] = useState(false);
-  const isMobile = useIsMobile();
-  const isGridMode = isMobile || displayMode === "grid";
-  const useInfiniteScroll = isGridMode;
-
+  const { can, canWrite } = useCan();
   const perms = PERMISSIONS.accounting.gl_budget;
-  const canCreate = canWrite && can(perms.create);
-  // เทียบ revision ต้องอ่านชุดงบได้ — ไม่ต้องเขียน จึงใช้สิทธิ์ view
-  const canCompare = can(perms.view);
+  const { labelGroups, dimensionLabel } = useBudgetLabels();
+  const prev = usePreviousYearGroups(year);
 
-  const { params, search, setSearch, tableConfig } = useDataGridState({
-    defaultSort: DEFAULT_SORT,
-  });
+  const activate = useActivateBudget();
+  const copy = useCopyBudget();
+  const remove = useDeleteBudget();
+  const update = useUpdateBudget();
+  const [confirm, setConfirm] = useState<"activate" | "delete" | null>(null);
+  const [removing, setRemoving] = useState<BudgetGroup | null>(null);
 
-  const filterFields = useMemo<FilterFieldDef[]>(
-    () => [
-      {
-        key: "fiscal_year",
-        control: "custom",
-        labelKey: "accounting.glBudget.fiscalYear",
-        section: "listView.sectionDocument",
-        toClause: (v) => `fiscal_year|number:${v}`,
-        valueText: (v) => v,
-        render: (value, onChange) => (
-          <Input
-            type="number"
-            inputMode="numeric"
-            value={value}
-            onChange={(e) => onChange(e.target.value)}
-            className="w-full"
-          />
-        ),
-      },
-      {
-        key: "status",
-        control: "custom",
-        labelKey: "accounting.glBudget.statusLabel",
-        section: "listView.sectionDocument",
-        render: (value, onChange) => (
-          <MultiSelectFilter
-            value={value}
-            onChange={onChange}
-            options={STATUSES.map((s) => ({
-              value: `status|string:${s}`,
-              label: t(`status.${s}`),
-              statusKey: budgetChipStatus(s),
-            }))}
-            className="w-full"
-          />
-        ),
-      },
-    ],
-    [t],
+  const selected = budgets.find((b) => b.id === selectedId);
+  const isDraft = selected?.status === "draft";
+  const canActivate = isDraft && canWrite && can(perms.activate);
+  const canDeleteBudget = isDraft && canWrite && can(perms.delete);
+  const canCopy = Boolean(selected) && canWrite && can(perms.create);
+  const canEditLines = isDraft && canWrite && can(perms.update);
+  // Add: ชุด draft หรือปีที่ยังไม่มีชุด (สร้างตอน Save)
+  const canAdd = canWrite && can(perms.create) && (!selected || isDraft);
+  const maxRevision = budgets.reduce((m, b) => Math.max(m, b.revision), 0);
+
+  const rows = useMemo<GroupLabeled[]>(
+    () => (detail ? labelGroups(groupBudgetLines(detail.lines)) : []),
+    [detail, labelGroups],
   );
 
-  const lf = useListFilters({
-    pageKey: LIST_PAGE_KEYS.GL_BUDGET,
-    fields: filterFields,
-    defaultSort: DEFAULT_SORT,
+  const selectedRev = selected?.revision;
+  const lineUrl = useCallback(
+    (group: BudgetGroup) => {
+      const sp = new URLSearchParams({ key: group.key, year: String(year) });
+      if (selectedRev != null) sp.set("rev", String(selectedRev));
+      return `${BASE_PATH}/${selectedId}/line?${sp.toString()}`;
+    },
+    [year, selectedRev, selectedId],
+  );
+
+  const addLine = () => {
+    const sp = new URLSearchParams({ year: String(year) });
+    if (selected) sp.set("budget", selected.id);
+    navigate(`${BASE_PATH}/new?${sp.toString()}`);
+  };
+
+  const doCopy = (target: BudgetCopyTarget) => {
+    if (!selected) return;
+    copy.mutate(
+      { id: selected.id, target },
+      {
+        onSuccess: () => {
+          toast.success(t("copied"));
+          if (target === "next_revision")
+            onSelectAfterCopy(year, maxRevision + 1);
+          else onSelectAfterCopy(year + 1);
+        },
+        onError: errorToast,
+      },
+    );
+  };
+
+  const doActivate = () => {
+    if (!selected) return;
+    activate.mutate(selected.id, {
+      onSuccess: () => {
+        toast.success(t("activated"));
+        setConfirm(null);
+      },
+      onError: (err) => {
+        setConfirm(null);
+        errorToast(err);
+      },
+    });
+  };
+
+  const doDelete = () => {
+    if (!selected) return;
+    remove.mutate(selected.id, {
+      onSuccess: () => {
+        toast.success(tt("deleteSuccess", { entity: t("entity") }));
+        setConfirm(null);
+        onSelectAfterCopy(year);
+      },
+      onError: (err) => {
+        setConfirm(null);
+        errorToast(err);
+      },
+    });
+  };
+
+  const confirmRemoveLine = () => {
+    if (!removing || !detail) return;
+    const group = removing;
+    // ตัวระบุเปลี่ยน + ยอดศูนย์ทั้งหมด = remove ทุกแถวของบรรทัด ไม่ add อะไรเลย
+    const details = groupDelta(
+      group,
+      {
+        cost_center_id: group.cost_center_id,
+        chart_of_accounts_id: group.chart_of_accounts_id,
+        dimensions: group.dimensions,
+        amounts: Array<number>(12).fill(0),
+      },
+      true,
+    );
+    update.mutate(
+      { id: detail.id, doc_version: detail.doc_version, details },
+      {
+        onSuccess: () => {
+          toast.success(t("groupRemoved"));
+          setRemoving(null);
+        },
+        // งวดปิด (GL_BUDGET_PERIOD_CLOSED) ฯลฯ แสดงผ่าน error catalog
+        onError: (err) => {
+          setRemoving(null);
+          errorToast(err);
+        },
+      },
+    );
+  };
+
+  const columns = useMemo<ColumnDef<GroupLabeled>[]>(
+    () => [
+      {
+        id: "cost_center",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title={t("costCenter")} />
+        ),
+        cell: ({ row }) => (
+          <CellAction
+            className="block max-w-full truncate"
+            onClick={() => navigate(lineUrl(row.original.group))}
+          >
+            {row.original.costCenter || "—"}
+          </CellAction>
+        ),
+        size: 240,
+        enableSorting: false,
+        meta: { headerTitle: t("costCenter") },
+      },
+      {
+        id: "account",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title={t("account")} />
+        ),
+        cell: ({ row }) => (
+          <span className="block truncate" title={row.original.account}>
+            {row.original.account}
+          </span>
+        ),
+        size: 260,
+        enableSorting: false,
+        meta: { headerTitle: t("account") },
+      },
+      {
+        id: "dimensions",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title={t("dimensions")} />
+        ),
+        cell: ({ row }) => {
+          const dims = row.original.group.dimensions;
+          if (dims.length === 0) {
+            return <span className="text-muted-foreground">—</span>;
+          }
+          return (
+            <div className="flex flex-wrap gap-1">
+              {dims.map((d) => (
+                <Badge
+                  key={d.dimension_id}
+                  variant="outline"
+                  size="sm"
+                  className="max-w-48 truncate"
+                >
+                  {dimensionLabel(d)}
+                </Badge>
+              ))}
+            </div>
+          );
+        },
+        size: 260,
+        enableSorting: false,
+        meta: { headerTitle: t("dimensions") },
+      },
+      {
+        id: "previous",
+        header: ({ column }) => (
+          <DataGridColumnHeader
+            column={column}
+            title={t("previousYear")}
+            className="justify-end"
+          />
+        ),
+        cell: ({ row }) => {
+          const p = prev.byKey.get(row.original.group.key);
+          return (
+            <span className="text-muted-foreground block text-right whitespace-nowrap tabular-nums">
+              {p ? formatAmount(p.total) : "—"}
+            </span>
+          );
+        },
+        size: 150,
+        enableSorting: false,
+        meta: { headerTitle: t("previousYear"), cellClassName: "text-right" },
+      },
+      {
+        id: "current",
+        header: ({ column }) => (
+          <DataGridColumnHeader
+            column={column}
+            title={t("thisYear")}
+            className="justify-end"
+          />
+        ),
+        cell: ({ row }) => (
+          <span className="block text-right font-medium whitespace-nowrap tabular-nums">
+            {formatAmount(row.original.group.total)}
+          </span>
+        ),
+        size: 150,
+        enableSorting: false,
+        meta: { headerTitle: t("thisYear"), cellClassName: "text-right" },
+      },
+      ...(canEditLines
+        ? [
+            {
+              id: "actions",
+              header: () => (
+                <span className="sr-only">{t("actionsColumn")}</span>
+              ),
+              cell: ({ row }) => (
+                <div className="flex justify-end">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={t("removeGroup")}
+                    title={t("removeGroup")}
+                    onClick={() => setRemoving(row.original.group)}
+                  >
+                    <Trash2 className="text-destructive" />
+                  </Button>
+                </div>
+              ),
+              size: 60,
+              enableSorting: false,
+              meta: { headerTitle: t("actionsColumn") },
+            } satisfies ColumnDef<GroupLabeled>,
+          ]
+        : []),
+    ],
+    [
+      t,
+      prev.byKey,
+      formatAmount,
+      canEditLines,
+      dimensionLabel,
+      navigate,
+      lineUrl,
+    ],
+  );
+
+  const table = useReactTable({
+    data: rows,
+    columns,
+    getCoreRowModel: getCoreRowModel(),
   });
 
-  const queryParams = { ...params, filter: lf.filterParam || undefined };
+  const toolbar = (
+    <div className="flex flex-wrap items-center gap-2">
+      <label className="flex items-center gap-2">
+        <span className="text-muted-foreground">{t("fiscalYear")}</span>
+        <Input
+          type="number"
+          inputMode="numeric"
+          className="w-28"
+          value={yearDraft ?? String(year)}
+          onChange={(e) => onYearDraft(e.target.value)}
+          onBlur={onCommitYear}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") onCommitYear();
+          }}
+        />
+      </label>
+      {budgets.length > 0 && (
+        <label className="flex items-center gap-2">
+          <span className="text-muted-foreground">{t("revision")}</span>
+          <Select
+            value={selected ? String(selected.revision) : undefined}
+            onValueChange={(v) => onSelect(Number(v))}
+          >
+            <SelectTrigger className="w-56">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {budgets.map((b) => (
+                <SelectItem key={b.id} value={String(b.revision)}>
+                  {t("revisionShort", { n: b.revision })} ·{" "}
+                  {t(`status.${b.status}`)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </label>
+      )}
+      {selected && (
+        <StatusChip
+          status={budgetChipStatus(selected.status)}
+          label={t(`status.${selected.status}`)}
+        />
+      )}
+      {canCopy && (
+        <>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={copy.isPending}
+            onClick={() => doCopy("next_revision")}
+          >
+            {copy.isPending ? <Loader2 className="animate-spin" /> : <Copy />}
+            {t("copyNextRevision")}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={copy.isPending}
+            onClick={() => doCopy("next_year")}
+          >
+            <CalendarPlus />
+            {t("copyNextYear")}
+          </Button>
+        </>
+      )}
+      {canActivate && (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={activate.isPending}
+          onClick={() => setConfirm("activate")}
+        >
+          <CheckCircle2 />
+          {t("activate")}
+        </Button>
+      )}
+      {canDeleteBudget && (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => setConfirm("delete")}
+        >
+          <Trash2 className="text-destructive" />
+          {t("delete")}
+        </Button>
+      )}
+    </div>
+  );
 
-  const { data, isLoading, error, refetch } = useBudgets(queryParams, {
-    enabled: !useInfiniteScroll,
-  });
-  const grid = useGridPagination<Budget>({
-    useListHook: useBudgets,
-    params: queryParams,
-    enabled: useInfiniteScroll,
-  });
-
-  const budgets = useInfiniteScroll ? grid.items : (data?.data ?? []);
-  const totalRecords = useInfiniteScroll
-    ? grid.totalRecords
-    : (data?.paginate?.total ?? 0);
-
-  const openBudget = (budget: Budget) =>
-    navigate(`/general-ledger/budget/${budget.id}`, listReturnState());
-
-  const filteredYear = Number(lf.values.fiscal_year);
-  const compareYear =
-    Number.isInteger(filteredYear) && filteredYear > 0
-      ? filteredYear
-      : new Date().getFullYear();
-
-  const table = useBudgetTable({
-    budgets,
-    totalRecords,
-    params,
-    tableConfig,
-    onOpen: openBudget,
-  });
-
-  if (error) return <ErrorState error={error} onRetry={() => refetch()} />;
+  let body: React.ReactNode;
+  if (detailError) {
+    body = <ErrorState error={detailError} onRetry={onRetryDetail} />;
+  } else {
+    body = (
+      <DataGrid
+        table={table}
+        recordCount={rows.length}
+        isLoading={isLoading || detailLoading}
+        emptyMessage={selected ? t("noGroups") : t("noBudgetsInYear", { year })}
+        tableLayout={{ headerSticky: true }}
+      >
+        <DataGridContainer className="flex flex-col">
+          <DataGridScrollArea>
+            <DataGridTable />
+          </DataGridScrollArea>
+        </DataGridContainer>
+      </DataGrid>
+    );
+  }
 
   return (
     <ListPageShell
       title={t("title")}
       description={t("desc")}
-      count={totalRecords}
+      count={rows.length}
       actions={
         <DocumentListActions
           hideExportPrint
-          onAdd={() => setCreateOpen(true)}
-          addLabel={t("add")}
-          addDisabled={!canCreate}
-          extraActions={
-            canCompare ? (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() =>
-                  navigate(`/general-ledger/budget/compare?year=${compareYear}`)
-                }
-              >
-                <GitCompare className="size-4" />
-                {t("compareRevisions")}
-              </Button>
-            ) : undefined
-          }
+          onAdd={addLine}
+          addLabel={t("addGroup")}
+          addDisabled={!canAdd}
         />
       }
-      toolbar={
-        <ListToolbar
-          search={search}
-          onSearch={setSearch}
-          lf={lf}
-          fields={filterFields}
-          onSaveViewClick={() => setSaveViewDialogOpen(true)}
-          table={table}
-          displayMode={displayMode}
-          onDisplayModeChange={setDisplayMode}
-          trailing={
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              onClick={() => (useInfiniteScroll ? grid.refetch?.() : refetch())}
-              aria-label={tc("refresh")}
-              title={tc("refresh")}
-            >
-              <RefreshCw className="size-4" />
-            </Button>
-          }
-        />
-      }
+      toolbar={toolbar}
     >
-      {!isGridMode && (
-        <DataGrid
-          table={table}
-          recordCount={totalRecords}
-          isLoading={isLoading}
-          tableLayout={{ headerSticky: true }}
-          emptyMessage={<EmptyComponent />}
-        >
-          <DataGridContainer
-            className={cn(
-              "flex flex-col",
-              listGridMaxH(lf.activeFilters.length > 0),
-            )}
-          >
-            <DataGridScrollArea>
-              <DataGridTable />
-            </DataGridScrollArea>
-            <DataGridPagination />
-          </DataGridContainer>
-        </DataGrid>
+      {body}
+      {selected && !isDraft && (
+        <p className="text-muted-foreground px-1 pt-2">{t("readOnlyHint")}</p>
       )}
 
-      {isGridMode && (
-        <>
-          {(useInfiniteScroll ? grid.isLoading : isLoading) ? (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {Array.from({ length: 8 }).map((_, i) => (
-                <ListCardSkeleton key={`skeleton-${i}`} />
-              ))}
-            </div>
-          ) : budgets.length === 0 ? (
-            <EmptyComponent />
-          ) : (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {budgets.map((b, i) => (
-                <ListCard
-                  key={b.id}
-                  rowNo={rowNumber(useInfiniteScroll ? undefined : params, i)}
-                  title={`${b.fiscal_year} · ${t("revisionShort", { n: b.revision })}`}
-                  onOpen={() => openBudget(b)}
-                >
-                  <ListCardStatusRow
-                    status={budgetChipStatus(b.status)}
-                    label={t(`status.${b.status}`)}
-                  />
-                  <ListCardRow label={t("name")}>{b.name}</ListCardRow>
-                  <ListCardRow label={t("totalAmount")}>
-                    <span className="font-semibold tabular-nums">
-                      {formatAmount(b.total_amount)}
-                    </span>
-                  </ListCardRow>
-                </ListCard>
-              ))}
-            </div>
-          )}
-          {useInfiniteScroll && grid.hasMore && (
-            <div ref={grid.sentinelRef} className="flex justify-center py-4">
-              {grid.isLoadingMore && (
-                <Loader2 className="text-muted-foreground size-5 animate-spin" />
-              )}
-            </div>
-          )}
-        </>
-      )}
-
-      {canCreate && (
-        <BudgetCreateDialog open={createOpen} onOpenChange={setCreateOpen} />
-      )}
-
-      <SaveViewDialog
-        open={saveViewDialogOpen}
-        onOpenChange={setSaveViewDialogOpen}
-        canManageBu={lf.view.canManageBu}
-        existingNames={lf.view.existingNames}
-        onSave={lf.view.saveOrUpdate}
+      <ConfirmDialog
+        open={confirm === "activate"}
+        onOpenChange={(o) => !o && setConfirm(null)}
+        title={t("activateTitle")}
+        description={t("activateConfirm", { year })}
+        confirmText={t("activate")}
+        isPending={activate.isPending}
+        onConfirm={doActivate}
+      />
+      <DeleteDialog
+        open={confirm === "delete"}
+        onOpenChange={(o) => !o && setConfirm(null)}
+        title={t("deleteTitle")}
+        description={t("deleteConfirm", { name: selected?.name ?? "" })}
+        isPending={remove.isPending}
+        onConfirm={doDelete}
+      />
+      <DeleteDialog
+        open={removing !== null}
+        onOpenChange={(o) => !o && setRemoving(null)}
+        title={t("removeGroupTitle")}
+        description={t("removeGroupConfirm")}
+        isPending={update.isPending}
+        onConfirm={confirmRemoveLine}
       />
     </ListPageShell>
   );
