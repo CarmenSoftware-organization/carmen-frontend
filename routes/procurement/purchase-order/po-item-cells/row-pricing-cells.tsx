@@ -188,41 +188,39 @@ export function ItemDiscountCell({
     );
   }
   return (
-    <div className="flex flex-col gap-0.5">
-      <DiscountOverrideInput
-        rate={rate}
-        amount={amount}
-        isAdjustment={isAdj}
-        onRateChange={(r) =>
-          form.setValue(`${base}.discount_rate`, r, {
-            shouldDirty: true,
-            shouldValidate: true,
-          })
-        }
-        onAmountChange={(a) =>
-          form.setValue(`${base}.discount_amount`, a, { shouldDirty: true })
-        }
-      />
-      {/* แถวล่าง: % ที่ใช้คิด คู่กับสวิตช์ override — ช่องกรอกได้ความกว้างเต็ม
-          เซลล์ และตัวเลข % ไม่หายไปจากสายตาตอน override เปิด (ช่องกลายเป็นยอดเงิน) */}
-      <div className="flex items-center justify-end gap-1.5">
-        {Number(rate) > 0 && (
-          <span className={cn(CELL_SUB_CLASS, "tabular-nums")}>{rate}%</span>
-        )}
-        <OverrideToggle
-          checked={isAdj}
-          hint={tfl("overrideHintDiscount")}
-          onCheckedChange={(on) => {
-            // เปิด override: seed amount = ค่าที่คำนวณล่าสุด (ต่อเนื่อง)
-            if (on) {
-              form.setValue(`${base}.discount_amount`, amount, {
-                shouldDirty: true,
-              });
-            }
-            form.setValue(`${base}.is_discount_adjustment`, on, {
+    // สวิตช์ override อยู่ซ้ายช่องกรอกในบรรทัดเดียวกัน (ท่าเดียวกับ Inc VAT หน้าช่องราคา)
+    // ซ้อนใต้ช่องกรอกแล้วแถวสูงกว่า cell อื่น ตัวเลขทั้งแถวไม่ตรงแนว · % ไม่ต้องโชว์ซ้ำ:
+    // ช่อง % ในตัว input ยังแสดงค่าเดิมแม้ override เปิด (แค่ disabled)
+    <div className="flex items-center gap-1.5">
+      <OverrideToggle
+        checked={isAdj}
+        hint={tfl("overrideHintDiscount")}
+        onCheckedChange={(on) => {
+          // เปิด override: seed amount = ค่าที่คำนวณล่าสุด (ต่อเนื่อง)
+          if (on) {
+            form.setValue(`${base}.discount_amount`, amount, {
               shouldDirty: true,
             });
-          }}
+          }
+          form.setValue(`${base}.is_discount_adjustment`, on, {
+            shouldDirty: true,
+          });
+        }}
+      />
+      <div className="min-w-0 flex-1">
+        <DiscountOverrideInput
+          rate={rate}
+          amount={amount}
+          isAdjustment={isAdj}
+          onRateChange={(r) =>
+            form.setValue(`${base}.discount_rate`, r, {
+              shouldDirty: true,
+              shouldValidate: true,
+            })
+          }
+          onAmountChange={(a) =>
+            form.setValue(`${base}.discount_amount`, a, { shouldDirty: true })
+          }
         />
       </div>
     </div>
@@ -269,45 +267,45 @@ export function ItemTaxCell({
     );
   }
   return (
-    <div className="flex flex-col gap-0.5">
-      <TaxOverrideInput
-        rate={Number(rate) || 0}
-        amount={amount}
-        isAdjustment={isAdj}
-        onAmountChange={(a) =>
-          form.setValue(`${base}.tax_amount`, a, { shouldDirty: true })
-        }
-      />
-      {/* แถวล่าง: โปรไฟล์ภาษีคู่กับสวิตช์ override — ตัวเลือกยาว ชื่อโปรไฟล์เลยได้
-          ความกว้างเต็มเซลล์แทนที่จะโดนบีบอยู่ข้างช่องยอดเงิน */}
-      <div className="flex items-center gap-1.5">
-        <div className="min-w-0 flex-1">
-          <LookupTaxProfile
-            value={taxProfileId ?? ""}
-            onValueChange={(value, r, name) => {
-              form.setValue(`${base}.tax_profile_id`, value || null, {
-                shouldDirty: true,
-                shouldValidate: true,
-              });
-              form.setValue(`${base}.tax_rate`, r);
-              form.setValue(`${base}.tax_profile_name`, name);
-            }}
-            className="h-8 w-full text-xs"
-          />
-        </div>
-        <OverrideToggle
-          checked={isAdj}
-          hint={tfl("overrideHintTax")}
-          onCheckedChange={(on) => {
-            if (on) {
-              form.setValue(`${base}.tax_amount`, amount, {
-                shouldDirty: true,
-              });
-            }
-            form.setValue(`${base}.is_tax_adjustment`, on, {
+    // บรรทัดเดียว: โปรไฟล์ภาษี · สวิตช์ override · ยอดภาษี — สวิตช์อยู่ติดซ้ายช่องยอดที่มันคุม
+    // (ท่าเดียวกับส่วนลด/Inc VAT) ซ้อนสองบรรทัดแล้วแถวสูงกว่า cell อื่น ตัวเลขไม่ตรงแนว
+    <div className="flex items-center gap-1.5">
+      <div className="w-28 shrink-0">
+        <LookupTaxProfile
+          value={taxProfileId ?? ""}
+          onValueChange={(value, r, name) => {
+            form.setValue(`${base}.tax_profile_id`, value || null, {
+              shouldDirty: true,
+              shouldValidate: true,
+            });
+            form.setValue(`${base}.tax_rate`, r);
+            form.setValue(`${base}.tax_profile_name`, name);
+          }}
+          className="h-8 w-full text-xs"
+        />
+      </div>
+      <OverrideToggle
+        checked={isAdj}
+        hint={tfl("overrideHintTax")}
+        onCheckedChange={(on) => {
+          if (on) {
+            form.setValue(`${base}.tax_amount`, amount, {
               shouldDirty: true,
             });
-          }}
+          }
+          form.setValue(`${base}.is_tax_adjustment`, on, {
+            shouldDirty: true,
+          });
+        }}
+      />
+      <div className="min-w-0 flex-1">
+        <TaxOverrideInput
+          rate={Number(rate) || 0}
+          amount={amount}
+          isAdjustment={isAdj}
+          onAmountChange={(a) =>
+            form.setValue(`${base}.tax_amount`, a, { shouldDirty: true })
+          }
         />
       </div>
     </div>

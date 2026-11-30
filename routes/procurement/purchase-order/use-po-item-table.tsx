@@ -271,7 +271,8 @@ export function usePoItemTable({
       {
         accessorKey: "price",
         header: tfl("unitPrice"),
-        size: viewMode ? 104 : 140,
+        // โหมดแก้ไขมีช่องติ๊ก Inc VAT อยู่บรรทัดเดียวกับช่องกรอก ต้องกว้างพอทั้งคู่
+        size: viewMode ? 104 : 190,
         meta: rightMeta,
         cell: ({ row }) => (
           <PriceCell
@@ -331,7 +332,8 @@ export function usePoItemTable({
       {
         id: "tax",
         header: tfl("tax"),
-        size: viewMode ? 80 : 200,
+        // โหมดแก้ไข: โปรไฟล์ + สวิตช์ override + ยอดภาษี อยู่บรรทัดเดียวกัน
+        size: viewMode ? 80 : 300,
         meta: rightMeta,
         cell: ({ row }) => (
           <ItemTaxCell

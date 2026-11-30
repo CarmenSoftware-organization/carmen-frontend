@@ -225,7 +225,8 @@ export function useGrnItemTable({
       {
         id: "price",
         header: tfl("unitPrice"),
-        size: 120,
+        // โหมดแก้ไขมีช่องติ๊ก Inc VAT อยู่บรรทัดเดียวกับช่องกรอก ต้องกว้างพอทั้งคู่
+        size: isView ? 120 : 190,
         meta: rightMeta,
         cell: ({ row }) => (
           <UnitPriceCell
@@ -273,7 +274,8 @@ export function useGrnItemTable({
       {
         id: "tax",
         header: tfl("tax"),
-        size: isView ? 96 : 190,
+        // โหมดแก้ไข: โปรไฟล์ + สวิตช์ override + ยอดภาษี อยู่บรรทัดเดียวกัน
+        size: isView ? 96 : 300,
         meta: rightMeta,
         cell: ({ row }) => (
           <div className="whitespace-nowrap">
@@ -316,7 +318,7 @@ export function useGrnItemTable({
               <Tooltip>
                 <TooltipTrigger asChild>
                   <span
-                    className="inline-flex size-6 items-center justify-center text-muted-foreground"
+                    className="text-muted-foreground inline-flex size-6 items-center justify-center"
                     aria-label={t("stockLocked")}
                     tabIndex={0}
                   >
@@ -334,36 +336,36 @@ export function useGrnItemTable({
           );
         }
         return (
-        <div className="flex items-center justify-center">
-          <Tooltip>
-            <TooltipTrigger asChild>
-              {isView ? (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-xs"
-                  aria-label={t("refDocs")}
-                >
-                  <GitBranch className="size-3.5" aria-hidden="true" />
-                </Button>
-              ) : (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-xs"
-                  className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-                  aria-label={t("deleteProductLine")}
-                  onClick={() => onDeleteItem(row.index)}
-                >
-                  <Trash2 className="size-3.5" aria-hidden="true" />
-                </Button>
-              )}
-            </TooltipTrigger>
-            <TooltipContent>
-              {isView ? t("refDocsComingSoon") : t("deleteProductLine")}
-            </TooltipContent>
-          </Tooltip>
-        </div>
+          <div className="flex items-center justify-center">
+            <Tooltip>
+              <TooltipTrigger asChild>
+                {isView ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    aria-label={t("refDocs")}
+                  >
+                    <GitBranch className="size-3.5" aria-hidden="true" />
+                  </Button>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                    aria-label={t("deleteProductLine")}
+                    onClick={() => onDeleteItem(row.index)}
+                  >
+                    <Trash2 className="size-3.5" aria-hidden="true" />
+                  </Button>
+                )}
+              </TooltipTrigger>
+              <TooltipContent>
+                {isView ? t("refDocsComingSoon") : t("deleteProductLine")}
+              </TooltipContent>
+            </Tooltip>
+          </div>
         );
       },
       enableSorting: false,
@@ -380,21 +382,22 @@ export function useGrnItemTable({
     // (ตารางโชว์ตอนกล่องกว้าง · การ์ดอ่านจาก meta เดียวกัน) · แก้ได้เสมอตราบใบยังไม่ committed
     // ไม่ผูกกับ isLocked: การล็อกบรรทัดคือเรื่องสต๊อก ไม่เกี่ยวกับ dimension
     // เฉพาะเมื่อเอกสารนี้เปิด dimension — ไม่งั้น DataGrid วาด <tr> ว่างทุกบรรทัด
-    if (dimensionsEnabled) baseCols[0] = {
-      ...indexColumn,
-      meta: {
-        ...indexColumn.meta,
-        footerColSpan: baseCols.length,
-        footerContent: (item: GrnItemField) => (
-          <GrnItemDimensions
-            form={form}
-            itemFields={itemFields}
-            item={item}
-            disabled={disabled}
-          />
-        ),
-      },
-    };
+    if (dimensionsEnabled)
+      baseCols[0] = {
+        ...indexColumn,
+        meta: {
+          ...indexColumn.meta,
+          footerColSpan: baseCols.length,
+          footerContent: (item: GrnItemField) => (
+            <GrnItemDimensions
+              form={form}
+              itemFields={itemFields}
+              item={item}
+              disabled={disabled}
+            />
+          ),
+        },
+      };
 
     return baseCols.map((col) => ({
       ...col,
