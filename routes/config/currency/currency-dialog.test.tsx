@@ -75,3 +75,55 @@ describe("CurrencyDialog — เลือก currency แล้ว auto-fill", (
     expect(Number(rateInput().value)).toBe(0);
   });
 });
+
+const THB = {
+  id: "cur-thb",
+  code: "THB",
+  name: "Thai Baht",
+  symbol: "฿",
+  exchange_rate: 1,
+  description: "",
+  decimal_places: 2,
+  is_active: true,
+  doc_version: 1,
+};
+
+describe("CurrencyDialog — สกุลเงินหลักของ BU", () => {
+  function renderBase(isBase: boolean) {
+    const qc = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    return render(
+      <QueryClientProvider client={qc}>
+        <IntlProvider locale="en" messages={en}>
+          <CurrencyDialog
+            open
+            onOpenChange={() => {}}
+            currency={THB}
+            readOnly={isBase}
+            isBase={isBase}
+          />
+        </IntlProvider>
+      </QueryClientProvider>,
+    );
+  }
+
+  it("บอกเหตุผล ปิดทุกช่อง และไม่มีปุ่มบันทึก", () => {
+    renderBase(true);
+
+    expect(screen.getByText(en.config.currency.baseLocked)).toBeTruthy();
+    expect(rateInput().disabled).toBe(true);
+    expect(
+      (document.getElementById("currency-name") as HTMLInputElement).disabled,
+    ).toBe(true);
+    expect(screen.queryByRole("button", { name: en.common.save })).toBeNull();
+  });
+
+  it("สกุลเงินอื่นยังแก้ได้ตามปกติ", () => {
+    renderBase(false);
+
+    expect(screen.queryByText(en.config.currency.baseLocked)).toBeNull();
+    expect(rateInput().disabled).toBe(false);
+    expect(screen.getByRole("button", { name: en.common.save })).toBeTruthy();
+  });
+});

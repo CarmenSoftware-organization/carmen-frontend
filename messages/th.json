@@ -3105,7 +3105,8 @@
       "codePlaceholder": "เช่น USD",
       "namePlaceholder": "เช่น United States Dollar",
       "symbolPlaceholder": "เช่น $, ฿, €",
-      "ratePlaceholder": "เช่น 0.03195"
+      "ratePlaceholder": "เช่น 0.03195",
+      "baseLocked": "สกุลเงินหลักของ BU แก้ไขหรือลบไม่ได้ อัตราเป็น 1 เสมอ"
     },
     "unit": {
       "entity": "หน่วยนับ",

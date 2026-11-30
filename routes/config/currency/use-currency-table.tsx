@@ -33,8 +33,10 @@ export function useCurrencyTable({
   onDelete,
   containerWidth,
 }: UseCurrencyTableOptions) {
-  const { defaultCurrencyCode, dateTimeFormat } = useProfile();
+  const { defaultCurrencyCode, defaultCurrencyId, dateTimeFormat } =
+    useProfile();
   const tfl = useTranslations("field");
+  const t = useTranslations("config.currency");
 
   const columns: ColumnDef<Currency>[] = [
     {
@@ -115,6 +117,9 @@ export function useCurrencyTable({
     params,
     tableConfig,
     onDelete,
+    // สกุลเงินหลักของ BU ลบไม่ได้ — ปุ่มปิดพร้อมเหตุผล (backend ปฏิเสธด้วย CURRENCY_BASE_READ_ONLY)
+    deleteDisabledTitle: (r) =>
+      r.id === defaultCurrencyId ? t("baseLocked") : undefined,
     hideStatus: true,
     initialState: {
       columnVisibility: { created_at: false, updated_at: false },

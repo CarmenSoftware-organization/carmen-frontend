@@ -12,9 +12,17 @@ interface Props {
   readonly item: Currency;
   readonly onEdit: (item: Currency) => void;
   readonly onDelete?: (item: Currency) => void;
+  /** เหตุผลที่ลบไม่ได้ (เช่น สกุลเงินหลักของ BU) · undefined = ลบได้ */
+  readonly deleteDisabledTitle?: string;
 }
 
-export default function CurrencyCard({ item, onEdit, onDelete, rowNo }: Props) {
+export default function CurrencyCard({
+  item,
+  onEdit,
+  onDelete,
+  rowNo,
+  deleteDisabledTitle,
+}: Props) {
   const tfl = useTranslations("field");
 
   return (
@@ -23,6 +31,7 @@ export default function CurrencyCard({ item, onEdit, onDelete, rowNo }: Props) {
       title={item.name || "..."}
       onOpen={() => onEdit(item)}
       onDelete={onDelete ? () => onDelete(item) : undefined}
+      deleteDisabledTitle={deleteDisabledTitle}
     >
       <ListCardActiveRow active={item.is_active} />
       {item.code && <ListCardRow label={tfl("code")}>{item.code}</ListCardRow>}
