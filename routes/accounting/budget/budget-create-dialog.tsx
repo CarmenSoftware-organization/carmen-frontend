@@ -48,7 +48,7 @@ export function BudgetCreateDialog({
   }
 
   const yearNum = Number(year);
-  const yearValid = Number.isInteger(yearNum) && yearNum >= 1900 && yearNum <= 9999;
+  const yearValid = Number.isInteger(yearNum) && yearNum >= 1900 && yearNum <= 2200;
   const canSubmit = yearValid && name.trim().length > 0 && !create.isPending;
 
   const submit = () => {

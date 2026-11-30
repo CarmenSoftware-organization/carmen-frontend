@@ -137,7 +137,8 @@ export function groupDelta(
     if (id) {
       if (amount === 0) delta.remove.push({ id });
       else if (!sameAmount(original.amounts[i], amount))
-        delta.update.push({ ...input(i), id });
+        // ไม่ส่ง dimensions = BE คงชุดเดิม ไม่เขียนแถว dimension ซ้ำ
+        delta.update.push({ ...input(i), dimensions: undefined, id });
     } else if (amount !== 0) {
       delta.add.push(input(i));
     }

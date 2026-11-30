@@ -14,9 +14,6 @@ export interface Budget {
   total_amount: number;
   created_at: string;
   updated_at: string;
-  // backend ไม่ส่งชื่อผู้สร้าง/ผู้แก้
-  created_by_name?: string | null;
-  updated_by_name?: string | null;
 }
 
 export interface BudgetLine {

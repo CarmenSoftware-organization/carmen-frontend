@@ -36,11 +36,11 @@ export function useBudget(id?: string) {
   });
 }
 
-/** ทุก revision ของปีเดียว — ชุดต่อปีมีน้อยจึงดึงทั้งหมดได้ (perpage -1) */
+/** ทุก revision ของปีเดียว — ชุดต่อปีมีน้อยจึงดึงทั้งหมดได้ (perpage 100 = เพดานของ gateway, -1 โดน 400) */
 export function useBudgetsOfYear(year?: number) {
   const buCode = useBuCode() ?? "";
   const params: ParamsDto = {
-    perpage: -1,
+    perpage: 100,
     filter: `fiscal_year|number:${year}`,
   };
   return useQuery({
