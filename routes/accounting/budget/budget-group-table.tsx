@@ -1,6 +1,6 @@
 "use no memo";
 
-import { useCallback, useMemo } from "react";
+import { useMemo } from "react";
 import { useTranslations } from "use-intl";
 import {
   type ColumnDef,
@@ -16,13 +16,10 @@ import { DataGridTable } from "@/components/ui/data-grid/data-grid-table";
 import { DataGridColumnHeader } from "@/components/ui/data-grid/data-grid-column-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { useChartOfAccountAll } from "@/hooks/use-chart-of-account";
-import { useCostCenterAll } from "@/hooks/use-cost-center";
-import { useDimensionValueFormatter } from "@/hooks/use-dimension-value-formatter";
 import { useAmountFormatter } from "@/hooks/use-number-formatter";
-import type { DimensionRef } from "@/types/gl-dimension";
 import type { BudgetDetail } from "./budget-types";
 import { type BudgetGroup, groupBudgetLines } from "./budget-groups";
+import { type GroupLabeled, useBudgetLabels } from "./use-budget-labels";
 
 interface BudgetGroupTableProps {
   readonly budget: BudgetDetail;
@@ -33,11 +30,7 @@ interface BudgetGroupTableProps {
   readonly onRemove: (group: BudgetGroup) => void;
 }
 
-interface Row {
-  group: BudgetGroup;
-  costCenter: string;
-  account: string;
-}
+type Row = GroupLabeled;
 
 /** ตารางกลุ่มบรรทัดงบ — หนึ่งแถว = cost center × บัญชี × dimension (รวม 12 งวด) */
 export function BudgetGroupTable({
@@ -50,69 +43,12 @@ export function BudgetGroupTable({
 }: BudgetGroupTableProps) {
   const t = useTranslations("accounting.glBudget");
   const formatAmount = useAmountFormatter();
-  const formatDimension = useDimensionValueFormatter();
-  const costCenters = useCostCenterAll();
-  const accounts = useChartOfAccountAll();
 
-  const costCenterById = useMemo(
-    () =>
-      new Map(
-        (costCenters.data ?? []).map((c) => [
-          c.id,
-          { code: c.code, label: `${c.code} · ${c.name}` },
-        ]),
-      ),
-    [costCenters.data],
-  );
-  const accountById = useMemo(
-    () =>
-      new Map(
-        (accounts.data ?? []).map((a) => [
-          a.id,
-          { code: a.code, label: `${a.code} · ${a.description_1}` },
-        ]),
-      ),
-    [accounts.data],
-  );
+  const { labelGroups, dimensionLabel } = useBudgetLabels();
 
-  // groupBudgetLines เรียงตาม id ดิบ — เรียงใหม่ตามรหัสที่ผู้ใช้เห็น
-  const rows = useMemo<Row[]>(() => {
-    const list = groupBudgetLines(budget.lines).map((group) => ({
-      group,
-      costCenter: group.cost_center_id
-        ? (costCenterById.get(group.cost_center_id)?.label ??
-          group.cost_center_id)
-        : "",
-      account:
-        accountById.get(group.chart_of_accounts_id)?.label ??
-        group.chart_of_accounts_id,
-    }));
-    return list.sort(
-      (a, b) =>
-        (a.group.cost_center_id
-          ? (costCenterById.get(a.group.cost_center_id)?.code ?? a.costCenter)
-          : ""
-        ).localeCompare(
-          b.group.cost_center_id
-            ? (costCenterById.get(b.group.cost_center_id)?.code ?? b.costCenter)
-            : "",
-        ) ||
-        (
-          accountById.get(a.group.chart_of_accounts_id)?.code ?? a.account
-        ).localeCompare(
-          accountById.get(b.group.chart_of_accounts_id)?.code ?? b.account,
-        ) ||
-        a.group.dimension_key.localeCompare(b.group.dimension_key),
-    );
-  }, [budget.lines, costCenterById, accountById]);
-
-  const dimensionLabel = useCallback(
-    (d: DimensionRef) => {
-      const name = d.dimension_name ?? d.dimension_code;
-      const value = d.value_name ?? d.value_code ?? formatDimension(d);
-      return name ? `${name}: ${value}` : value;
-    },
-    [formatDimension],
+  const rows = useMemo<Row[]>(
+    () => labelGroups(groupBudgetLines(budget.lines)),
+    [budget.lines, labelGroups],
   );
 
   const columns = useMemo<ColumnDef<Row>[]>(

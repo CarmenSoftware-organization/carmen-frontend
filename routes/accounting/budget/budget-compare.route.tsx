@@ -1,3 +1,5 @@
+import BudgetCompare from "./budget-compare";
+
 export function Component() {
-  return <div />;
+  return <BudgetCompare />;
 }

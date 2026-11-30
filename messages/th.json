@@ -939,6 +939,11 @@
       "inactiveWarning": "ปิดใช้งานแล้ว: {items} บันทึกต่อได้ แต่ควรตรวจสอบ",
       "inactiveAccount": "บัญชี",
       "inactiveCostCenter": "cost center",
+      "compareTitle": "เทียบงบทุก revision",
+      "compareDesc": "เทียบทุก revision ของปีบัญชีเดียวกันเคียงข้างกัน",
+      "backToList": "กลับไปรายการงบ",
+      "noBudgetsInYear": "ไม่มีชุดงบประมาณของปี {year}",
+      "showPeriods": "ดู 12 งวด",
       "inactiveDimensionValue": "ค่า dimension"
     },
     "jvTemplate": {

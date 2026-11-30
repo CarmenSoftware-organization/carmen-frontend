@@ -939,6 +939,11 @@
       "inactiveWarning": "Inactive: {items}. You can still save, but review these.",
       "inactiveAccount": "account",
       "inactiveCostCenter": "cost center",
+      "compareTitle": "Compare budget revisions",
+      "compareDesc": "Every revision of one fiscal year side by side",
+      "backToList": "Back to budgets",
+      "noBudgetsInYear": "No budgets for {year}",
+      "showPeriods": "Show 12 periods",
       "inactiveDimensionValue": "dimension value"
     },
     "jvTemplate": {
