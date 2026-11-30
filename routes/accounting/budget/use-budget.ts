@@ -41,7 +41,7 @@ export function useBudgetsOfYear(year?: number) {
   const buCode = useBuCode() ?? "";
   const params: ParamsDto = {
     perpage: -1,
-    filter: `fiscal_year|int:${year}`,
+    filter: `fiscal_year|number:${year}`,
   };
   return useQuery({
     queryKey: BUDGET_QUERY_KEYS.list(buCode, params),
