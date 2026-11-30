@@ -197,6 +197,29 @@ export const PERMISSIONS = {
     history: viewOnly("report.history"),
   },
   accounting: {
+    // งวดบัญชี: GL ปิด/เปิดงวด · AP/AR/Asset ปิด/เปิดงวดของโมดูลตัวเอง (seed ใน backend)
+    config: {
+      gl: {
+        view: "accounting.config.gl.view",
+        close: "accounting.config.gl.close",
+        reopen: "accounting.config.gl.reopen",
+      },
+      ap: {
+        view: "accounting.config.ap.view",
+        close: "accounting.config.ap.close",
+        reopen: "accounting.config.ap.reopen",
+      },
+      ar: {
+        view: "accounting.config.ar.view",
+        close: "accounting.config.ar.close",
+        reopen: "accounting.config.ar.reopen",
+      },
+      asset: {
+        view: "accounting.config.asset.view",
+        close: "accounting.config.asset.close",
+        reopen: "accounting.config.asset.reopen",
+      },
+    },
     // gateway ap-invoice / ap-payment: submit needs view, void needs void (resource `accounting.ap`)
     ap: {
       view: "accounting.ap.view",

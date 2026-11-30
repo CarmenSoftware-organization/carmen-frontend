@@ -207,6 +207,13 @@ export const API_ENDPOINTS = {
   GL_BANK_ACCOUNTS: (buCode: string) =>
     `/api/proxy/api/config/${buCode}/bank-accounts`,
   GL_PERIODS: (buCode: string) => `/api/proxy/api/config/${buCode}/gl-periods`,
+  GL_PERIOD_MODULE_ACTION: (
+    buCode: string,
+    id: string,
+    module: "ap" | "ar" | "asset",
+    action: "close" | "reopen",
+  ) =>
+    `/api/proxy/api/config/${buCode}/gl-periods/${toSafePathSegment(id)}/modules/${module}/${action}`,
   GL_JV_PREFIXES: (buCode: string) =>
     `/api/proxy/api/config/${buCode}/gl-jv-prefixes`,
   GL_COST_CENTERS: (buCode: string) =>

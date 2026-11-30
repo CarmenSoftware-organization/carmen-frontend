@@ -126,6 +126,7 @@ export function useGlPeriods() {
         end_date: String(item.end_at).slice(0, 10),
         status: item.status as GlPeriodMaster["status"],
         doc_version: Number(item.doc_version ?? 0),
+        modules: (item.modules ?? undefined) as GlPeriodMaster["modules"],
       }));
     },
     enabled: !!buCode,
