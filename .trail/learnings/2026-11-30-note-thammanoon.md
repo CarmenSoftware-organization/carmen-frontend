@@ -3,7 +3,7 @@ title: "คนของแต่ละโมดูลบัญชีปิดง
 author: Thammanoon
 date: 2026-11-30
 branch: feature/module-close-period
-cost: { minutes: 10, tokens: 127446 }
+cost: { minutes: 39, tokens: 287378 }
 id: l-89f02eb9
 scope: repo
 status: active
@@ -12,6 +12,13 @@ touches:
   - docs/superpowers/specs/2026-12-01-module-close-period-design.md
   - constant/module-list.ts
   - routes/router.tsx
+  - components/accounting-period/close-period-history.tsx
+  - components/accounting-period/close-period-panel.tsx
+  - lib/accounting-period/period-sequence.ts
+  - messages/en.json
+  - messages/th.json
+  - routes/accounting/documents/accounting-document-model.test.ts
+  - routes/system-admin/accounting-period/accounting-period-page.tsx
 ---
 
 ## Decided
@@ -19,6 +26,7 @@ touches:
 ผู้ใช้ยืนยันให้บล็อกการข้ามปีด้วย: โมดูลย่อยปิดงวด 1 ของปีใหม่ได้เมื่องวด 12 ของปีก่อนปิดแล้ว ส่วน GL ต้องรองวด 13 ของปีก่อน ถ้าปีก่อนไม่มีในระบบไม่บล็อก ต้องแก้ backend ด้วย
 เลือกแบบ A: เพิ่มเมนูต่อโมดูลและยังเก็บหน้า System Admin Accounting Period ไว้ (สร้างปี + ภาพรวม) ทั้งสองที่ใช้ panel เดียวกัน
 หน้าแสดงการ์ด "งวดถัดไปที่ต้องปิด" ใบเดียว ตามด้วยประวัติ ปุ่ม Reopen มีเฉพาะงวดที่ปิดล่าสุด
+2026-12-01 ตอนเพิ่มเมนู Close Period ใต้ GL/AP/AR/Asset เทสต์ทั้งชุดแดงหนึ่งตัวหลังแก้ไปแล้วหนึ่งไฟล์ เพราะรายการชื่อเมนูของ AP ถูกเขียนตายตัวไว้ในเทสต์สองที่
 
 ## Tried and ruled out
 - การ์ดบน dashboard ของโมดูล: dashboard ทั้ง 4 ใช้ route เดียวกัน และวางตารางประวัติไม่ได้
@@ -33,3 +41,9 @@ In the code:
 - spec: docs/superpowers/specs/2026-12-01-module-close-period-design.md
 - BE: apps/micro-business/src/gl/gl-period/gl-period.service.ts (close, closeModule, reopen, reopenModule)
 - FE: routes/system-admin/accounting-period/, constant/module-list.ts, routes/router.tsx
+- แก้แค่เทสต์ navigation แล้วผ่าน `bun test:run constant/` แต่เทสต์อีกไฟล์อยู่นอก constant/ จึงไม่ถูกรันในขั้นตรวจของ task — ต้องรันทั้งชุดก่อนสรุป
+- AR ก็ถูกนับในเทสต์ navigation ด้วย
+
+- constant/accounting-navigation.test.ts (AP + AR leaf lists)
+- routes/accounting/documents/accounting-document-model.test.ts (AP leaf list)
+- constant/module-list.ts accountingModuleSections
