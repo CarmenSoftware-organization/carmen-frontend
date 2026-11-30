@@ -926,6 +926,7 @@
       "periodLocked": "Period is closed or locked",
       "periodAmountLabel": "Amount for period {n}",
       "groupSaved": "Budget line saved",
+      "revisionCreateMismatch": "Could not create budget set Rev {rev} — reload the page and try again",
       "accountRequired": "Select an account",
       "dimensionsLoadError": "Unable to load account dimensions",
       "inactiveWarning": "Inactive: {items}. You can still save, but review these.",

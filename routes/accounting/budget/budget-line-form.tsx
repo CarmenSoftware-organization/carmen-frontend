@@ -62,6 +62,9 @@ const PERIODS = Array.from({ length: 12 }, (_, i) => i + 1);
 const REVISIONS = Array.from({ length: MAX_BUDGET_REVISIONS + 1 }, (_, i) => i);
 const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
 
+/** backend ออกเลข revision ไม่ตรงกับที่ต้องการ — ข้อความแปลแล้ว แสดงตรง ๆ */
+class RevisionMismatchError extends Error {}
+
 interface BudgetLineFormProps {
   readonly year: number;
   /** ชุดที่เปิดมาจาก list (ไว้โชว์หัวฟอร์ม/กลับ list) — null = ปีนี้ยังไม่มีชุดงบ */
@@ -334,20 +337,25 @@ export function BudgetLineForm({
     void (async () => {
       setSaving(true);
       try {
-        // ยิงทีละชุดตามลำดับ revision — backend ตั้งเลข revision เอง (ไม่มี = 0, มี = max+1)
-        // จึงต้องสร้างชุดที่ขาดข้างล่างให้ครบ (ว่าง) ก่อนถึงชุดเป้าหมาย
+        // ยิงทีละชุดตามลำดับ revision — backend ตั้งเลข revision เอง (เลขว่างต่ำสุด: 0 ก่อน แล้วเติมช่องว่าง)
+        // จึงสร้างชุดว่างไปเรื่อย ๆ จนได้เลขเป้าหมาย แล้วใช้เลขที่ backend ตอบกลับจริง ไม่เดาเอง
+        // (ปีที่ไม่มี rev 0 แต่มี Rev 1 — ชุดงบประจำปีถูกลบ — เคยพังตรงนี้เพราะเดาว่าเป็น max+1)
         const ids = new Map(
           sets.map((x) => [x.revision, { id: x.id, v: x.doc_version }]),
         );
-        let maxRev = sets.reduce((m, x) => Math.max(m, x.revision), -1);
         for (const { rev, delta } of steps) {
-          while (maxRev < rev) {
-            const { id } = await create.mutateAsync({
+          while (!ids.has(rev)) {
+            const created = await create.mutateAsync({
               fiscal_year: year,
               name: `Budget ${year}`,
             });
-            maxRev += 1;
-            ids.set(maxRev, { id, v: 0 });
+            const got = created.revision;
+            // backend ที่ยังออกเลข max+1 อาจข้ามเลขเป้าหมาย — หยุดก่อนวนไม่จบ
+            if (got == null || got > rev || ids.has(got))
+              throw new RevisionMismatchError(
+                t("revisionCreateMismatch", { rev }),
+              );
+            ids.set(got, { id: created.id, v: 0 });
           }
           const target = ids.get(rev)!;
           await update.mutateAsync({
@@ -360,7 +368,8 @@ export function BudgetLineForm({
         backToList(budget?.revision);
       } catch (err) {
         // บางชุดอาจบันทึกไปแล้ว — โหลดสถานะจริงใหม่ ผู้ใช้เห็นว่าอะไรค้าง
-        errorToast(err);
+        if (err instanceof RevisionMismatchError) toast.error(err.message);
+        else errorToast(err);
         void queryClient.invalidateQueries({
           queryKey: BUDGET_QUERY_KEYS.root(buCode ?? ""),
         });

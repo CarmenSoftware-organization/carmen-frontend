@@ -926,6 +926,7 @@
       "periodLocked": "งวดนี้ปิดหรือล็อกแล้ว",
       "periodAmountLabel": "ยอดงวดที่ {n}",
       "groupSaved": "บันทึกบรรทัดงบแล้ว",
+      "revisionCreateMismatch": "สร้างชุดงบ Rev {rev} ไม่ได้ — โหลดหน้าใหม่แล้วลองอีกครั้ง",
       "accountRequired": "เลือกบัญชี",
       "dimensionsLoadError": "โหลด dimension ของบัญชีไม่สำเร็จ",
       "inactiveWarning": "ปิดใช้งานแล้ว: {items} บันทึกต่อได้ แต่ควรตรวจสอบ",
