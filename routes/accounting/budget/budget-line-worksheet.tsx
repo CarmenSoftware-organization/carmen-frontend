@@ -50,10 +50,11 @@ const sum = (a: readonly number[]) =>
  * ตารางยอดของบรรทัดงบ — งวด × (ปีก่อน · Annual · Rev 1–4) ในตารางเดียว แบบ Carmen4
  * ทุก revision แก้ได้ (งวดที่ปิด/ล็อกปิดช่องทุกคอลัมน์)
  * ปุ่ม ⇤ ในหัวคอลัมน์ = คัดลอกคอลัมน์ซ้ายมือมาใส่ — ของ Annual คือคัดลอกจากปีก่อน
- * คอลัมน์ปีก่อนแสดงเฉพาะเมื่อปีก่อนมีบรรทัดนี้
+ * คอลัมน์ปีก่อนแสดงตลอด — ถ้าปีก่อนไม่มีบรรทัดนี้ ช่องยอดเป็น "—" และปุ่ม ⇤ ของ Annual ถูกปิด
  */
 export function BudgetLineWorksheet({
   amountsByRev,
+  prevYear,
   prevAmounts,
   periodEnd,
   isLocked,
@@ -63,7 +64,8 @@ export function BudgetLineWorksheet({
   onCopyFromPrevious,
 }: {
   readonly amountsByRev: Record<number, number[]>;
-  /** ยอดปีก่อนของบรรทัดนี้ — undefined = ปีก่อนไม่มีบรรทัดนี้ (ซ่อนคอลัมน์) */
+  readonly prevYear: number;
+  /** ยอดปีก่อนของบรรทัดนี้ — undefined = ยังไม่ตรงบรรทัดปีก่อน (คอลัมน์ยังแสดง ช่องเป็น "—") */
   readonly prevAmounts: readonly number[] | undefined;
   readonly periodEnd: (period: number) => string | undefined;
   readonly isLocked: (period: number) => boolean;
@@ -90,15 +92,13 @@ export function BudgetLineWorksheet({
             <th scope="col" className="w-20 px-3 py-2 align-bottom font-medium">
               {t("period")}
             </th>
-            {hasPrev && (
-              <th
-                scope="col"
-                className="border-l px-3 py-2 text-right align-bottom font-medium whitespace-nowrap"
-              >
-                <div>{t("previousYear")}</div>
-                <div className="text-xs font-normal">{t("reference")}</div>
-              </th>
-            )}
+            <th
+              scope="col"
+              className="border-l px-3 py-2 text-right align-bottom font-medium whitespace-nowrap"
+            >
+              <div>{t("yearLabel", { year: prevYear })}</div>
+              <div className="text-xs font-normal">{t("reference")}</div>
+            </th>
             {REVISIONS.map((n) => {
               const canCopy = !readOnly && (n > 0 || hasPrev);
               const copyLabel =
@@ -113,26 +113,24 @@ export function BudgetLineWorksheet({
                     <div className="text-foreground text-right whitespace-nowrap">
                       {revisionLabel(n)}
                     </div>
-                    {(n > 0 || hasPrev) && (
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon-xs"
-                            // ปุ่มนี้มีทุกคอลัมน์ — ใส่ชื่อคอลัมน์ปลายทาง ไม่งั้น screen reader ได้ยินชื่อซ้ำ 4 ปุ่ม
-                            aria-label={`${revisionLabel(n)}: ${copyLabel}`}
-                            disabled={!canCopy}
-                            onClick={() =>
-                              n === 0 ? onCopyFromPrevious() : onCopyFromLeft(n)
-                            }
-                          >
-                            <ArrowLeftToLine />
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>{copyLabel}</TooltipContent>
-                      </Tooltip>
-                    )}
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-xs"
+                          // ปุ่มนี้มีทุกคอลัมน์ — ใส่ชื่อคอลัมน์ปลายทาง ไม่งั้น screen reader ได้ยินชื่อซ้ำ 4 ปุ่ม
+                          aria-label={`${revisionLabel(n)}: ${copyLabel}`}
+                          disabled={!canCopy}
+                          onClick={() =>
+                            n === 0 ? onCopyFromPrevious() : onCopyFromLeft(n)
+                          }
+                        >
+                          <ArrowLeftToLine />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>{copyLabel}</TooltipContent>
+                    </Tooltip>
                   </div>
                 </th>
               );
@@ -172,11 +170,9 @@ export function BudgetLineWorksheet({
                     </div>
                   )}
                 </th>
-                {hasPrev && (
-                  <td className="text-muted-foreground border-l px-3 py-0.5 text-right tabular-nums">
-                    {formatAmount(prevAmounts[p - 1] ?? 0)}
-                  </td>
-                )}
+                <td className="text-muted-foreground border-l px-3 py-0.5 text-right tabular-nums">
+                  {hasPrev ? formatAmount(prevAmounts[p - 1] ?? 0) : "—"}
+                </td>
                 {REVISIONS.map((n) => (
                   <td key={n} className="border-l px-2 py-0.5">
                     <AmountCell
@@ -208,11 +204,9 @@ export function BudgetLineWorksheet({
             <th scope="row" className="px-3 py-2 text-left font-medium">
               {t("total")}
             </th>
-            {hasPrev && (
-              <td className="text-muted-foreground border-l px-3 py-2 text-right tabular-nums">
-                {formatAmount(sum(prevAmounts))}
-              </td>
-            )}
+            <td className="text-muted-foreground border-l px-3 py-2 text-right tabular-nums">
+              {hasPrev ? formatAmount(sum(prevAmounts)) : "—"}
+            </td>
             {REVISIONS.map((n) => (
               <td
                 key={n}

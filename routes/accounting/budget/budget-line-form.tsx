@@ -504,6 +504,7 @@ export function BudgetLineForm({
 
         <BudgetLineWorksheet
           amountsByRev={amountsByRev}
+          prevYear={year - 1}
           prevAmounts={prev?.amounts}
           periodEnd={(n) => periodRows.get(n)?.end_date}
           isLocked={isLocked}

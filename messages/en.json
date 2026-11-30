@@ -896,6 +896,7 @@
       "account": "Account",
       "dimensions": "Dimensions",
       "previousYear": "Previous year",
+      "yearLabel": "Year {year}",
       "reference": "Reference",
       "thisYear": "This year",
       "actionsColumn": "Actions",

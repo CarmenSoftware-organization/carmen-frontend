@@ -896,6 +896,7 @@
       "account": "บัญชี",
       "dimensions": "Dimension",
       "previousYear": "ปีก่อน",
+      "yearLabel": "ปี {year}",
       "reference": "อ้างอิง",
       "thisYear": "ปีนี้",
       "actionsColumn": "การดำเนินการ",
