@@ -18,10 +18,10 @@ export function AmountCell({
     <Input
       type="text"
       inputMode="decimal"
-      size="sm"
+      size="xs"
       aria-label={ariaLabel}
       disabled={disabled}
-      className="w-36 text-right tabular-nums"
+      className="min-w-28 text-right tabular-nums"
       value={draft ?? value.toFixed(2)}
       onFocus={(e) => {
         setDraft(value === 0 ? "" : String(value));
