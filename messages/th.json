@@ -4386,19 +4386,9 @@
       "tabAr": "งวด AR",
       "tabAsset": "งวดสินทรัพย์",
       "subLedgers": "บัญชีย่อย",
-      "closeBlocked": "ต้องปิดงวด AP / AR / สินทรัพย์ก่อน",
       "noPeriodsForYear": "ปีนี้ยังไม่มีงวด",
       "noPeriodsForYearDesc": "กด สร้างปีบัญชี เพื่อสร้างงวดของปีนี้",
-      "closedAt": "ปิดเมื่อ",
-      "glClosed": "GL ปิดแล้ว",
-      "closedToast": "ปิดงวดแล้ว: {period}",
-      "reopenedToast": "เปิดงวดอีกครั้งแล้ว: {period}",
-      "confirmCloseTitle": "ปิดงวดนี้หรือไม่",
-      "confirmCloseDesc": "เมื่อปิดงวด {period} โมดูลนี้จะบันทึกหรือยกเลิกรายการในงวดนั้นไม่ได้",
-      "confirmReopenTitle": "เปิดงวดนี้อีกครั้งหรือไม่",
-      "confirmReopenDesc": "เมื่อเปิดงวด {period} อีกครั้ง โมดูลนี้จะบันทึกและยกเลิกรายการในงวดนั้นได้อีก",
-      "noModuleData": "ยังไม่มีข้อมูลงวดของโมดูลนี้",
-      "noModuleDataDesc": "ต้องอัปเดต backend ก่อนจึงจะจัดการงวดของโมดูลได้"
+      "glClosed": "GL ปิดแล้ว"
     },
     "inventoryPeriod": {
       "entity": "รอบสินค้าคงคลัง",
