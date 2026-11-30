@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import { useSearchParams } from "react-router";
 import { useCan } from "@/hooks/use-can";
 import { useLicense } from "@/hooks/use-license";
@@ -21,8 +21,15 @@ export function useAccountingPeriodTabs() {
   const { isLicensed } = useLicense();
   const { can } = useCan();
 
-  const licensedPeriodModules = PERIOD_MODULES.filter((m) =>
+  // isLicensed เป็นฟังก์ชันใหม่ทุก render → key ด้วยสตริงของโมดูลที่มี license
+  // เพื่อให้ array คงที่ (ตาราง GL memo คอลัมน์ตามมัน)
+  const licensedKey = PERIOD_MODULES.filter((m) =>
     isLicensed(`accounting.config.${m}`),
+  ).join(",");
+  const licensedPeriodModules = useMemo(
+    () =>
+      (licensedKey ? licensedKey.split(",") : []) as AccountingPeriodModule[],
+    [licensedKey],
   );
 
   const tabs: AccountingPeriodTab[] = [
