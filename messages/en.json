@@ -924,7 +924,22 @@
       "deleteConfirm": "Delete {name}? This cannot be undone.",
       "removeGroupTitle": "Remove budget line?",
       "removeGroupConfirm": "All 12 periods of this line will be removed.",
-      "groupRemoved": "Budget line removed"
+      "groupRemoved": "Budget line removed",
+      "editorDesc": "Fiscal year {year} · 12 periods",
+      "periods": "Periods",
+      "period": "Period",
+      "periodEnd": "Period end",
+      "total": "Total",
+      "copyFromPrevious": "Copy from previous year",
+      "periodLocked": "Period is closed or locked",
+      "periodAmountLabel": "Amount for period {n}",
+      "groupSaved": "Budget line saved",
+      "accountRequired": "Select an account",
+      "dimensionsLoadError": "Unable to load account dimensions",
+      "inactiveWarning": "Inactive: {items}. You can still save, but review these.",
+      "inactiveAccount": "account",
+      "inactiveCostCenter": "cost center",
+      "inactiveDimensionValue": "dimension value"
     },
     "jvTemplate": {
       "titleAll": "JV Templates",

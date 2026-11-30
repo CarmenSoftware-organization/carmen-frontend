@@ -1,6 +1,6 @@
 "use no memo";
 
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { useTranslations } from "use-intl";
 import {
   type ColumnDef,
@@ -106,11 +106,14 @@ export function BudgetGroupTable({
     );
   }, [budget.lines, costCenterById, accountById]);
 
-  const dimensionLabel = (d: DimensionRef) => {
-    const name = d.dimension_name ?? d.dimension_code;
-    const value = d.value_name ?? d.value_code ?? formatDimension(d);
-    return name ? `${name}: ${value}` : value;
-  };
+  const dimensionLabel = useCallback(
+    (d: DimensionRef) => {
+      const name = d.dimension_name ?? d.dimension_code;
+      const value = d.value_name ?? d.value_code ?? formatDimension(d);
+      return name ? `${name}: ${value}` : value;
+    },
+    [formatDimension],
+  );
 
   const columns = useMemo<ColumnDef<Row>[]>(
     () => [
@@ -248,9 +251,7 @@ export function BudgetGroupTable({
             } satisfies ColumnDef<Row>,
           ]),
     ],
-    // dimensionLabel เปลี่ยนตาม formatDimension — ใช้ผ่าน closure ล่าสุดของ formatter
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [t, prevByKey, formatAmount, readOnly, onEdit, onRemove],
+    [t, prevByKey, formatAmount, readOnly, onEdit, onRemove, dimensionLabel],
   );
 
   const table = useReactTable({
@@ -277,9 +278,10 @@ export function BudgetGroupTable({
           <DataGridTable />
         </DataGridContainer>
       </DataGrid>
-      {readOnly ? (
+      {budget.status !== "draft" && (
         <p className="text-muted-foreground px-1">{t("readOnlyHint")}</p>
-      ) : (
+      )}
+      {!readOnly && (
         <div>
           <Button type="button" variant="outline" size="sm" onClick={onAdd}>
             <Plus />

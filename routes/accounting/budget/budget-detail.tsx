@@ -13,6 +13,7 @@ import { type BudgetGroup, groupDelta } from "./budget-groups";
 import type { BudgetDetail } from "./budget-types";
 import { BudgetHeaderCard } from "./budget-header-card";
 import { BudgetGroupTable } from "./budget-group-table";
+import { BudgetGroupEditor } from "./budget-group-editor";
 import { usePreviousYearGroups } from "./use-previous-year-groups";
 import { useBudget, useUpdateBudget } from "./use-budget";
 
@@ -53,8 +54,8 @@ function BudgetDetailBody({ budget }: { readonly budget: BudgetDetail }) {
   const { can, canWrite } = useCan();
   const update = useUpdateBudget();
   const prev = usePreviousYearGroups(budget.fiscal_year);
-  // กลุ่มที่กำลังแก้ ('new' = เพิ่มกลุ่มใหม่) — ตัวแก้กลุ่มจะต่อในงานถัดไป
-  const [, setEditing] = useState<BudgetGroup | "new" | null>(null);
+  // กลุ่มที่กำลังแก้ ('new' = เพิ่มกลุ่มใหม่)
+  const [editing, setEditing] = useState<BudgetGroup | "new" | null>(null);
   const [removing, setRemoving] = useState<BudgetGroup | null>(null);
 
   const readOnly =
@@ -105,6 +106,15 @@ function BudgetDetailBody({ budget }: { readonly budget: BudgetDetail }) {
           onRemove={setRemoving}
         />
       </div>
+      <BudgetGroupEditor
+        open={editing !== null}
+        onOpenChange={(o) => !o && setEditing(null)}
+        budget={budget}
+        group={editing === "new" ? null : editing}
+        prev={
+          editing && editing !== "new" ? prev.byKey.get(editing.key) : undefined
+        }
+      />
       <DeleteDialog
         open={removing !== null}
         onOpenChange={(o) => !o && setRemoving(null)}

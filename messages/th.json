@@ -924,7 +924,22 @@
       "deleteConfirm": "ลบ {name}? ไม่สามารถกู้คืนได้",
       "removeGroupTitle": "ลบบรรทัดงบ?",
       "removeGroupConfirm": "ยอดทั้ง 12 งวดของบรรทัดนี้จะถูกลบ",
-      "groupRemoved": "ลบบรรทัดงบแล้ว"
+      "groupRemoved": "ลบบรรทัดงบแล้ว",
+      "editorDesc": "ปีงบ {year} · 12 งวด",
+      "periods": "งวด",
+      "period": "งวด",
+      "periodEnd": "วันสิ้นงวด",
+      "total": "รวม",
+      "copyFromPrevious": "คัดลอกจากปีก่อน",
+      "periodLocked": "งวดนี้ปิดหรือล็อกแล้ว",
+      "periodAmountLabel": "ยอดงวดที่ {n}",
+      "groupSaved": "บันทึกบรรทัดงบแล้ว",
+      "accountRequired": "เลือกบัญชี",
+      "dimensionsLoadError": "โหลด dimension ของบัญชีไม่สำเร็จ",
+      "inactiveWarning": "ปิดใช้งานแล้ว: {items} บันทึกต่อได้ แต่ควรตรวจสอบ",
+      "inactiveAccount": "บัญชี",
+      "inactiveCostCenter": "cost center",
+      "inactiveDimensionValue": "ค่า dimension"
     },
     "jvTemplate": {
       "titleAll": "แม่แบบ JV",
