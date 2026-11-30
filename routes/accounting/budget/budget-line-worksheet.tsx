@@ -1,7 +1,8 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { useTranslations } from "use-intl";
 import { ArrowRight, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Tooltip,
   TooltipContent,
@@ -47,10 +48,12 @@ const sum = (a: readonly number[]) =>
   Math.round((a.reduce((s, v) => s + v, 0) + Number.EPSILON) * 100) / 100;
 
 /**
- * ตารางยอดของบรรทัดงบ — งวด × (ปีก่อน · Annual · Rev 1–4) ในตารางเดียว แบบ Carmen4
- * ทุก revision แก้ได้ (งวดที่ปิด/ล็อกปิดช่องทุกคอลัมน์)
- * ปุ่ม → หน้าชื่อคอลัมน์ = คัดลอกคอลัมน์ซ้ายมือมาใส่ — ของ Annual คือคัดลอกจากปีก่อน
- * คอลัมน์ปีก่อนแสดงตลอด — ถ้าปีก่อนไม่มีบรรทัดนี้ ช่องยอดเป็น "—" และปุ่ม → ของ Annual ถูกปิด
+ * ยอดของบรรทัดงบ แบ่งสองแท็บแบบ Carmen4
+ * - Annual Budget: ปีก่อน (อ้างอิง) → Annual
+ * - Revision Budget: Annual (อ้างอิง) → Rev 1–4
+ * ทุก revision แก้ได้ (งวดที่ปิด/ล็อกปิดช่อง) · ปุ่ม → หน้าชื่อคอลัมน์ = คัดลอกคอลัมน์ซ้ายมือมาใส่
+ * คอลัมน์อ้างอิงแสดงตลอด — ปีก่อนไม่มีบรรทัดนี้ = "—" และปุ่ม → ของ Annual ถูกปิด
+ * แท็บที่ไม่ได้เปิดไม่ถูก render — Tab ระหว่างช่องจึงวนอยู่ในแท็บเดียว
  */
 export function BudgetLineWorksheet({
   amountsByRev,
@@ -76,16 +79,84 @@ export function BudgetLineWorksheet({
 }) {
   const t = useTranslations("accounting.glBudget");
   const revisionLabel = useRevisionLabel();
+  const [tab, setTab] = useState("annual");
+  const shared = { amountsByRev, periodEnd, isLocked, readOnly, onChange };
+
+  return (
+    <Tabs value={tab} onValueChange={setTab}>
+      <TabsList>
+        <TabsTrigger value="annual">{t("tabAnnual")}</TabsTrigger>
+        <TabsTrigger value="revision">{t("tabRevision")}</TabsTrigger>
+      </TabsList>
+      <TabsContent value="annual">
+        <WorksheetTable
+          {...shared}
+          label={t("tabAnnual")}
+          reference={{
+            title: t("yearLabel", { year: prevYear }),
+            amounts: prevAmounts,
+          }}
+          revisions={ANNUAL}
+          onCopy={() => onCopyFromPrevious()}
+          copyLabel={() => t("copyFromPrevious")}
+        />
+      </TabsContent>
+      <TabsContent value="revision">
+        <WorksheetTable
+          {...shared}
+          label={t("tabRevision")}
+          reference={{ title: revisionLabel(0), amounts: amountsByRev[0] }}
+          revisions={REVISION_COLS}
+          onCopy={onCopyFromLeft}
+          copyLabel={() => t("copyFromLeft")}
+        />
+      </TabsContent>
+    </Tabs>
+  );
+}
+
+const ANNUAL = [0];
+const REVISION_COLS = REVISIONS.filter((n) => n > 0);
+
+function WorksheetTable({
+  label,
+  reference,
+  revisions,
+  amountsByRev,
+  periodEnd,
+  isLocked,
+  readOnly,
+  onChange,
+  onCopy,
+  copyLabel,
+}: {
+  readonly label: string;
+  /** คอลัมน์อ้างอิงซ้ายสุด (อ่านอย่างเดียว) — amounts undefined = "—" และปุ่มคัดลอกคอลัมน์แรกปิด */
+  readonly reference: {
+    readonly title: string;
+    readonly amounts: readonly number[] | undefined;
+  };
+  readonly revisions: readonly number[];
+  readonly amountsByRev: Record<number, number[]>;
+  readonly periodEnd: (period: number) => string | undefined;
+  readonly isLocked: (period: number) => boolean;
+  readonly readOnly: boolean;
+  readonly onChange: (rev: number, idx: number, value: number) => void;
+  readonly onCopy: (rev: number) => void;
+  readonly copyLabel: (rev: number) => string;
+}) {
+  const t = useTranslations("accounting.glBudget");
+  const revisionLabel = useRevisionLabel();
   const formatAmount = useAmountFormatter();
-  const hasPrev = prevAmounts !== undefined;
+  const refAmounts = reference.amounts;
   const tableRef = useRef<HTMLTableElement>(null);
 
   return (
     <div className="overflow-x-auto rounded-md border">
       <table
         ref={tableRef}
-        className="w-full min-w-[48rem] border-collapse"
-        aria-label={t("worksheetLabel")}
+        className="w-full min-w-[32rem] border-collapse"
+        aria-label={`${t("worksheetLabel")} — ${label}`}
       >
         <thead>
           <tr className="bg-muted/40 text-muted-foreground border-b text-left">
@@ -96,13 +167,13 @@ export function BudgetLineWorksheet({
               scope="col"
               className="border-l px-3 py-2 text-right align-bottom font-medium whitespace-nowrap"
             >
-              <div>{t("yearLabel", { year: prevYear })}</div>
+              <div>{reference.title}</div>
               <div className="text-xs font-normal">{t("reference")}</div>
             </th>
-            {REVISIONS.map((n) => {
-              const canCopy = !readOnly && (n > 0 || hasPrev);
-              const copyLabel =
-                n === 0 ? t("copyFromPrevious") : t("copyFromLeft");
+            {revisions.map((n, i) => {
+              // คอลัมน์แรกคัดลอกจากคอลัมน์อ้างอิง — ปิดเมื่ออ้างอิงไม่มียอด
+              const canCopy = !readOnly && (i > 0 || refAmounts !== undefined);
+              const tip = copyLabel(n);
               return (
                 <th
                   key={n}
@@ -116,17 +187,15 @@ export function BudgetLineWorksheet({
                           type="button"
                           variant="outline"
                           size="icon-xs"
-                          // ปุ่มนี้มีทุกคอลัมน์ — ใส่ชื่อคอลัมน์ปลายทาง ไม่งั้น screen reader ได้ยินชื่อซ้ำ 4 ปุ่ม
-                          aria-label={`${revisionLabel(n)}: ${copyLabel}`}
+                          // ปุ่มนี้มีทุกคอลัมน์ — ใส่ชื่อคอลัมน์ปลายทาง ไม่งั้น screen reader ได้ยินชื่อซ้ำ
+                          aria-label={`${revisionLabel(n)}: ${tip}`}
                           disabled={!canCopy}
-                          onClick={() =>
-                            n === 0 ? onCopyFromPrevious() : onCopyFromLeft(n)
-                          }
+                          onClick={() => onCopy(n)}
                         >
                           <ArrowRight />
                         </Button>
                       </TooltipTrigger>
-                      <TooltipContent>{copyLabel}</TooltipContent>
+                      <TooltipContent>{tip}</TooltipContent>
                     </Tooltip>
                     <div className="text-foreground text-right whitespace-nowrap">
                       {revisionLabel(n)}
@@ -171,9 +240,9 @@ export function BudgetLineWorksheet({
                   )}
                 </th>
                 <td className="text-muted-foreground border-l px-3 py-0.5 text-right tabular-nums">
-                  {hasPrev ? formatAmount(prevAmounts[p - 1] ?? 0) : "—"}
+                  {refAmounts ? formatAmount(refAmounts[p - 1] ?? 0) : "—"}
                 </td>
-                {REVISIONS.map((n) => (
+                {revisions.map((n) => (
                   <td key={n} className="border-l px-2 py-0.5">
                     <AmountCell
                       rev={n}
@@ -205,9 +274,9 @@ export function BudgetLineWorksheet({
               {t("total")}
             </th>
             <td className="text-muted-foreground border-l px-3 py-2 text-right tabular-nums">
-              {hasPrev ? formatAmount(sum(prevAmounts)) : "—"}
+              {refAmounts ? formatAmount(sum(refAmounts)) : "—"}
             </td>
-            {REVISIONS.map((n) => (
+            {revisions.map((n) => (
               <td
                 key={n}
                 className="border-l px-3 py-2 text-right tabular-nums"
