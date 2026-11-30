@@ -19,12 +19,18 @@ import type { PoForGrn } from "@/types/purchase-order";
 import type { INVENTORY_TYPE } from "@/constant/location";
 import { selectableDetailIds, usableLocations } from "./grn-po-usable";
 import type { OcrLineResult } from "./from-po/grn-ocr.types";
+import { ocrRowKey } from "./from-po/apply-ocr-result";
 
 /** ผลสแกนใบส่งของ — ส่งมาเฉพาะ wizard สร้างจาก PO; dialog เพิ่ม PO ในฟอร์มไม่ส่ง */
 export interface GrnPoSelectOcr {
   readonly byDetail: ReadonlyMap<string, OcrLineResult>;
   /** ส่วนที่ AI อ่านได้เกินยอดค้างรวมของบรรทัด PO (ต่อ po_detail_id) */
   readonly overByDetail: Readonly<Record<string, number>>;
+  /**
+   * จำนวนรับต่อแถวคลังหลังเทผล AI (คีย์ `ocrRowKey`) — แถวคลังโชว์ตัวนี้แทนยอดค้าง
+   * ไม่งั้นคลังโชว์ "รับ 12" ทั้งที่ป้ายบอก AI อ่านได้ 6 และฟอร์มจะได้ 6
+   */
+  readonly aiQtyByRow: Readonly<Record<string, number>>;
 }
 
 interface GrnPoSelectListProps {
@@ -286,7 +292,9 @@ export function GrnPoSelectList({
                             <span className="text-micro-legal me-1 tracking-wide uppercase">
                               {tfl("received")}
                             </span>
-                            {loc.remain_qty ?? loc.order_qty}{" "}
+                            {ocr?.aiQtyByRow[ocrRowKey(d.id, loc.location_id)] ??
+                              loc.remain_qty ??
+                              loc.order_qty}{" "}
                             <span className="text-micro">
                               {d.order_unit_name}
                             </span>

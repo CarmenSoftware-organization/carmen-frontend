@@ -89,9 +89,11 @@ export function FromPoContent() {
         po.po_detail?.flatMap((d) => mapPoDetailToItems(d, po.id, po.po_no)) ??
         [],
     );
+    const applied = applyOcrToItems(allItems, poList, ocr);
     return {
       byDetail: new Map(ocr.lines.map((l) => [l.po_detail_id, l] as const)),
-      overByDetail: applyOcrToItems(allItems, poList, ocr).overByDetail,
+      overByDetail: applied.overByDetail,
+      aiQtyByRow: applied.aiQtyByRow,
     };
   }, [poList, ocr]);
 
