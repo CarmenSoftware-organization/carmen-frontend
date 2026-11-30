@@ -30,22 +30,23 @@
 ### License key
 
 `ai.grn_ocr` ใต้ root `ai` ที่มีอยู่แล้ว (บ้านของฟีเจอร์ AI ตั้งแต่ย้าย `ai.mcp`)
-label **"AI GRN OCR"** · description เช่น "Scan delivery notes with AI to pre-fill GRN
-received quantities" · `sort_order` 2002 · state `active`
+label ที่ generate ได้ "GRN OCR" ใต้พ่อ "AI" (ผู้ใช้เห็น "AI › GRN OCR") · state `active`
+· sort_order ให้ generator คำนวณ
 
 ### BE (`carmen-turborepo-backend`)
 
-- `packages/prisma-shared-schema-backstage/prisma/seed.license-feature.data.ts` — เพิ่มแถว `ai.grn_ocr`
-- `prisma/permission.route-map.ts` `SUB_PATH_RESOURCE_MAP` — เพิ่มกฎ `'app:good-received-notes'`
-  prefix `ocr-match` → `ai.grn_ocr`, fallback `procurement.goods_received_note`
-  (ท่าเดียวกับ `app:reports` → `report.history`) · ชั้นที่สองของ path อื่นเป็น id → ตก fallback
-- `bun run generate:license-catalog` → `license-catalog.generated.ts` · `audit:license-catalog` ต้องผ่าน
-- spec ของ `license-route-resolver` เพิ่มเคส ocr-match → `ai.grn_ocr` (ancestors `['ai']`)
-  และ `good-received-notes/<id>` ยังเป็น `procurement.goods_received_note`
-  — ⚠️ ตาม preference ผู้ใช้ข้ามการเขียนเทสต์ใหม่ได้; แต่ถ้า spec เดิมมี snapshot ของ map ต้องแก้ให้เขียว
-- ต้องตรวจว่าการเพิ่มกฎ sub-path ไม่ทำให้ **permission** ของ ocr-match เปลี่ยน
-  (`SUB_PATH_RESOURCE_MAP` ใช้ร่วมกับฝั่ง permission) — ถ้าเปลี่ยน ให้แยก map ฝั่ง license
-  ออก หรือยืนยันว่า permission ของ endpoint นี้ยังเป็นของ GRN
+> แก้หลังอนุมัติ (ตอนเขียนแผน): เดิมเขียนว่าใช้ `SUB_PATH_RESOURCE_MAP` แต่ map นั้นใช้ร่วมกับ
+> ด่าน permission coverage — repo มี `LICENSE_ROUTE_OVERRIDES` ที่เป็นของ license อย่างเดียว
+> อยู่แล้ว (ท่าเดียวกับ `app:pos-sales` → `interface.pos`) จึงใช้ตัวนั้น permission ไม่เปลี่ยน
+> และ `seed.license-feature.data.ts` เป็นไฟล์ generate ไม่แก้มือ
+
+- `packages/prisma-shared-schema-backstage/prisma/permission.route-map.ts`
+  - `LICENSE_ROUTE_OVERRIDES` เพิ่ม `'app:good-received-notes/ocr-match': 'ai.grn_ocr'`
+    (resolver ลองคีย์สองชั้นก่อน → ocr-match ได้ `ai.grn_ocr`; `good-received-notes/<id>` ตกคีย์ชั้นเดียวเดิม)
+  - `LICENSE_ONLY_RESOURCES` เพิ่ม `['ai.grn_ocr', 'Scan delivery notes with AI to pre-fill GRN received quantities']`
+- `scripts/generate-license-catalog/run.ts` `ACRONYMS` เพิ่ม `'grn'`, `'ocr'` → label "GRN OCR"
+  (ใต้พ่อ "AI" = "AI › GRN OCR" แบบเดียวกับ "AI › MCP")
+- `bun run generate:license-catalog` → `license-catalog.generated.ts` + `seed.license-feature.data.ts`
 
 ### FE (`carmen-frontend`)
 
