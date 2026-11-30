@@ -17,6 +17,9 @@ import type {
 import type { ParamsDto, PaginatedResponse } from "@/types/params";
 import { CACHE_DYNAMIC, CACHE_STATIC } from "@/lib/cache-config";
 
+/** ขนาดหน้าตอนวนดึง PO ของผู้ขายสำหรับสร้าง GRN ให้ครบทุกหน้า */
+const GRN_VENDOR_PO_PAGE_SIZE = 100;
+
 /**
  * Hook ดึงรายการใบสั่งซื้อ (Purchase Order) ทั้งหมด
  * ใช้ CACHE_DYNAMIC (staleTime 1 นาที) เพราะสถานะ PO เปลี่ยนบ่อย
@@ -195,16 +198,37 @@ export function usePurchaseOrderForGrnByVendor(vendorId: string | undefined) {
 
   return useQuery<PaginatedResponse<PoForGrn>>({
     queryKey: [QUERY_KEYS.PURCHASE_ORDERS_GRN, buCode, "vendor", vendorId],
+    // ดึงครบทุกหน้า (หน้าละ 100) — backend ตั้ง perpage เริ่มต้นไว้ 10 ใบ ของเดิมยิงครั้งเดียว
+    // ผู้ขายที่มี PO ค้างเกิน 10 ใบจึงเลือกรับใบที่ 11 ขึ้นไปไม่ได้เลย (รายชื่อผู้ขายบอก
+    // "15 PO(s)" แต่ลิสต์โชว์ 10) และผลสแกนใบส่งของที่จับคู่กับ PO หน้าหลังหายเงียบ
+    // เพราะ backend OCR จับคู่กับ PO ครบทุกหน้า · ไม่ใช้ perpage=-1 (เลิกใช้ทั้งระบบแล้ว)
     queryFn: async () => {
-      const res = await httpClient.get(
-        API_ENDPOINTS.PURCHASE_ORDER_GRN_VENDOR(buCode!, vendorId!),
-      );
-      if (!res.ok)
-        throw await ApiError.from(
-          res,
-          "Failed to fetch purchase orders for GRN",
-        );
-      return res.json();
+      const all: PoForGrn[] = [];
+      let total = 0;
+      for (let page = 1; ; page++) {
+        const url = `${API_ENDPOINTS.PURCHASE_ORDER_GRN_VENDOR(buCode!, vendorId!)}?page=${page}&perpage=${GRN_VENDOR_PO_PAGE_SIZE}`;
+        const res = await httpClient.get(url);
+        if (!res.ok)
+          throw await ApiError.from(
+            res,
+            "Failed to fetch purchase orders for GRN",
+          );
+        const json: Partial<PaginatedResponse<PoForGrn>> = await res.json();
+        const rows = json.data ?? [];
+        all.push(...rows);
+        total = json.paginate?.total ?? all.length;
+        // หยุดเมื่อครบ total หรือหน้าว่าง — กัน loop ไม่จบถ้า paginate หาย
+        if (rows.length === 0 || all.length >= total) break;
+      }
+      return {
+        data: all,
+        paginate: {
+          total,
+          page: 1,
+          perpage: all.length,
+          pages: 1,
+        },
+      };
     },
     enabled: !!buCode && !!vendorId,
     ...CACHE_DYNAMIC,
