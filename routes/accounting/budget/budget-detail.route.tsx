@@ -1,3 +1,5 @@
+import BudgetDetailPage from "./budget-detail";
+
 export function Component() {
-  return <div />;
+  return <BudgetDetailPage />;
 }
