@@ -33,7 +33,11 @@ export interface BudgetLine {
 /** `lines` = [] บนแถวของ list — มีเฉพาะตอน get รายตัว */
 export type BudgetDetail = Budget & { lines: BudgetLine[] };
 
-export type BudgetLineInput = Omit<BudgetLine, "id" | "dimension_key">;
+/** dimensions: ไม่ส่ง (undefined) = backend คงชุดเดิมของบรรทัด */
+export type BudgetLineInput = Omit<
+  BudgetLine,
+  "id" | "dimension_key" | "dimensions"
+> & { dimensions?: DimensionRef[] };
 
 export interface BudgetLinesDelta {
   add: BudgetLineInput[];

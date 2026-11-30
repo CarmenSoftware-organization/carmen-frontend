@@ -1,5 +1,6 @@
 import type { PaginatedResponse, ParamsDto } from "@/types/params";
 import type { DimensionRef } from "@/types/gl-dimension";
+import { toDimensionPayload } from "@/lib/dimension-payload";
 import { httpClient } from "@/lib/http-client";
 import { buildUrl } from "@/lib/build-query-string";
 import { API_ENDPOINTS } from "@/constant/api-endpoints";
@@ -9,6 +10,7 @@ import type {
   BudgetCopyTarget,
   BudgetDetail,
   BudgetLine,
+  BudgetLineInput,
   BudgetLinesDelta,
 } from "./budget-types";
 
@@ -60,9 +62,26 @@ async function unwrap(res: Response): Promise<unknown> {
   return json?.data ?? json;
 }
 
+/** แปลง dimension เป็นรูปคำขอ — ไม่มี dimensions = ไม่ส่งคีย์ (backend คงค่าเดิม) */
+function toLinePayload<T extends BudgetLineInput>(line: T) {
+  const { dimensions, ...rest } = line;
+  return dimensions
+    ? { ...rest, dimensions: toDimensionPayload(dimensions) }
+    : rest;
+}
+
+function toDetailsPayload(details: Partial<BudgetLinesDelta>) {
+  return {
+    ...(details.add ? { add: details.add.map(toLinePayload) } : {}),
+    ...(details.update ? { update: details.update.map(toLinePayload) } : {}),
+    ...(details.remove ? { remove: details.remove } : {}),
+  };
+}
+
 export interface BudgetUpdateInput {
   name?: string;
   note?: string | null;
+  // ส่งเฉพาะส่วนที่เปลี่ยน — add/update/remove ว่างได้ทีละส่วน
   details?: Partial<BudgetLinesDelta>;
 }
 
@@ -105,12 +124,22 @@ export const budgetRepository = {
 
   async create(
     buCode: string,
-    input: { fiscal_year: number; name: string; note?: string | null },
+    input: {
+      fiscal_year: number;
+      name: string;
+      note?: string | null;
+      details?: Pick<BudgetLinesDelta, "add">;
+    },
   ): Promise<{ id: string }> {
-    const res = await httpClient.post(API_ENDPOINTS.GL_BUDGETS(buCode), input);
+    const { details, ...header } = input;
+    const res = await httpClient.post(API_ENDPOINTS.GL_BUDGETS(buCode), {
+      ...header,
+      ...(details ? { details: toDetailsPayload(details) } : {}),
+    });
     if (!res.ok) throw await ApiError.from(res, "Failed to create budget");
     const data = (await unwrap(res)) as Raw | null;
-    if (!data?.id) throw new Error("Backend did not return an ID for the budget");
+    if (!data?.id)
+      throw new Error("Backend did not return an ID for the budget");
     return { id: String(data.id) };
   },
 
@@ -122,9 +151,15 @@ export const budgetRepository = {
   ): Promise<void> {
     const res = await httpClient.patch(
       `${API_ENDPOINTS.GL_BUDGETS(buCode)}/${encodeURIComponent(id)}`,
-      { ...input, doc_version: docVersion },
+      {
+        name: input.name,
+        note: input.note,
+        ...(input.details ? { details: toDetailsPayload(input.details) } : {}),
+        doc_version: docVersion,
+      },
     );
-    if (!res.ok) throw await ApiError.from(res, `Failed to update budget ${id}`);
+    if (!res.ok)
+      throw await ApiError.from(res, `Failed to update budget ${id}`);
   },
 
   async remove(buCode: string, id: string): Promise<void> {
@@ -152,7 +187,8 @@ export const budgetRepository = {
       input,
     );
     if (!res.ok) throw await ApiError.from(res, "Failed to copy budget");
-    const data = (await unwrap(res)) as Raw;
+    const data = (await unwrap(res)) as Raw | null;
+    if (!data?.id) throw new Error("Backend did not return an ID for the copy");
     return {
       id: String(data.id),
       fiscal_year: num(data.fiscal_year),

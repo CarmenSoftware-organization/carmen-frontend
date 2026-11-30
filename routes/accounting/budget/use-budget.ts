@@ -65,11 +65,8 @@ function useMutationContext() {
 export function useCreateBudget() {
   const ctx = useMutationContext();
   return useMutation({
-    mutationFn: (input: {
-      fiscal_year: number;
-      name: string;
-      note?: string | null;
-    }) => repository.create(ctx.buCode, input),
+    mutationFn: (input: Parameters<typeof repository.create>[1]) =>
+      repository.create(ctx.buCode, input),
     onSuccess: ctx.invalidate,
   });
 }
