@@ -19,6 +19,7 @@ import {
   StepperTrigger,
 } from "@/components/ui/stepper";
 import { useDiscardConfirm } from "@/hooks/use-discard-confirm";
+import { useLicense } from "@/hooks/use-license";
 import { useNavigationGuard } from "@/hooks/use-navigation-guard";
 import { setSessionItem } from "@/lib/safe-storage";
 import { usePurchaseOrderForGrnByVendor } from "../../shared/use-purchase-order";
@@ -36,6 +37,9 @@ type Step = 1 | 2 | 3;
 
 const LAST_STEP: Step = 3;
 
+/** license add-on ของขั้นสแกน — gateway บังคับเส้น ocr-match เอง ฝั่งนี้แค่ซ่อนขั้น */
+const GRN_OCR_FEATURE = "ai.grn_ocr";
+
 const STEPS: ReadonlyArray<{
   readonly step: Step;
   readonly labelKey: "wizardVendorTitle" | "wizardScanTitle" | "wizardPoTitle";
@@ -52,6 +56,9 @@ const COMPLETED_INDICATOR = <Check className="size-3" aria-hidden="true" />;
 /**
  * สร้างใบรับสินค้าจากใบสั่งซื้อ — หน้าเต็ม 3 ขั้น (ผู้ขาย → สแกนใบส่งของ → ใบสั่งซื้อ) (ทรงเดียวกับ wizard ของใบสั่งซื้อ)
  *
+ * ขั้นสแกนขายเป็น add-on (`ai.grn_ocr`) — BU ที่ไม่มี license เห็นแค่ 2 ขั้น (ผู้ขาย → ใบสั่งซื้อ)
+ * โดยค่า `step` ภายในยังเป็น 1/3 เหมือนเดิม เลขบนแถบใช้ลำดับที่แสดงแทน
+ *
  * หน้านี้ไม่สร้างเอกสารเอง แค่ประกอบของที่เลือกไว้ส่งต่อให้ฟอร์มใบรับสินค้าผ่าน
  * sessionStorage แล้วพาไปหน้า `/new` — เหตุผลที่ไม่ส่งผ่าน state ของ router คือ
  * ฟอร์มต้องรอดจากการรีเฟรชหน้าด้วย (ดู grn-form.tsx ที่เคลียร์คีย์นี้ตอน unmount)
@@ -60,6 +67,10 @@ export function FromPoContent() {
   const { toList, returnState } = useListReturn(GRN_LIST_PATH);
   const t = useTranslations("procurement.goodsReceiveNote");
   const tc = useTranslations("common");
+
+  const { isLicensed } = useLicense();
+  const canScan = isLicensed(GRN_OCR_FEATURE);
+  const visibleSteps = canScan ? STEPS : STEPS.filter((s) => s.step !== 2);
 
   const [step, setStep] = useState<Step>(1);
   const [vendor, setVendor] = useState<VendorForGrn | null>(null);
@@ -120,6 +131,8 @@ export function FromPoContent() {
   };
 
   const handleStepChange = (value: number) => {
+    // ไม่มี license สแกน = ขั้น 2 ไม่มีอยู่จริง (ไม่ render trigger แต่กันไว้อีกชั้น)
+    if (!canScan && value === 2) return;
     // ถอยกลับได้เสมอ ส่วนเดินหน้าต้องมีผู้ขายก่อน
     if (value <= step || vendor)
       setStep(Math.min(LAST_STEP, Math.max(1, value)) as Step);
@@ -195,10 +208,10 @@ export function FromPoContent() {
             เลยต้องคุมความกว้างจากกล่องข้างนอกแทน · max-w-full กันจอแคบล้น */}
         <div className="mx-auto w-96 max-w-full">
           <StepperNav>
-            {STEPS.map(({ step: s, labelKey }, i, arr) => (
+            {visibleSteps.map(({ step: s, labelKey }, i, arr) => (
               <StepperItem key={s} step={s}>
                 <StepperTrigger className="flex-col gap-1">
-                  <StepperIndicator>{s}</StepperIndicator>
+                  <StepperIndicator>{i + 1}</StepperIndicator>
                   <StepperTitle className="text-micro-legal font-semibold">
                     {t(labelKey)}
                   </StepperTitle>
@@ -217,13 +230,15 @@ export function FromPoContent() {
               onSelect={handleSelectVendor}
             />
           </StepperContent>
-          <StepperContent value={2}>
-            <StepScanDeliveryNote
-              vendorId={vendor?.vendor_id ?? ""}
-              onResult={handleScanResult}
-              onSkip={handleScanSkip}
-            />
-          </StepperContent>
+          {canScan && (
+            <StepperContent value={2}>
+              <StepScanDeliveryNote
+                vendorId={vendor?.vendor_id ?? ""}
+                onResult={handleScanResult}
+                onSkip={handleScanSkip}
+              />
+            </StepperContent>
+          )}
           <StepperContent value={3}>
             <div className="space-y-3">
               {ocr && (
@@ -250,14 +265,20 @@ export function FromPoContent() {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => setStep((step - 1) as Step)}
+              onClick={() =>
+                setStep(step === 3 && !canScan ? 1 : ((step - 1) as Step))
+              }
             >
               {tc("back")}
             </Button>
           )}
           {/* ขั้น 2 (สแกน) ไม่มีปุ่ม Next — ปุ่มหลักคือ "สแกน" ในขั้นเอง */}
           {step === 1 && (
-            <Button size="sm" onClick={() => setStep(2)} disabled={!vendor}>
+            <Button
+              size="sm"
+              onClick={() => setStep(canScan ? 2 : 3)}
+              disabled={!vendor}
+            >
               {tc("next")}
               <ArrowRight aria-hidden="true" />
             </Button>
