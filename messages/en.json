@@ -884,7 +884,21 @@
         "draft": "Draft",
         "active": "Active",
         "superseded": "Superseded"
-      }
+      },
+      "fiscalYear": "Fiscal year",
+      "revision": "Revision",
+      "revisionShort": "Rev {n}",
+      "name": "Name",
+      "note": "Note",
+      "statusLabel": "Status",
+      "totalAmount": "Total",
+      "created": "Created",
+      "updated": "Updated",
+      "add": "New budget",
+      "compareRevisions": "Compare revisions",
+      "createTitle": "New budget",
+      "createHint": "Creates an empty draft. Add lines on the next page.",
+      "create": "Create"
     },
     "jvTemplate": {
       "titleAll": "JV Templates",

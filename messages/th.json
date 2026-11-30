@@ -884,7 +884,21 @@
         "draft": "ร่าง",
         "active": "ใช้งาน",
         "superseded": "ถูกแทนที่"
-      }
+      },
+      "fiscalYear": "ปีงบประมาณ",
+      "revision": "Revision",
+      "revisionShort": "Rev {n}",
+      "name": "ชื่อ",
+      "note": "หมายเหตุ",
+      "statusLabel": "สถานะ",
+      "totalAmount": "ยอดรวม",
+      "created": "สร้างเมื่อ",
+      "updated": "แก้ไขเมื่อ",
+      "add": "สร้างงบประมาณ",
+      "compareRevisions": "เทียบ revision",
+      "createTitle": "สร้างงบประมาณ",
+      "createHint": "สร้างชุดงบแบบร่างที่ยังไม่มีบรรทัด แล้วเพิ่มบรรทัดในหน้าถัดไป",
+      "create": "สร้าง"
     },
     "jvTemplate": {
       "titleAll": "แม่แบบ JV",
