@@ -18,6 +18,7 @@
 - เติมยอดจากปีก่อน **ข้ามงวดที่ล็อก** (`isLocked(n)` เดิมของฟอร์ม)
 - ห้ามใช้ `DataGrid` ใน dialog (กับดัก React Compiler — `routes/CLAUDE.md`)
 - UI อ่านออกทั้ง light/dark · ขนาดตัวอักษรอยู่ใน type ladder (`docs/DESIGN.md`) · ข้อความทุกตัวผ่าน i18n en + th
+- ข้อความเนื้อหา/เซลล์ตารางใน dialog **ไม่ใส่ class ขนาด** (ค่าตั้งต้น 12px) — อย่าใส่ `text-sm` ให้ cell (learning 2026-11-25)
 - ไฟล์แปลห้ามมี `{{` `}}` หรือ `<คำ>` (ICU)
 
 ## Review Focus
