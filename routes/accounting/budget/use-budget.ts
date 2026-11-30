@@ -92,14 +92,6 @@ export function useDeleteBudget() {
   });
 }
 
-export function useActivateBudget() {
-  const ctx = useMutationContext();
-  return useMutation({
-    mutationFn: (id: string) => repository.activate(ctx.buCode, id),
-    onSuccess: ctx.invalidate,
-  });
-}
-
 export function useCopyBudget() {
   const ctx = useMutationContext();
   return useMutation({

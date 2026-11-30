@@ -909,10 +909,6 @@
       "copyRevisionLimit": "ปีนี้มีงบประจำปีและครบ 4 revision แล้ว",
       "copyNextYearLimit": "ปีถัดไปมีงบประจำปีและครบ 4 revision แล้ว",
       "copied": "คัดลอกชุดงบแล้ว",
-      "activate": "เปิดใช้งาน",
-      "activated": "เปิดใช้งานชุดงบแล้ว",
-      "activateTitle": "เปิดใช้งานชุดงบนี้?",
-      "activateConfirm": "ชุดงบนี้จะเป็นชุดที่ใช้งานของปี {year} และชุดที่ใช้งานอยู่เดิมจะถูกแทนที่",
       "delete": "ลบ",
       "deleteTitle": "ลบชุดงบประมาณ?",
       "deleteConfirm": "ลบ {name}? ไม่สามารถกู้คืนได้",
@@ -939,7 +935,8 @@
       "lineNotFound": "ไม่พบบรรทัดงบประมาณ",
       "duplicateTitle": "บรรทัดงบนี้มีอยู่แล้ว",
       "duplicateDesc": "revision นี้มีบรรทัดที่ cost center บัญชี และ dimension เหมือนกันอยู่แล้ว เปิดบรรทัดเดิมเพื่อแก้ไขแทน",
-      "openExisting": "เปิดบรรทัดเดิม"
+      "openExisting": "เปิดบรรทัดเดิม",
+      "worksheetLabel": "ยอดงบรายงวดแยกตาม revision"
     },
     "jvTemplate": {
       "titleAll": "แม่แบบ JV",

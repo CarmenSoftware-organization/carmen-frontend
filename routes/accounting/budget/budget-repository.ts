@@ -172,14 +172,6 @@ export const budgetRepository = {
     if (!res.ok) throw await ApiError.from(res, "Failed to delete budget");
   },
 
-  async activate(buCode: string, id: string): Promise<void> {
-    const res = await httpClient.post(
-      `${API_ENDPOINTS.GL_BUDGETS(buCode)}/${encodeURIComponent(id)}/activate`,
-      {},
-    );
-    if (!res.ok) throw await ApiError.from(res, "Failed to activate budget");
-  },
-
   async copy(
     buCode: string,
     id: string,

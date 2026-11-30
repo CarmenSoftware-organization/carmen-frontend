@@ -324,6 +324,8 @@ export interface LookupChartOfAccountProps {
   readonly selectedItems?: ChartOfAccount[];
   /** default `true` — ปิดเมื่อ value เป็น uuid จริง (ข้อมูลตัวอย่างใช้ id ที่ไม่ใช่ uuid) */
   readonly demoFallback?: boolean;
+  readonly id?: string;
+  readonly ariaDescribedBy?: string;
 }
 
 export function LookupChartOfAccount({
@@ -340,6 +342,8 @@ export function LookupChartOfAccount({
   modal = true,
   selectedItems,
   demoFallback = true,
+  id,
+  ariaDescribedBy,
 }: LookupChartOfAccountProps) {
   const tl = useTranslations("lookup");
   const tfl = useTranslations("field");
@@ -392,7 +396,8 @@ export function LookupChartOfAccount({
       return DEFAULT_CHART_OF_ACCOUNTS.filter(
         (acc) =>
           (!activeOnly || acc.is_active) &&
-          (!categories || (!!acc.category && categories.includes(acc.category))),
+          (!categories ||
+            (!!acc.category && categories.includes(acc.category))),
       );
     }
     return fetched;
@@ -455,6 +460,8 @@ export function LookupChartOfAccount({
       className={className}
       error={error}
       modal={modal}
+      id={id}
+      ariaDescribedBy={ariaDescribedBy}
     />
   );
 }

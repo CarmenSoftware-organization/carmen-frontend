@@ -909,10 +909,6 @@
       "copyRevisionLimit": "This year already has the annual budget and 4 revisions",
       "copyNextYearLimit": "Next year already has the annual budget and 4 revisions",
       "copied": "Budget copied",
-      "activate": "Activate",
-      "activated": "Budget activated",
-      "activateTitle": "Activate this budget?",
-      "activateConfirm": "This budget becomes the active budget for {year} and the current active one is superseded.",
       "delete": "Delete",
       "deleteTitle": "Delete budget?",
       "deleteConfirm": "Delete {name}? This cannot be undone.",
@@ -939,7 +935,8 @@
       "lineNotFound": "Budget line not found",
       "duplicateTitle": "This budget line already exists",
       "duplicateDesc": "This revision already has a line with the same cost center, account and dimensions. Open the existing line to edit it instead.",
-      "openExisting": "Open existing line"
+      "openExisting": "Open existing line",
+      "worksheetLabel": "Budget amounts by period and revision"
     },
     "jvTemplate": {
       "titleAll": "JV Templates",

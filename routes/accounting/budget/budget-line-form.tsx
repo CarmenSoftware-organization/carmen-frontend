@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { type KeyboardEvent, useId, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -34,7 +34,7 @@ import {
 } from "./budget-groups";
 import { budgetGroupFormSchema } from "./budget-group-form-schema";
 import { type BudgetDetail, MAX_BUDGET_REVISIONS } from "./budget-types";
-import { BudgetLineWorksheet } from "./budget-line-worksheet";
+import { BudgetLineWorksheet, focusBudgetCell } from "./budget-line-worksheet";
 import {
   BUDGET_QUERY_KEYS,
   useCreateBudget,
@@ -77,6 +77,10 @@ export function BudgetLineForm({
   const update = useUpdateBudget();
   const queryClient = useQueryClient();
   const [saving, setSaving] = useState(false);
+  const uid = useId();
+  const costCenterFieldId = `${uid}-cost-center`;
+  const accountFieldId = `${uid}-account`;
+  const accountErrorId = `${uid}-account-error`;
 
   const [costCenterId, setCostCenterId] = useState<string | null>(
     group?.cost_center_id ?? null,
@@ -109,9 +113,6 @@ export function BudgetLineForm({
       ),
   );
   const amounts = amountsByRev[0];
-  const statusByRev = Object.fromEntries(
-    sets.map((x) => [x.revision, x.status]),
-  );
   const [submitAttempted, setSubmitAttempted] = useState(false);
 
   // บรรทัดใหม่ที่ cost center + บัญชี + dimension ซ้ำกับบรรทัดเดิมในชุดนี้ = เด้งถามให้เปิดบรรทัดเดิม
@@ -365,6 +366,28 @@ export function BudgetLineForm({
       ? t("dimensionsLoadError")
       : undefined;
 
+  // Tab ออกจากช่องสุดท้ายของแถวตัวระบุ (cc · บัญชี · dimension) → ไป Annual งวด 1 ตรง ๆ
+  // ไม่แวะปุ่มคัดลอกบนหัวตาราง · popover ที่ portal ออกไปไม่อยู่ใน container จึงไม่โดนดัก
+  const onIdentityKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== "Tab" || e.shiftKey || readOnly) return;
+    const focusables = [
+      ...e.currentTarget.querySelectorAll<HTMLElement>(
+        "button, input, select, textarea, [tabindex]:not([tabindex='-1'])",
+      ),
+      // Radix Select วาง <select> ซ่อนไว้ (tabindex -1, aria-hidden) — ต้องตัดทิ้ง
+      // ไม่งั้นมันกลายเป็น "ตัวสุดท้าย" แล้ว Tab จาก dimension ไม่ถูกดัก
+    ].filter(
+      (el) =>
+        !(el as HTMLButtonElement).disabled &&
+        el.tabIndex >= 0 &&
+        !el.closest("[aria-hidden='true']"),
+    );
+    if (e.target !== focusables.at(-1)) return;
+    if (focusBudgetCell(document.getElementById(FORM_ID), null)) {
+      e.preventDefault();
+    }
+  };
+
   const title = group
     ? [costCenter?.code, account?.code].filter(Boolean).join(" · ") ||
       t("editGroup")
@@ -402,7 +425,10 @@ export function BudgetLineForm({
             role="status"
             className="border-warning/40 bg-warning/10 text-warning-ink flex items-start gap-2 rounded-md border px-3 py-2"
           >
-            <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+            <AlertTriangle
+              className="mt-0.5 size-4 shrink-0"
+              aria-hidden="true"
+            />
             <span>
               {t("inactiveWarning", { items: inactiveNames.join(", ") })}
             </span>
@@ -411,14 +437,18 @@ export function BudgetLineForm({
 
         {/* cost center · บัญชี · dimension เป็นตัวระบุบรรทัดชุดเดียวกัน — เรียงแถวเดียวบนจอกว้าง ให้ตาราง 12 งวดพ้นจอ */}
         <div
+          onKeyDown={onIdentityKeyDown}
           className={cn(
             "grid gap-3 sm:grid-cols-2",
             visibleDimensions.length > 0 && "xl:grid-cols-[1fr_1fr_auto]",
           )}
         >
           <Field>
-            <FieldLabel>{t("costCenter")}</FieldLabel>
+            <FieldLabel htmlFor={costCenterFieldId}>
+              {t("costCenter")}
+            </FieldLabel>
             <LookupCostCenter
+              id={costCenterFieldId}
               value={costCenterId}
               onValueChange={(id) => {
                 setCostCenterId(id);
@@ -429,9 +459,13 @@ export function BudgetLineForm({
             />
           </Field>
           <Field data-invalid={accountError ? true : undefined}>
-            <FieldLabel>{t("account")}</FieldLabel>
+            <FieldLabel htmlFor={accountFieldId} required={!readOnly}>
+              {t("account")}
+            </FieldLabel>
             {/* API ต้องการ uuid ของบัญชี — LookupChartOfAccount ส่ง code ออกมา */}
             <LookupChartOfAccountById
+              id={accountFieldId}
+              ariaDescribedBy={accountError ? accountErrorId : undefined}
               value={accountId || null}
               onValueChange={(id) => {
                 const next = id ?? "";
@@ -443,7 +477,9 @@ export function BudgetLineForm({
               error={accountError}
               disabled={readOnly}
             />
-            {accountError && <FieldError>{accountError}</FieldError>}
+            {accountError && (
+              <FieldError id={accountErrorId}>{accountError}</FieldError>
+            )}
           </Field>
           {visibleDimensions.length > 0 && (
             <Field>
@@ -468,7 +504,6 @@ export function BudgetLineForm({
 
         <BudgetLineWorksheet
           amountsByRev={amountsByRev}
-          statusByRev={statusByRev}
           prevAmounts={prev?.amounts}
           periodEnd={(n) => periodRows.get(n)?.end_date}
           isLocked={isLocked}
