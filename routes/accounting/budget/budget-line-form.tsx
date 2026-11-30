@@ -3,7 +3,7 @@ import { useNavigate } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "use-intl";
 import { toast } from "sonner";
-import { AlertTriangle, Loader2, Lock } from "lucide-react";
+import { AlertTriangle, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
@@ -14,7 +14,8 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { DocFormHeader } from "@/components/share/doc-form-header";
+import { FormPageShell } from "@/components/share/form-page-shell";
+import { FormToolbar } from "@/components/share/form-toolbar";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { LineDimensionStrip } from "@/components/dimension/line-dimension-strip";
 import { LookupChartOfAccountById } from "@/components/lookup/lookup-chart-of-account-by-id";
@@ -44,6 +45,7 @@ import { type BudgetDetail, budgetChipStatus } from "./budget-types";
 import { BudgetLineRevisions } from "./budget-line-revisions";
 import { useCreateBudget, useUpdateBudget } from "./use-budget";
 
+const FORM_ID = "budget-line-form";
 const LIST_PATH = "/general-ledger/budget";
 const PERIODS = Array.from({ length: 12 }, (_, i) => i + 1);
 const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
@@ -67,7 +69,6 @@ export function BudgetLineForm({
   readOnly,
 }: BudgetLineFormProps) {
   const t = useTranslations("accounting.glBudget");
-  const tc = useTranslations("common");
   const buCode = useBuCode();
   const errorToast = useErrorToast();
   const formatAmount = useAmountFormatter();
@@ -300,17 +301,19 @@ export function BudgetLineForm({
     : t("addGroup");
 
   return (
-    <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col gap-3 px-4">
-      <div className="bg-card rounded-lg border py-3">
-        <DocFormHeader
+    <FormPageShell
+      width="wide"
+      header={
+        <FormToolbar
+          mode="edit"
+          formId={FORM_ID}
+          isPending={saving}
           title={title}
           subtitle={
             budget
               ? `${year} · ${t("revisionShort", { n: budget.revision })} · ${budget.name}`
               : t("editorDesc", { year })
           }
-          onBack={() => backToList(budget?.revision)}
-          inlineBack
           badges={
             budget && (
               <StatusChip
@@ -319,33 +322,22 @@ export function BudgetLineForm({
               />
             )
           }
-          actions={
-            <>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => backToList(budget?.revision)}
-              >
-                {tc("cancel")}
-              </Button>
-              {!readOnly && (
-                <Button
-                  type="button"
-                  size="sm"
-                  disabled={saving}
-                  onClick={save}
-                >
-                  {saving && <Loader2 className="animate-spin" />}
-                  {tc("save")}
-                </Button>
-              )}
-            </>
-          }
+          onBack={() => backToList(budget?.revision)}
+          onCancel={() => backToList(budget?.revision)}
+          // อ่านอย่างเดียว = ไม่มีปุ่ม Save (Cancel ยังอยู่)
+          submitSlot={readOnly ? <></> : undefined}
         />
-      </div>
-
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto">
+      }
+    >
+      <form
+        id={FORM_ID}
+        noValidate
+        className="flex flex-col gap-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          save();
+        }}
+      >
         {readOnly && budget && budget.status !== "draft" && (
           <p className="text-muted-foreground">{t("readOnlyHint")}</p>
         )}
@@ -511,7 +503,7 @@ export function BudgetLineForm({
             <BudgetLineRevisions year={year} groupKey={group?.key ?? null} />
           </TabsContent>
         </Tabs>
-      </div>
+      </form>
       <ConfirmDialog
         open={duplicate !== null}
         onOpenChange={(open) => {
@@ -525,7 +517,7 @@ export function BudgetLineForm({
         confirmText={t("openExisting")}
         onConfirm={() => duplicate && openExisting(duplicate)}
       />
-    </div>
+    </FormPageShell>
   );
 }
 
