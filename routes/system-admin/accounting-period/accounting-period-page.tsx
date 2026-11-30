@@ -21,8 +21,8 @@ import { useBuCode } from "@/hooks/use-bu-code";
 import { API_ENDPOINTS } from "@/constant/api-endpoints";
 import { ApiError } from "@/lib/api-error";
 import { httpClient } from "@/lib/http-client";
-import GlPeriodTab from "./gl-period-tab";
-import { ModulePeriodTab } from "./module-period-tab";
+import { ClosePeriodPanel } from "@/components/accounting-period/close-period-panel";
+import { PeriodYearTable } from "./period-year-table";
 import {
   useAccountingPeriodTabs,
   type AccountingPeriodTab,
@@ -40,8 +40,7 @@ export default function AccountingPeriodPage() {
   const buCode = useBuCode();
   const queryClient = useQueryClient();
   const periodQuery = useGlPeriods();
-  const { tabs, active, setActive, licensedPeriodModules } =
-    useAccountingPeriodTabs();
+  const { tabs, active, setActive } = useAccountingPeriodTabs();
 
   const [selectedYear, setSelectedYear] = useState<number>(
     new Date().getFullYear(),
@@ -121,19 +120,12 @@ export default function AccountingPeriodPage() {
             </TabsTrigger>
           ))}
         </TabsList>
-        <TabsContent value="gl">
-          <GlPeriodTab
-            selectedYear={selectedYear}
-            licensedModules={licensedPeriodModules}
-          />
-        </TabsContent>
-        {tabs
-          .filter((tab) => tab !== "gl")
-          .map((tab) => (
-            <TabsContent key={tab} value={tab}>
-              <ModulePeriodTab module={tab} selectedYear={selectedYear} />
-            </TabsContent>
-          ))}
+        {tabs.map((tab) => (
+          <TabsContent key={tab} value={tab} className="flex flex-col gap-4">
+            <ClosePeriodPanel ledger={tab} />
+            <PeriodYearTable ledger={tab} year={selectedYear} />
+          </TabsContent>
+        ))}
       </Tabs>
 
       <Dialog open={generatingYear} onOpenChange={setGeneratingYear}>

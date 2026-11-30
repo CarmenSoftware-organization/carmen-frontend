@@ -209,6 +209,13 @@ const accountingModuleSections: ModuleDto[] = [
         icon: Wallet,
       },
       {
+        name: "closePeriod",
+        path: "/general-ledger/close-period",
+        permission: PERMISSIONS.accounting.config.gl.view,
+        licenseFeature: "accounting.config.gl",
+        icon: CalendarRange,
+      },
+      {
         name: "accountingSettings",
         path: "/general-ledger/settings",
         // การอ่าน gl_setting ต้องมี configuration.app_config.view — role Accounting ที่ seed ไว้ไม่มี
@@ -267,6 +274,13 @@ const accountingModuleSections: ModuleDto[] = [
         licenseFeature: "accounting.ap",
         icon: FileInput,
       },
+      {
+        name: "closePeriod",
+        path: "/accounts-payable/close-period",
+        permission: PERMISSIONS.accounting.config.ap.view,
+        licenseFeature: "accounting.config.ap",
+        icon: CalendarRange,
+      },
     ],
   },
   {
@@ -323,6 +337,13 @@ const accountingModuleSections: ModuleDto[] = [
         licenseFeature: "accounting.ar",
         icon: Percent,
       },
+      {
+        name: "closePeriod",
+        path: "/accounts-receivable/close-period",
+        permission: PERMISSIONS.accounting.config.ar.view,
+        licenseFeature: "accounting.config.ar",
+        icon: CalendarRange,
+      },
     ],
   },
   {
@@ -348,6 +369,13 @@ const accountingModuleSections: ModuleDto[] = [
         path: "/asset/disposal",
         licenseFeature: "accounting.asset",
         icon: FileInput,
+      },
+      {
+        name: "closePeriod",
+        path: "/asset/close-period",
+        permission: PERMISSIONS.accounting.config.asset.view,
+        licenseFeature: "accounting.config.asset",
+        icon: CalendarRange,
       },
     ],
   },

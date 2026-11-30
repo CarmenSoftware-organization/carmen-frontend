@@ -66,6 +66,7 @@ describe("accounting top-level modules", () => {
       "apCreditNote",
       "apPayment",
       "apPaymentApprovals",
+      "closePeriod",
     ]);
   });
 
@@ -80,6 +81,7 @@ describe("accounting top-level modules", () => {
       "arAdvanceDeposit",
       "chequeReconciliation",
       "outputTax",
+      "closePeriod",
     ]);
     expect(ar.subModules?.some(({ path }) => path.includes("/preview"))).toBe(
       false,
