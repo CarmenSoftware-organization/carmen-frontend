@@ -107,6 +107,27 @@ export function identityChanged(
   return false;
 }
 
+/** หากลุ่มที่ cost center + บัญชี + dimension ตรงกัน (ว่าง accountId = null) */
+export function findGroupByIdentity<G extends BudgetGroup>(
+  groups: readonly G[],
+  cc: string | null,
+  accountId: string,
+  dims: DimensionRef[],
+): G | null {
+  if (!accountId) return null;
+  return (
+    groups.find(
+      (g) =>
+        !identityChanged(g, {
+          cost_center_id: cc,
+          chart_of_accounts_id: accountId,
+          dimensions: dims,
+          amounts: [],
+        }),
+    ) ?? null
+  );
+}
+
 export function groupDelta(
   original: BudgetGroup | null,
   next: BudgetGroupNext,

@@ -128,7 +128,8 @@ function LineFormLoader({
       budget={budget}
       sets={yearSets.sets}
       group={group}
-      prev={group ? prev.byKey.get(group.key) : undefined}
+      prevGroups={prev.groups}
+      prevLoading={prev.isLoading}
       readOnly={readOnly}
     />
   );

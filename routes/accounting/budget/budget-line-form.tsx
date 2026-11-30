@@ -30,6 +30,7 @@ import {
   type BudgetGroup,
   groupBudgetLines,
   groupDelta,
+  findGroupByIdentity,
   identityChanged,
 } from "./budget-groups";
 import { budgetGroupFormSchema } from "./budget-group-form-schema";
@@ -56,7 +57,9 @@ interface BudgetLineFormProps {
   readonly sets: BudgetDetail[];
   /** null = เพิ่มบรรทัดใหม่ */
   readonly group: BudgetGroup | null;
-  readonly prev: BudgetGroup | undefined;
+  /** บรรทัดของงบ Annual ปีก่อน ไว้จับคู่จากตัวระบุที่เลือกบนฟอร์ม */
+  readonly prevGroups: readonly BudgetGroup[];
+  readonly prevLoading: boolean;
   readonly readOnly: boolean;
 }
 
@@ -66,7 +69,7 @@ export function BudgetLineForm({
   budget,
   sets,
   group,
-  prev,
+  prevGroups,
   readOnly,
 }: BudgetLineFormProps) {
   const t = useTranslations("accounting.glBudget");
@@ -134,18 +137,7 @@ export function BudgetLineForm({
     acc: string,
     dims: DimensionRef[],
   ) => {
-    if (!acc) return null;
-    return (
-      existingGroups.find(
-        (g) =>
-          !identityChanged(g, {
-            cost_center_id: cc,
-            chart_of_accounts_id: acc,
-            dimensions: dims,
-            amounts: [],
-          }),
-      ) ?? null
-    );
+    return findGroupByIdentity(existingGroups, cc, acc, dims);
   };
   const checkDuplicate = (
     cc: string | null,
@@ -244,6 +236,10 @@ export function BudgetLineForm({
       ...cur,
       [rev]: cur[rev].map((a, i) => (i === idx ? value : a)),
     }));
+
+  const prev =
+    findGroupByIdentity(prevGroups, costCenterId, accountId, dimensions) ??
+    undefined;
 
   const copyFromPrev = () => {
     if (!prev || readOnly) return;
