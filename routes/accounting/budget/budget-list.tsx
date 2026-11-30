@@ -9,7 +9,7 @@ import {
   getCoreRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-import { Copy, Loader2, Trash2 } from "lucide-react";
+import { Copy, Loader2 } from "lucide-react";
 import {
   DataGrid,
   DataGridContainer,
@@ -17,6 +17,8 @@ import {
 } from "@/components/ui/data-grid/data-grid";
 import { DataGridTable } from "@/components/ui/data-grid/data-grid-table";
 import { DataGridColumnHeader } from "@/components/ui/data-grid/data-grid-column-header";
+import { DataGridRowActions } from "@/components/ui/data-grid/data-grid-row-actions";
+import { indexColumn } from "@/components/ui/data-grid/columns";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CellAction } from "@/components/ui/cell-action";
@@ -379,6 +381,7 @@ function BudgetListBody({
 
   const columns = useMemo<ColumnDef<GroupLabeled>[]>(
     () => [
+      indexColumn<GroupLabeled>(),
       {
         id: "cost_center",
         header: ({ column }) => (
@@ -481,31 +484,31 @@ function BudgetListBody({
       ...(canEditLines
         ? [
             {
-              id: "actions",
+              id: "action",
               header: () => (
                 <span className="sr-only">{t("actionsColumn")}</span>
               ),
-              cell: ({ row }) => (
-                <div className="flex justify-end">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label={t("removeGroup")}
-                    title={t("removeGroup")}
-                    onClick={(e) => {
-                      // แถวทั้งแถวคลิกเปิดฟอร์ม — กันไม่ให้ปุ่มลบเปิดฟอร์มไปด้วย
-                      e.stopPropagation();
-                      setRemoving(row.original.group);
-                    }}
-                  >
-                    <Trash2 className="text-destructive" />
-                  </Button>
-                </div>
-              ),
               size: 60,
               enableSorting: false,
-              meta: { headerTitle: t("actionsColumn") },
+              // แถวคลิกเปิดฟอร์ม — event ของเมนู (รวม portal) bubble ถึงแถว ต้องกันไว้ที่เซลล์
+              cell: ({ row }) => (
+                <div
+                  className="flex justify-end"
+                  onClick={(e) => e.stopPropagation()}
+                  onKeyDown={(e) => e.stopPropagation()}
+                >
+                  <DataGridRowActions
+                    onDelete={() => setRemoving(row.original.group)}
+                    deleteLabel={t("removeGroup")}
+                  />
+                </div>
+              ),
+              meta: {
+                headerTitle: t("actionsColumn"),
+                headerClassName: "text-right",
+                cellClassName: "text-right",
+                skeleton: null,
+              },
             } satisfies ColumnDef<GroupLabeled>,
           ]
         : []),
