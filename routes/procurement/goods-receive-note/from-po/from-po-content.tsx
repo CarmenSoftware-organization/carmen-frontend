@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useListReturn } from "@/hooks/use-list-return";
 import { useTranslations } from "use-intl";
 import { DocFormHeader } from "@/components/share/doc-form-header";
@@ -26,18 +26,23 @@ import type { VendorForGrn } from "@/types/purchase-order";
 import { mapPoDetailToItems } from "../grn-item-table";
 import { GrnPoSelectList } from "../grn-po-select-list";
 import { pickSelectedPos } from "../grn-po-usable";
+import { applyOcrToItems, ocrSelection } from "./apply-ocr-result";
+import type { OcrMatchResponse } from "./grn-ocr.types";
+import { OcrResultBanner } from "./ocr-result-banner";
+import { StepScanDeliveryNote } from "./step-scan-delivery-note";
 import { StepSelectVendor } from "./step-select-vendor";
 
-type Step = 1 | 2;
+type Step = 1 | 2 | 3;
 
-const LAST_STEP: Step = 2;
+const LAST_STEP: Step = 3;
 
 const STEPS: ReadonlyArray<{
   readonly step: Step;
-  readonly labelKey: "wizardVendorTitle" | "wizardPoTitle";
+  readonly labelKey: "wizardVendorTitle" | "wizardScanTitle" | "wizardPoTitle";
 }> = [
   { step: 1, labelKey: "wizardVendorTitle" },
-  { step: 2, labelKey: "wizardPoTitle" },
+  { step: 2, labelKey: "wizardScanTitle" },
+  { step: 3, labelKey: "wizardPoTitle" },
 ];
 
 const GRN_LIST_PATH = "/procurement/goods-receive-note";
@@ -45,7 +50,7 @@ const GRN_NEW_PATH = `${GRN_LIST_PATH}/new?doc_type=purchase_order`;
 const COMPLETED_INDICATOR = <Check className="size-3" aria-hidden="true" />;
 
 /**
- * สร้างใบรับสินค้าจากใบสั่งซื้อ — หน้าเต็ม 2 ขั้น (ทรงเดียวกับ wizard ของใบสั่งซื้อ)
+ * สร้างใบรับสินค้าจากใบสั่งซื้อ — หน้าเต็ม 3 ขั้น (ผู้ขาย → สแกนใบส่งของ → ใบสั่งซื้อ) (ทรงเดียวกับ wizard ของใบสั่งซื้อ)
  *
  * หน้านี้ไม่สร้างเอกสารเอง แค่ประกอบของที่เลือกไว้ส่งต่อให้ฟอร์มใบรับสินค้าผ่าน
  * sessionStorage แล้วพาไปหน้า `/new` — เหตุผลที่ไม่ส่งผ่าน state ของ router คือ
@@ -59,24 +64,59 @@ export function FromPoContent() {
   const [step, setStep] = useState<Step>(1);
   const [vendor, setVendor] = useState<VendorForGrn | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  // ผลสแกนใบส่งของ — เป็นของผู้ขายคนเดียว: เปลี่ยนผู้ขาย/กดข้าม = ล้างทิ้ง
+  const [ocr, setOcr] = useState<OcrMatchResponse | null>(null);
 
   const { data, isLoading } = usePurchaseOrderForGrnByVendor(
     vendor?.vendor_id ?? "",
   );
-  const poList = data?.data ?? [];
+  const poList = useMemo(() => data?.data ?? [], [data]);
 
   // "ของค้าง" = เลือกอะไรไปแล้วก็นับ ตั้งแต่ผู้ขาย — ไม่ใช่รอจนติ๊กรายการ
-  const isDirty = !!vendor || selected.size > 0;
+  const isDirty = !!vendor || selected.size > 0 || !!ocr;
   const discard = useDiscardConfirm({ isDirty });
   // ปุ่มยกเลิกกับลูกศรย้อนกลับเรียก navigate() ตรง ๆ ซึ่ง useNavigationGuard
   // ดักไม่ได้ (ดักแค่คลิกลิงก์กับปุ่ม Back ของเบราว์เซอร์)
   const handleCancel = () => discard.confirm(() => toList());
   const navGuard = useNavigationGuard(isDirty);
 
+  // ป้าย/คำเตือนเกินยอดในรายการ PO — คิดจากบรรทัด PO ทั้งหมด (ไม่ขึ้นกับการติ๊ก)
+  // ตอนยืนยันจะคิดซ้ำจากรายการที่เลือกจริง
+  const ocrView = useMemo(() => {
+    if (!ocr) return undefined;
+    const allItems = poList.flatMap(
+      (po) =>
+        po.po_detail?.flatMap((d) => mapPoDetailToItems(d, po.id, po.po_no)) ??
+        [],
+    );
+    const applied = applyOcrToItems(allItems, poList, ocr);
+    return {
+      byDetail: new Map(ocr.lines.map((l) => [l.po_detail_id, l] as const)),
+      overByDetail: applied.overByDetail,
+      aiQtyByRow: applied.aiQtyByRow,
+    };
+  }, [poList, ocr]);
+
   const handleSelectVendor = (next: VendorForGrn) => {
-    // เปลี่ยนผู้ขาย = รายการที่ติ๊กไว้เป็นของผู้ขายเดิมทั้งหมด ล้างทิ้ง
-    if (next.vendor_id !== vendor?.vendor_id) setSelected(new Set());
+    // เปลี่ยนผู้ขาย = รายการที่ติ๊กไว้และผลสแกนเป็นของผู้ขายเดิมทั้งหมด ล้างทิ้ง
+    if (next.vendor_id !== vendor?.vendor_id) {
+      setSelected(new Set());
+      setOcr(null);
+    }
     setVendor(next);
+  };
+
+  const handleScanResult = (result: OcrMatchResponse) => {
+    setOcr(result);
+    setSelected(ocrSelection(poList, result));
+    setStep(3);
+  };
+
+  const handleScanSkip = () => {
+    // ข้ามหลังเคยสแกน = กลับ flow เดิม: ทิ้งผลสแกนและการติ๊กอัตโนมัติจากผลนั้น
+    if (ocr) setSelected(new Set());
+    setOcr(null);
+    setStep(3);
   };
 
   const handleStepChange = (value: number) => {
@@ -97,18 +137,31 @@ export function FromPoContent() {
       return;
     }
 
+    const baseItems = result.flatMap(
+      (po) =>
+        po.po_detail?.flatMap((d) => mapPoDetailToItems(d, po.id, po.po_no)) ??
+        [],
+    );
+    // คิดซ้ำจากรายการที่เลือกจริง — ผู้ใช้อาจติ๊ก/ยกเลิกเองหลังผล AI
+    const applied = ocr ? applyOcrToItems(baseItems, result, ocr) : null;
+
     setSessionItem("grn-wizard-data", {
       vendorId: vendor.vendor_id,
       vendorName: vendor.vendor_name,
       currencyId: first.currency_id,
       currencyCode: first.currency_code,
       exchangeRate: first.exchange_rate,
-      items: result.flatMap(
-        (po) =>
-          po.po_detail?.flatMap((d) =>
-            mapPoDetailToItems(d, po.id, po.po_no),
-          ) ?? [],
-      ),
+      items: applied ? applied.items : baseItems,
+      ...(ocr &&
+        applied && {
+          ocr: {
+            // '' = ผู้ขายไม่มีบรรทัดค้างรับจึงไม่มีไฟล์ — ฟอร์มต้องไม่ส่งไปผูก
+            fileToken: ocr.file_token,
+            docNo: ocr.document.doc_no ?? null,
+            docDate: ocr.document.doc_date ?? null,
+            aiQtyByRow: applied.aiQtyByRow,
+          },
+        }),
     });
     // ไปหน้าฟอร์มด้วย leave() ไม่ใช่ navigate() — guard ยังถืออยู่และ sentinel
     // ของมันอยู่บนสุด push ทับแล้วจะโดน history.back() ของ teardown ดึงกลับมา
@@ -165,12 +218,25 @@ export function FromPoContent() {
             />
           </StepperContent>
           <StepperContent value={2}>
-            <GrnPoSelectList
-              poList={poList}
-              isLoading={isLoading}
-              selected={selected}
-              onChange={setSelected}
+            <StepScanDeliveryNote
+              vendorId={vendor?.vendor_id ?? ""}
+              onResult={handleScanResult}
+              onSkip={handleScanSkip}
             />
+          </StepperContent>
+          <StepperContent value={3}>
+            <div className="space-y-3">
+              {ocr && (
+                <OcrResultBanner ocr={ocr} vendorName={vendor?.vendor_name} />
+              )}
+              <GrnPoSelectList
+                poList={poList}
+                isLoading={isLoading}
+                selected={selected}
+                onChange={setSelected}
+                ocr={ocrView}
+              />
+            </div>
           </StepperContent>
         </StepperPanel>
       </Stepper>
@@ -181,11 +247,16 @@ export function FromPoContent() {
         </Button>
         <div className="flex gap-2">
           {step > 1 && (
-            <Button variant="outline" size="sm" onClick={() => setStep(1)}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setStep((step - 1) as Step)}
+            >
               {tc("back")}
             </Button>
           )}
-          {step < LAST_STEP && (
+          {/* ขั้น 2 (สแกน) ไม่มีปุ่ม Next — ปุ่มหลักคือ "สแกน" ในขั้นเอง */}
+          {step === 1 && (
             <Button size="sm" onClick={() => setStep(2)} disabled={!vendor}>
               {tc("next")}
               <ArrowRight aria-hidden="true" />

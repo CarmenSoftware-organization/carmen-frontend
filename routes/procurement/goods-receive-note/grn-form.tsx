@@ -14,6 +14,7 @@ import { GrnStockTable } from "./grn-stock-table";
 import { GrnJournalTab } from "./grn-journal-tab";
 import {
   createGrnSchema,
+  GRN_INVOICE_NO_MAX,
   type GrnFormValues,
   getDefaultValues,
 } from "./grn-form-schema";
@@ -24,6 +25,7 @@ import {
 } from "@/lib/form-helpers";
 import { getSessionItem, removeSessionItem } from "@/lib/safe-storage";
 import { GrnItemTable } from "./grn-item-table";
+import { AiQtyContext } from "./grn-item-cells/ai-qty-context";
 import { GrnFormDialogs } from "./grn-form-dialogs";
 import { GrnExpiredItemsDialog } from "./grn-expired-items-dialog";
 import { GrnFutureDateDialog } from "./grn-future-date-dialog";
@@ -36,6 +38,7 @@ import { useProfile } from "@/hooks/use-profile";
 import { useServerFieldErrors } from "@/hooks/use-server-field-errors";
 import { FormPageShell } from "@/components/share/form-page-shell";
 import { GrnHeader } from "./grn-header";
+import { resolvePaymentDueDate } from "./grn-due-date";
 import { GrnSummaryFooter } from "./grn-summary-footer";
 import { GrnFormHeader } from "./grn-form-header";
 
@@ -81,6 +84,12 @@ export function GrnForm({ goodsReceiveNote }: GrnFormProps) {
           currencyCode: string;
           exchangeRate: number;
           items?: GrnFormValues["items"];
+          ocr?: {
+            fileToken: string;
+            docNo: string | null;
+            docDate: string | null;
+            aiQtyByRow: Record<string, number>;
+          };
         }>("grn-wizard-data") ?? null),
   );
   const fromWizard = !!wizardData;
@@ -115,6 +124,31 @@ export function GrnForm({ goodsReceiveNote }: GrnFormProps) {
     base.exchange_rate = wizardData.exchangeRate;
     if (Array.isArray(wizardData.items) && wizardData.items.length > 0) {
       base.items = wizardData.items;
+    }
+    // ผลสแกนใบส่งของ → เติมเลข/วันที่ใบแจ้งหนี้ (ผู้ใช้แก้ต่อได้) · วันที่เป็น
+    // YYYY-MM-DD ล้วน แปลงเป็นเที่ยงคืนเวลาท้องถิ่นแบบเดียวกับตัวเลือกวันที่
+    // ไม่งั้นวันเลื่อนไป 1 วันเมื่อแปลงเป็น UTC
+    if (wizardData.ocr) {
+      const docNo = wizardData.ocr.docNo?.trim();
+      if (!base.invoice_no && docNo) {
+        base.invoice_no = docNo.slice(0, GRN_INVOICE_NO_MAX);
+      }
+      if (!base.invoice_date && wizardData.ocr.docDate) {
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(wizardData.ocr.docDate);
+        if (m) {
+          const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+          if (!Number.isNaN(d.getTime())) {
+            base.invoice_date = d.toISOString();
+            // วันครบกำหนดตามกฎเดียวกับตอนผู้ใช้เลือกวันที่ใบแจ้งหนี้
+            const due = resolvePaymentDueDate(
+              base.invoice_date,
+              base.credit_term_days,
+              base.payment_due_date,
+            );
+            if (due !== undefined) base.payment_due_date = due;
+          }
+        }
+      }
     }
     return base;
   }, [
@@ -163,6 +197,7 @@ export function GrnForm({ goodsReceiveNote }: GrnFormProps) {
     mode,
     setMode,
     revealErrors,
+    ocrFileToken: wizardData?.ocr?.fileToken || undefined,
   });
 
   const isDisabled = isView || actions.isPending;
@@ -310,11 +345,15 @@ export function GrnForm({ goodsReceiveNote }: GrnFormProps) {
               </TabsList>
             </div>
             <TabsContent value="general">
-              <GrnItemTable
-                form={form}
-                disabled={isDisabled || isCommitted}
-                lockedLines={lockedLines}
-              />
+              <AiQtyContext.Provider
+                value={wizardData?.ocr?.aiQtyByRow ?? null}
+              >
+                <GrnItemTable
+                  form={form}
+                  disabled={isDisabled || isCommitted}
+                  lockedLines={lockedLines}
+                />
+              </AiQtyContext.Provider>
             </TabsContent>
             <TabsContent value="extra-cost">
               {hasStockLock && !isView && !isCommitted && (

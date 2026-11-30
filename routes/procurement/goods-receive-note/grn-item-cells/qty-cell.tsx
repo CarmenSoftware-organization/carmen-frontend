@@ -1,6 +1,9 @@
 import { cn } from "@/lib/utils";
 import { CELL_SUB_CLASS } from "@/components/ui/data-grid/cell-text";
 import { memo } from "react";
+import { Badge } from "@/components/ui/badge";
+import { ocrRowKey } from "../from-po/apply-ocr-result";
+import { useAiQtyByRow } from "./ai-qty-context";
 import {
   Controller,
   useFormState,
@@ -203,6 +206,42 @@ export const OverReceiptWarning = memo(function OverReceiptWarning({
   );
 });
 
+/** ป้ายเล็ก "AI" — โชว์เมื่อจำนวนในช่องยังเท่ากับที่ AI เติม (แก้แล้วป้ายหายเอง) */
+function AiQtyMarker({
+  control,
+  index,
+}: {
+  control: Control<GrnFormValues>;
+  index: number;
+}) {
+  "use no memo";
+  const t = useTranslations("procurement.goodsReceiveNote");
+  const aiQtyByRow = useAiQtyByRow();
+  const [poDetailId, locationId, receivedQty] = useWatch({
+    control,
+    name: [
+      `items.${index}.purchase_order_detail_id`,
+      `items.${index}.location_id`,
+      `items.${index}.received_qty`,
+    ] as const,
+  });
+  if (!aiQtyByRow || !poDetailId) return null;
+  const aiQty = aiQtyByRow[ocrRowKey(poDetailId, locationId ?? null)];
+  if (aiQty === undefined || aiQty !== Number(receivedQty)) return null;
+  return (
+    <div className="mt-0.5 flex justify-end">
+      <Badge
+        variant="info-light"
+        size="xs"
+        title={t("aiQtyMarkerLabel")}
+        aria-label={t("aiQtyMarkerLabel")}
+      >
+        {t("aiQtyMarker")}
+      </Badge>
+    </div>
+  );
+}
+
 export function ReceivedQtyCell({
   form,
   index,
@@ -233,6 +272,7 @@ export function ReceivedQtyCell({
         error={error}
         inputRef={inputRef}
       />
+      <AiQtyMarker control={form.control} index={index} />
       {!disabled && <OverReceiptWarning control={form.control} index={index} />}
     </>
   );
