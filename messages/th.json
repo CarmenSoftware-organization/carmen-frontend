@@ -879,6 +879,12 @@
     },
     "glBudget": {
       "loadedOf": "แสดง {loaded} จาก {total}",
+      "pickPrevButton": "เลือกจากปี {year}",
+      "pickPrevTitle": "บรรทัดงบปี {year} (Annual) · {count} บรรทัด",
+      "pickPrevSearch": "ค้นหา cost center / บัญชี / dimension",
+      "pickPrevTotal": "รวมทั้งปี",
+      "pickPrevTaken": "มีแล้ว",
+      "pickPrevEmpty": "ไม่มีบรรทัดงบ",
       "title": "งบประมาณ",
       "desc": "งบประมาณ GL รายปี แยกตามศูนย์ต้นทุน บัญชี และงวด",
       "status": {
@@ -896,6 +902,7 @@
       "account": "บัญชี",
       "dimensions": "Dimension",
       "previousYear": "ปีก่อน",
+      "yearLabel": "ปี {year}",
       "reference": "อ้างอิง",
       "thisYear": "ปีนี้",
       "actionsColumn": "การดำเนินการ",
@@ -936,7 +943,15 @@
       "duplicateTitle": "บรรทัดงบนี้มีอยู่แล้ว",
       "duplicateDesc": "revision นี้มีบรรทัดที่ cost center บัญชี และ dimension เหมือนกันอยู่แล้ว เปิดบรรทัดเดิมเพื่อแก้ไขแทน",
       "openExisting": "เปิดบรรทัดเดิม",
-      "worksheetLabel": "ยอดงบรายงวดแยกตาม revision"
+      "worksheetLabel": "ยอดงบรายงวดแยกตาม revision",
+      "copyFromYear": "คัดลอกจากปี {year}",
+      "tabAnnual": "งบประจำปี",
+      "tabRevision": "งบปรับปรุง (Revision)",
+      "copyToYear": "คัดลอกไปปี {year}",
+      "copyToYearTitle": "คัดลอกงบทั้งปีไปปี {year}?",
+      "copyToYearDesc": "ทุกบรรทัดของงบ Annual ปี {from} จะกลายเป็นงบ Annual ปี {to} ปรับยอดทีละบรรทัดได้ภายหลัง",
+      "copyToYearTaken": "ปี {year} มีงบแล้ว",
+      "copiedToYear": "คัดลอกงบไปปี {year} แล้ว"
     },
     "jvTemplate": {
       "titleAll": "แม่แบบ JV",

@@ -879,6 +879,12 @@
     },
     "glBudget": {
       "loadedOf": "Showing {loaded} of {total}",
+      "pickPrevButton": "Pick from {year}",
+      "pickPrevTitle": "{year} budget lines (Annual) · {count}",
+      "pickPrevSearch": "Search cost center, account, dimension",
+      "pickPrevTotal": "Year total",
+      "pickPrevTaken": "Already added",
+      "pickPrevEmpty": "No budget lines",
       "title": "Budget",
       "desc": "Yearly GL budgets by cost center, account and period",
       "status": {
@@ -896,6 +902,7 @@
       "account": "Account",
       "dimensions": "Dimensions",
       "previousYear": "Previous year",
+      "yearLabel": "Year {year}",
       "reference": "Reference",
       "thisYear": "This year",
       "actionsColumn": "Actions",
@@ -936,7 +943,15 @@
       "duplicateTitle": "This budget line already exists",
       "duplicateDesc": "This revision already has a line with the same cost center, account and dimensions. Open the existing line to edit it instead.",
       "openExisting": "Open existing line",
-      "worksheetLabel": "Budget amounts by period and revision"
+      "worksheetLabel": "Budget amounts by period and revision",
+      "copyFromYear": "Copy from {year}",
+      "tabAnnual": "Annual Budget",
+      "tabRevision": "Revision Budget",
+      "copyToYear": "Copy to {year}",
+      "copyToYearTitle": "Copy the whole budget to {year}?",
+      "copyToYearDesc": "Every line of the {from} annual budget becomes the {to} annual budget. You can adjust each line afterwards.",
+      "copyToYearTaken": "{year} already has a budget",
+      "copiedToYear": "Copied the budget to {year}"
     },
     "jvTemplate": {
       "titleAll": "JV Templates",

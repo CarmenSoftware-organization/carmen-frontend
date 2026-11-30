@@ -4,7 +4,8 @@ import { useNavigate } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "use-intl";
 import { toast } from "sonner";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, Copy } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { FormPageShell } from "@/components/share/form-page-shell";
 import { FormToolbar } from "@/components/share/form-toolbar";
@@ -30,10 +31,12 @@ import {
   type BudgetGroup,
   groupBudgetLines,
   groupDelta,
+  findGroupByIdentity,
   identityChanged,
 } from "./budget-groups";
 import { budgetGroupFormSchema } from "./budget-group-form-schema";
 import { type BudgetDetail, MAX_BUDGET_REVISIONS } from "./budget-types";
+import { PreviousYearLineDialog } from "./previous-year-line-dialog";
 import { BudgetLineWorksheet, focusBudgetCell } from "./budget-line-worksheet";
 import {
   BUDGET_QUERY_KEYS,
@@ -43,6 +46,7 @@ import {
 
 const FORM_ID = "budget-line-form";
 const LIST_PATH = "/general-ledger/budget";
+const ZERO_AMOUNTS: readonly number[] = Array<number>(12).fill(0);
 const REVISIONS = Array.from({ length: MAX_BUDGET_REVISIONS + 1 }, (_, i) => i);
 
 /** backend ออกเลข revision ไม่ตรงกับที่ต้องการ — ข้อความแปลแล้ว แสดงตรง ๆ */
@@ -56,7 +60,14 @@ interface BudgetLineFormProps {
   readonly sets: BudgetDetail[];
   /** null = เพิ่มบรรทัดใหม่ */
   readonly group: BudgetGroup | null;
-  readonly prev: BudgetGroup | undefined;
+  /** บรรทัดของงบ Annual ปีก่อน ไว้จับคู่จากตัวระบุที่เลือกบนฟอร์ม */
+  readonly prevGroups: readonly BudgetGroup[];
+  readonly prevLoading: boolean;
+  /** บรรทัดของงบ Annual ปีถัดไป — คอลัมน์ "ปีถัดไป" แก้ได้และบันทึกลงชุดนี้ */
+  readonly nextGroups: readonly BudgetGroup[];
+  /** ชุด Annual ของปีถัดไป — undefined = ยังไม่มี (สร้างตอน Save ถ้ามียอด) */
+  readonly nextAnnual: BudgetDetail | undefined;
+  readonly nextLoading: boolean;
   readonly readOnly: boolean;
 }
 
@@ -66,7 +77,11 @@ export function BudgetLineForm({
   budget,
   sets,
   group,
-  prev,
+  prevGroups,
+  prevLoading,
+  nextGroups,
+  nextAnnual,
+  nextLoading,
   readOnly,
 }: BudgetLineFormProps) {
   const t = useTranslations("accounting.glBudget");
@@ -125,6 +140,7 @@ export function BudgetLineForm({
         if (!m.has(g.key)) m.set(g.key, { ...g, rev: set.revision });
     return [...m.values()];
   }, [group, sets]);
+  const [pickPrevOpen, setPickPrevOpen] = useState(false);
   const [duplicate, setDuplicate] = useState<
     (BudgetGroup & { rev: number }) | null
   >(null);
@@ -134,18 +150,7 @@ export function BudgetLineForm({
     acc: string,
     dims: DimensionRef[],
   ) => {
-    if (!acc) return null;
-    return (
-      existingGroups.find(
-        (g) =>
-          !identityChanged(g, {
-            cost_center_id: cc,
-            chart_of_accounts_id: acc,
-            dimensions: dims,
-            amounts: [],
-          }),
-      ) ?? null
-    );
+    return findGroupByIdentity(existingGroups, cc, acc, dims);
   };
   const checkDuplicate = (
     cc: string | null,
@@ -191,6 +196,19 @@ export function BudgetLineForm({
   );
   const isLocked = (n: number) => {
     const s = periodRows.get(n)?.status;
+    return s === "closed" || s === "locked";
+  };
+  const nextPeriodRows = useMemo(
+    () =>
+      new Map(
+        (periods.data ?? [])
+          .filter((p) => p.fiscal_year === year + 1)
+          .map((p) => [p.period_number, p.status]),
+      ),
+    [periods.data, year],
+  );
+  const isLockedNext = (n: number) => {
+    const s = nextPeriodRows.get(n);
     return s === "closed" || s === "locked";
   };
 
@@ -245,11 +263,44 @@ export function BudgetLineForm({
       [rev]: cur[rev].map((a, i) => (i === idx ? value : a)),
     }));
 
+  const prev =
+    findGroupByIdentity(prevGroups, costCenterId, accountId, dimensions) ??
+    undefined;
+
+  // ปีถัดไป: ยังไม่แตะ = แสดงบรรทัดปีถัดไปที่ตัวระบุตรงกัน · แตะแล้ว = ค่าที่ผู้ใช้แก้ (บันทึกตอน Save)
+  const nextMatch =
+    findGroupByIdentity(nextGroups, costCenterId, accountId, dimensions) ??
+    null;
+  const [nextEdited, setNextEdited] = useState<number[] | null>(null);
+  const nextAmounts = nextEdited ?? nextMatch?.amounts ?? ZERO_AMOUNTS;
+  const setNextAmount = (idx: number, value: number) =>
+    setNextEdited(nextAmounts.map((a, i) => (i === idx ? value : a)));
+  // Annual ปีนี้ → ปีถัดไป ข้ามงวดที่ล็อกของปีถัดไป
+  const copyToNext = () => {
+    if (readOnly) return;
+    setNextEdited(
+      nextAmounts.map((a, i) =>
+        isLockedNext(i + 1) ? a : (amountsByRev[0][i] ?? 0),
+      ),
+    );
+  };
+
   const copyFromPrev = () => {
     if (!prev || readOnly) return;
     setAmountsByRev((cur) => ({
       ...cur,
       0: cur[0].map((a, i) => (isLocked(i + 1) ? a : (prev.amounts[i] ?? 0))),
+    }));
+  };
+
+  // เลือกบรรทัดปีก่อน — ตั้ง state ตรง ๆ ไม่ผ่าน onValueChange ของ lookup (กันล้าง dimension)
+  const pickFromPrevious = (g: BudgetGroup) => {
+    setCostCenterId(g.cost_center_id);
+    setAccountId(g.chart_of_accounts_id);
+    setDimensions(g.dimensions);
+    setAmountsByRev((cur) => ({
+      ...cur,
+      0: cur[0].map((a, i) => (isLocked(i + 1) ? a : (g.amounts[i] ?? 0))),
     }));
   };
 
@@ -310,7 +361,15 @@ export function BudgetLineForm({
         ? [{ rev, delta }]
         : [];
     });
-    if (steps.length === 0) {
+    // ปีถัดไปบันทึกลง Annual ของปีถัดไป เทียบกับบรรทัดที่ตัวระบุตรงกัน (ไม่มี = เพิ่มใหม่)
+    const nextDelta = nextEdited
+      ? groupDelta(nextMatch, { ...next, amounts: nextEdited }, false)
+      : null;
+    const hasNext =
+      nextDelta !== null &&
+      nextDelta.add.length + nextDelta.update.length + nextDelta.remove.length >
+        0;
+    if (steps.length === 0 && !hasNext) {
       backToList(budget?.revision);
       return;
     }
@@ -342,6 +401,28 @@ export function BudgetLineForm({
             id: target.id,
             doc_version: target.v,
             details: delta,
+          });
+        }
+        if (hasNext) {
+          let target = nextAnnual
+            ? { id: nextAnnual.id, v: nextAnnual.doc_version }
+            : null;
+          if (!target) {
+            // ปีถัดไปยังไม่มีชุด — backend ออกเลขว่างต่ำสุด ต้องได้ 0 (Annual)
+            const created = await create.mutateAsync({
+              fiscal_year: year + 1,
+              name: `Budget ${year + 1}`,
+            });
+            if (created.revision !== 0)
+              throw new RevisionMismatchError(
+                t("revisionCreateMismatch", { rev: 0 }),
+              );
+            target = { id: created.id, v: 0 };
+          }
+          await update.mutateAsync({
+            id: target.id,
+            doc_version: target.v,
+            details: nextDelta,
           });
         }
         toast.success(t("groupSaved"));
@@ -435,6 +516,36 @@ export function BudgetLineForm({
           </div>
         )}
 
+        {group === null && !readOnly && (
+          <div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={prevLoading || prevGroups.length === 0}
+              onClick={() => setPickPrevOpen(true)}
+            >
+              <Copy />
+              {t("pickPrevButton", { year: year - 1 })}
+            </Button>
+            <PreviousYearLineDialog
+              open={pickPrevOpen}
+              onOpenChange={setPickPrevOpen}
+              year={year - 1}
+              groups={prevGroups}
+              isTaken={(g) =>
+                findGroupByIdentity(
+                  existingGroups,
+                  g.cost_center_id,
+                  g.chart_of_accounts_id,
+                  g.dimensions,
+                ) !== null
+              }
+              onPick={pickFromPrevious}
+            />
+          </div>
+        )}
+
         {/* cost center · บัญชี · dimension เป็นตัวระบุบรรทัดชุดเดียวกัน — เรียงแถวเดียวบนจอกว้าง ให้ตาราง 12 งวดพ้นจอ */}
         <div
           onKeyDown={onIdentityKeyDown}
@@ -504,7 +615,13 @@ export function BudgetLineForm({
 
         <BudgetLineWorksheet
           amountsByRev={amountsByRev}
+          prevYear={year - 1}
           prevAmounts={prev?.amounts}
+          nextAmounts={nextAmounts}
+          nextLoading={nextLoading}
+          isLockedNext={isLockedNext}
+          onChangeNext={setNextAmount}
+          onCopyToNext={copyToNext}
           periodEnd={(n) => periodRows.get(n)?.end_date}
           isLocked={isLocked}
           readOnly={readOnly}

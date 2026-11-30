@@ -9,7 +9,7 @@ import {
   getCoreRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-import { Trash2 } from "lucide-react";
+import { Copy, Loader2, Trash2 } from "lucide-react";
 import {
   DataGrid,
   DataGridContainer,
@@ -20,6 +20,7 @@ import { DataGridColumnHeader } from "@/components/ui/data-grid/data-grid-column
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CellAction } from "@/components/ui/cell-action";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DeleteDialog } from "@/components/ui/delete-dialog";
 import { ErrorState } from "@/components/ui/error-state";
 import { Input } from "@/components/ui/input";
@@ -43,7 +44,12 @@ import {
   groupDelta,
 } from "./budget-groups";
 import { type Budget, type BudgetDetail } from "./budget-types";
-import { useBudget, useBudgetsOfYear, useUpdateBudget } from "./use-budget";
+import {
+  useBudget,
+  useBudgetsOfYear,
+  useCopyBudget,
+  useUpdateBudget,
+} from "./use-budget";
 import { type GroupLabeled, useBudgetLabels } from "./use-budget-labels";
 import { usePreviousYearGroups } from "./use-previous-year-groups";
 
@@ -167,6 +173,14 @@ function BudgetListBody({
   const prev = usePreviousYearGroups(year);
 
   const update = useUpdateBudget();
+  const copy = useCopyBudget();
+  // คัดลอกทั้งปี = Annual ปีนี้ → ชุดใหม่ของปีถัดไป · backend ตั้งเลขชุดใหม่เป็น max+1
+  // จึงยอมเฉพาะปีถัดไปที่ยังไม่มีชุดเลย ชุดที่ได้จะเป็น Annual (revision 0) ไม่ซ้อนกับของเดิม
+  const nextYearSets = useBudgetsOfYear(year + 1);
+  const annual = budgets.find((b) => b.revision === 0);
+  const nextYearEmpty = nextYearSets.data?.data.length === 0;
+  const canCopyYear = Boolean(annual) && canWrite && can(perms.create);
+  const [copyOpen, setCopyOpen] = useState(false);
   const [removing, setRemoving] = useState<BudgetGroup | null>(null);
   const [search, setSearch] = useState("");
   const [saveViewOpen, setSaveViewOpen] = useState(false);
@@ -313,6 +327,24 @@ function BudgetListBody({
     const sp = new URLSearchParams({ year: String(year) });
     if (selected) sp.set("budget", selected.id);
     navigate(`${BASE_PATH}/new?${sp.toString()}`);
+  };
+
+  const confirmCopyYear = () => {
+    if (!annual) return;
+    copy.mutate(
+      { id: annual.id, target: "next_year", name: `Budget ${year + 1}` },
+      {
+        onSuccess: () => {
+          setCopyOpen(false);
+          toast.success(t("copiedToYear", { year: year + 1 }));
+          navigate(`${BASE_PATH}?year=${year + 1}`);
+        },
+        onError: (err) => {
+          setCopyOpen(false);
+          errorToast(err);
+        },
+      },
+    );
   };
 
   const confirmRemoveLine = () => {
@@ -572,6 +604,32 @@ function BudgetListBody({
       actions={
         <DocumentListActions
           hideExportPrint
+          extraActions={
+            canCopyYear && (
+              <span
+                title={
+                  nextYearSets.data && !nextYearEmpty
+                    ? t("copyToYearTaken", { year: year + 1 })
+                    : undefined
+                }
+              >
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={!nextYearEmpty || copy.isPending}
+                  onClick={() => setCopyOpen(true)}
+                >
+                  {copy.isPending ? (
+                    <Loader2 className="animate-spin" />
+                  ) : (
+                    <Copy />
+                  )}
+                  {t("copyToYear", { year: year + 1 })}
+                </Button>
+              </span>
+            )
+          }
           onAdd={addLine}
           addLabel={t("addGroup")}
           addDisabled={!canAdd}
@@ -588,6 +646,16 @@ function BudgetListBody({
         description={t("removeGroupConfirm")}
         isPending={update.isPending}
         onConfirm={confirmRemoveLine}
+      />
+      <ConfirmDialog
+        open={copyOpen}
+        onOpenChange={setCopyOpen}
+        title={t("copyToYearTitle", { year: year + 1 })}
+        description={t("copyToYearDesc", { from: year, to: year + 1 })}
+        confirmText={t("copyToYear", { year: year + 1 })}
+        confirmIcon={<Copy />}
+        isPending={copy.isPending}
+        onConfirm={confirmCopyYear}
       />
       <SaveViewDialog
         open={saveViewOpen}
