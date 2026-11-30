@@ -13,12 +13,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyTitle,
-} from "@/components/ui/empty";
 import { Field, FieldInput, FieldLabel } from "@/components/ui/field";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { WarningDialog } from "@/components/ui/warning-dialog";
@@ -28,6 +22,7 @@ import { API_ENDPOINTS } from "@/constant/api-endpoints";
 import { ApiError } from "@/lib/api-error";
 import { httpClient } from "@/lib/http-client";
 import GlPeriodTab from "./gl-period-tab";
+import { ModulePeriodTab } from "./module-period-tab";
 import {
   useAccountingPeriodTabs,
   type AccountingPeriodTab,
@@ -136,13 +131,7 @@ export default function AccountingPeriodPage() {
           .filter((tab) => tab !== "gl")
           .map((tab) => (
             <TabsContent key={tab} value={tab}>
-              {/* Task F3 แทนที่ด้วย <ModulePeriodTab module={tab} selectedYear={selectedYear} /> */}
-              <Empty className="border py-10">
-                <EmptyHeader>
-                  <EmptyTitle>{t(TAB_LABEL_KEY[tab])}</EmptyTitle>
-                  <EmptyDescription>{t("comingSoon")}</EmptyDescription>
-                </EmptyHeader>
-              </Empty>
+              <ModulePeriodTab module={tab} selectedYear={selectedYear} />
             </TabsContent>
           ))}
       </Tabs>

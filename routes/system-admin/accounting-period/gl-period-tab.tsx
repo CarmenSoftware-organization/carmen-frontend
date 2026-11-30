@@ -169,7 +169,9 @@ export default function GlPeriodTab({
                       <StatusDotBadge
                         key={mod}
                         size="xs"
-                        tone={m[mod]?.status === "closed" ? "warning" : "success"}
+                        tone={
+                          m[mod]?.status === "closed" ? "warning" : "success"
+                        }
                       >
                         {MODULE_BADGE[mod]}
                       </StatusDotBadge>

@@ -40,8 +40,7 @@ export function useAccountingPeriodTabs() {
   ];
 
   const raw = params.get("tab");
-  const active: AccountingPeriodTab =
-    tabs.find((t) => t === raw) ?? "gl";
+  const active: AccountingPeriodTab = tabs.find((t) => t === raw) ?? "gl";
 
   const setActive = useCallback(
     (tab: AccountingPeriodTab) => {

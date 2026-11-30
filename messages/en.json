@@ -4357,7 +4357,17 @@
       "tabAsset": "Asset Period",
       "subLedgers": "Sub-ledgers",
       "closeBlocked": "Close the AP / AR / Asset periods first",
-      "comingSoon": "This tab is coming soon."
+      "comingSoon": "This tab is coming soon.",
+      "closedAt": "Closed at",
+      "glClosed": "GL closed",
+      "closedToast": "Period closed: {period}",
+      "reopenedToast": "Period re-opened: {period}",
+      "confirmCloseTitle": "Close this period?",
+      "confirmCloseDesc": "Closing period {period} blocks posting and voiding in this module for that period.",
+      "confirmReopenTitle": "Re-open this period?",
+      "confirmReopenDesc": "Re-opening period {period} lets this module post and void in that period again.",
+      "noModuleData": "No period data for this module yet",
+      "noModuleDataDesc": "The backend needs to be updated before module periods can be managed."
     },
     "inventoryPeriod": {
       "entity": "Inventory Period",
