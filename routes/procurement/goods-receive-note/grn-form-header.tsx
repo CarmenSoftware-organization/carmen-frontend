@@ -15,8 +15,8 @@ import {
 } from "@/components/ui/input/input-suffix";
 import { Input } from "@/components/ui/input";
 import { LookupVendor } from "@/components/lookup/lookup-vendor";
-import { addDays } from "@/lib/date-utils";
 import { LookupCurrency } from "@/components/lookup/lookup-currency";
+import { resolvePaymentDueDate } from "./grn-due-date";
 import { LookupCreditTerm } from "@/components/lookup/lookup-credit-term";
 import { FieldGrid } from "@/components/share/compact-section";
 import { SettingField } from "@/components/share/setting-field";
@@ -74,16 +74,13 @@ export function GrnFormHeader({
   const currencyLocked = isView || lockCommercial;
 
   const syncDueDate = (invoiceDate?: string | null, days?: number | null) => {
-    if (!invoiceDate) return;
-    if (days != null) {
-      form.setValue("payment_due_date", addDays(invoiceDate, days), {
-        shouldDirty: true,
-      });
-      return;
-    }
-    const due = form.getValues("payment_due_date");
-    if (due && new Date(due) < new Date(invoiceDate)) {
-      form.setValue("payment_due_date", invoiceDate, { shouldDirty: true });
+    const due = resolvePaymentDueDate(
+      invoiceDate,
+      days,
+      form.getValues("payment_due_date"),
+    );
+    if (due !== undefined) {
+      form.setValue("payment_due_date", due, { shouldDirty: true });
     }
   };
 

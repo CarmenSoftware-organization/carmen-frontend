@@ -38,6 +38,7 @@ import { useProfile } from "@/hooks/use-profile";
 import { useServerFieldErrors } from "@/hooks/use-server-field-errors";
 import { FormPageShell } from "@/components/share/form-page-shell";
 import { GrnHeader } from "./grn-header";
+import { resolvePaymentDueDate } from "./grn-due-date";
 import { GrnSummaryFooter } from "./grn-summary-footer";
 import { GrnFormHeader } from "./grn-form-header";
 
@@ -128,14 +129,24 @@ export function GrnForm({ goodsReceiveNote }: GrnFormProps) {
     // YYYY-MM-DD ล้วน แปลงเป็นเที่ยงคืนเวลาท้องถิ่นแบบเดียวกับตัวเลือกวันที่
     // ไม่งั้นวันเลื่อนไป 1 วันเมื่อแปลงเป็น UTC
     if (wizardData.ocr) {
-      if (!base.invoice_no && wizardData.ocr.docNo) {
-        base.invoice_no = wizardData.ocr.docNo.slice(0, GRN_INVOICE_NO_MAX);
+      const docNo = wizardData.ocr.docNo?.trim();
+      if (!base.invoice_no && docNo) {
+        base.invoice_no = docNo.slice(0, GRN_INVOICE_NO_MAX);
       }
       if (!base.invoice_date && wizardData.ocr.docDate) {
         const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(wizardData.ocr.docDate);
         if (m) {
           const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-          if (!Number.isNaN(d.getTime())) base.invoice_date = d.toISOString();
+          if (!Number.isNaN(d.getTime())) {
+            base.invoice_date = d.toISOString();
+            // วันครบกำหนดตามกฎเดียวกับตอนผู้ใช้เลือกวันที่ใบแจ้งหนี้
+            const due = resolvePaymentDueDate(
+              base.invoice_date,
+              base.credit_term_days,
+              base.payment_due_date,
+            );
+            if (due !== undefined) base.payment_due_date = due;
+          }
         }
       }
     }

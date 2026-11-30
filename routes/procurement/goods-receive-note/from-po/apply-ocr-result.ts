@@ -53,7 +53,8 @@ export function applyOcrToItems(
   );
   const aiByDetail = new Map(
     ocr.lines
-      .filter((l) => l.result !== "not_found")
+      // qty <= 0 เท่ากับอ่านไม่เจอ — แถวคงค่าตั้งต้นของ PO เหมือน not_found
+      .filter((l) => l.result !== "not_found" && l.qty > 0)
       .map((l) => [l.po_detail_id, l.qty] as const),
   );
 
