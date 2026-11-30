@@ -33,6 +33,7 @@ export default function BudgetCompare() {
   const formatAmount = useAmountFormatter();
   const { labelGroups, dimensionLabel } = useBudgetLabels();
   const [params, setParams] = useSearchParams();
+  const [yearDraft, setYearDraft] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
 
   const yearParam = Number(params.get("year"));
@@ -53,10 +54,18 @@ export default function BudgetCompare() {
       queryKey: BUDGET_QUERY_KEYS.detail(buCode, b.id),
       queryFn: () => budgetRepository.get(buCode, b.id),
     })),
+    combine: (results) => ({
+      data: results.map((r) => r.data),
+      isLoading: results.some((r) => r.isLoading),
+      error: results.find((r) => r.error)?.error ?? null,
+      refetchFailed: () => {
+        results.forEach((r) => {
+          if (r.error) void r.refetch();
+        });
+      },
+    }),
   });
-  const detailsLoading = details.some((d) => d.isLoading);
-  const detailsError = details.find((d) => d.error)?.error;
-  const detailData = details.map((d) => d.data);
+  const detailData = details.data;
 
   const rows = useMemo<CompareRow[]>(() => {
     const union = new Map<string, BudgetGroup>();
@@ -80,9 +89,16 @@ export default function BudgetCompare() {
         }),
       ),
     }));
-    // detailData ถูกสร้างใหม่ทุก render — ผูกกับ data ของแต่ละ query แทน
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [budgets, labelGroups, ...details.map((d) => d.data)]);
+  }, [budgets, labelGroups, detailData]);
+
+  const commitYear = () => {
+    const v = Number(yearDraft);
+    if (yearDraft !== null && Number.isInteger(v) && v >= 1000 && v <= 9999) {
+      setParams({ year: String(v) }, { replace: true });
+      setExpanded(new Set());
+    }
+    setYearDraft(null);
+  };
 
   const toggle = (key: string) =>
     setExpanded((prev) => {
@@ -97,9 +113,9 @@ export default function BudgetCompare() {
   let body: React.ReactNode;
   if (list.error) {
     body = <ErrorState error={list.error} onRetry={() => list.refetch()} />;
-  } else if (detailsError) {
-    body = <ErrorState error={detailsError} />;
-  } else if (list.isLoading || detailsLoading) {
+  } else if (details.error) {
+    body = <ErrorState error={details.error} onRetry={details.refetchFailed} />;
+  } else if (list.isLoading || details.isLoading) {
     body = (
       <div className="flex flex-col gap-2" aria-busy>
         <Skeleton className="h-10 w-full" />
@@ -218,7 +234,8 @@ export default function BudgetCompare() {
                                   key={b.id}
                                   className="px-2 py-1 text-right font-medium whitespace-nowrap"
                                 >
-                                  {t("revisionShort", { n: b.revision })}
+                                  {t("revisionShort", { n: b.revision })} ·{" "}
+                                  {b.name}
                                 </th>
                               ))}
                             </tr>
@@ -271,14 +288,11 @@ export default function BudgetCompare() {
             type="number"
             inputMode="numeric"
             className="w-28"
-            defaultValue={year}
-            key={year}
-            onChange={(e) => {
-              const v = Number(e.target.value);
-              if (Number.isInteger(v) && v >= 1000 && v <= 9999) {
-                setParams({ year: String(v) }, { replace: true });
-                setExpanded(new Set());
-              }
+            value={yearDraft ?? String(year)}
+            onChange={(e) => setYearDraft(e.target.value)}
+            onBlur={commitYear}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") commitYear();
             }}
           />
         </label>
