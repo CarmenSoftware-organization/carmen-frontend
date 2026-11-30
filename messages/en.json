@@ -877,6 +877,15 @@
         "apAutoFromGrnSetup": "Set the AP control account, AP JV prefix and reversal prefix first to turn this on."
       }
     },
+    "glBudget": {
+      "title": "Budget",
+      "desc": "Yearly GL budgets by cost center, account and period",
+      "status": {
+        "draft": "Draft",
+        "active": "Active",
+        "superseded": "Superseded"
+      }
+    },
     "jvTemplate": {
       "titleAll": "JV Templates",
       "titleRecurring": "Recurring Vouchers",
@@ -8164,6 +8173,7 @@
     "templateVoucher": "Template Voucher",
     "recurringVoucher": "Recurring Voucher",
     "allocationVoucher": "Allocation Voucher",
+    "glBudget": "Budget",
     "accountingSettings": "Settings",
     "accountsPayable": "Accounts Payable",
     "apDashboard": "Dashboard",

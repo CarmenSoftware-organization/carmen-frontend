@@ -877,6 +877,15 @@
         "apAutoFromGrnSetup": "ต้องตั้งบัญชีคุมเจ้าหนี้ prefix ใบสำคัญ AP และ prefix ใบกลับรายการให้ครบก่อนจึงเปิดได้"
       }
     },
+    "glBudget": {
+      "title": "งบประมาณ",
+      "desc": "งบประมาณ GL รายปี แยกตามศูนย์ต้นทุน บัญชี และงวด",
+      "status": {
+        "draft": "ร่าง",
+        "active": "ใช้งาน",
+        "superseded": "ถูกแทนที่"
+      }
+    },
     "jvTemplate": {
       "titleAll": "แม่แบบ JV",
       "titleRecurring": "ใบสำคัญประจำ",
@@ -8164,6 +8173,7 @@
     "templateVoucher": "แม่แบบใบสำคัญ",
     "recurringVoucher": "ใบสำคัญประจำ",
     "allocationVoucher": "ใบสำคัญปันส่วน",
+    "glBudget": "งบประมาณ",
     "accountingSettings": "ตั้งค่า",
     "accountsPayable": "เจ้าหนี้การค้า",
     "apDashboard": "แดชบอร์ด",
