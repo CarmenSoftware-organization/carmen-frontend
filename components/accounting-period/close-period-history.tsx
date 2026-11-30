@@ -103,7 +103,7 @@ export function ClosePeriodHistory({
           const p = row.original;
           if (!canReopenPermission) return null;
           const verdict = canReopen(p, history, ledger);
-          if (verdict.reason === "glClosed") {
+          if (verdict.reason === "glClosed" || verdict.reason === "locked") {
             return (
               <Tooltip>
                 <TooltipTrigger asChild>

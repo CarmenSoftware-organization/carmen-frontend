@@ -111,6 +111,25 @@ export function ClosePeriodPanel({
     );
   }
 
+  if (ready && periods.length === 0) {
+    return (
+      <Empty className="border py-10">
+        <EmptyHeader>
+          <EmptyTitle>{t("noFiscalYear")}</EmptyTitle>
+          <EmptyDescription>{t("noFiscalYearDesc")}</EmptyDescription>
+        </EmptyHeader>
+        {canGenerateYear && (
+          <Link
+            to="/system-admin/accounting-period"
+            className="text-primary text-sm font-semibold underline-offset-2 hover:underline"
+          >
+            {t("generateFiscalYear")}
+          </Link>
+        )}
+      </Empty>
+    );
+  }
+
   const blockers =
     ledger === "gl" && next ? blockingModules(next, licensed) : [];
 

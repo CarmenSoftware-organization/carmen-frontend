@@ -66,12 +66,12 @@ export function canReopen(
   history: GlPeriodMaster[],
   ledger: PeriodLedger,
 ): { ok: boolean; reason?: "notLatest" | "locked" | "glClosed" } {
+  if (history[0]?.id !== p.id) return { ok: false, reason: "notLatest" };
   if (ledger === "gl") {
     if (p.status === "locked") return { ok: false, reason: "locked" };
   } else if (p.status !== "open") {
     return { ok: false, reason: "glClosed" };
   }
-  if (history[0]?.id !== p.id) return { ok: false, reason: "notLatest" };
   return { ok: true };
 }
 
