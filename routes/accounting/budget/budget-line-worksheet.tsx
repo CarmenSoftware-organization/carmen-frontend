@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { useTranslations } from "use-intl";
-import { ArrowLeftToLine, Lock } from "lucide-react";
+import { ArrowRight, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Tooltip,
@@ -49,8 +49,8 @@ const sum = (a: readonly number[]) =>
 /**
  * ตารางยอดของบรรทัดงบ — งวด × (ปีก่อน · Annual · Rev 1–4) ในตารางเดียว แบบ Carmen4
  * ทุก revision แก้ได้ (งวดที่ปิด/ล็อกปิดช่องทุกคอลัมน์)
- * ปุ่ม ⇤ ในหัวคอลัมน์ = คัดลอกคอลัมน์ซ้ายมือมาใส่ — ของ Annual คือคัดลอกจากปีก่อน
- * คอลัมน์ปีก่อนแสดงตลอด — ถ้าปีก่อนไม่มีบรรทัดนี้ ช่องยอดเป็น "—" และปุ่ม ⇤ ของ Annual ถูกปิด
+ * ปุ่ม → หน้าชื่อคอลัมน์ = คัดลอกคอลัมน์ซ้ายมือมาใส่ — ของ Annual คือคัดลอกจากปีก่อน
+ * คอลัมน์ปีก่อนแสดงตลอด — ถ้าปีก่อนไม่มีบรรทัดนี้ ช่องยอดเป็น "—" และปุ่ม → ของ Annual ถูกปิด
  */
 export function BudgetLineWorksheet({
   amountsByRev,
@@ -110,14 +110,11 @@ export function BudgetLineWorksheet({
                   className="border-l px-2 py-2 align-bottom font-medium"
                 >
                   <div className="flex items-end justify-end gap-1">
-                    <div className="text-foreground text-right whitespace-nowrap">
-                      {revisionLabel(n)}
-                    </div>
                     <Tooltip>
                       <TooltipTrigger asChild>
                         <Button
                           type="button"
-                          variant="ghost"
+                          variant="outline"
                           size="icon-xs"
                           // ปุ่มนี้มีทุกคอลัมน์ — ใส่ชื่อคอลัมน์ปลายทาง ไม่งั้น screen reader ได้ยินชื่อซ้ำ 4 ปุ่ม
                           aria-label={`${revisionLabel(n)}: ${copyLabel}`}
@@ -126,11 +123,14 @@ export function BudgetLineWorksheet({
                             n === 0 ? onCopyFromPrevious() : onCopyFromLeft(n)
                           }
                         >
-                          <ArrowLeftToLine />
+                          <ArrowRight />
                         </Button>
                       </TooltipTrigger>
                       <TooltipContent>{copyLabel}</TooltipContent>
                     </Tooltip>
+                    <div className="text-foreground text-right whitespace-nowrap">
+                      {revisionLabel(n)}
+                    </div>
                   </div>
                 </th>
               );
