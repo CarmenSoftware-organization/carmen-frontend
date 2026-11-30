@@ -15,6 +15,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { DocFormHeader } from "@/components/share/doc-form-header";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { LineDimensionStrip } from "@/components/dimension/line-dimension-strip";
 import { LookupChartOfAccountById } from "@/components/lookup/lookup-chart-of-account-by-id";
 import { LookupCostCenter } from "@/components/lookup/lookup-cost-center";
@@ -32,7 +33,12 @@ import { coaRulesKey, readCoaRules } from "@/lib/coa-dimension-rules";
 import { dimensionRefHasValue } from "@/lib/dimension-value";
 import { visibleLineDimensions } from "@/lib/visible-line-dimensions";
 import type { DimensionRef } from "@/types/gl-dimension";
-import { type BudgetGroup, groupDelta, identityChanged } from "./budget-groups";
+import {
+  type BudgetGroup,
+  groupBudgetLines,
+  groupDelta,
+  identityChanged,
+} from "./budget-groups";
 import { budgetGroupFormSchema } from "./budget-group-form-schema";
 import { type BudgetDetail, budgetChipStatus } from "./budget-types";
 import { BudgetLineRevisions } from "./budget-line-revisions";
@@ -81,6 +87,51 @@ export function BudgetLineForm({
     group?.amounts ?? Array<number>(12).fill(0),
   );
   const [submitAttempted, setSubmitAttempted] = useState(false);
+
+  // บรรทัดใหม่ที่ cost center + บัญชี + dimension ซ้ำกับบรรทัดเดิมในชุดนี้ = เด้งถามให้เปิดบรรทัดเดิม
+  const existingGroups = useMemo(
+    () => (!group && budget ? groupBudgetLines(budget.lines) : []),
+    [group, budget],
+  );
+  const [duplicate, setDuplicate] = useState<BudgetGroup | null>(null);
+  const [dismissedKey, setDismissedKey] = useState<string | null>(null);
+  const findDuplicate = (
+    cc: string | null,
+    acc: string,
+    dims: DimensionRef[],
+  ): BudgetGroup | null => {
+    if (!acc) return null;
+    return (
+      existingGroups.find(
+        (g) =>
+          !identityChanged(g, {
+            cost_center_id: cc,
+            chart_of_accounts_id: acc,
+            dimensions: dims,
+            amounts: [],
+          }),
+      ) ?? null
+    );
+  };
+  const checkDuplicate = (
+    cc: string | null,
+    acc: string,
+    dims: DimensionRef[],
+    force = false,
+  ): boolean => {
+    const match = findDuplicate(cc, acc, dims);
+    if (match && (force || match.key !== dismissedKey)) setDuplicate(match);
+    return match !== null;
+  };
+  const openExisting = (g: BudgetGroup) => {
+    if (!budget) return;
+    const sp = new URLSearchParams({
+      key: g.key,
+      year: String(year),
+      rev: String(budget.revision),
+    });
+    navigate(`${LIST_PATH}/${budget.id}/line?${sp.toString()}`);
+  };
 
   const accounts = useChartOfAccountAll();
   const costCenters = useCostCenterAll();
@@ -183,6 +234,17 @@ export function BudgetLineForm({
       amounts,
     });
     if (!parsed.success || invalidIds.size > 0) return;
+    // บันทึกบรรทัดใหม่ที่ซ้ำ = backend ตอบ 409 อยู่แล้ว ถามก่อนให้เปิดบรรทัดเดิมแทน
+    if (
+      !group &&
+      checkDuplicate(
+        parsed.data.cost_center_id,
+        parsed.data.chart_of_accounts_id,
+        dimensions,
+        true,
+      )
+    )
+      return;
     const next = {
       cost_center_id: parsed.data.cost_center_id,
       chart_of_accounts_id: parsed.data.chart_of_accounts_id,
@@ -308,7 +370,10 @@ export function BudgetLineForm({
             <FieldLabel>{t("costCenter")}</FieldLabel>
             <LookupCostCenter
               value={costCenterId}
-              onValueChange={(id) => setCostCenterId(id)}
+              onValueChange={(id) => {
+                setCostCenterId(id);
+                checkDuplicate(id, accountId, dimensions);
+              }}
               allowDeselect
               disabled={readOnly}
             />
@@ -320,8 +385,10 @@ export function BudgetLineForm({
               value={accountId || null}
               onValueChange={(id) => {
                 const next = id ?? "";
+                const dims = next !== accountId ? [] : dimensions;
                 if (next !== accountId) setDimensions([]);
                 setAccountId(next);
+                checkDuplicate(costCenterId, next, dims);
               }}
               error={accountError}
               disabled={readOnly}
@@ -336,7 +403,10 @@ export function BudgetLineForm({
             <LineDimensionStrip
               dimensions={visibleDimensions}
               value={dimensions}
-              onChange={setDimensions}
+              onChange={(next) => {
+                setDimensions(next);
+                checkDuplicate(costCenterId, accountId, next);
+              }}
               readOnly={readOnly}
               disabled={dimensionQuery.isPending || dimensionQuery.isError}
               requiredIds={requiredIds}
@@ -442,6 +512,19 @@ export function BudgetLineForm({
           </TabsContent>
         </Tabs>
       </div>
+      <ConfirmDialog
+        open={duplicate !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setDismissedKey(duplicate?.key ?? null);
+            setDuplicate(null);
+          }
+        }}
+        title={t("duplicateTitle")}
+        description={t("duplicateDesc")}
+        confirmText={t("openExisting")}
+        onConfirm={() => duplicate && openExisting(duplicate)}
+      />
     </div>
   );
 }

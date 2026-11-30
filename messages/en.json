@@ -933,7 +933,10 @@
       "tabAnnual": "Annual",
       "tabRevisions": "Revisions",
       "revisionsNewHint": "Save this line first to compare it across revisions.",
-      "lineNotFound": "Budget line not found"
+      "lineNotFound": "Budget line not found",
+      "duplicateTitle": "This budget line already exists",
+      "duplicateDesc": "This revision already has a line with the same cost center, account and dimensions. Open the existing line to edit it instead.",
+      "openExisting": "Open existing line"
     },
     "jvTemplate": {
       "titleAll": "JV Templates",
