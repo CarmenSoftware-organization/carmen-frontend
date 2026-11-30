@@ -1,5 +1,5 @@
-import { ConfigMasterGrid } from "../shared/config-master-grid";
-import { useMasterGridLayout } from "../shared/use-config-list-table";
+import { ConfigMasterGrid } from "@/components/share/config-master-grid";
+import { useMasterGridLayout } from "@/hooks/use-config-list-table";
 import { useAccountingConfigEdit } from "../shared/use-accounting-config-edit";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { useMemo, useState } from "react";

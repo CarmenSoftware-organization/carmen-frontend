@@ -6,7 +6,7 @@ import { useGlAccountGroups } from "../shared/use-gl-account-groups";
 import { useTranslations } from "use-intl";
 import { DataGridColumnHeader } from "@/components/ui/data-grid/data-grid-column-header";
 import { CellAction } from "@/components/ui/cell-action";
-import { useConfigListTable } from "../shared/use-config-list-table";
+import { useConfigListTable } from "@/hooks/use-config-list-table";
 import {
   auditColumns,
   customActionColumn,

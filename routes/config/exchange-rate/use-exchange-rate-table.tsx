@@ -1,4 +1,4 @@
-import { useConfigTableLayout } from "../shared/use-config-list-table";
+import { useConfigTableLayout } from "@/hooks/use-config-list-table";
 import { useMemo } from "react";
 import {
   type ColumnDef,

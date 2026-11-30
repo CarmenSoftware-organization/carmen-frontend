@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   configTableLayout,
   useConfigTableLayout,
-} from "./use-config-list-table";
+} from "@/hooks/use-config-list-table";
 
 const columns: ColumnDef<object>[] = [
   { id: "code", size: 100 },

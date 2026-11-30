@@ -79,6 +79,14 @@ export interface BankAccountMaster {
   doc_version: number;
 }
 
+export type AccountingPeriodModule = "ap" | "ar" | "asset";
+
+export interface GlPeriodModuleState {
+  status: "open" | "closed";
+  closed_at: string | null;
+  closed_by_id: string | null;
+}
+
 export interface GlPeriodMaster {
   id: string;
   fiscal_year: number;
@@ -87,6 +95,8 @@ export interface GlPeriodMaster {
   end_date: string;
   status: "open" | "closed" | "locked";
   doc_version: number;
+  /** สถานะงวดแยกโมดูล — ไม่มี = backend เก่า / งวด 13 */
+  modules?: Partial<Record<AccountingPeriodModule, GlPeriodModuleState>>;
 }
 
 export interface ApMasterBase {
