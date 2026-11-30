@@ -1,7 +1,12 @@
 import { useTranslations } from "use-intl";
-import { Building, ClipboardList, Loader2 } from "lucide-react";
+import { Building, ClipboardList, Loader2, TriangleAlert } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import EmptyComponent from "@/components/empty-component";
 import { LocationTypeLabel } from "@/components/share/location-type-label";
 import { NameWithSubtext } from "@/components/share/name-with-sub-text";
@@ -13,12 +18,21 @@ import { formatCurrency } from "@/lib/currency-utils";
 import type { PoForGrn } from "@/types/purchase-order";
 import type { INVENTORY_TYPE } from "@/constant/location";
 import { selectableDetailIds, usableLocations } from "./grn-po-usable";
+import type { OcrLineResult } from "./from-po/grn-ocr.types";
+
+/** ผลสแกนใบส่งของ — ส่งมาเฉพาะ wizard สร้างจาก PO; dialog เพิ่ม PO ในฟอร์มไม่ส่ง */
+export interface GrnPoSelectOcr {
+  readonly byDetail: ReadonlyMap<string, OcrLineResult>;
+  /** ส่วนที่ AI อ่านได้เกินยอดค้างรวมของบรรทัด PO (ต่อ po_detail_id) */
+  readonly overByDetail: Readonly<Record<string, number>>;
+}
 
 interface GrnPoSelectListProps {
   readonly poList: readonly PoForGrn[];
   readonly isLoading: boolean;
   readonly selected: ReadonlySet<string>;
   readonly onChange: (next: Set<string>) => void;
+  readonly ocr?: GrnPoSelectOcr;
 }
 
 /**
@@ -36,6 +50,7 @@ export function GrnPoSelectList({
   isLoading,
   selected,
   onChange,
+  ocr,
 }: GrnPoSelectListProps) {
   const t = useTranslations("procurement.goodsReceiveNote");
   const tfl = useTranslations("field");
@@ -224,6 +239,16 @@ export function GrnPoSelectList({
                         </span>
                       </label>
 
+                      {ocr && (
+                        <OcrLineBadges
+                          line={ocr.byDetail.get(d.id)}
+                          over={ocr.overByDetail[d.id]}
+                          open={d.order_qty - d.received_qty}
+                          poPrice={d.price}
+                          unit={d.order_unit_name}
+                        />
+                      )}
+
                       {/* คลังที่ของจะเข้า — รายการหนึ่งกระจายได้หลายคลัง และแต่ละคลัง
                     จะกลายเป็นหนึ่งแถวในใบรับสินค้า ไม่โชว์ไว้ผู้ใช้จะไม่รู้ว่า
                     ติ๊กรายการเดียวแล้วได้กี่แถว · ประเภทคลังใช้ป้ายของกลาง
@@ -276,6 +301,72 @@ export function GrnPoSelectList({
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+const OCR_RESULT_BADGE = {
+  match: { variant: "success-light", labelKey: "ocrMatch" },
+  not_match: { variant: "warning-light", labelKey: "ocrNotMatch" },
+  not_found: { variant: "outline", labelKey: "ocrNotFound" },
+} as const;
+
+interface OcrLineBadgesProps {
+  readonly line?: OcrLineResult;
+  readonly over?: number;
+  readonly open: number;
+  readonly poPrice: number;
+  readonly unit?: string | null;
+}
+
+/**
+ * ป้ายผล AI ใต้บรรทัด PO — สถานะต้องมีข้อความเสมอ ไม่ใช้สีอย่างเดียวบอก
+ * (สีเป็น `*-ink` อ่านออกทั้งสองธีม) · ไม่มีผลของบรรทัดนี้ = ไม่แสดงอะไร
+ */
+function OcrLineBadges({ line, over, open, poPrice, unit }: OcrLineBadgesProps) {
+  const t = useTranslations("procurement.goodsReceiveNote");
+  if (!line) return null;
+  const cfg = OCR_RESULT_BADGE[line.result];
+  const docPrice = line.raw?.unit_price;
+  const priceMsg = t("ocrPriceMismatch", {
+    docPrice: docPrice == null ? "-" : formatCurrency(docPrice),
+    poPrice: formatCurrency(poPrice),
+  });
+
+  return (
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 py-1 pr-4 pl-10">
+      <Badge
+        variant={cfg.variant}
+        size="xs"
+        className={cn(line.result === "not_found" && "text-muted-foreground")}
+      >
+        {t(cfg.labelKey)}
+      </Badge>
+      {line.result !== "not_found" && (
+        <span className="text-muted-foreground text-micro tabular-nums">
+          {t("ocrQtyCompare", { open, ai: line.qty })}
+          {unit ? ` ${unit}` : ""}
+        </span>
+      )}
+      {line.price_check === "mismatch" && (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button
+              type="button"
+              aria-label={priceMsg}
+              className="text-warning-ink focus-visible:ring-ring rounded-sm focus-visible:ring-2 focus-visible:outline-none"
+            >
+              <TriangleAlert className="size-3.5" aria-hidden="true" />
+            </button>
+          </TooltipTrigger>
+          <TooltipContent>{priceMsg}</TooltipContent>
+        </Tooltip>
+      )}
+      {over != null && over > 0 && (
+        <span className="text-warning-ink text-micro font-medium tabular-nums">
+          {t("ocrOverQty", { over })}
+        </span>
+      )}
     </div>
   );
 }

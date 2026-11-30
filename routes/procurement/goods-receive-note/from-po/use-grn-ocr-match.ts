@@ -8,6 +8,22 @@ import type { OcrMatchResponse } from "./grn-ocr.types";
 // OCR ใช้เวลานานกว่า request ทั่วไป (default 30s) — เพดาน 2 นาที
 const OCR_TIMEOUT_MS = 120_000;
 
+/** `AbortSignal.any` ใช้ไม่ได้ก่อน Safari 17.4 / Chrome 116 — ต่อเองเมื่อไม่มี */
+function anySignal(a: AbortSignal, b: AbortSignal): AbortSignal {
+  if (typeof AbortSignal.any === "function") return AbortSignal.any([a, b]);
+  const controller = new AbortController();
+  for (const s of [a, b]) {
+    if (s.aborted) {
+      controller.abort(s.reason);
+      break;
+    }
+    s.addEventListener("abort", () => controller.abort(s.reason), {
+      once: true,
+    });
+  }
+  return controller.signal;
+}
+
 interface ScanVars {
   file: File;
   vendorId: string;
@@ -30,7 +46,7 @@ export function useGrnOcrMatch() {
       const res = await httpClient.post(
         API_ENDPOINTS.GOODS_RECEIVE_NOTE_OCR_MATCH(buCode!),
         formData,
-        { signal: signal ? AbortSignal.any([timeout, signal]) : timeout },
+        { signal: signal ? anySignal(timeout, signal) : timeout },
       );
       if (!res.ok) throw await ApiError.from(res, "Failed to scan delivery note");
       const json = await res.json();
