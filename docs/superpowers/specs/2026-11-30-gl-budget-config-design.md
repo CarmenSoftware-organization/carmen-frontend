@@ -177,3 +177,20 @@ backstage: assign feature `accounting.gl.budget` ให้ BU ที่ขาย
 - รูปแบบ dialog vs sheet ของตัวแก้กลุ่ม, ไอคอน, ข้อความ
 - จะ query ปีก่อนด้วย findAll(filter fiscal_year, status=active)+findOne หรือเพิ่ม filter ใน endpoint เดิม
 - ลงทะเบียน `tb_gl_budget` ใน activity registry ถ้ายังไม่มี (ทำตาม skill `activity-sheet`)
+
+## 8. แก้ไข 2026-11-30 (หลังทดสอบจริง): หน้าจอแบบ Carmen4 — ทีละบรรทัด ไม่มี master–detail
+
+ผู้ใช้ทดสอบแล้วไม่ต้องการหน้าหัวเอกสาร + ตารางกลุ่ม ต้องการแบบ Carmen4 (`/#/budget`, `/#/budget/create`)
+ที่ list เป็น**บรรทัดงบ**โดยตรง และสร้าง/แก้**ทีละบรรทัด**ในฟอร์มเต็มหน้า · Department ของ Carmen4 = Cost center
+· backend ไม่เปลี่ยน (ชุดงบ ปี × revision ยังอยู่ แต่ผู้ใช้ไม่ต้องจัดการหัวเอกสารเอง)
+
+- **List `/general-ledger/budget`** — ตัวเลือก ปี + Revision (ทุก revision ของปี, ค่าตั้งต้น = active ถ้ามี ไม่งั้น revision ล่าสุด)
+  · แถว = กลุ่ม (cost center × บัญชี × dimension) ของชุดที่เลือก: Cost center · Account · Dimensions · ปีก่อน · ปีนี้
+  · action ของ revision ที่เลือก วางบนแถบเดียวกับตัวเลือก: Activate (draft) · Copy ▸ revision ถัดไป / ปีถัดไป · Delete (draft)
+  · ปุ่มหลัก **Add** (draft หรือยังไม่มีชุดของปีนั้น) · คลิกแถว = เปิดฟอร์มแก้บรรทัดนั้น · ลบบรรทัดจากแถวได้ (draft)
+- **ฟอร์มบรรทัด `/general-ledger/budget/new?year=&budget=`** และ **`/general-ledger/budget/:budgetId/line?key=<groupKey>`** (เต็มหน้า ไม่ใช่ sheet)
+  · หัว: Year (อ่านอย่างเดียว) · Cost center · Account · แถบ Dimension
+  · แท็บ **Annual**: งวด 1–12 แนวตั้ง · วันสิ้นงวด · ปีก่อน (active, อ่านอย่างเดียว) · ปีนี้ (กรอก) · ปุ่ม COPY จากปีก่อน · งวดปิด = ล็อก
+  · แท็บ **Revisions**: ยอดของบรรทัดนี้ในทุก revision ของปีเดียวกัน (อ่านอย่างเดียว) เหมือนคอลัมน์ Revision 1–4 ของ Carmen4
+  · Save: ถ้าปีนั้นยังไม่มีชุดงบ → สร้าง draft Rev 1 (ชื่อ `Budget <ปี>`) ก่อนแล้วค่อย PATCH บรรทัด · ชุดที่ไม่ใช่ draft = ฟอร์มอ่านอย่างเดียว
+- หน้า detail ของชุดงบและหน้าเทียบ revision เดิม **ถอดออก** (แท็บ Revisions แทน) · logic `groupDelta` / `identityChanged` / lock / dimension ใช้ของเดิม
