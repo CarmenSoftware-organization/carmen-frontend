@@ -4,18 +4,8 @@ import { useNavigate } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "use-intl";
 import { toast } from "sonner";
-import { AlertTriangle, Lock } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { AmountCell } from "./amount-cell";
+import { AlertTriangle } from "lucide-react";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { StatusChip } from "@/components/ui/status-chip";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import { FormPageShell } from "@/components/share/form-page-shell";
 import { FormToolbar } from "@/components/share/form-toolbar";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -31,9 +21,9 @@ import {
   useGlDimensions,
   useGlDimensionValues,
 } from "@/hooks/use-gl-dimensions";
-import { useAmountFormatter } from "@/hooks/use-number-formatter";
 import { coaRulesKey, readCoaRules } from "@/lib/coa-dimension-rules";
 import { dimensionRefHasValue } from "@/lib/dimension-value";
+import { cn } from "@/lib/utils";
 import { visibleLineDimensions } from "@/lib/visible-line-dimensions";
 import type { DimensionRef } from "@/types/gl-dimension";
 import {
@@ -43,24 +33,17 @@ import {
   identityChanged,
 } from "./budget-groups";
 import { budgetGroupFormSchema } from "./budget-group-form-schema";
-import {
-  type BudgetDetail,
-  MAX_BUDGET_REVISIONS,
-  budgetChipStatus,
-} from "./budget-types";
-import { BudgetLineRevisions } from "./budget-line-revisions";
+import { type BudgetDetail, MAX_BUDGET_REVISIONS } from "./budget-types";
+import { BudgetLineWorksheet } from "./budget-line-worksheet";
 import {
   BUDGET_QUERY_KEYS,
   useCreateBudget,
   useUpdateBudget,
 } from "./use-budget";
-import { useRevisionLabel } from "./use-revision-label";
 
 const FORM_ID = "budget-line-form";
 const LIST_PATH = "/general-ledger/budget";
-const PERIODS = Array.from({ length: 12 }, (_, i) => i + 1);
 const REVISIONS = Array.from({ length: MAX_BUDGET_REVISIONS + 1 }, (_, i) => i);
-const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
 
 /** backend ออกเลข revision ไม่ตรงกับที่ต้องการ — ข้อความแปลแล้ว แสดงตรง ๆ */
 class RevisionMismatchError extends Error {}
@@ -87,16 +70,13 @@ export function BudgetLineForm({
   readOnly,
 }: BudgetLineFormProps) {
   const t = useTranslations("accounting.glBudget");
-  const revisionLabel = useRevisionLabel();
   const buCode = useBuCode();
   const errorToast = useErrorToast();
-  const formatAmount = useAmountFormatter();
   const navigate = useNavigate();
   const create = useCreateBudget();
   const update = useUpdateBudget();
   const queryClient = useQueryClient();
   const [saving, setSaving] = useState(false);
-  const [tab, setTab] = useState("annual");
 
   const [costCenterId, setCostCenterId] = useState<string | null>(
     group?.cost_center_id ?? null,
@@ -144,7 +124,9 @@ export function BudgetLineForm({
         if (!m.has(g.key)) m.set(g.key, { ...g, rev: set.revision });
     return [...m.values()];
   }, [group, sets]);
-  const [duplicate, setDuplicate] = useState<(BudgetGroup & { rev: number }) | null>(null);
+  const [duplicate, setDuplicate] = useState<
+    (BudgetGroup & { rev: number }) | null
+  >(null);
   const [dismissedKey, setDismissedKey] = useState<string | null>(null);
   const findDuplicate = (
     cc: string | null,
@@ -255,9 +237,6 @@ export function BudgetLineForm({
     );
   });
   if (inactiveValue) inactiveNames.push(t("inactiveDimensionValue"));
-
-  const total = round2(amounts.reduce((s, a) => s + a, 0));
-  const prevTotal = prev ? prev.total : null;
 
   const setAmount = (rev: number, idx: number, value: number) =>
     setAmountsByRev((cur) => ({
@@ -400,19 +379,8 @@ export function BudgetLineForm({
           formId={FORM_ID}
           isPending={saving}
           title={title}
-          subtitle={
-            budget
-              ? `${year} · ${revisionLabel(budget.revision)} · ${budget.name}`
-              : t("editorDesc", { year })
-          }
-          badges={
-            budget && (
-              <StatusChip
-                status={budgetChipStatus(budget.status)}
-                label={t(`status.${budget.status}`)}
-              />
-            )
-          }
+          // ฟอร์มแก้ทุก revision พร้อมกัน — สถานะของแต่ละ revision อยู่ที่หัวคอลัมน์ ไม่ผูกกับชุดที่เปิดมา
+          subtitle={t("editorDesc", { year })}
           onBack={() => backToList(budget?.revision)}
           onCancel={() => backToList(budget?.revision)}
           // อ่านอย่างเดียว = ไม่มีปุ่ม Save (Cancel ยังอยู่)
@@ -441,11 +409,13 @@ export function BudgetLineForm({
           </div>
         )}
 
-        <div className="grid gap-3 sm:grid-cols-3">
-          <Field>
-            <FieldLabel>{t("fiscalYear")}</FieldLabel>
-            <Input value={String(year)} readOnly disabled />
-          </Field>
+        {/* cost center · บัญชี · dimension เป็นตัวระบุบรรทัดชุดเดียวกัน — เรียงแถวเดียวบนจอกว้าง ให้ตาราง 12 งวดพ้นจอ */}
+        <div
+          className={cn(
+            "grid gap-3 sm:grid-cols-2",
+            visibleDimensions.length > 0 && "xl:grid-cols-[1fr_1fr_auto]",
+          )}
+        >
           <Field>
             <FieldLabel>{t("costCenter")}</FieldLabel>
             <LookupCostCenter
@@ -475,129 +445,38 @@ export function BudgetLineForm({
             />
             {accountError && <FieldError>{accountError}</FieldError>}
           </Field>
+          {visibleDimensions.length > 0 && (
+            <Field>
+              <FieldLabel>{t("dimensions")}</FieldLabel>
+              <LineDimensionStrip
+                dimensions={visibleDimensions}
+                value={dimensions}
+                onChange={(next) => {
+                  setDimensions(next);
+                  checkDuplicate(costCenterId, accountId, next);
+                }}
+                readOnly={readOnly}
+                disabled={dimensionQuery.isPending || dimensionQuery.isError}
+                requiredIds={requiredIds}
+                invalidIds={submitAttempted ? invalidIds : undefined}
+                rowLabel={account?.code ?? ""}
+                message={dimensionsLoadError}
+              />
+            </Field>
+          )}
         </div>
 
-        {visibleDimensions.length > 0 && (
-          <Field>
-            <FieldLabel>{t("dimensions")}</FieldLabel>
-            <LineDimensionStrip
-              dimensions={visibleDimensions}
-              value={dimensions}
-              onChange={(next) => {
-                setDimensions(next);
-                checkDuplicate(costCenterId, accountId, next);
-              }}
-              readOnly={readOnly}
-              disabled={dimensionQuery.isPending || dimensionQuery.isError}
-              requiredIds={requiredIds}
-              invalidIds={submitAttempted ? invalidIds : undefined}
-              rowLabel={account?.code ?? ""}
-              message={dimensionsLoadError}
-            />
-          </Field>
-        )}
-
-        <Tabs value={tab} onValueChange={setTab}>
-          <TabsList>
-            <TabsTrigger value="annual">{t("tabAnnual")}</TabsTrigger>
-            <TabsTrigger value="revisions">{t("tabRevisions")}</TabsTrigger>
-          </TabsList>
-          <TabsContent value="annual" className="flex flex-col gap-2">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="font-medium">{t("periods")}</h3>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={!prev || readOnly}
-                onClick={copyFromPrev}
-              >
-                {t("copyFromPrevious")}
-              </Button>
-            </div>
-
-            <table className="w-full border-collapse">
-              <thead>
-                <tr className="text-muted-foreground border-b text-left">
-                  <th className="px-2 py-1.5 font-medium">{t("period")}</th>
-                  <th className="px-2 py-1.5 font-medium">{t("periodEnd")}</th>
-                  <th className="px-2 py-1.5 text-right font-medium">
-                    {t("previousYear")}
-                  </th>
-                  <th className="px-2 py-1.5 text-right font-medium">
-                    {t("thisYear")}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {PERIODS.map((n) => {
-                  const locked = isLocked(n);
-                  const end = periodRows.get(n)?.end_date;
-                  return (
-                    <tr key={n} className="border-b last:border-b-0">
-                      <td className="px-2 py-1 tabular-nums">{n}</td>
-                      <td className="text-muted-foreground px-2 py-1 whitespace-nowrap tabular-nums">
-                        {end ? end.split("-").reverse().join("/") : "—"}
-                      </td>
-                      <td className="text-muted-foreground px-2 py-1 text-right tabular-nums">
-                        {prev ? formatAmount(prev.amounts[n - 1] ?? 0) : "—"}
-                      </td>
-                      <td className="px-2 py-1">
-                        <div className="flex items-center justify-end gap-1.5">
-                          {locked && (
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <span
-                                  className="text-muted-foreground"
-                                  role="img"
-                                  aria-label={t("periodLocked")}
-                                >
-                                  <Lock className="size-3.5" />
-                                </span>
-                              </TooltipTrigger>
-                              <TooltipContent>
-                                {t("periodLocked")}
-                              </TooltipContent>
-                            </Tooltip>
-                          )}
-                          <AmountCell
-                            value={amounts[n - 1] ?? 0}
-                            disabled={locked || readOnly}
-                            ariaLabel={t("periodAmountLabel", { n })}
-                            onCommit={(v) => setAmount(0, n - 1, v)}
-                          />
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-              <tfoot>
-                <tr className="border-t font-medium">
-                  <td className="px-2 py-1.5" colSpan={2}>
-                    {t("total")}
-                  </td>
-                  <td className="text-muted-foreground px-2 py-1.5 text-right tabular-nums">
-                    {prevTotal == null ? "—" : formatAmount(prevTotal)}
-                  </td>
-                  <td className="px-2 py-1.5 text-right tabular-nums">
-                    {formatAmount(total)}
-                  </td>
-                </tr>
-              </tfoot>
-            </table>
-          </TabsContent>
-          <TabsContent value="revisions">
-            <BudgetLineRevisions
-              amountsByRev={amountsByRev}
-              statusByRev={statusByRev}
-              isLocked={isLocked}
-              readOnly={readOnly}
-              onChange={setAmount}
-              onCopyFromLeft={copyFromLeft}
-            />
-          </TabsContent>
-        </Tabs>
+        <BudgetLineWorksheet
+          amountsByRev={amountsByRev}
+          statusByRev={statusByRev}
+          prevAmounts={prev?.amounts}
+          periodEnd={(n) => periodRows.get(n)?.end_date}
+          isLocked={isLocked}
+          readOnly={readOnly}
+          onChange={setAmount}
+          onCopyFromLeft={copyFromLeft}
+          onCopyFromPrevious={copyFromPrev}
+        />
       </form>
       <ConfirmDialog
         open={duplicate !== null}
