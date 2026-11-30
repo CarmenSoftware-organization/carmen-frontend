@@ -72,8 +72,21 @@ export const UnitPriceCell = memo(function UnitPriceCell({
     return <UnitPricePlain control={form.control} index={index} />;
   }
 
+  // Inc VAT อยู่บรรทัดเดียวกับช่องราคา (ซ้ายมือ — ตรงกับโหมดอ่านที่ป้ายอยู่หน้าตัวเลข)
+  // ถ้าซ้อนใต้ช่องกรอก แถวจะสูงกว่า cell อื่นแล้วเลขไม่ตรงแนวกันทั้งแถว
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex items-center gap-2">
+      {/* Inc VAT — แก้ได้เท่ากับช่องราคา (ใบ commit แล้ว/แถวที่ถูกล็อก = อ่านอย่างเดียว) */}
+      <Controller
+        control={form.control}
+        name={`items.${index}.is_tax_included`}
+        render={({ field }) => (
+          <IncVatToggle
+            checked={field.value ?? false}
+            onCheckedChange={field.onChange}
+          />
+        )}
+      />
       <Controller
         control={form.control}
         name={`items.${index}.unit_price`}
@@ -82,7 +95,7 @@ export const UnitPriceCell = memo(function UnitPriceCell({
             ref={ref}
             // ไอคอน error อยู่ซ้าย (ตัวเลขชิดขวา) — เว้นที่ให้ด้วย pl-7 ไม่งั้นทับเลข
             className={cn(
-              "h-8 w-full text-right text-xs",
+              "h-8 w-full min-w-0 text-right text-xs",
               fieldState.error && "pl-7",
             )}
             error={fieldState.error?.message}
@@ -96,17 +109,6 @@ export const UnitPriceCell = memo(function UnitPriceCell({
             }}
             value={Number(field.value ?? 0)}
             onValueChange={field.onChange}
-          />
-        )}
-      />
-      {/* Inc VAT — แก้ได้เท่ากับช่องราคา (ใบ commit แล้ว/แถวที่ถูกล็อก = อ่านอย่างเดียว) */}
-      <Controller
-        control={form.control}
-        name={`items.${index}.is_tax_included`}
-        render={({ field }) => (
-          <IncVatToggle
-            checked={field.value ?? false}
-            onCheckedChange={field.onChange}
           />
         )}
       />

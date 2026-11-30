@@ -55,8 +55,7 @@ export const PriceCell = memo(function PriceCell({
     return <PricePlain form={form} index={index} />;
   }
   return (
-    <div className="flex flex-col gap-1">
-      <PriceInput form={form} index={index} />
+    <div className="flex items-center gap-2">
       {/* Inc VAT — แก้ได้เท่ากับช่องราคา (ซ่อน/อ่านอย่างเดียว = ติ๊กไม่ได้) */}
       <Controller
         control={form.control}
@@ -68,6 +67,7 @@ export const PriceCell = memo(function PriceCell({
           />
         )}
       />
+      <PriceInput form={form} index={index} />
     </div>
   );
 });
@@ -91,7 +91,7 @@ function PriceInput({
           name={field.name}
           // ไอคอน error อยู่ซ้าย (ตัวเลขชิดขวา) — เว้นที่ให้ด้วย pl-7 ไม่งั้นทับเลข
           className={cn(
-            "h-8 w-full text-right text-xs",
+            "h-8 w-full min-w-0 text-right text-xs",
             fieldState.error && "pl-7",
           )}
           error={fieldState.error?.message}

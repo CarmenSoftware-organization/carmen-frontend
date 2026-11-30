@@ -348,16 +348,7 @@ export function InvoiceLines({
         id: "unit_price",
         header: () => <Label k="unitPrice" />,
         cell: ({ row }) => (
-          <div className="flex flex-col gap-1">
-            <DecimalCell
-              value={row.original.unit_price}
-              editable={editable}
-              label={`unit price ${row.index + 1}`}
-              isTaxIncluded={!deposit && row.original.vat_is_included}
-              onChange={(unit_price) =>
-                onChange(row.original.key, { unit_price })
-              }
-            />
+          <div className="flex items-center justify-end gap-2">
             {/* Inc VAT — แก้ได้เท่ากับช่องราคา · deposit ไม่มี flag (BE ปฏิเสธ) */}
             {!deposit && editable && (
               <IncVatToggle
@@ -367,6 +358,15 @@ export function InvoiceLines({
                 }
               />
             )}
+            <DecimalCell
+              value={row.original.unit_price}
+              editable={editable}
+              label={`unit price ${row.index + 1}`}
+              isTaxIncluded={!deposit && row.original.vat_is_included}
+              onChange={(unit_price) =>
+                onChange(row.original.key, { unit_price })
+              }
+            />
           </div>
         ),
       },
