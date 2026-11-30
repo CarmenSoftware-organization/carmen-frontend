@@ -403,7 +403,11 @@ function BudgetListBody({
                     size="icon-sm"
                     aria-label={t("removeGroup")}
                     title={t("removeGroup")}
-                    onClick={() => setRemoving(row.original.group)}
+                    onClick={(e) => {
+                      // แถวทั้งแถวคลิกเปิดฟอร์ม — กันไม่ให้ปุ่มลบเปิดฟอร์มไปด้วย
+                      e.stopPropagation();
+                      setRemoving(row.original.group);
+                    }}
                   >
                     <Trash2 className="text-destructive" />
                   </Button>
@@ -537,6 +541,7 @@ function BudgetListBody({
         isLoading={isLoading || detailLoading}
         emptyMessage={selected ? t("noGroups") : t("noBudgetsInYear", { year })}
         tableLayout={{ headerSticky: true }}
+        onRowClick={(r) => navigate(lineUrl(r.group))}
       >
         <DataGridContainer className="flex flex-col">
           <DataGridScrollArea>
