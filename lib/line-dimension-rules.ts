@@ -19,8 +19,10 @@ export interface LineDimensionRuleInput {
   adjustment_type_id?: string | null;
 }
 
-/** บัญชีที่ backend แก้ได้จาก mapping ของบรรทัดนั้น */
+/** บัญชีที่ backend หาได้จาก mapping ของบรรทัดนั้น */
 export interface LineDimensionAccount {
+  /** ฝั่ง mapping ที่ให้บัญชีนี้ (PR / PO = AP, GRN / SR / IA = GL) · backend เก่าไม่ส่ง = GL */
+  mapping_type?: "AP" | "GL";
   movement: string;
   chart_of_accounts_id: string | null;
   account_code: string | null;
