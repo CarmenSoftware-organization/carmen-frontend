@@ -141,6 +141,8 @@
     "saveError": "Failed to save changes"
   },
   "closePeriod": {
+    "pageTitle": "{ledger} Close Period",
+    "pageDescription": "Close accounting periods for this module, one period at a time.",
     "nextTitle": "Next period to close",
     "periodLabel": "Period {period}/{year}",
     "close": "Close Period",
@@ -8301,6 +8303,7 @@
     "recurringVoucher": "Recurring Voucher",
     "allocationVoucher": "Allocation Voucher",
     "glBudget": "Budget",
+    "closePeriod": "Close Period",
     "accountingSettings": "Settings",
     "accountsPayable": "Accounts Payable",
     "apDashboard": "Dashboard",

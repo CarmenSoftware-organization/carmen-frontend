@@ -141,6 +141,8 @@
     "saveError": "บันทึกการเปลี่ยนแปลงไม่สำเร็จ"
   },
   "closePeriod": {
+    "pageTitle": "ปิดงวด {ledger}",
+    "pageDescription": "ปิดงวดบัญชีของโมดูลนี้ทีละงวด",
     "nextTitle": "งวดถัดไปที่ต้องปิด",
     "periodLabel": "งวด {period}/{year}",
     "close": "ปิดงวด",
@@ -8301,6 +8303,7 @@
     "recurringVoucher": "ใบสำคัญประจำ",
     "allocationVoucher": "ใบสำคัญปันส่วน",
     "glBudget": "งบประมาณ",
+    "closePeriod": "ปิดงวด",
     "accountingSettings": "ตั้งค่า",
     "accountsPayable": "เจ้าหนี้การค้า",
     "apDashboard": "แดชบอร์ด",

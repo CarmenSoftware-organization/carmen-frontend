@@ -925,6 +925,10 @@ export const router = createBrowserRouter([
             ErrorBoundary: RouteErrorBoundaryAdapter,
             children: [
               {
+                path: "close-period",
+                lazy: () => import("./accounting/close-period/close-period.route"),
+              },
+              {
                 index: true,
                 lazy: () =>
                   import("./accounting/dashboard/accounting-dashboard.route"),
@@ -1006,6 +1010,10 @@ export const router = createBrowserRouter([
             ErrorBoundary: RouteErrorBoundaryAdapter,
             children: [
               {
+                path: "close-period",
+                lazy: () => import("./accounting/close-period/close-period.route"),
+              },
+              {
                 index: true,
                 lazy: () =>
                   import("./accounting/accounts-payable/ap-dashboard.route"),
@@ -1071,6 +1079,10 @@ export const router = createBrowserRouter([
             path: "accounts-receivable",
             ErrorBoundary: RouteErrorBoundaryAdapter,
             children: [
+              {
+                path: "close-period",
+                lazy: () => import("./accounting/close-period/close-period.route"),
+              },
               {
                 index: true,
                 lazy: () => import("./accounting/accounts-receivable/ar-dashboard.route"),
@@ -1158,6 +1170,10 @@ export const router = createBrowserRouter([
             path: "asset",
             ErrorBoundary: RouteErrorBoundaryAdapter,
             children: [
+              {
+                path: "close-period",
+                lazy: () => import("./accounting/close-period/close-period.route"),
+              },
               {
                 index: true,
                 lazy: () =>
