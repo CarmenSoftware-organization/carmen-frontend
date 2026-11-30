@@ -192,9 +192,9 @@ function BudgetListBody({
   const canActivate = isDraft && canWrite && can(perms.activate);
   const canDeleteBudget = isDraft && canWrite && can(perms.delete);
   const canCopy = Boolean(selected) && canWrite && can(perms.create);
-  const canEditLines = isDraft && canWrite && can(perms.update);
-  // Add: ชุด draft หรือปีที่ยังไม่มีชุด (สร้างตอน Save)
-  const canAdd = canWrite && can(perms.create) && (!selected || isDraft);
+  const canEditLines = Boolean(selected) && canWrite && can(perms.update);
+  // Add: ทุกสถานะ — ปีที่ยังไม่มีชุดสร้างตอน Save
+  const canAdd = canWrite && can(perms.create);
   const revisionsFull = budgets.length >= MAX_BUDGET_LIVE_SETS;
   const nextYearFull =
     (nextYearList.data?.data.length ?? 0) >= MAX_BUDGET_LIVE_SETS;
@@ -581,9 +581,6 @@ function BudgetListBody({
       toolbar={toolbar}
     >
       {body}
-      {selected && !isDraft && (
-        <p className="text-muted-foreground px-1 pt-2">{t("readOnlyHint")}</p>
-      )}
 
       <ConfirmDialog
         open={confirm === "activate"}

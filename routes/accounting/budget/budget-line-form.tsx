@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "use-intl";
@@ -6,6 +7,7 @@ import { toast } from "sonner";
 import { AlertTriangle, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { AmountCell } from "./amount-cell";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StatusChip } from "@/components/ui/status-chip";
@@ -41,20 +43,31 @@ import {
   identityChanged,
 } from "./budget-groups";
 import { budgetGroupFormSchema } from "./budget-group-form-schema";
-import { type BudgetDetail, budgetChipStatus } from "./budget-types";
+import {
+  type BudgetDetail,
+  MAX_BUDGET_REVISIONS,
+  budgetChipStatus,
+} from "./budget-types";
 import { BudgetLineRevisions } from "./budget-line-revisions";
-import { useCreateBudget, useUpdateBudget } from "./use-budget";
+import {
+  BUDGET_QUERY_KEYS,
+  useCreateBudget,
+  useUpdateBudget,
+} from "./use-budget";
 import { useRevisionLabel } from "./use-revision-label";
 
 const FORM_ID = "budget-line-form";
 const LIST_PATH = "/general-ledger/budget";
 const PERIODS = Array.from({ length: 12 }, (_, i) => i + 1);
+const REVISIONS = Array.from({ length: MAX_BUDGET_REVISIONS + 1 }, (_, i) => i);
 const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
 
 interface BudgetLineFormProps {
   readonly year: number;
-  /** null = ปีนี้ยังไม่มีชุดงบ — สร้าง draft ตอน Save */
+  /** ชุดที่เปิดมาจาก list (ไว้โชว์หัวฟอร์ม/กลับ list) — null = ปีนี้ยังไม่มีชุดงบ */
   readonly budget: BudgetDetail | null;
+  /** ทุก revision ของปี (พร้อมบรรทัด) เรียงตาม revision */
+  readonly sets: BudgetDetail[];
   /** null = เพิ่มบรรทัดใหม่ */
   readonly group: BudgetGroup | null;
   readonly prev: BudgetGroup | undefined;
@@ -65,6 +78,7 @@ interface BudgetLineFormProps {
 export function BudgetLineForm({
   year,
   budget,
+  sets,
   group,
   prev,
   readOnly,
@@ -77,6 +91,8 @@ export function BudgetLineForm({
   const navigate = useNavigate();
   const create = useCreateBudget();
   const update = useUpdateBudget();
+  const queryClient = useQueryClient();
+  const [saving, setSaving] = useState(false);
   const [tab, setTab] = useState("annual");
 
   const [costCenterId, setCostCenterId] = useState<string | null>(
@@ -86,23 +102,52 @@ export function BudgetLineForm({
   const [dimensions, setDimensions] = useState<DimensionRef[]>(
     group?.dimensions ?? [],
   );
-  const [amounts, setAmounts] = useState<number[]>(
-    group?.amounts ?? Array<number>(12).fill(0),
+  // บรรทัดเดิมของแต่ละ revision (match ด้วย groupKey) — ไม่มีชุด/ไม่มีบรรทัดในชุดนั้น = null
+  const origByRev = useMemo(() => {
+    const m = new Map<number, BudgetGroup | null>();
+    for (const r of REVISIONS) {
+      const set = sets.find((x) => x.revision === r);
+      m.set(
+        r,
+        (group && set
+          ? groupBudgetLines(set.lines).find((g) => g.key === group.key)
+          : null) ?? null,
+      );
+    }
+    return m;
+  }, [sets, group]);
+  const [amountsByRev, setAmountsByRev] = useState<Record<number, number[]>>(
+    () =>
+      Object.fromEntries(
+        REVISIONS.map((r) => [
+          r,
+          [...(origByRev.get(r)?.amounts ?? Array<number>(12).fill(0))],
+        ]),
+      ),
+  );
+  const amounts = amountsByRev[0];
+  const statusByRev = Object.fromEntries(
+    sets.map((x) => [x.revision, x.status]),
   );
   const [submitAttempted, setSubmitAttempted] = useState(false);
 
   // บรรทัดใหม่ที่ cost center + บัญชี + dimension ซ้ำกับบรรทัดเดิมในชุดนี้ = เด้งถามให้เปิดบรรทัดเดิม
-  const existingGroups = useMemo(
-    () => (!group && budget ? groupBudgetLines(budget.lines) : []),
-    [group, budget],
-  );
-  const [duplicate, setDuplicate] = useState<BudgetGroup | null>(null);
+  // (รวมทุก revision ของปี) · เก็บ revision ของชุดที่พบไว้เปิดบรรทัดเดิม
+  const existingGroups = useMemo(() => {
+    if (group) return [];
+    const m = new Map<string, BudgetGroup & { rev: number }>();
+    for (const set of sets)
+      for (const g of groupBudgetLines(set.lines))
+        if (!m.has(g.key)) m.set(g.key, { ...g, rev: set.revision });
+    return [...m.values()];
+  }, [group, sets]);
+  const [duplicate, setDuplicate] = useState<(BudgetGroup & { rev: number }) | null>(null);
   const [dismissedKey, setDismissedKey] = useState<string | null>(null);
   const findDuplicate = (
     cc: string | null,
     acc: string,
     dims: DimensionRef[],
-  ): BudgetGroup | null => {
+  ) => {
     if (!acc) return null;
     return (
       existingGroups.find(
@@ -126,14 +171,15 @@ export function BudgetLineForm({
     if (match && (force || match.key !== dismissedKey)) setDuplicate(match);
     return match !== null;
   };
-  const openExisting = (g: BudgetGroup) => {
-    if (!budget) return;
+  const openExisting = (g: BudgetGroup & { rev: number }) => {
+    const set = sets.find((x) => x.revision === g.rev);
+    if (!set) return;
     const sp = new URLSearchParams({
       key: g.key,
       year: String(year),
-      rev: String(budget.revision),
+      rev: String(set.revision),
     });
-    navigate(`${LIST_PATH}/${budget.id}/line?${sp.toString()}`);
+    navigate(`${LIST_PATH}/${set.id}/line?${sp.toString()}`);
   };
 
   const accounts = useChartOfAccountAll();
@@ -210,14 +256,29 @@ export function BudgetLineForm({
   const total = round2(amounts.reduce((s, a) => s + a, 0));
   const prevTotal = prev ? prev.total : null;
 
-  const setAmount = (idx: number, value: number) =>
-    setAmounts((cur) => cur.map((a, i) => (i === idx ? value : a)));
+  const setAmount = (rev: number, idx: number, value: number) =>
+    setAmountsByRev((cur) => ({
+      ...cur,
+      [rev]: cur[rev].map((a, i) => (i === idx ? value : a)),
+    }));
 
   const copyFromPrev = () => {
     if (!prev || readOnly) return;
-    setAmounts((cur) =>
-      cur.map((a, i) => (isLocked(i + 1) ? a : (prev.amounts[i] ?? 0))),
-    );
+    setAmountsByRev((cur) => ({
+      ...cur,
+      0: cur[0].map((a, i) => (isLocked(i + 1) ? a : (prev.amounts[i] ?? 0))),
+    }));
+  };
+
+  // คัดลอกคอลัมน์ซ้ายมือ (Annual → Rev 1, Rev 1 → Rev 2, …) ข้ามงวดที่ล็อก
+  const copyFromLeft = (rev: number) => {
+    if (readOnly || rev < 1) return;
+    setAmountsByRev((cur) => ({
+      ...cur,
+      [rev]: cur[rev].map((a, i) =>
+        isLocked(i + 1) ? a : (cur[rev - 1][i] ?? 0),
+      ),
+    }));
   };
 
   // กลับ list พร้อมปี + revision เดิม (ชุดที่เพิ่งสร้างไม่ส่ง rev → list เลือกเอง)
@@ -252,44 +313,63 @@ export function BudgetLineForm({
       cost_center_id: parsed.data.cost_center_id,
       chart_of_accounts_id: parsed.data.chart_of_accounts_id,
       dimensions,
-      amounts: parsed.data.amounts,
     };
-    const details = groupDelta(
-      group,
-      next,
-      group ? identityChanged(group, next) : false,
-    );
-    if (
-      details.add.length + details.update.length + details.remove.length ===
-      0
-    ) {
+    // delta ของแต่ละ revision เทียบกับบรรทัดเดิมของชุดนั้น — ตัวระบุ (cc/บัญชี/dimension) ใช้ร่วมทุก revision
+    const steps = REVISIONS.flatMap((rev) => {
+      const orig = origByRev.get(rev) ?? null;
+      const target = { ...next, amounts: amountsByRev[rev] };
+      const delta = groupDelta(
+        orig,
+        target,
+        orig ? identityChanged(orig, target) : false,
+      );
+      return delta.add.length + delta.update.length + delta.remove.length > 0
+        ? [{ rev, delta }]
+        : [];
+    });
+    if (steps.length === 0) {
       backToList(budget?.revision);
       return;
     }
-    const patch = (id: string, docVersion: number, rev?: number) =>
-      update.mutate(
-        { id, doc_version: docVersion, details },
-        {
-          onSuccess: () => {
-            toast.success(t("groupSaved"));
-            backToList(rev);
-          },
-          // 409 (งวดปิด / ซ้ำ / dimension) แสดงผ่าน error catalog
-          onError: errorToast,
-        },
-      );
-    if (budget) {
-      patch(budget.id, budget.doc_version, budget.revision);
-      return;
-    }
-    // ปีนี้ยังไม่มีชุดงบ → สร้าง draft ก่อน แล้ว PATCH บรรทัดด้วย doc_version 0
-    create.mutate(
-      { fiscal_year: year, name: `Budget ${year}` },
-      { onSuccess: ({ id }) => patch(id, 0), onError: errorToast },
-    );
+    void (async () => {
+      setSaving(true);
+      try {
+        // ยิงทีละชุดตามลำดับ revision — backend ตั้งเลข revision เอง (ไม่มี = 0, มี = max+1)
+        // จึงต้องสร้างชุดที่ขาดข้างล่างให้ครบ (ว่าง) ก่อนถึงชุดเป้าหมาย
+        const ids = new Map(
+          sets.map((x) => [x.revision, { id: x.id, v: x.doc_version }]),
+        );
+        let maxRev = sets.reduce((m, x) => Math.max(m, x.revision), -1);
+        for (const { rev, delta } of steps) {
+          while (maxRev < rev) {
+            const { id } = await create.mutateAsync({
+              fiscal_year: year,
+              name: `Budget ${year}`,
+            });
+            maxRev += 1;
+            ids.set(maxRev, { id, v: 0 });
+          }
+          const target = ids.get(rev)!;
+          await update.mutateAsync({
+            id: target.id,
+            doc_version: target.v,
+            details: delta,
+          });
+        }
+        toast.success(t("groupSaved"));
+        backToList(budget?.revision);
+      } catch (err) {
+        // บางชุดอาจบันทึกไปแล้ว — โหลดสถานะจริงใหม่ ผู้ใช้เห็นว่าอะไรค้าง
+        errorToast(err);
+        void queryClient.invalidateQueries({
+          queryKey: BUDGET_QUERY_KEYS.root(buCode ?? ""),
+        });
+      } finally {
+        setSaving(false);
+      }
+    })();
   };
 
-  const saving = create.isPending || update.isPending;
   const accountError =
     submitAttempted && !accountId ? t("accountRequired") : undefined;
   const dimensionsLoadError =
@@ -340,9 +420,6 @@ export function BudgetLineForm({
           save();
         }}
       >
-        {readOnly && budget && budget.status !== "draft" && (
-          <p className="text-muted-foreground">{t("readOnlyHint")}</p>
-        )}
         {inactiveNames.length > 0 && (
           <div
             role="status"
@@ -478,7 +555,7 @@ export function BudgetLineForm({
                             value={amounts[n - 1] ?? 0}
                             disabled={locked || readOnly}
                             ariaLabel={t("periodAmountLabel", { n })}
-                            onCommit={(v) => setAmount(n - 1, v)}
+                            onCommit={(v) => setAmount(0, n - 1, v)}
                           />
                         </div>
                       </td>
@@ -502,7 +579,14 @@ export function BudgetLineForm({
             </table>
           </TabsContent>
           <TabsContent value="revisions">
-            <BudgetLineRevisions year={year} groupKey={group?.key ?? null} />
+            <BudgetLineRevisions
+              amountsByRev={amountsByRev}
+              statusByRev={statusByRev}
+              isLocked={isLocked}
+              readOnly={readOnly}
+              onChange={setAmount}
+              onCopyFromLeft={copyFromLeft}
+            />
           </TabsContent>
         </Tabs>
       </form>
@@ -520,51 +604,5 @@ export function BudgetLineForm({
         onConfirm={() => duplicate && openExisting(duplicate)}
       />
     </FormPageShell>
-  );
-}
-
-/** ช่องยอดเงิน — แสดง 2 ตำแหน่งเมื่อไม่โฟกัส รับค่าติดลบได้ commit ตอน blur */
-function AmountCell({
-  value,
-  disabled,
-  ariaLabel,
-  onCommit,
-}: {
-  readonly value: number;
-  readonly disabled: boolean;
-  readonly ariaLabel: string;
-  readonly onCommit: (v: number) => void;
-}) {
-  const [draft, setDraft] = useState<string | null>(null);
-  return (
-    <Input
-      type="text"
-      inputMode="decimal"
-      size="sm"
-      aria-label={ariaLabel}
-      disabled={disabled}
-      className="w-36 text-right tabular-nums"
-      value={draft ?? value.toFixed(2)}
-      onFocus={(e) => {
-        setDraft(value === 0 ? "" : String(value));
-        e.currentTarget.select();
-      }}
-      onChange={(e) => {
-        const raw = e.target.value;
-        if (/^-?\d*\.?\d*$/.test(raw)) setDraft(raw);
-      }}
-      onKeyDown={(e) => {
-        // Enter ในช่องยอด = ยืนยันค่า ไม่ submit ฟอร์ม
-        if (e.key === "Enter") {
-          e.preventDefault();
-          e.currentTarget.blur();
-        }
-      }}
-      onBlur={() => {
-        const n = Number(draft);
-        onCommit(draft == null || draft === "" || !Number.isFinite(n) ? 0 : n);
-        setDraft(null);
-      }}
-    />
   );
 }

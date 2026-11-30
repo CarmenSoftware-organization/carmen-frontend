@@ -936,6 +936,8 @@
       "tabAnnual": "Annual",
       "tabRevisions": "Revisions",
       "revisionsNewHint": "Save this line first to compare it across revisions.",
+      "copyFromLeft": "Copy from left column",
+      "revisionPeriodLabel": "{rev} period {n} amount",
       "lineNotFound": "Budget line not found",
       "duplicateTitle": "This budget line already exists",
       "duplicateDesc": "This revision already has a line with the same cost center, account and dimensions. Open the existing line to edit it instead.",

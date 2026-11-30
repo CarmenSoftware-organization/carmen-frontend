@@ -936,6 +936,8 @@
       "tabAnnual": "รายปี",
       "tabRevisions": "ทุก Revision",
       "revisionsNewHint": "บันทึกบรรทัดนี้ก่อน จึงจะเทียบข้าม revision ได้",
+      "copyFromLeft": "คัดลอกจากคอลัมน์ซ้าย",
+      "revisionPeriodLabel": "ยอด {rev} งวด {n}",
       "lineNotFound": "ไม่พบบรรทัดงบประมาณ",
       "duplicateTitle": "บรรทัดงบนี้มีอยู่แล้ว",
       "duplicateDesc": "revision นี้มีบรรทัดที่ cost center บัญชี และ dimension เหมือนกันอยู่แล้ว เปิดบรรทัดเดิมเพื่อแก้ไขแทน",
