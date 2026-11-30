@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { CheckCircle2 } from "lucide-react";
 import { useTranslations } from "use-intl";
@@ -74,6 +74,11 @@ export function ClosePeriodPanel({
   );
   const ready = !periodQuery.isLoading && !periodQuery.isError;
 
+  const onReopen = useCallback(
+    (period: GlPeriodMaster) => setConfirm({ period, action: "reopen" }),
+    [],
+  );
+
   const submit = async () => {
     if (!confirm) return;
     const { period, action } = confirm;
@@ -90,7 +95,12 @@ export function ClosePeriodPanel({
     }
   };
 
-  if (ready && ledger !== "gl" && !hasModuleData(periods)) {
+  if (
+    ready &&
+    ledger !== "gl" &&
+    periods.length > 0 &&
+    !hasModuleData(periods)
+  ) {
     return (
       <Empty className="border py-10">
         <EmptyHeader>
@@ -188,7 +198,7 @@ export function ClosePeriodPanel({
             canReopenPermission={canReopen}
             pendingId={pendingId}
             isLoading={periodQuery.isLoading}
-            onReopen={(period) => setConfirm({ period, action: "reopen" })}
+            onReopen={onReopen}
           />
         )}
       </CompactSection>

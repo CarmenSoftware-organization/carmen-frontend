@@ -39,15 +39,23 @@ export function nextPeriodToClose(
   );
 }
 
-/** ประวัติงวดที่ปิดแล้ว (closed/locked) เรียงใหม่ → เก่า ไม่รวม passed */
+/**
+ * ประวัติงวดที่ปิดแล้ว เรียงใหม่ → เก่า
+ * - GL: closed/locked
+ * - โมดูล: งวด 1–12 ที่โมดูลปิดแล้ว ไม่ว่า GL จะปิดตามไปหรือยัง
+ *   (งวดที่โมดูลยัง open แต่ GL ผ่านไปแล้ว = "passed" ไม่รวม)
+ */
 export function closedHistory(
   periods: GlPeriodMaster[],
   ledger: PeriodLedger,
 ): GlPeriodMaster[] {
   return sortPeriods(periods)
     .filter((p) => {
-      const s = ledgerStatus(p, ledger);
-      return s === "closed" || s === "locked";
+      if (ledger === "gl") {
+        const s = ledgerStatus(p, ledger);
+        return s === "closed" || s === "locked";
+      }
+      return p.period_number <= 12 && p.modules?.[ledger]?.status === "closed";
     })
     .reverse();
 }

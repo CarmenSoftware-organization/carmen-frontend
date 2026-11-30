@@ -146,7 +146,7 @@
     "close": "ปิดงวด",
     "reopen": "เปิดงวดอีกครั้ง",
     "waitingFor": "รอ {modules} ปิดงวด {period}",
-    "allClosed": "ปิดครบทุกงวดแล้ว —",
+    "allClosed": "ปิดครบทุกงวดแล้ว",
     "createNextYear": "สร้างปีบัญชีถัดไป",
     "historyTitle": "งวดที่ปิดแล้ว",
     "noHistory": "ยังไม่มีงวดที่ปิด",
