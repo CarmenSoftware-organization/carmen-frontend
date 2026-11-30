@@ -944,6 +944,7 @@
       "duplicateDesc": "This revision already has a line with the same cost center, account and dimensions. Open the existing line to edit it instead.",
       "openExisting": "Open existing line",
       "worksheetLabel": "Budget amounts by period and revision",
+      "copyFromYear": "Copy from {year}",
       "tabAnnual": "Annual Budget",
       "tabRevision": "Revision Budget",
       "copyToYear": "Copy to {year}",

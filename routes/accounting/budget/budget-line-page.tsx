@@ -9,7 +9,10 @@ import { useCan } from "@/hooks/use-can";
 import { groupBudgetLines } from "./budget-groups";
 import type { BudgetDetail } from "./budget-types";
 import { BudgetLineForm } from "./budget-line-form";
-import { usePreviousYearGroups } from "./use-previous-year-groups";
+import {
+  useAnnualGroups,
+  usePreviousYearGroups,
+} from "./use-previous-year-groups";
 import { useBudget } from "./use-budget";
 import { useYearSets } from "./use-year-sets";
 
@@ -81,6 +84,7 @@ function LineFormLoader({
   const { can, canWrite } = useCan();
   const perms = PERMISSIONS.accounting.gl_budget;
   const prev = usePreviousYearGroups(year);
+  const next = useAnnualGroups(year + 1);
   const yearSets = useYearSets(year);
 
   const group = useMemo(
@@ -130,6 +134,9 @@ function LineFormLoader({
       group={group}
       prevGroups={prev.groups}
       prevLoading={prev.isLoading}
+      nextGroups={next.groups}
+      nextAnnual={next.annual}
+      nextLoading={next.isLoading}
       readOnly={readOnly}
     />
   );

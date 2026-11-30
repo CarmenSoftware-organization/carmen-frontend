@@ -944,6 +944,7 @@
       "duplicateDesc": "revision นี้มีบรรทัดที่ cost center บัญชี และ dimension เหมือนกันอยู่แล้ว เปิดบรรทัดเดิมเพื่อแก้ไขแทน",
       "openExisting": "เปิดบรรทัดเดิม",
       "worksheetLabel": "ยอดงบรายงวดแยกตาม revision",
+      "copyFromYear": "คัดลอกจากปี {year}",
       "tabAnnual": "งบประจำปี",
       "tabRevision": "งบปรับปรุง (Revision)",
       "copyToYear": "คัดลอกไปปี {year}",
