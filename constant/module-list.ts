@@ -68,6 +68,7 @@ import {
   MailOpen,
   FileUp,
   ClipboardList,
+  Wallet,
 } from "lucide-react";
 
 export interface ModuleDto {
@@ -198,6 +199,13 @@ const accountingModuleSections: ModuleDto[] = [
         permission: PERMISSIONS.accounting.gl_jv_template.view,
         licenseFeature: "accounting.gl.jv_template",
         icon: ArrowLeftRight,
+      },
+      {
+        name: "glBudget",
+        path: "/general-ledger/budget",
+        permission: PERMISSIONS.accounting.gl_budget.view,
+        licenseFeature: "accounting.gl.budget",
+        icon: Wallet,
       },
       {
         name: "accountingSettings",

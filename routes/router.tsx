@@ -943,6 +943,21 @@ export const router = createBrowserRouter([
                   import("./accounting/jv-template/template-voucher-detail.route"),
               },
               {
+                path: "budget",
+                lazy: () =>
+                  import("./accounting/budget/budget-list.route"),
+              },
+              {
+                path: "budget/new",
+                lazy: () =>
+                  import("./accounting/budget/budget-new.route"),
+              },
+              {
+                path: "budget/:budgetId/line",
+                lazy: () =>
+                  import("./accounting/budget/budget-line.route"),
+              },
+              {
                 path: "recurring-voucher",
                 lazy: () =>
                   import("./accounting/jv-template/recurring-voucher-list.route"),

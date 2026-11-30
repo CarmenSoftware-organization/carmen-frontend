@@ -203,6 +203,7 @@ export const API_ENDPOINTS = {
     `/api/proxy/api/${buCode}/gl-posting/${toSafePathSegment(id)}/reverse`,
   GL_JV_TEMPLATES: (buCode: string) =>
     `/api/proxy/api/${buCode}/gl-jv-templates`,
+  GL_BUDGETS: (buCode: string) => `/api/proxy/api/${buCode}/gl-budgets`,
   GL_BANK_ACCOUNTS: (buCode: string) =>
     `/api/proxy/api/config/${buCode}/bank-accounts`,
   GL_PERIODS: (buCode: string) => `/api/proxy/api/config/${buCode}/gl-periods`,
