@@ -168,7 +168,10 @@ export function BudgetHeaderCard({
         <div>
           <dt className="text-muted-foreground">{t("totalAmount")}</dt>
           <dd className="font-medium tabular-nums">
-            {formatAmount(budget.total_amount)}
+            {/* findOne ไม่ส่ง total_amount (มีแค่ใน list) — รวมจากบรรทัดเอง */}
+            {formatAmount(
+              budget.lines.reduce((sum, line) => sum + line.amount, 0),
+            )}
           </dd>
         </div>
       </dl>

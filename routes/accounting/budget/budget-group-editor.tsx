@@ -20,7 +20,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { LineDimensionStrip } from "@/components/dimension/line-dimension-strip";
-import { LookupChartOfAccount } from "@/components/lookup/lookup-chart-of-account";
+import { LookupChartOfAccountById } from "@/components/lookup/lookup-chart-of-account-by-id";
 import { LookupCostCenter } from "@/components/lookup/lookup-cost-center";
 import { useChartOfAccountAll } from "@/hooks/use-chart-of-account";
 import { useCostCenterAll } from "@/hooks/use-cost-center";
@@ -273,12 +273,13 @@ function EditorBody({
           </Field>
           <Field data-invalid={accountError ? true : undefined}>
             <FieldLabel>{t("account")}</FieldLabel>
-            <LookupChartOfAccount
-              value={accountId}
-              selectedItems={account ? [account] : undefined}
+            {/* API ต้องการ uuid ของบัญชี — LookupChartOfAccount ส่ง code ออกมา */}
+            <LookupChartOfAccountById
+              value={accountId || null}
               onValueChange={(id) => {
-                if (id !== accountId) setDimensions([]);
-                setAccountId(id);
+                const next = id ?? "";
+                if (next !== accountId) setDimensions([]);
+                setAccountId(next);
               }}
               error={accountError}
             />
