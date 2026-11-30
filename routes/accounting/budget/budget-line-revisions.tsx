@@ -8,6 +8,7 @@ import { useAmountFormatter } from "@/hooks/use-number-formatter";
 import { cn } from "@/lib/utils";
 import { groupBudgetLines } from "./budget-groups";
 import { budgetRepository } from "./budget-repository";
+import { MAX_BUDGET_REVISIONS } from "./budget-types";
 import { BUDGET_QUERY_KEYS, useBudgetsOfYear } from "./use-budget";
 
 const PERIODS = Array.from({ length: 12 }, (_, i) => i + 1);
@@ -32,6 +33,17 @@ export function BudgetLineRevisions({
   );
 
   // key เดียวกับ useBudget → แคชร่วมกับหน้า list/ฟอร์ม
+  // คอลัมน์ตายตัว Rev 1–4 (+ revision > 4 ของข้อมูลเก่าต่อท้าย) — ไม่มี revision นั้น = null
+  const columns = useMemo(() => {
+    const nums = Array.from({ length: MAX_BUDGET_REVISIONS }, (_, i) => i + 1);
+    for (const b of budgets)
+      if (!nums.includes(b.revision)) nums.push(b.revision);
+    return nums.map((n) => {
+      const idx = budgets.findIndex((b) => b.revision === n);
+      return { n, idx, budget: idx >= 0 ? budgets[idx] : null };
+    });
+  }, [budgets]);
+
   const details = useQueries({
     queries: budgets.map((b) => ({
       queryKey: BUDGET_QUERY_KEYS.detail(buCode, b.id),
@@ -96,18 +108,20 @@ export function BudgetLineRevisions({
         <thead>
           <tr className="text-muted-foreground border-b text-left">
             <th className="px-2 py-1.5 font-medium">{t("period")}</th>
-            {budgets.map((b) => (
+            {columns.map(({ n, budget: b }) => (
               <th
-                key={b.id}
+                key={n}
                 className={cn(
                   "px-2 py-1.5 text-right font-medium whitespace-nowrap",
-                  b.status === "active" && "bg-primary/10",
+                  b?.status === "active" && "bg-primary/10",
                 )}
               >
-                {t("revisionShort", { n: b.revision })}
-                <div className="text-xs font-normal">
-                  {t(`status.${b.status}`)}
-                </div>
+                {t("revisionShort", { n })}
+                {b && (
+                  <div className="text-xs font-normal">
+                    {t(`status.${b.status}`)}
+                  </div>
+                )}
               </th>
             ))}
           </tr>
@@ -116,14 +130,14 @@ export function BudgetLineRevisions({
           {PERIODS.map((p) => (
             <tr key={p} className="border-b last:border-b-0">
               <td className="px-2 py-1 tabular-nums">{p}</td>
-              {budgets.map((b, i) => {
-                const g = amountsByBudget[i];
+              {columns.map(({ n, idx, budget: b }) => {
+                const g = idx >= 0 ? amountsByBudget[idx] : null;
                 return (
                   <td
-                    key={b.id}
+                    key={n}
                     className={cn(
                       "px-2 py-1 text-right tabular-nums",
-                      b.status === "active" && "bg-primary/10",
+                      b?.status === "active" && "bg-primary/10",
                       !g && "text-muted-foreground",
                     )}
                   >
@@ -137,14 +151,14 @@ export function BudgetLineRevisions({
         <tfoot>
           <tr className="border-t font-medium">
             <td className="px-2 py-1.5">{t("total")}</td>
-            {budgets.map((b, i) => {
-              const g = amountsByBudget[i];
+            {columns.map(({ n, idx, budget: b }) => {
+              const g = idx >= 0 ? amountsByBudget[idx] : null;
               return (
                 <td
-                  key={b.id}
+                  key={n}
                   className={cn(
                     "px-2 py-1.5 text-right tabular-nums",
-                    b.status === "active" && "bg-primary/10",
+                    b?.status === "active" && "bg-primary/10",
                     !g && "text-muted-foreground",
                   )}
                 >

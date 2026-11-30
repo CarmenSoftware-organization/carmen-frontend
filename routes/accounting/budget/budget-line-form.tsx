@@ -551,6 +551,13 @@ function AmountCell({
         const raw = e.target.value;
         if (/^-?\d*\.?\d*$/.test(raw)) setDraft(raw);
       }}
+      onKeyDown={(e) => {
+        // Enter ในช่องยอด = ยืนยันค่า ไม่ submit ฟอร์ม
+        if (e.key === "Enter") {
+          e.preventDefault();
+          e.currentTarget.blur();
+        }
+      }}
       onBlur={() => {
         const n = Number(draft);
         onCommit(draft == null || draft === "" || !Number.isFinite(n) ? 0 : n);

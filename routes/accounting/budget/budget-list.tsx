@@ -51,6 +51,7 @@ import {
 } from "./budget-groups";
 import {
   type Budget,
+  MAX_BUDGET_REVISIONS,
   type BudgetCopyTarget,
   budgetChipStatus,
   type BudgetDetail,
@@ -176,6 +177,7 @@ function BudgetListBody({
 
   const activate = useActivateBudget();
   const copy = useCopyBudget();
+  const nextYearList = useBudgetsOfYear(year + 1);
   const remove = useDeleteBudget();
   const update = useUpdateBudget();
   const [confirm, setConfirm] = useState<"activate" | "delete" | null>(null);
@@ -189,6 +191,9 @@ function BudgetListBody({
   const canEditLines = isDraft && canWrite && can(perms.update);
   // Add: ชุด draft หรือปีที่ยังไม่มีชุด (สร้างตอน Save)
   const canAdd = canWrite && can(perms.create) && (!selected || isDraft);
+  const revisionsFull = budgets.length >= MAX_BUDGET_REVISIONS;
+  const nextYearFull =
+    (nextYearList.data?.data.length ?? 0) >= MAX_BUDGET_REVISIONS;
   const maxRevision = budgets.reduce((m, b) => Math.max(m, b.revision), 0);
 
   const rows = useMemo<GroupLabeled[]>(
@@ -482,26 +487,30 @@ function BudgetListBody({
       )}
       {canCopy && (
         <>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={copy.isPending}
-            onClick={() => doCopy("next_revision")}
-          >
-            {copy.isPending ? <Loader2 className="animate-spin" /> : <Copy />}
-            {t("copyNextRevision")}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={copy.isPending}
-            onClick={() => doCopy("next_year")}
-          >
-            <CalendarPlus />
-            {t("copyNextYear")}
-          </Button>
+          <span title={revisionsFull ? t("copyRevisionLimit") : undefined}>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={copy.isPending || revisionsFull}
+              onClick={() => doCopy("next_revision")}
+            >
+              {copy.isPending ? <Loader2 className="animate-spin" /> : <Copy />}
+              {t("copyNextRevision")}
+            </Button>
+          </span>
+          <span title={nextYearFull ? t("copyNextYearLimit") : undefined}>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={copy.isPending || nextYearFull}
+              onClick={() => doCopy("next_year")}
+            >
+              <CalendarPlus />
+              {t("copyNextYear")}
+            </Button>
+          </span>
         </>
       )}
       {canActivate && (

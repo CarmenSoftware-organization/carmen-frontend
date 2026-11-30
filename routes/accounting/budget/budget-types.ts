@@ -42,6 +42,9 @@ export interface BudgetLinesDelta {
   remove: { id: string }[];
 }
 
+/** จำนวน revision สูงสุดต่อปีบัญชี (เท่า Carmen4: Revision 1–4) — backend บังคับเท่ากัน */
+export const MAX_BUDGET_REVISIONS = 4;
+
 export type BudgetCopyTarget = "next_revision" | "next_year";
 
 /** ชิปสถานะใช้สีจุดชุดเดียวกับเอกสารอื่น — superseded ใช้สีเทาของ inactive */

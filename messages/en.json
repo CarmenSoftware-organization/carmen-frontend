@@ -903,6 +903,8 @@
       "readOnlyHint": "Only drafts can be edited. Copy this budget to a new revision to make changes.",
       "copyNextRevision": "Copy to next revision",
       "copyNextYear": "Copy to next year",
+      "copyRevisionLimit": "This year already has 4 revisions",
+      "copyNextYearLimit": "Next year already has 4 revisions",
       "copied": "Budget copied",
       "activate": "Activate",
       "activated": "Budget activated",
