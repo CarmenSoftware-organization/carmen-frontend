@@ -4,7 +4,8 @@ import { useNavigate } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "use-intl";
 import { toast } from "sonner";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, Copy } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { FormPageShell } from "@/components/share/form-page-shell";
 import { FormToolbar } from "@/components/share/form-toolbar";
@@ -35,6 +36,7 @@ import {
 } from "./budget-groups";
 import { budgetGroupFormSchema } from "./budget-group-form-schema";
 import { type BudgetDetail, MAX_BUDGET_REVISIONS } from "./budget-types";
+import { PreviousYearLineDialog } from "./previous-year-line-dialog";
 import { BudgetLineWorksheet, focusBudgetCell } from "./budget-line-worksheet";
 import {
   BUDGET_QUERY_KEYS,
@@ -70,6 +72,7 @@ export function BudgetLineForm({
   sets,
   group,
   prevGroups,
+  prevLoading,
   readOnly,
 }: BudgetLineFormProps) {
   const t = useTranslations("accounting.glBudget");
@@ -128,6 +131,7 @@ export function BudgetLineForm({
         if (!m.has(g.key)) m.set(g.key, { ...g, rev: set.revision });
     return [...m.values()];
   }, [group, sets]);
+  const [pickPrevOpen, setPickPrevOpen] = useState(false);
   const [duplicate, setDuplicate] = useState<
     (BudgetGroup & { rev: number }) | null
   >(null);
@@ -246,6 +250,17 @@ export function BudgetLineForm({
     setAmountsByRev((cur) => ({
       ...cur,
       0: cur[0].map((a, i) => (isLocked(i + 1) ? a : (prev.amounts[i] ?? 0))),
+    }));
+  };
+
+  // เลือกบรรทัดปีก่อน — ตั้ง state ตรง ๆ ไม่ผ่าน onValueChange ของ lookup (กันล้าง dimension)
+  const pickFromPrevious = (g: BudgetGroup) => {
+    setCostCenterId(g.cost_center_id);
+    setAccountId(g.chart_of_accounts_id);
+    setDimensions(g.dimensions);
+    setAmountsByRev((cur) => ({
+      ...cur,
+      0: cur[0].map((a, i) => (isLocked(i + 1) ? a : (g.amounts[i] ?? 0))),
     }));
   };
 
@@ -428,6 +443,36 @@ export function BudgetLineForm({
             <span>
               {t("inactiveWarning", { items: inactiveNames.join(", ") })}
             </span>
+          </div>
+        )}
+
+        {group === null && !readOnly && (
+          <div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={prevLoading || prevGroups.length === 0}
+              onClick={() => setPickPrevOpen(true)}
+            >
+              <Copy />
+              {t("pickPrevButton", { year: year - 1 })}
+            </Button>
+            <PreviousYearLineDialog
+              open={pickPrevOpen}
+              onOpenChange={setPickPrevOpen}
+              year={year - 1}
+              groups={prevGroups}
+              isTaken={(g) =>
+                findGroupByIdentity(
+                  existingGroups,
+                  g.cost_center_id,
+                  g.chart_of_accounts_id,
+                  g.dimensions,
+                ) !== null
+              }
+              onPick={pickFromPrevious}
+            />
           </div>
         )}
 

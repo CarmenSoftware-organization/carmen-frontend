@@ -879,6 +879,12 @@
     },
     "glBudget": {
       "loadedOf": "แสดง {loaded} จาก {total}",
+      "pickPrevButton": "เลือกจากปี {year}",
+      "pickPrevTitle": "บรรทัดงบปี {year} (Annual) · {count} บรรทัด",
+      "pickPrevSearch": "ค้นหา cost center / บัญชี / dimension",
+      "pickPrevTotal": "รวมทั้งปี",
+      "pickPrevTaken": "มีแล้ว",
+      "pickPrevEmpty": "ไม่มีบรรทัดงบ",
       "title": "งบประมาณ",
       "desc": "งบประมาณ GL รายปี แยกตามศูนย์ต้นทุน บัญชี และงวด",
       "status": {

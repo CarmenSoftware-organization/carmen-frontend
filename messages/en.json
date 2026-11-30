@@ -879,6 +879,12 @@
     },
     "glBudget": {
       "loadedOf": "Showing {loaded} of {total}",
+      "pickPrevButton": "Pick from {year}",
+      "pickPrevTitle": "{year} budget lines (Annual) · {count}",
+      "pickPrevSearch": "Search cost center, account, dimension",
+      "pickPrevTotal": "Year total",
+      "pickPrevTaken": "Already added",
+      "pickPrevEmpty": "No budget lines",
       "title": "Budget",
       "desc": "Yearly GL budgets by cost center, account and period",
       "status": {
