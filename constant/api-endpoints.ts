@@ -241,6 +241,8 @@ export const API_ENDPOINTS = {
     `/api/proxy/api/${buCode}/good-received-notes/${grnId}/stock-movements`,
   GOODS_RECEIVE_NOTE_BY_VENDOR: (buCode: string, vendorId: string) =>
     `/api/proxy/api/${buCode}/good-received-notes/vendor/${vendorId}`,
+  GOODS_RECEIVE_NOTE_OCR_MATCH: (buCode: string) =>
+    `/api/proxy/api/${buCode}/good-received-notes/ocr-match`,
   GOODS_RECEIVE_NOTE_BY_VENDOR_FOR_CN: (buCode: string, vendorId: string) =>
     `/api/proxy/api/${buCode}/good-received-notes/vendor/${vendorId}/cn`,
   GOODS_RECEIVE_NOTE_REF: (buCode: string, grnId: string) =>

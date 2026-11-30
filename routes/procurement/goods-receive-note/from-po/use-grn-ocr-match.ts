@@ -1,0 +1,40 @@
+import { useMutation } from "@tanstack/react-query";
+import { useBuCode } from "@/hooks/use-bu-code";
+import { httpClient } from "@/lib/http-client";
+import { ApiError } from "@/lib/api-error";
+import { API_ENDPOINTS } from "@/constant/api-endpoints";
+import type { OcrMatchResponse } from "./grn-ocr.types";
+
+// OCR ใช้เวลานานกว่า request ทั่วไป (default 30s) — เพดาน 2 นาที
+const OCR_TIMEOUT_MS = 120_000;
+
+interface ScanVars {
+  file: File;
+  vendorId: string;
+  signal?: AbortSignal;
+}
+
+/**
+ * สแกนใบส่งของด้วย AI OCR แล้วจับคู่กับบรรทัด PO ที่ค้างรับของผู้ขาย
+ * error ที่โยนเป็น `ApiError` — แยกสาเหตุด้วย `appCode` (ดู `GRN_OCR_ERROR_CODES`)
+ */
+export function useGrnOcrMatch() {
+  const buCode = useBuCode();
+
+  return useMutation<OcrMatchResponse, ApiError, ScanVars>({
+    mutationFn: async ({ file, vendorId, signal }) => {
+      const formData = new FormData();
+      formData.append("vendor_id", vendorId);
+      formData.append("file", file, file.name);
+      const timeout = AbortSignal.timeout(OCR_TIMEOUT_MS);
+      const res = await httpClient.post(
+        API_ENDPOINTS.GOODS_RECEIVE_NOTE_OCR_MATCH(buCode!),
+        formData,
+        { signal: signal ? AbortSignal.any([timeout, signal]) : timeout },
+      );
+      if (!res.ok) throw await ApiError.from(res, "Failed to scan delivery note");
+      const json = await res.json();
+      return json.data;
+    },
+  });
+}
