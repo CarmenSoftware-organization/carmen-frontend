@@ -1,0 +1,228 @@
+import { useMemo, useState } from "react";
+import { Link } from "react-router";
+import { CheckCircle2 } from "lucide-react";
+import { useTranslations } from "use-intl";
+import { toast } from "sonner";
+import { ClosePeriodHistory } from "@/components/accounting-period/close-period-history";
+import { CompactSection } from "@/components/share/compact-section";
+import { Button } from "@/components/ui/button";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import { ErrorState } from "@/components/ui/error-state";
+import { WarningDialog } from "@/components/ui/warning-dialog";
+import { useGlPeriods } from "@/hooks/use-accounting-master";
+import { useCan } from "@/hooks/use-can";
+import { useLicensedPeriodModules } from "@/hooks/use-licensed-period-modules";
+import { useLocale } from "@/hooks/use-locale";
+import { usePeriodAction } from "@/hooks/use-period-action";
+import { PERMISSIONS } from "@/constant/permissions";
+import {
+  blockingModules,
+  closedHistory,
+  hasModuleData,
+  nextPeriodToClose,
+} from "@/lib/accounting-period/period-sequence";
+import { formatDate } from "@/lib/date-utils";
+import { getUserErrorMessage } from "@/lib/error-message";
+import type { GlPeriodMaster, PeriodLedger } from "@/types/accounting-master";
+
+interface PendingConfirm {
+  readonly period: GlPeriodMaster;
+  readonly action: "close" | "reopen";
+}
+
+const LEDGER_LABEL: Record<string, string> = {
+  ap: "AP",
+  ar: "AR",
+  asset: "FA",
+};
+
+/** การ์ด "งวดถัดไปที่ต้องปิด" + ตารางประวัติงวดที่ปิดแล้ว ของ ledger เดียว */
+export function ClosePeriodPanel({
+  ledger,
+}: {
+  readonly ledger: PeriodLedger;
+}) {
+  "use no memo";
+  const t = useTranslations("closePeriod");
+  const tErr = useTranslations("errors");
+  const { can } = useCan();
+  const { dateFormat } = useLocale();
+  const periodQuery = useGlPeriods();
+  const licensed = useLicensedPeriodModules();
+  const { run, pendingId } = usePeriodAction();
+  const [confirm, setConfirm] = useState<PendingConfirm | null>(null);
+  const [warning, setWarning] = useState("");
+
+  const perms = PERMISSIONS.accounting.config[ledger];
+  const canClose = can(perms.close);
+  const canReopen = can(perms.reopen);
+  const canGenerateYear = can(PERMISSIONS.accounting.config.gl.view);
+
+  const periods = useMemo(() => periodQuery.data ?? [], [periodQuery.data]);
+  const next = useMemo(
+    () => nextPeriodToClose(periods, ledger),
+    [periods, ledger],
+  );
+  const history = useMemo(
+    () => closedHistory(periods, ledger),
+    [periods, ledger],
+  );
+  const ready = !periodQuery.isLoading && !periodQuery.isError;
+
+  const submit = async () => {
+    if (!confirm) return;
+    const { period, action } = confirm;
+    setConfirm(null);
+    try {
+      await run(period.id, ledger, action);
+      toast.success(
+        t(action === "close" ? "closedToast" : "reopenedToast", {
+          period: period.period_number,
+        }),
+      );
+    } catch (err) {
+      setWarning(getUserErrorMessage(err, tErr));
+    }
+  };
+
+  if (ready && ledger !== "gl" && !hasModuleData(periods)) {
+    return (
+      <Empty className="border py-10">
+        <EmptyHeader>
+          <EmptyTitle>{t("noModuleData")}</EmptyTitle>
+          <EmptyDescription>{t("noModuleDataDesc")}</EmptyDescription>
+        </EmptyHeader>
+      </Empty>
+    );
+  }
+
+  const blockers =
+    ledger === "gl" && next ? blockingModules(next, licensed) : [];
+
+  return (
+    <div className="flex min-w-0 flex-col">
+      {periodQuery.isError && (
+        <ErrorState
+          error={periodQuery.error}
+          message={t("loadError")}
+          onRetry={() => void periodQuery.refetch()}
+        />
+      )}
+
+      <CompactSection title={t("nextTitle")} first>
+        {periodQuery.isLoading ? (
+          <div className="bg-muted h-10 w-48 animate-pulse rounded-md" />
+        ) : next ? (
+          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+            <div className="min-w-0">
+              <div className="text-lg font-semibold tracking-tight">
+                {t("periodLabel", {
+                  period: next.period_number,
+                  year: next.fiscal_year,
+                })}
+              </div>
+              <div className="text-muted-foreground font-mono text-xs">
+                {formatDate(next.start_date, dateFormat)} -{" "}
+                {formatDate(next.end_date, dateFormat)}
+              </div>
+            </div>
+            {canClose && (
+              <div className="flex min-w-0 flex-col items-start gap-1 @md:items-end">
+                <Button
+                  disabled={blockers.length > 0 || pendingId === next.id}
+                  onClick={() => setConfirm({ period: next, action: "close" })}
+                >
+                  <CheckCircle2 />
+                  {t("close")}
+                </Button>
+                {blockers.length > 0 && (
+                  <p className="text-warning-ink text-xs">
+                    {t("waitingFor", {
+                      modules: blockers.map((m) => LEDGER_LABEL[m]).join(" / "),
+                      period: next.period_number,
+                    })}
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+        ) : ready ? (
+          <p className="text-muted-foreground text-sm">
+            {t("allClosed")}
+            {canGenerateYear && (
+              <>
+                {" "}
+                <Link
+                  to="/system-admin/accounting-period"
+                  className="text-primary font-semibold underline-offset-2 hover:underline"
+                >
+                  {t("createNextYear")}
+                </Link>
+              </>
+            )}
+          </p>
+        ) : null}
+      </CompactSection>
+
+      <CompactSection
+        title={t("historyTitle")}
+        count={history.length}
+        frameless
+      >
+        {ready && history.length === 0 ? (
+          <Empty className="border py-8">
+            <EmptyHeader>
+              <EmptyTitle>{t("noHistory")}</EmptyTitle>
+            </EmptyHeader>
+          </Empty>
+        ) : (
+          <ClosePeriodHistory
+            ledger={ledger}
+            history={history}
+            dateFormat={dateFormat}
+            canReopenPermission={canReopen}
+            pendingId={pendingId}
+            isLoading={periodQuery.isLoading}
+            onReopen={(period) => setConfirm({ period, action: "reopen" })}
+          />
+        )}
+      </CompactSection>
+
+      <WarningDialog
+        open={!!confirm}
+        title={
+          confirm
+            ? t(
+                confirm.action === "close"
+                  ? "confirmCloseTitle"
+                  : "confirmReopenTitle",
+              )
+            : ""
+        }
+        description={
+          confirm
+            ? t(
+                confirm.action === "close"
+                  ? "confirmCloseDesc"
+                  : "confirmReopenDesc",
+                { period: confirm.period.period_number },
+              )
+            : ""
+        }
+        confirmLabel={confirm?.action === "close" ? t("close") : t("reopen")}
+        onConfirm={() => void submit()}
+      />
+      <WarningDialog
+        open={!!warning}
+        title={t("actionBlocked")}
+        description={warning}
+        onConfirm={() => setWarning("")}
+      />
+    </div>
+  );
+}
