@@ -270,6 +270,8 @@ export interface CreateGrnDto {
   currency_id?: string | null;
   exchange_rate?: number | null;
   exchange_rate_date?: string | null;
+  /** โทเคนไฟล์ใบส่งของที่สแกน — ส่งเฉพาะตอนสร้าง backend แนบเป็น comment */
+  ocr_scan_file_token?: string;
   good_received_note_detail: {
     add?: GrnDetailPayload[];
     update?: (GrnDetailPayload & { id: string })[];

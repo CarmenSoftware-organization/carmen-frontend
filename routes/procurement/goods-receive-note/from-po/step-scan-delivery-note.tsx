@@ -198,7 +198,6 @@ export function StepScanDeliveryNote({
           ref={inputRef}
           type="file"
           accept={ACCEPT}
-          capture="environment"
           className="sr-only"
           tabIndex={-1}
           aria-label={t("wizardScanTitle")}

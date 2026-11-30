@@ -52,6 +52,8 @@ interface UseGrnFormActionsParams {
   mode: FormMode;
   setMode: (mode: FormMode) => void;
   revealErrors?: (errors?: Record<string, unknown>) => void;
+  /** โทเคนไฟล์ใบส่งของที่สแกนจาก wizard — แนบตอนสร้างใบใหม่เท่านั้น (ไม่ส่งตอน PATCH) */
+  ocrFileToken?: string;
 }
 
 export function useGrnFormActions({
@@ -62,6 +64,7 @@ export function useGrnFormActions({
   mode,
   setMode,
   revealErrors,
+  ocrFileToken,
 }: UseGrnFormActionsParams) {
   const navigate = useNavigate();
   const { toList, returnState } = useListReturn(
@@ -102,7 +105,10 @@ export function useGrnFormActions({
       if (res.ok) {
         const fresh = ((await res.json())?.data ?? null) as FreshGrn | null;
         if (import.meta.env.DEV && fresh?.doc_version == null) {
-          console.warn("[GRN] GET คืน 200 แต่ไม่มี doc_version — ใช้ค่าในฟอร์มแทน", id);
+          console.warn(
+            "[GRN] GET คืน 200 แต่ไม่มี doc_version — ใช้ค่าในฟอร์มแทน",
+            id,
+          );
         }
         return fresh;
       }
@@ -110,7 +116,8 @@ export function useGrnFormActions({
         console.warn("[GRN] ดึง doc_version สดไม่สำเร็จ", res.status, id);
     } catch (err) {
       // ยังคืน null (ไม่ throw) เพราะ GET ล้มไม่ควรทำให้บันทึกไม่ได้เลย — แต่ต้องไม่เงียบ
-      if (import.meta.env.DEV) console.warn("[GRN] ดึง doc_version สดไม่สำเร็จ", err);
+      if (import.meta.env.DEV)
+        console.warn("[GRN] ดึง doc_version สดไม่สำเร็จ", err);
     }
     return null;
   };
@@ -288,6 +295,8 @@ export function useGrnFormActions({
         allocate_extra_cost_type: values.allocate_extra_cost_type || undefined,
         extra_cost_detail: extraCostDetail,
       },
+      // แนบไฟล์ใบส่งของ เฉพาะใบใหม่ — สาขา PATCH ไม่อ่านคีย์นี้ (ดู headerKeys)
+      ocr_scan_file_token: goodsReceiveNote ? undefined : ocrFileToken,
     };
 
     const payload = Object.fromEntries(
@@ -518,30 +527,33 @@ export function useGrnFormActions({
       return;
     }
 
-    form.handleSubmit((values) => {
-      // ขั้น saved คือด่านลงบัญชี (ใบออกจาก draft) — ตรวจ dimension หลัง zod ผ่านแล้ว ไม่ผ่านไม่ส่ง
-      // request ใด ๆ แต่ค้างโหมดแก้พร้อมค่าในฟอร์มให้แก้ต่อ (hook ทำ toast/ชิปแดง/เข้าโหมดแก้ให้)
-      if (!lineDimensions.validateBeforeSubmit()) {
-        finishAction();
-        return;
-      }
-      // ปุ่ม Save: วันที่รับยังมาไม่ถึง → ถามก่อน (หลังผ่าน validation แล้ว เหตุผลเดียวกับคำถาม
-      // สินค้าหมดอายุ) · ปุ่ม Commit ของใบร่างยืมทางนี้มาพร้อม onSaved และถามไปแล้วที่ requestCommit
-      if (!onSaved && isFutureReceiveDate(values.grn_date)) {
-        setFutureDatePrompt({
-          grnDate: values.grn_date,
-          onYes: () => void onSubmit(values, onSaved),
-          onNo: finishAction,
-        });
-        return;
-      }
-      return onSubmit(values, onSaved);
-    }, (errs) => {
-      finishAction(); // validation ไม่ผ่าน → guard กลับมาเฝ้า + ปิด dialog ยืนยัน
-      // location/received_qty/discount/tax อยู่ใน group expand → เผย + scroll +
-      // บอกว่าขาดกี่รายการ (revealErrors พูดคนเดียว ไม่ต้อง toast ซ้อน)
-      revealErrors?.(errs as Record<string, unknown>);
-    })();
+    form.handleSubmit(
+      (values) => {
+        // ขั้น saved คือด่านลงบัญชี (ใบออกจาก draft) — ตรวจ dimension หลัง zod ผ่านแล้ว ไม่ผ่านไม่ส่ง
+        // request ใด ๆ แต่ค้างโหมดแก้พร้อมค่าในฟอร์มให้แก้ต่อ (hook ทำ toast/ชิปแดง/เข้าโหมดแก้ให้)
+        if (!lineDimensions.validateBeforeSubmit()) {
+          finishAction();
+          return;
+        }
+        // ปุ่ม Save: วันที่รับยังมาไม่ถึง → ถามก่อน (หลังผ่าน validation แล้ว เหตุผลเดียวกับคำถาม
+        // สินค้าหมดอายุ) · ปุ่ม Commit ของใบร่างยืมทางนี้มาพร้อม onSaved และถามไปแล้วที่ requestCommit
+        if (!onSaved && isFutureReceiveDate(values.grn_date)) {
+          setFutureDatePrompt({
+            grnDate: values.grn_date,
+            onYes: () => void onSubmit(values, onSaved),
+            onNo: finishAction,
+          });
+          return;
+        }
+        return onSubmit(values, onSaved);
+      },
+      (errs) => {
+        finishAction(); // validation ไม่ผ่าน → guard กลับมาเฝ้า + ปิด dialog ยืนยัน
+        // location/received_qty/discount/tax อยู่ใน group expand → เผย + scroll +
+        // บอกว่าขาดกี่รายการ (revealErrors พูดคนเดียว ไม่ต้อง toast ซ้อน)
+        revealErrors?.(errs as Record<string, unknown>);
+      },
+    )();
   };
 
   const handleCancel = () => {
