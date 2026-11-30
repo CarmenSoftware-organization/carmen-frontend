@@ -81,6 +81,9 @@ export interface BankAccountMaster {
 
 export type AccountingPeriodModule = "ap" | "ar" | "asset";
 
+/** สมุดงวดที่ปิด/เปิดได้ — GL หรือโมดูล */
+export type PeriodLedger = "gl" | AccountingPeriodModule;
+
 export interface GlPeriodModuleState {
   status: "open" | "closed";
   closed_at: string | null;
