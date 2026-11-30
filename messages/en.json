@@ -4345,6 +4345,19 @@
         "taxInvoiceReceipt": "Tax Invoice Receipt"
       }
     },
+    "accountingPeriod": {
+      "title": "Accounting Period",
+      "desc": "Fiscal periods per ledger. GL closes a period only after the licensed sub-ledgers (AP, AR, Asset) have closed theirs.",
+      "fiscalYear": "Fiscal Year",
+      "generateYear": "Generate Fiscal Year",
+      "tabGl": "GL Period",
+      "tabAp": "AP Period",
+      "tabAr": "AR Period",
+      "tabAsset": "Asset Period",
+      "subLedgers": "Sub-ledgers",
+      "closeBlocked": "Close the AP / AR / Asset periods first",
+      "comingSoon": "This tab is coming soon."
+    },
     "inventoryPeriod": {
       "entity": "Inventory Period",
       "title": "Inventory Period",
@@ -8279,7 +8292,7 @@
     "chartOfAccountMapping": "Chart of Accounts Mapping",
     "jvPrefix": "Journal Voucher Prefixes",
     "bankAccount": "Bank Accounts",
-    "glPeriod": "GL Periods",
+    "accountingPeriod": "Accounting Period",
     "paymentType": "Payment Types",
     "whtServiceType": "WHT Service Types",
     "whtForm": "WHT Forms",

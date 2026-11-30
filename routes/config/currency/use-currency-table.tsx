@@ -1,7 +1,7 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { useTranslations } from "use-intl";
 import { DataGridColumnHeader } from "@/components/ui/data-grid/data-grid-column-header";
-import { useConfigListTable } from "../shared/use-config-list-table";
+import { useConfigListTable } from "@/hooks/use-config-list-table";
 import {
   auditColumns,
   columnSkeletons,

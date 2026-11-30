@@ -38,6 +38,7 @@ import {
   Eye,
   ClipboardCheck,
   Calendar,
+  CalendarRange,
   Shield,
   Network,
   Cable,
@@ -701,12 +702,6 @@ export const moduleList: ModuleDto[] = [
         icon: Landmark,
       },
       {
-        name: "glPeriod",
-        path: "/config/gl-period",
-        licenseFeature: "accounting.config.gl",
-        icon: Calendar,
-      },
-      {
         name: "paymentType",
         path: "/config/payment-type",
         licenseFeature: "accounting.config.ap",
@@ -855,11 +850,18 @@ export const moduleList: ModuleDto[] = [
         permission: PERMISSIONS.system_admin.business_unit.view,
       },
       {
+        name: "accountingPeriod",
+        path: "/system-admin/accounting-period",
+        licenseFeature: "accounting.config.gl",
+        icon: CalendarRange,
+        separatorBefore: true,
+        permission: PERMISSIONS.accounting.config.gl.view,
+      },
+      {
         name: "inventoryPeriod",
         path: "/system-admin/inventory-period",
         licenseFeature: "system_admin.inventory_period", // app:inventory-periods
         icon: Calendar,
-        separatorBefore: true,
         permission: PERMISSIONS.system_admin.inventory_period.view,
       },
       {

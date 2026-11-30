@@ -152,7 +152,9 @@ export const router = createBrowserRouter([
               },
               {
                 path: "gl-period",
-                lazy: () => import("./config/gl-period/gl-period.route"),
+                element: (
+                  <Navigate to="/system-admin/accounting-period" replace />
+                ),
               },
               {
                 path: "payment-type",
@@ -741,6 +743,11 @@ export const router = createBrowserRouter([
                 path: "notification-template/:id",
                 lazy: () =>
                   import("./system-admin/notification-template/notification-template-edit.route"),
+              },
+              {
+                path: "accounting-period",
+                lazy: () =>
+                  import("./system-admin/accounting-period/accounting-period.route"),
               },
               {
                 path: "inventory-period",

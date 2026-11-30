@@ -4345,6 +4345,19 @@
         "taxInvoiceReceipt": "ใบกำกับภาษี/ใบเสร็จรับเงิน"
       }
     },
+    "accountingPeriod": {
+      "title": "งวดบัญชี",
+      "desc": "งวดบัญชีแยกตามสมุดบัญชี GL ปิดงวดได้หลังจากบัญชีย่อยที่มี license (AP, AR, สินทรัพย์) ปิดงวดนั้นแล้ว",
+      "fiscalYear": "ปีบัญชี",
+      "generateYear": "สร้างปีบัญชี",
+      "tabGl": "งวด GL",
+      "tabAp": "งวด AP",
+      "tabAr": "งวด AR",
+      "tabAsset": "งวดสินทรัพย์",
+      "subLedgers": "บัญชีย่อย",
+      "closeBlocked": "ต้องปิดงวด AP / AR / สินทรัพย์ก่อน",
+      "comingSoon": "แท็บนี้กำลังจะมาเร็ว ๆ นี้"
+    },
     "inventoryPeriod": {
       "entity": "รอบสินค้าคงคลัง",
       "title": "รอบสินค้าคงคลัง",
@@ -8279,7 +8292,7 @@
     "chartOfAccountMapping": "การผูกบัญชี",
     "jvPrefix": "คำนำหน้าใบสำคัญรายวัน",
     "bankAccount": "บัญชีธนาคาร",
-    "glPeriod": "งวดบัญชี",
+    "accountingPeriod": "งวดบัญชี",
     "paymentType": "ประเภทการชำระเงิน",
     "whtServiceType": "ประเภทบริการหัก ณ ที่จ่าย",
     "whtForm": "แบบฟอร์ม ภ.ง.ด.",
