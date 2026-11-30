@@ -130,7 +130,7 @@ export const budgetRepository = {
       note?: string | null;
       details?: Pick<BudgetLinesDelta, "add">;
     },
-  ): Promise<{ id: string }> {
+  ): Promise<{ id: string; revision: number | null }> {
     const { details, ...header } = input;
     const res = await httpClient.post(API_ENDPOINTS.GL_BUDGETS(buCode), {
       ...header,
@@ -140,7 +140,10 @@ export const budgetRepository = {
     const data = (await unwrap(res)) as Raw | null;
     if (!data?.id)
       throw new Error("Backend did not return an ID for the budget");
-    return { id: String(data.id) };
+    return {
+      id: String(data.id),
+      revision: data.revision == null ? null : num(data.revision),
+    };
   },
 
   async update(

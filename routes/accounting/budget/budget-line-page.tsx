@@ -11,6 +11,7 @@ import type { BudgetDetail } from "./budget-types";
 import { BudgetLineForm } from "./budget-line-form";
 import { usePreviousYearGroups } from "./use-previous-year-groups";
 import { useBudget } from "./use-budget";
+import { useYearSets } from "./use-year-sets";
 
 const LIST_PATH = "/general-ledger/budget";
 
@@ -80,6 +81,7 @@ function LineFormLoader({
   const { can, canWrite } = useCan();
   const perms = PERMISSIONS.accounting.gl_budget;
   const prev = usePreviousYearGroups(year);
+  const yearSets = useYearSets(year);
 
   const group = useMemo(
     () =>
@@ -96,17 +98,35 @@ function LineFormLoader({
     );
   }
 
-  // ชุดไม่ใช่ draft = อ่านอย่างเดียว · ไม่มีชุด/ชุดใหม่ใช้สิทธิ์ create
+  if (yearSets.error) {
+    return (
+      <ErrorState
+        error={yearSets.error}
+        onRetry={yearSets.refetch}
+        backTo={LIST_PATH}
+      />
+    );
+  }
+  if (yearSets.isLoading) {
+    return (
+      <div className="flex min-h-0 w-full flex-1 flex-col gap-3 px-4" aria-busy>
+        <FormPageHeaderSkeleton />
+        <Skeleton className="h-10 w-full" />
+        <Skeleton className="h-10 w-full" />
+      </div>
+    );
+  }
+
+  // สถานะชุดไม่คุมการแก้ไขแล้ว — เหลือแค่สิทธิ์ (ปีที่ยังไม่มีชุดใช้สิทธิ์ create)
   const readOnly =
     !canWrite ||
-    (budget
-      ? budget.status !== "draft" || !can(perms.update)
-      : !can(perms.create));
+    (yearSets.sets.length > 0 ? !can(perms.update) : !can(perms.create));
 
   return (
     <BudgetLineForm
       year={year}
       budget={budget}
+      sets={yearSets.sets}
       group={group}
       prev={group ? prev.byKey.get(group.key) : undefined}
       readOnly={readOnly}

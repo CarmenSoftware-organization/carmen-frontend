@@ -51,7 +51,7 @@ import {
 } from "./budget-groups";
 import {
   type Budget,
-  MAX_BUDGET_REVISIONS,
+  MAX_BUDGET_LIVE_SETS,
   type BudgetCopyTarget,
   budgetChipStatus,
   type BudgetDetail,
@@ -65,6 +65,7 @@ import {
   useUpdateBudget,
 } from "./use-budget";
 import { type GroupLabeled, useBudgetLabels } from "./use-budget-labels";
+import { useRevisionLabel } from "./use-revision-label";
 import { usePreviousYearGroups } from "./use-previous-year-groups";
 
 const BASE_PATH = "/general-ledger/budget";
@@ -82,7 +83,9 @@ export default function BudgetList() {
     Number.isInteger(yearParam) && yearParam > 0
       ? yearParam
       : new Date().getFullYear();
-  const revParam = Number(params.get("rev"));
+  // 0 = งบประจำปี ใช้ได้ — ไม่มี param ต้องเป็น null ไม่ใช่ Number(null) = 0
+  const revRaw = params.get("rev");
+  const revParam = revRaw !== null && revRaw !== "" ? Number(revRaw) : null;
 
   const list = useBudgetsOfYear(year);
   const budgets = useMemo(
@@ -166,6 +169,7 @@ function BudgetListBody({
   onSelectAfterCopy,
 }: BodyProps) {
   const t = useTranslations("accounting.glBudget");
+  const revisionLabel = useRevisionLabel();
   const tt = useTranslations("toast");
   const navigate = useNavigate();
   const errorToast = useErrorToast();
@@ -188,13 +192,13 @@ function BudgetListBody({
   const canActivate = isDraft && canWrite && can(perms.activate);
   const canDeleteBudget = isDraft && canWrite && can(perms.delete);
   const canCopy = Boolean(selected) && canWrite && can(perms.create);
-  const canEditLines = isDraft && canWrite && can(perms.update);
-  // Add: ชุด draft หรือปีที่ยังไม่มีชุด (สร้างตอน Save)
-  const canAdd = canWrite && can(perms.create) && (!selected || isDraft);
-  const revisionsFull = budgets.length >= MAX_BUDGET_REVISIONS;
+  const canEditLines = Boolean(selected) && canWrite && can(perms.update);
+  // Add: ทุกสถานะ — ปีที่ยังไม่มีชุดสร้างตอน Save
+  const canAdd = canWrite && can(perms.create);
+  const revisionsFull = budgets.length >= MAX_BUDGET_LIVE_SETS;
   const nextYearFull =
-    (nextYearList.data?.data.length ?? 0) >= MAX_BUDGET_REVISIONS;
-  const maxRevision = budgets.reduce((m, b) => Math.max(m, b.revision), 0);
+    (nextYearList.data?.data.length ?? 0) >= MAX_BUDGET_LIVE_SETS;
+  const maxRevision = budgets.reduce((m, b) => Math.max(m, b.revision), -1);
 
   const rows = useMemo<GroupLabeled[]>(
     () => (detail ? labelGroups(groupBudgetLines(detail.lines)) : []),
@@ -471,7 +475,7 @@ function BudgetListBody({
             <SelectContent>
               {budgets.map((b) => (
                 <SelectItem key={b.id} value={String(b.revision)}>
-                  {t("revisionShort", { n: b.revision })} ·{" "}
+                  {revisionLabel(b.revision)} ·{" "}
                   {t(`status.${b.status}`)}
                 </SelectItem>
               ))}
@@ -577,9 +581,6 @@ function BudgetListBody({
       toolbar={toolbar}
     >
       {body}
-      {selected && !isDraft && (
-        <p className="text-muted-foreground px-1 pt-2">{t("readOnlyHint")}</p>
-      )}
 
       <ConfirmDialog
         open={confirm === "activate"}
