@@ -30,7 +30,7 @@ function buildAccountSourceHref(account: LineDimensionAccount): string {
 }
 
 /**
- * ชิปสำหรับทีม dev: บอกว่าบัญชีของบรรทัดมาจาก mapping แถวไหน (PR / PO = AP, นอกนั้น = GL)
+ * ชิปสำหรับทีม dev: บอกว่าบัญชีของบรรทัดมาจาก mapping แถวไหน (PR / PO / GRN = AP, SR / IA = GL)
  * แสดงเฉพาะ `isDevAppEnv()` (APP_ENV = dev / local) — บน prod ไม่ render อะไรเลย
  * ข้อความภาษาอังกฤษคงที่โดยตั้งใจ (เครื่องมือ debug ไม่ผ่าน i18n)
  */

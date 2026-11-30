@@ -54,15 +54,16 @@ resolver เดิม `resolveAccountMapping()` (`micro-business/src/master/acco
 - movement `adjustment`: ใช้บัญชีในแถว mapping (location × item group × adjustment type) อย่างเดียว ไม่ย้อนไปหาบัญชีตามหมวดสินค้า และบัญชีที่ได้เป็นบัญชีฝั่งตรงข้ามกับสต๊อก ถ้าแถวไม่มีค่าจะได้ `missing_adjustment_account`
 - consignment → `skip`
 
-**อัปเดต 2026-11-30 (user สั่ง):** แต่ละเอกสารอ่าน mapping **ฝั่งเดียว** ไม่อ่านสองทาง — PR / PO = Post to AP
-(บัญชีในแถว mapping อย่างเดียว ไม่มีค่า = `missing_ap_account`) · GRN / SR / IA = Post to GL ตามตารางข้างล่าง
+**อัปเดต 2026-11-30 (user สั่ง):** แต่ละเอกสารอ่าน mapping **ฝั่งเดียว** ไม่อ่านสองทาง — PR / PO / GRN = Post to AP
+(บัญชีในแถว mapping อย่างเดียว ไม่มีค่า = `missing_ap_account`) · SR / IA = Post to GL ตามตารางข้างล่าง
+(GRN ย้ายมา AP ตามมาใน be#1135 — AP invoice ที่ออกจาก GRN ยังตรวจ dimension กับบัญชี Dr = บัญชีสินค้าคงคลัง ไม่ใช่บัญชี AP mapping)
 แต่ละรายการใน `accounts` มี `mapping_type` (`AP` | `GL`) บอกฝั่งที่มา
 
 | เอกสาร | location | movement | บัญชีที่ใช้ |
 |---|---|---|---|
-| PR | `tb_purchase_request_detail.location_id` (null ได้) | `grn` | **mapping ฝั่ง AP (Post to AP) อย่างเดียว** (user สั่ง 2026-11-30 แทนบัญชี GL ที่ GRN ลง) |
+| PR | `tb_purchase_request_detail.location_id` (null ได้) | `grn` | **mapping ฝั่ง AP (Post to AP) อย่างเดียว** (user สั่ง 2026-11-30) |
 | PO | location ของแถว junction `tb_purchase_order_detail_tb_purchase_request_detail` (ทั้ง PO จาก PR และ PO manual) | `grn` | เหมือน PR (AP) |
-| GRN | `location_id` ของบรรทัด | `grn` | |
+| GRN | `location_id` ของบรรทัด | `grn` | เหมือน PR (AP) |
 | IA stock-in / stock-out | `location_id` ของหัวใบ + `adjustment_type_id` ของหัวใบ | `adjustment` | user สั่งให้ใช้ mapping ตาม adjustment type |
 | SR | `from_location_id` (`sr_out`) **และ** `to_location_id` (`sr_in`) ของหัวใบ | `sr_out` + `sr_in` | **รวมกฎของสองบัญชี** (user เลือก) ดูข้างล่าง |
 
