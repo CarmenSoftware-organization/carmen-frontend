@@ -40,6 +40,7 @@ import {
 import { StatusChip } from "@/components/ui/status-chip";
 import { ListPageShell } from "@/components/share/list-page-shell";
 import { DocumentListActions } from "@/components/share/document-list-actions";
+import { ListLoadMore } from "@/components/share/list-load-more";
 import { PERMISSIONS } from "@/constant/permissions";
 import { useCan } from "@/hooks/use-can";
 import { useErrorToast } from "@/hooks/use-error-toast";
@@ -69,6 +70,8 @@ import { useRevisionLabel } from "./use-revision-label";
 import { usePreviousYearGroups } from "./use-previous-year-groups";
 
 const BASE_PATH = "/general-ledger/budget";
+/** จำนวนแถวที่เรนเดอร์ต่อรอบ — ตารางยาวเรนเดอร์ทีเดียวแล้วเลื่อนหน่วง */
+const PAGE_SIZE = 50;
 
 /**
  * หน้ารายการบรรทัดงบ (แบบ Carmen4) — เลือกปี + revision แล้วแถว = บรรทัด
@@ -204,6 +207,16 @@ function BudgetListBody({
     () => (detail ? labelGroups(groupBudgetLines(detail.lines)) : []),
     [detail, labelGroups],
   );
+
+  // แสดงทีละช่วงจากแถวที่โหลดครบแล้ว — รีเซ็ตเฉพาะตอนเปลี่ยนชุด (ปี/revision)
+  // ลบ/แก้บรรทัดไม่รีเซ็ต ตารางจะได้ไม่เด้งกลับบนสุด
+  const [visible, setVisible] = useState(PAGE_SIZE);
+  const [visibleFor, setVisibleFor] = useState(selectedId);
+  if (visibleFor !== selectedId) {
+    setVisibleFor(selectedId);
+    setVisible(PAGE_SIZE);
+  }
+  const visibleRows = useMemo(() => rows.slice(0, visible), [rows, visible]);
 
   const selectedRev = selected?.revision;
   const lineUrl = useCallback(
@@ -441,7 +454,7 @@ function BudgetListBody({
   );
 
   const table = useReactTable({
-    data: rows,
+    data: visibleRows,
     columns,
     getCoreRowModel: getCoreRowModel(),
   });
@@ -559,6 +572,18 @@ function BudgetListBody({
         <DataGridContainer className="flex flex-col">
           <DataGridScrollArea>
             <DataGridTable />
+            {rows.length > 0 && (
+              <ListLoadMore
+                label={t("loadedOf", {
+                  loaded: visibleRows.length,
+                  total: rows.length,
+                })}
+                loaded={visibleRows.length}
+                hasMore={visible < rows.length}
+                isLoadingMore={false}
+                onLoadMore={() => setVisible((v) => v + PAGE_SIZE)}
+              />
+            )}
           </DataGridScrollArea>
         </DataGridContainer>
       </DataGrid>

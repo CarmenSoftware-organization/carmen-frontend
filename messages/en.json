@@ -878,6 +878,7 @@
       }
     },
     "glBudget": {
+      "loadedOf": "Showing {loaded} of {total}",
       "title": "Budget",
       "desc": "Yearly GL budgets by cost center, account and period",
       "status": {
