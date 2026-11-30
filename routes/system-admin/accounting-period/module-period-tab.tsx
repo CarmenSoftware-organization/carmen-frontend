@@ -212,6 +212,17 @@ export function ModulePeriodTab({
     }
   };
 
+  if (!periodQuery.isLoading && !periodQuery.isError && rows.length === 0) {
+    return (
+      <Empty className="border py-10">
+        <EmptyHeader>
+          <EmptyTitle>{t("noPeriodsForYear")}</EmptyTitle>
+          <EmptyDescription>{t("noPeriodsForYearDesc")}</EmptyDescription>
+        </EmptyHeader>
+      </Empty>
+    );
+  }
+
   if (!periodQuery.isLoading && !periodQuery.isError && !hasModuleData) {
     return (
       <Empty className="border py-10">
