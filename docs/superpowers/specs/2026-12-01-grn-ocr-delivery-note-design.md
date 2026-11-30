@@ -215,7 +215,7 @@ GRN มีไฟล์แนบผ่าน comment อยู่แล้ว (`/
 **ก่อน** GRN มี id และต้องข้ามหน้า `/new` ผ่าน sessionStorage ซึ่งเก็บ `File` ไม่ได้ — FE จึงอัปโหลดซ้ำเองไม่ได้
 
 - ผลสแกนคืน `file_id` (ไฟล์อยู่ใน micro-file แล้ว) → เก็บใน `grn-wizard-data.ocr.file_id`
-- payload สร้าง GRN (POST) รับฟิลด์ใหม่ optional `ocr_scan_file_id`
+- payload สร้าง GRN (POST) รับฟิลด์ใหม่ optional `ocr_scan_file_token`
 - backend ตอนสร้าง GRN สำเร็จ: สร้าง comment ระบบหนึ่งรายการบนใบนั้น ข้อความ "ใบส่งของที่สแกนด้วย AI" + แนบไฟล์จาก `file_id` เดิม (ไม่คัดลอกไฟล์)
   — ล้มตรงนี้**ไม่ทำให้การสร้าง GRN ล้ม** (log แล้วไปต่อ) เพราะ GRN สำคัญกว่าไฟล์แนบ
 - backend ต้องตรวจว่า `file_id` เป็นไฟล์สแกนของ BU เดียวกัน (กันผูกไฟล์ข้าม BU)
