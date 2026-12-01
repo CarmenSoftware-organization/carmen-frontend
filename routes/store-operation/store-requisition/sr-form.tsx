@@ -14,7 +14,6 @@ import {
 import {
   SR_TYPE,
   type StoreRequisition,
-  type StoreRequisitionTemplate,
   type StoreRequisitionType,
 } from "@/types/store-requisition";
 import { type FormMode } from "@/types/form";
@@ -28,7 +27,6 @@ import {
 import {
   buildSrDefaultValues,
   buildSrDuplicateValues,
-  buildSrTemplateValues,
   srGrandTotal,
 } from "./sr-form-helpers";
 import { useSrFormActions } from "./use-sr-form-actions";
@@ -43,8 +41,6 @@ import { SrStockTable } from "./sr-stock-table";
 interface StoreRequisitionFormProps {
   readonly storeRequisition?: StoreRequisition;
   readonly duplicateFrom?: StoreRequisition;
-  /** เปิดใบใหม่จากแม่แบบ (`/new?template_id=`) — เติมเวิร์กโฟลว์ คลัง และบรรทัดให้ */
-  readonly fromTemplate?: StoreRequisitionTemplate;
 }
 
 interface LocationInfo {
@@ -56,7 +52,6 @@ interface LocationInfo {
 export function StoreRequisitionForm({
   storeRequisition,
   duplicateFrom,
-  fromTemplate,
 }: StoreRequisitionFormProps) {
   "use no memo";
   const t = useTranslations("storeOperation.storeRequisition");
@@ -86,28 +81,21 @@ export function StoreRequisitionForm({
   const departmentCode = storeRequisition?.department?.code ?? "";
   const defaultDepartmentId = defaultBu?.department?.id ?? "";
 
-  // ค่าแรกเข้า (duplicate/แม่แบบ = เติมของมาแล้ว) ส่วน baseline เทียบ dirty
-  // ตอน prefill ต้องเป็นฟอร์มเปล่า — เหตุผลเดียวกับ template ของ PR: ของที่
+  // ค่าแรกเข้า (duplicate = เติมของจากใบเดิมมาแล้ว) ส่วน baseline เทียบ dirty
+  // ตอน duplicate ต้องเป็นฟอร์มเปล่า — เหตุผลเดียวกับ template ของ PR: ของที่
   // เติมคือของที่ยังไม่ save ฟอร์มต้องนับ dirty ตั้งแต่เกิดให้ navGuard ถามก่อนทิ้ง
-  const isPrefilled = !!duplicateFrom || !!fromTemplate;
   const initialValues = duplicateFrom
     ? buildSrDuplicateValues(
         duplicateFrom,
         defaultRequestorId,
         defaultDepartmentId,
       )
-    : fromTemplate
-      ? buildSrTemplateValues(
-          fromTemplate,
-          defaultRequestorId,
-          defaultDepartmentId,
-        )
-      : buildSrDefaultValues(
-          storeRequisition,
-          defaultRequestorId,
-          defaultDepartmentId,
-        );
-  const defaultValues = isPrefilled
+    : buildSrDefaultValues(
+        storeRequisition,
+        defaultRequestorId,
+        defaultDepartmentId,
+      );
+  const defaultValues = duplicateFrom
     ? buildSrDefaultValues(undefined, defaultRequestorId, defaultDepartmentId)
     : initialValues;
 
@@ -117,10 +105,10 @@ export function StoreRequisitionForm({
     defaultValues: initialValues,
   });
 
-  // จาก duplicate/แม่แบบ: สลับ baseline เป็นฟอร์มเปล่าโดยคงค่าที่เติมไว้ → dirty ตั้งแต่เกิด
+  // จาก duplicate: สลับ baseline เป็นฟอร์มเปล่าโดยคงค่าที่เติมไว้ → dirty ตั้งแต่เกิด
   // (ต้องมาก่อน effect auto-populate ข้างล่าง — ดู pr-form.tsx เหตุผลเดียวกัน)
   useEffect(() => {
-    if (!isPrefilled) return;
+    if (!duplicateFrom) return;
     form.reset(defaultValues, { keepValues: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- ครั้งเดียวตอน mount
   }, []);
@@ -179,23 +167,6 @@ export function StoreRequisitionForm({
     name: "department_id",
   });
 
-  // ป้ายคลังของแม่แบบ — lookup คลังดึงเฉพาะคลังของผู้ใช้ (scope mine) คลังที่ผู้ใช้ไม่ได้ถูก
-  // assign จะหาชื่อไม่เจอแล้วขึ้น placeholder ทั้งที่มีค่าอยู่
-  const templateFromLocation = fromTemplate?.from_location_id
-    ? {
-        id: fromTemplate.from_location_id,
-        name: fromTemplate.from_location_name,
-        code: fromTemplate.from_location_code,
-      }
-    : undefined;
-  const templateToLocation = fromTemplate?.to_location_id
-    ? {
-        id: fromTemplate.to_location_id,
-        name: fromTemplate.to_location_name,
-        code: fromTemplate.to_location_code,
-      }
-    : undefined;
-
   const [toLocInfo, setToLocInfo] = useState<LocationInfo>({
     name: storeRequisition?.to_location?.name ?? "",
     code: storeRequisition?.to_location?.code ?? "",
@@ -212,10 +183,10 @@ export function StoreRequisitionForm({
     if (!values.requestor_id) patch.requestor_id = defaultRequestorId;
     if (!values.department_id) patch.department_id = defaultDepartmentId;
     if (Object.keys(patch).length > 0) {
-      // จาก duplicate/แม่แบบ ฟอร์ม dirty อยู่แล้ว (baseline เปล่า) — setValue ตรง ๆ พอ
+      // จาก duplicate ฟอร์ม dirty อยู่แล้ว (baseline เปล่า) — setValue ตรง ๆ พอ
       // ห้ามเดินทาง reset: keepDirtyValues เก็บเฉพาะ field ใน dirtyFields ซึ่ง
       // items ที่ prefill มายังไม่อยู่ → โดน wipe ทั้งตาราง (trap เดียวกับ PR)
-      if (isPrefilled) {
+      if (duplicateFrom) {
         if (patch.requestor_id)
           form.setValue("requestor_id", patch.requestor_id);
         if (patch.department_id)
@@ -295,12 +266,8 @@ export function StoreRequisitionForm({
                 readOnly={isView}
                 disabled={actions.isPending}
                 onToLocInfoChange={setToLocInfo}
-                savedFromLocation={
-                  storeRequisition?.from_location ?? templateFromLocation
-                }
-                savedToLocation={
-                  storeRequisition?.to_location ?? templateToLocation
-                }
+                savedFromLocation={storeRequisition?.from_location}
+                savedToLocation={storeRequisition?.to_location}
                 workflowName={
                   storeRequisition?.workflow?.name ??
                   storeRequisition?.workflow_name

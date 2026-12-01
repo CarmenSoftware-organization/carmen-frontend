@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { listReturnState } from "@/hooks/use-list-return";
 import { useTranslations } from "use-intl";
@@ -70,11 +70,6 @@ const TO_LOCATION_ENTITY = defineEntitySource<Location>({
   getLabel: (l) => `${l.code} - ${l.name}`,
 });
 
-// code-split เหมือน CreatePRDialog — dialog เปิดเฉพาะตอนกด Add
-const CreateSRDialog = lazy(() =>
-  import("./sr-create-dialog").then((mod) => ({ default: mod.CreateSRDialog })),
-);
-
 export default function StoreRequisitionComponent() {
   const t = useTranslations("storeOperation.storeRequisition");
   const tc = useTranslations("common");
@@ -90,15 +85,12 @@ export default function StoreRequisitionComponent() {
   // (ซ่อนไปเลยพนักงานจะนึกว่าระบบเสีย)
   const { canCreate: canCreateSr } = useCreatableWorkflows(WORKFLOW_TYPE.SR);
 
-  const [createDialogOpen, setCreateDialogOpen] = useState(false);
-
   const handleAdd = () => {
     if (!canCreateSr) {
       dispatchPermissionDenied(undefined, t("noCreatableWorkflow"));
       return;
     }
-    // เลือกใบเปล่า / จากแม่แบบก่อน (ทรงเดียวกับ PR)
-    setCreateDialogOpen(true);
+    navigate("/store-operation/store-requisition/new", listReturnState());
   };
   const [viewModeParam] = useURL("view", {
     defaultValue: "my-pending",
@@ -469,13 +461,6 @@ export default function StoreRequisitionComponent() {
           });
         }}
       />
-
-      <Suspense fallback={null}>
-        <CreateSRDialog
-          open={createDialogOpen}
-          onOpenChange={setCreateDialogOpen}
-        />
-      </Suspense>
 
       <SaveViewDialog
         open={saveViewDialogOpen}

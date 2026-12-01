@@ -564,29 +564,9 @@ export const router = createBrowserRouter([
                   import("./store-operation/store-requisition/store-requisition-new.route"),
               },
               {
-                path: "store-requisition/from-template",
-                lazy: () =>
-                  import("./store-operation/store-requisition/from-template/from-template.route"),
-              },
-              {
                 path: "store-requisition/:id",
                 lazy: () =>
                   import("./store-operation/store-requisition/store-requisition-edit.route"),
-              },
-              {
-                path: "store-requisition-template",
-                lazy: () =>
-                  import("./store-operation/store-requisition-template/store-requisition-template.route"),
-              },
-              {
-                path: "store-requisition-template/new",
-                lazy: () =>
-                  import("./store-operation/store-requisition-template/store-requisition-template-new.route"),
-              },
-              {
-                path: "store-requisition-template/:id",
-                lazy: () =>
-                  import("./store-operation/store-requisition-template/store-requisition-template-edit.route"),
               },
               {
                 path: "wastage-reporting",

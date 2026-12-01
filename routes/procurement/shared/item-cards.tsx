@@ -15,10 +15,8 @@ function renderCell<T>(cell: Cell<T, unknown> | undefined) {
 }
 
 /**
- * รายการสินค้าแบบการ์ดแถวละใบ — ใช้เมื่อกล่องแคบกว่าตารางเต็ม (มือถือ / tablet) ของ PR,
- * PR Template และ SR Template (เดิมเป็น `PrItemCards` ใน purchase-request/ ย้ายมา
- * procurement/shared เมื่อมีผู้ใช้สองฟีเจอร์ แล้วยกมา components/share เมื่อโมดูลที่สอง
- * — store-operation — ต้องใช้ด้วย)
+ * รายการสินค้าแบบการ์ดแถวละใบ — ใช้เมื่อกล่องแคบกว่าตารางเต็ม (มือถือ / tablet) ของ PR และ
+ * PR Template (เดิมเป็น `PrItemCards` ใน purchase-request/ ย้ายมา shared เมื่อมีผู้ใช้สองฟีเจอร์)
  *
  * ตารางต้องตั้ง column id ตามสัญญา: `index` · `product_id` (หัวการ์ด) · `select` / `action`
  * (ถ้ามี) ที่เหลือเป็นช่องในกริด ป้ายมาจาก `labelKeys` (คีย์ i18n ใต้ `field`) — header ของ

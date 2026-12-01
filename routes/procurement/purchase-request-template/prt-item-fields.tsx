@@ -18,7 +18,7 @@ import { PRT_ITEM } from "./prt-form-schema";
 import EmptyComponent from "@/components/empty-component";
 import { getDeleteDescription } from "@/lib/form-utils";
 import { useElementWidth } from "@/hooks/use-element-width";
-import { ItemCards } from "@/components/share/item-cards";
+import { ItemCards } from "../shared/item-cards";
 
 /**
  * กล่องรายการแคบกว่านี้ (px) = การ์ดแถวละใบ (มือถือ / tablet) — เกณฑ์เดียวกับ PR
