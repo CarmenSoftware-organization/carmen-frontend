@@ -1,7 +1,798 @@
 {
-  "current": "2.9.0",
-  "generated_at": "2026-11-25T10:59:33.412Z",
+  "current": "2.10.0",
+  "generated_at": "2026-12-01T03:24:17.645Z",
   "versions": [
+    {
+      "version": "2.10.0",
+      "build": "2.10.0-build.20261201.17a1d161",
+      "date": "2026-12-01",
+      "commit": "17a1d161",
+      "changes": {
+        "added": [
+          {
+            "scope": "grn",
+            "summary": "ซ่อนขั้นสแกนใบส่งของเมื่อ BU ไม่มี license ai.grn_ocr",
+            "hash": "216bfc78",
+            "author": "Thammanoon Semapru",
+            "pr": 784
+          },
+          {
+            "scope": "grn-ocr",
+            "summary": "เติมผลสแกนในฟอร์ม GRN และแนบใบส่งของตอนบันทึก",
+            "hash": "2da5d298",
+            "author": "Thammanoon Semapru",
+            "pr": 783
+          },
+          {
+            "scope": "grn-ocr",
+            "summary": "ขั้นสแกนใบส่งของใน wizard และป้ายผลต่อบรรทัด",
+            "hash": "00032816",
+            "author": "Thammanoon Semapru",
+            "pr": 783
+          },
+          {
+            "scope": "grn-ocr",
+            "summary": "hook สแกนใบส่งของและการเทจำนวนลงคลัง",
+            "hash": "9097604f",
+            "author": "Thammanoon Semapru",
+            "pr": 783
+          },
+          {
+            "scope": "accounting",
+            "summary": "เมนู Close Period ใต้ GL, AP, AR และ Asset",
+            "hash": "93173aa3",
+            "author": "Thammanoon Semapru",
+            "pr": 782
+          },
+          {
+            "scope": "accounting-period",
+            "summary": "ClosePeriodPanel การ์ดงวดถัดไปและประวัติการปิด",
+            "hash": "80004153",
+            "author": "Thammanoon Semapru",
+            "pr": 782
+          },
+          {
+            "scope": "accounting-period",
+            "summary": "logic งวดถัดไป/ประวัติ และ hook ปิด-เปิดงวดรวม GL กับโมดูล",
+            "hash": "5f39e442",
+            "author": "Thammanoon Semapru",
+            "pr": 782
+          },
+          {
+            "scope": "accounting-period",
+            "summary": "แท็บปิด/เปิดงวด AP, AR และ Asset",
+            "hash": "41610faf",
+            "author": "Thammanoon Semapru",
+            "pr": 780
+          },
+          {
+            "scope": "accounting-period",
+            "summary": "ย้าย GL Period ไป System Admin เป็นหน้า Accounting Period แบบแท็บ",
+            "hash": "0abb3b53",
+            "author": "Thammanoon Semapru",
+            "pr": 780
+          },
+          {
+            "scope": "accounting-period",
+            "summary": "type/hook/endpoint สำหรับสถานะงวดแยกโมดูล",
+            "hash": "4b0cd8f2",
+            "author": "Thammanoon Semapru",
+            "pr": 780
+          },
+          {
+            "scope": "gl-budget",
+            "summary": "หน้ารายการงบเพิ่มคอลัมน์ # และย้ายปุ่มลบเข้าเมนู ⋯ ในคอลัมน์ action",
+            "hash": "5b6029a0",
+            "author": "Thammanoon Semapru",
+            "pr": 778
+          },
+          {
+            "scope": "gl-budget",
+            "summary": "คอลัมน์ปีถัดไปในแท็บ Annual แบบ Carmen4 แก้/คัดลอกยอดแล้วบันทึกลง Annual ของปีถัดไป",
+            "hash": "12b35508",
+            "author": "Thammanoon Semapru",
+            "pr": 777
+          },
+          {
+            "scope": "gl-budget",
+            "summary": "แยก Rev 1–4 ไปแท็บ Revision Budget แบบ Carmen4 (Annual อ้างอิงปีก่อน, Revision อ้างอิง Annual)",
+            "hash": "e375e183",
+            "author": "Thammanoon Semapru",
+            "pr": 777
+          },
+          {
+            "scope": "gl-budget",
+            "summary": "ปุ่มคัดลอกงบทั้งปีไปปีถัดไป ใช้ได้เฉพาะเมื่อปีถัดไปยังไม่มีงบ",
+            "hash": "23df3281",
+            "author": "Thammanoon Semapru",
+            "pr": 777
+          },
+          {
+            "scope": "gl-budget",
+            "summary": "ย้ายปุ่มคัดลอกไว้หน้าชื่อคอลัมน์ และใช้ไอคอนลูกศรขวา",
+            "hash": "7ec40063",
+            "author": "Thammanoon Semapru",
+            "pr": 777
+          },
+          {
+            "scope": "gl-budget",
+            "summary": "dialog เลือกบรรทัดงบจากปีก่อนมาเติมฟอร์มเพิ่มบรรทัด",
+            "hash": "bfee3eae",
+            "author": "Thammanoon Semapru",
+            "pr": 777
+          },
+          {
+            "scope": "gl-budget",
+            "summary": "จับคู่ยอดปีก่อนจาก cost center/บัญชี/dimension ที่เลือกบนฟอร์ม",
+            "hash": "5122d955",
+            "author": "Thammanoon Semapru",
+            "pr": 777
+          },
+          {
+            "scope": "gl-budget",
+            "summary": "แสดงคอลัมน์ปีก่อนในตารางบรรทัดงบตลอด แบบ Carmen4",
+            "hash": "16e502b4",
+            "author": "Thammanoon Semapru",
+            "pr": 777
+          },
+          {
+            "scope": "gl-budget",
+            "summary": "ตัวกรองหน้ารายการงบ ตัดปุ่มจัดการชุดงบ และเลิกใช้สถานะ active",
+            "hash": "3a72d3f1",
+            "author": "Thammanoon Semapru",
+            "pr": 776
+          },
+          {
+            "scope": "gl-budget",
+            "summary": "แสดงบรรทัดงบทีละ 50 แถว โหลดเพิ่มเมื่อเลื่อนถึงท้ายตาราง",
+            "hash": "f37f9625",
+            "author": "Thammanoon Semapru",
+            "pr": 775
+          },
+          {
+            "scope": "gl-budget",
+            "summary": "แก้ Annual และ Rev 1–4 ของบรรทัดงบได้ตลอดในฟอร์มเดียว ไม่ผูกกับสถานะชุด",
+            "hash": "846baa05",
+            "author": "Thammanoon Semapru",
+            "pr": 773
+          },
+          {
+            "scope": "gl-budget",
+            "summary": "revision 0 แสดงเป็น \"งบประจำปี\" แล้วต่อด้วย Rev 1–4 และเพิ่มเพดานเป็น 5 ชุดต่อปี",
+            "hash": "9904f2c5",
+            "author": "Thammanoon Semapru",
+            "pr": 773
+          },
+          {
+            "scope": "gl-budget",
+            "summary": "แท็บ Revisions แสดง Rev 1–4 ตายตัว จำกัดการคัดลอกที่ 4 revision และ Enter ในช่องยอดไม่บันทึกฟอร์ม",
+            "hash": "20959ec8",
+            "author": "Thammanoon Semapru",
+            "pr": 772
+          },
+          {
+            "scope": "gl-budget",
+            "summary": "เพิ่มบรรทัดที่ซ้ำกับบรรทัดเดิม เด้งถามให้เปิดบรรทัดเดิมแทน",
+            "hash": "d520bd2d",
+            "author": "Thammanoon Semapru",
+            "pr": 772
+          },
+          {
+            "scope": "gl-budget",
+            "summary": "หน้างบประมาณแบบ Carmen4 — list เป็นบรรทัด ฟอร์มเต็มหน้าทีละบรรทัด แท็บ Annual/Revisions",
+            "hash": "0b698a90",
+            "author": "Thammanoon Semapru",
+            "pr": 772
+          },
+          {
+            "scope": "gl-budget",
+            "summary": "หน้าเทียบงบทุก revision ของปี",
+            "hash": "8abe4949",
+            "author": "Thammanoon Semapru",
+            "pr": 772
+          },
+          {
+            "scope": "gl-budget",
+            "summary": "ตัวแก้กลุ่มงบ 12 งวดพร้อม dimension และยอดปีก่อน",
+            "hash": "c9655e1f",
+            "author": "Thammanoon Semapru",
+            "pr": 772
+          },
+          {
+            "scope": "gl-budget",
+            "summary": "หน้ารายละเอียดชุดงบแบบกลุ่มบรรทัด",
+            "hash": "6dfd4ea5",
+            "author": "Thammanoon Semapru",
+            "pr": 772
+          },
+          {
+            "scope": "gl-budget",
+            "summary": "จัดแถวงบเป็นกลุ่มและคำนวณ delta ต่อกลุ่ม",
+            "hash": "dee0c635",
+            "author": "Thammanoon Semapru",
+            "pr": 772
+          },
+          {
+            "scope": "gl-budget",
+            "summary": "หน้ารายการชุดงบประมาณ",
+            "hash": "24fd1097",
+            "author": "Thammanoon Semapru",
+            "pr": 772
+          },
+          {
+            "scope": "gl-budget",
+            "summary": "โครงโมดูลงบประมาณ สิทธิ์ เมนู และตัวเรียก API",
+            "hash": "a2c0e415",
+            "author": "Thammanoon Semapru",
+            "pr": 772
+          },
+          {
+            "scope": "coam",
+            "summary": "แก้ไขบัญชี/cost center ทุกแถวที่ตรงตัวกรองได้ในคำขอเดียว",
+            "hash": "0d4a84ff",
+            "author": "Thammanoon Semapru",
+            "pr": 768
+          },
+          {
+            "scope": "theme",
+            "summary": "เพิ่มธีม ComplianceOne — น้ำเงินเข้ม มุมเหลี่ยมทุกชิ้น",
+            "hash": "9a1097f4",
+            "author": "Thammanoon Semapru",
+            "pr": 767
+          },
+          {
+            "scope": "theme",
+            "summary": "เพิ่มธีม CreateSpace — น้ำเงินเป็นสีหลัก rose เป็นสีเน้น และกระจกบนแสงสามสี",
+            "hash": "fc56eab6",
+            "author": "Thammanoon Semapru",
+            "pr": 767
+          },
+          {
+            "scope": "theme",
+            "summary": "เพิ่มธีม Octo Code — dark-first สำหรับนักพัฒนา ขอบ 6px ทุกกล่อง",
+            "hash": "e3b67425",
+            "author": "Thammanoon Semapru",
+            "pr": 767
+          },
+          {
+            "scope": "theme",
+            "summary": "เพิ่มธีม Skylearn — ฟ้าสว่าง พื้นขาว ขอบมนกว้าง (ปุ่มใช้ Sky Deep ให้ผ่าน AA)",
+            "hash": "b842cd79",
+            "author": "Thammanoon Semapru",
+            "pr": 767
+          },
+          {
+            "scope": "design",
+            "summary": "ทุกการ์ด/แผง/ตารางใช้ขอบมน xl เท่า Card — เลิกใช้ lg กับกล่อง และแก้กติกาใน DESIGN.md",
+            "hash": "1273c924",
+            "author": "Thammanoon Semapru",
+            "pr": 767
+          },
+          {
+            "scope": "theme",
+            "summary": "Card ใน Blue Glass ขอบมน 8px เท่าการ์ดตาราง",
+            "hash": "c0479595",
+            "author": "Thammanoon Semapru",
+            "pr": 767
+          },
+          {
+            "scope": "theme",
+            "summary": "Blue Glass ขอบมนแคบลง (--radius 0.5rem)",
+            "hash": "0fc82208",
+            "author": "Thammanoon Semapru",
+            "pr": 767
+          },
+          {
+            "scope": "theme",
+            "summary": "แถบ sticky ในเนื้อหาเป็นกระจกในธีม Blue Glass แทนแถบพื้นทึบ",
+            "hash": "f95359df",
+            "author": "Thammanoon Semapru",
+            "pr": 767
+          },
+          {
+            "scope": "theme",
+            "summary": "กระจกของ Blue Glass ชัดขึ้น — แสงสีฟ้าหลัง sidebar ลดความทึบ และเส้นขอบกระจก",
+            "hash": "56c45468",
+            "author": "Thammanoon Semapru",
+            "pr": 767
+          },
+          {
+            "scope": "design-system",
+            "summary": "ตัวอย่างธีมสีทั้ง 6 ธีม",
+            "hash": "3e2a939a",
+            "author": "Thammanoon Semapru",
+            "pr": 767
+          },
+          {
+            "scope": "theme",
+            "summary": "เมนูเลือกธีมสีในโปรไฟล์",
+            "hash": "28478461",
+            "author": "Thammanoon Semapru",
+            "pr": 767
+          },
+          {
+            "scope": "theme",
+            "summary": "token สีของ 6 ธีม และกระจกเฉพาะโครงหน้าจอของ Blue Glass",
+            "hash": "28123b10",
+            "author": "Thammanoon Semapru",
+            "pr": 767
+          },
+          {
+            "scope": "theme",
+            "summary": "โมดูลธีมสีและตั้ง class ก่อน paint แรก",
+            "hash": "67265105",
+            "author": "Thammanoon Semapru",
+            "pr": 767
+          },
+          {
+            "scope": "my-pending",
+            "summary": "แสดง SLA ในแท็บ My pending ของรายการ PR/PO/SR",
+            "hash": "2588f6fe",
+            "author": "Khafang",
+            "pr": 766
+          },
+          {
+            "scope": "coam",
+            "summary": "เลือกทั้งหมดในแท็บแล้วยืนยันว่าตรวจแล้วในครั้งเดียว",
+            "hash": "b95fa64b",
+            "author": "Thammanoon Semapru",
+            "pr": 765
+          },
+          {
+            "scope": "my-approval",
+            "summary": "แสดง SLA ของแต่ละใบในหน้า My Approval",
+            "hash": "b84d7a57",
+            "author": "Khafang",
+            "pr": 764
+          },
+          {
+            "scope": "dialog",
+            "summary": "เลื่อนเฉพาะเนื้อหากลาง dialog — header/footer อยู่นอกกล่องเลื่อน",
+            "hash": "fd7a65c6",
+            "author": "Thammanoon Semapru",
+            "pr": 763
+          },
+          {
+            "scope": "procurement",
+            "summary": "แถบ dimension ของ PR แสดงใต้ Comment ทุก stage role",
+            "hash": "2186f71d",
+            "author": "Khafang",
+            "pr": 762
+          },
+          {
+            "scope": "recipe",
+            "summary": "ปุ่ม Update price ใช้ราคารับล่าสุดแทนใบราคา",
+            "hash": "12177a8e",
+            "author": "Khafang",
+            "pr": 761
+          },
+          {
+            "scope": "recipe",
+            "summary": "การ์ดขั้นตอนหน้าดูสูตรเหลือแค่รูปย่อ และการ์ดแคบให้รูปขึ้นบนข้อความ",
+            "hash": "e3734ee8",
+            "author": "Khafang",
+            "pr": 760
+          },
+          {
+            "scope": "running-code",
+            "summary": "หน้า Running Code แสดงชื่อเอกสารแบบคนอ่าน เลขตัวอย่างแยกสีตามชิ้น และซ่อน note ค่า default",
+            "hash": "6e6334dd",
+            "author": "Thammanoon Semapru",
+            "pr": 759
+          },
+          {
+            "scope": null,
+            "summary": "เพิ่มตั้งค่ารูปแบบเลขทะเบียนสินทรัพย์ (อัตโนมัติ/กำหนดเอง) ในหน้า Default Setting",
+            "hash": "b8758962",
+            "author": "Thammanoon Semapru",
+            "pr": 758
+          },
+          {
+            "scope": "purchase-order",
+            "summary": "ขั้น Review PO ของการแปลง PR แสดง dimension ของแต่ละบรรทัด",
+            "hash": "46bb2e72",
+            "author": "Khafang",
+            "pr": 757
+          },
+          {
+            "scope": null,
+            "summary": "แยก route บัญชีเป็น /general-ledger /accounts-payable /accounts-receivable /asset และ redirect URL เก่า",
+            "hash": "1db1c734",
+            "author": "Thammanoon Semapru",
+            "pr": 756
+          },
+          {
+            "scope": null,
+            "summary": "จัดตาราง Chart of Accounts ให้อ่านแบบสมุดบัญชีแยกประเภท",
+            "hash": "688a00cd",
+            "author": "Thammanoon Semapru",
+            "pr": 755
+          },
+          {
+            "scope": null,
+            "summary": "ซ่อนแถว audit / ช่อง rev. ในหัวเอกสารตามสวิตช์ของ BU",
+            "hash": "3d55b4b6",
+            "author": "Thammanoon Semapru",
+            "pr": 753
+          },
+          {
+            "scope": null,
+            "summary": "เพิ่มสวิตช์แสดง audit และ rev. ในการ์ด General ของ Default Setting",
+            "hash": "18a11119",
+            "author": "Thammanoon Semapru",
+            "pr": 753
+          },
+          {
+            "scope": null,
+            "summary": "ฟังก์ชันอ่านสวิตช์แสดง audit/rev. ของ BU",
+            "hash": "b8f3a414",
+            "author": "Thammanoon Semapru",
+            "pr": 753
+          },
+          {
+            "scope": "lookup",
+            "summary": "ไฮไลต์รหัสและชื่อในแถว renderItem ทั้ง 16 จุด",
+            "hash": "cb3b987b",
+            "author": "Thammanoon Semapru",
+            "pr": 750
+          },
+          {
+            "scope": "lookup",
+            "summary": "ไฮไลต์คำค้นในป้ายรายการของ LookupCombobox",
+            "hash": "09187f24",
+            "author": "Thammanoon Semapru",
+            "pr": 750
+          },
+          {
+            "scope": "dashboard",
+            "summary": "names for the expiring / expired item widgets",
+            "hash": "8d853e1f",
+            "author": "Khafang",
+            "pr": 748
+          },
+          {
+            "scope": "dashboard",
+            "summary": "names for the rejected-document count widgets",
+            "hash": "cd2102e3",
+            "author": "Khafang",
+            "pr": 748
+          },
+          {
+            "scope": "dashboard",
+            "summary": "ชื่อและลิงก์ของ widget ชุด YTD ปีบัญชี + คิวงาน (PO ถึงกำหนด, PR รอออก PO, ใบเบิกค้างอนุมัติ, สถานะตรวจนับรายคลัง)",
+            "hash": "22fce3c7",
+            "author": "Khafang",
+            "pr": 747
+          },
+          {
+            "scope": "dashboard",
+            "summary": "names, due-window labels and PO links for the receiving-desk tables",
+            "hash": "ab5b1b53",
+            "author": "Khafang",
+            "pr": 745
+          },
+          {
+            "scope": "dashboard",
+            "summary": "ชื่อ dataset PR ค้างตามขั้น + PO รอรับของ",
+            "hash": "287b01c8",
+            "author": "Khafang",
+            "pr": 743
+          },
+          {
+            "scope": "dashboard",
+            "summary": "ชื่อ dataset ยอดสั่งซื้อแยกตามแผนก",
+            "hash": "f9d8d735",
+            "author": "Khafang",
+            "pr": 743
+          },
+          {
+            "scope": "running-code",
+            "summary": "แสดงทุกรายการด้วย lazy load ไม่แบ่งหน้า",
+            "hash": "cf5cb18a",
+            "author": "Thammanoon Semapru",
+            "pr": 741
+          }
+        ],
+        "fixed": [
+          {
+            "scope": "pricing-row",
+            "summary": "ช่องติ๊ก Inc VAT และ override ส่วนลด/ภาษี อยู่บรรทัดเดียวกับช่องกรอก",
+            "hash": "a6e1f9ec",
+            "author": "Thammanoon Semapru",
+            "pr": 785
+          },
+          {
+            "scope": "grn-ocr",
+            "summary": "แถวคลังในขั้นเลือก PO แสดงจำนวนรับตามผล AI แทนยอดค้าง",
+            "hash": "0cf50634",
+            "author": "Thammanoon Semapru",
+            "pr": 783
+          },
+          {
+            "scope": "grn",
+            "summary": "ดึง PO ของผู้ขายครบทุกหน้า (หน้าละ 100) ใน wizard และ dialog เพิ่ม PO",
+            "hash": "b97d51e6",
+            "author": "Thammanoon Semapru",
+            "pr": 783
+          },
+          {
+            "scope": "grn-ocr",
+            "summary": "sync วันครบกำหนดหลังเติมวันที่ใบแจ้งหนี้ และกรณี qty 0",
+            "hash": "da8f007b",
+            "author": "Thammanoon Semapru",
+            "pr": 783
+          },
+          {
+            "scope": "accounting-period",
+            "summary": "ปุ่ม Reopen เฉพาะงวดล่าสุด, empty state BU ไม่มีงวด และอัปเดตรายการเมนู AP ในเทสต์",
+            "hash": "ade9cf38",
+            "author": "Thammanoon Semapru",
+            "pr": 782
+          },
+          {
+            "scope": "accounting-period",
+            "summary": "ประวัติงวดโมดูลยังแสดงงวดที่ GL ปิดแล้ว",
+            "hash": "39c29f94",
+            "author": "Thammanoon Semapru",
+            "pr": 782
+          },
+          {
+            "scope": "accounting-period",
+            "summary": "แยกข้อความปีที่ยังไม่มีงวดออกจากกรณี backend เก่า",
+            "hash": "bfb6586e",
+            "author": "Thammanoon Semapru",
+            "pr": 780
+          },
+          {
+            "scope": "accounting-period",
+            "summary": "จำรายชื่อโมดูลที่มี license ไม่ให้ตาราง GL สร้างคอลัมน์ใหม่ทุก render",
+            "hash": "cfdd5933",
+            "author": "Thammanoon Semapru",
+            "pr": 780
+          },
+          {
+            "scope": "accounting-period",
+            "summary": "ย้ายข้อความ error งวดบัญชีไป errors.byCode",
+            "hash": "a8b8aa4e",
+            "author": "Thammanoon Semapru",
+            "pr": 780
+          },
+          {
+            "scope": "gl-budget",
+            "summary": "รวมยอด Annual และ Rev 1–4 ของบรรทัดงบเป็นตารางเดียว แก้ได้ทุกคอลัมน์",
+            "hash": "556ef6e9",
+            "author": "Thammanoon Semapru",
+            "pr": 774
+          },
+          {
+            "scope": "gl-budget",
+            "summary": "บันทึก Annual ได้ในปีที่ไม่มีชุด rev 0 — ใช้เลข revision ที่ backend ตอบกลับแทนการเดา max+1",
+            "hash": "7dbde491",
+            "author": "Thammanoon Semapru",
+            "pr": 773
+          },
+          {
+            "scope": "running-code",
+            "summary": "ขนาดตัวอักษรในเซลล์ตามบทบาทที่ตารางกำหนด",
+            "hash": "aaeb5e93",
+            "author": "Thammanoon Semapru",
+            "pr": 772
+          },
+          {
+            "scope": "gl-budget",
+            "summary": "คลิกทั้งแถวในรายการงบเพื่อเปิดฟอร์มบรรทัด",
+            "hash": "9318bdbe",
+            "author": "Thammanoon Semapru",
+            "pr": 772
+          },
+          {
+            "scope": "gl-budget",
+            "summary": "ส่ง uuid ของบัญชีแทน code และรวมยอดหัวเอกสารจากบรรทัด",
+            "hash": "8c3926d6",
+            "author": "Thammanoon Semapru",
+            "pr": 772
+          },
+          {
+            "scope": "gl-budget",
+            "summary": "ดึงชุดงบของปีด้วย perpage 100 และไม่ส่ง dimension ซ้ำเมื่อแก้แค่ยอด",
+            "hash": "dd192183",
+            "author": "Thammanoon Semapru",
+            "pr": 772
+          },
+          {
+            "scope": "gl-budget",
+            "summary": "หน้าเทียบ revision ใช้ combine ของ useQueries และช่องปีไม่หลุดโฟกัส",
+            "hash": "e80e9968",
+            "author": "Thammanoon Semapru",
+            "pr": 772
+          },
+          {
+            "scope": "gl-budget",
+            "summary": "แปลง dimension เป็นรูปคำขอก่อนส่ง backend",
+            "hash": "a466f389",
+            "author": "Thammanoon Semapru",
+            "pr": 772
+          },
+          {
+            "scope": "gl-budget",
+            "summary": "ใช้ชนิด number ในตัวกรองปีงบ",
+            "hash": "e9ca25d0",
+            "author": "Thammanoon Semapru",
+            "pr": 772
+          },
+          {
+            "scope": "dimension",
+            "summary": "ชิปที่มาของบัญชีบอกฝั่ง AP/GL ตามที่ backend ส่ง",
+            "hash": "4c34076f",
+            "author": "Khafang",
+            "pr": 770
+          },
+          {
+            "scope": "design",
+            "summary": "การ์ดที่ขอบมนหลุดกติกา — report/history/dashboard empty 2xl→xl, ไฟล์ใน Document md→lg",
+            "hash": "84971649",
+            "author": "Thammanoon Semapru",
+            "pr": 767
+          },
+          {
+            "scope": "category",
+            "summary": "แผงต้นไม้และแผงรายละเอียดขอบมนเท่าการ์ดตารางหน้าอื่น (rounded-lg)",
+            "hash": "e796bfd5",
+            "author": "Thammanoon Semapru",
+            "pr": 767
+          },
+          {
+            "scope": "theme",
+            "summary": "สีกราฟลำดับที่ชนกับสีของธีม Emerald/Teal/Violet ใช้น้ำเงินของ Classic แทน",
+            "hash": "dc29c672",
+            "author": "Thammanoon Semapru",
+            "pr": 767
+          },
+          {
+            "scope": "theme",
+            "summary": "หัวหน้า list โปร่งบน desktop ไม่เป็นแถบสี่เหลี่ยมบนพื้นไล่สีของ Blue Glass",
+            "hash": "f05c4814",
+            "author": "Thammanoon Semapru",
+            "pr": 767
+          },
+          {
+            "scope": "coam",
+            "summary": "โหมดเลือกทั้งหมดไม่หลุดเมื่อโหลดแถวเพิ่ม และส่งจำนวนที่ผู้ใช้เห็นตอนกดเลือก",
+            "hash": "b2198531",
+            "author": "Thammanoon Semapru",
+            "pr": 765
+          },
+          {
+            "scope": "dialog",
+            "summary": "ปัก header และปุ่ม X ไว้บน dialog ด้วย",
+            "hash": "2cf4283e",
+            "author": "Thammanoon Semapru",
+            "pr": 763
+          },
+          {
+            "scope": "dimension",
+            "summary": "ปุ่มใน footer ของ dialog Dimension เต็มความกว้างบนมือถือ",
+            "hash": "8e31f78e",
+            "author": "Thammanoon Semapru",
+            "pr": 763
+          },
+          {
+            "scope": "dialog",
+            "summary": "ปักปุ่ม Cancel/Save ไว้ล่าง dialog เสมอ ไม่ต้องเลื่อนหา",
+            "hash": "f5ae949b",
+            "author": "Thammanoon Semapru",
+            "pr": 763
+          },
+          {
+            "scope": null,
+            "summary": "ไอคอนหัวหน้าเอกสารของ GL/AP/AR/Asset กลับมาใช้ชุดภาพ accounting",
+            "hash": "c125f20c",
+            "author": "Thammanoon Semapru",
+            "pr": 756
+          },
+          {
+            "scope": null,
+            "summary": "ตาราง Chart of Accounts แสดง Created/Updated เองเมื่อกล่องกว้างมาก และการ์ดแสดงด้านบัญชีเป็นคำเต็ม",
+            "hash": "482e5172",
+            "author": "Thammanoon Semapru",
+            "pr": 755
+          },
+          {
+            "scope": null,
+            "summary": "ย้ายคอลัมน์ Dr/Cr ไปหลังชื่อบัญชี และขยายหมวดเป็น 156px ให้คำแปลไทยอยู่บรรทัดเดียว",
+            "hash": "a8870f85",
+            "author": "Thammanoon Semapru",
+            "pr": 755
+          },
+          {
+            "scope": "procurement",
+            "summary": "แสดงแถบ dimension ใต้ Comment ในใบ PR ที่เป็น draft / stage create",
+            "hash": "b56f9a5d",
+            "author": "Khafang",
+            "pr": 754
+          },
+          {
+            "scope": null,
+            "summary": "โหลด config BU ตั้งแต่เข้าแอป ซ่อนตาราง audit ระหว่างรอ และตั้งชื่อตาราง rev. ให้ screen reader",
+            "hash": "d37639e4",
+            "author": "Thammanoon Semapru",
+            "pr": 753
+          },
+          {
+            "scope": "dashboard",
+            "summary": "ตัวเลือกช่วงแบบมองไปข้างหน้าขึ้นว่า \"ภายใน N วัน\"",
+            "hash": "cf5a3c25",
+            "author": "Khafang",
+            "pr": 749
+          },
+          {
+            "scope": "workflow",
+            "summary": "กดบันทึก workflow ไม่ได้เมื่อไม่มีขั้นอนุมัติ (PR/PO/SR) หรือมีขั้นที่ไม่มีใครทำ action ได้",
+            "hash": "725de435",
+            "author": "Thammanoon Semapru",
+            "pr": 746
+          },
+          {
+            "scope": "dashboard",
+            "summary": "คอลัมน์ยอดเงินในตารางแสดง 2 ตำแหน่งเท่ากันทุกแถว",
+            "hash": "cf70cf4c",
+            "author": "Khafang",
+            "pr": 744
+          },
+          {
+            "scope": "dashboard",
+            "summary": "การ์ด KPI ยอดเงินและผลต่างแสดงทศนิยม 2 ตำแหน่ง",
+            "hash": "61b96a5a",
+            "author": "Khafang",
+            "pr": 742
+          },
+          {
+            "scope": "running-code",
+            "summary": "ขยายคอลัมน์ Example เป็น 210 ไม่ให้ตัวอย่างยาวตัดสองบรรทัด",
+            "hash": "b3577fa1",
+            "author": "Thammanoon Semapru",
+            "pr": 741
+          },
+          {
+            "scope": "design",
+            "summary": "ตัวเลขที่เน้นด้วย text-sm font-semibold ลงเป็น 12px — เน้นด้วยน้ำหนัก ไม่ใช้ขนาด",
+            "hash": "f6650f55",
+            "author": "Thammanoon Semapru",
+            "pr": 740
+          }
+        ],
+        "changed": [
+          {
+            "scope": "accounting-period",
+            "summary": "หน้า System Admin ใช้ ClosePeriodPanel และตารางงวดแบบอ่านอย่างเดียว",
+            "hash": "350f1788",
+            "author": "Thammanoon Semapru",
+            "pr": 782
+          },
+          {
+            "scope": "gl-budget",
+            "summary": "ฟอร์มบรรทัดงบใช้ FormPageShell ตามมาตรฐานฟอร์ม",
+            "hash": "3107aebc",
+            "author": "Thammanoon Semapru",
+            "pr": 772
+          },
+          {
+            "scope": null,
+            "summary": "เปลี่ยนลิงก์หน้าบัญชีทั้งหมดเป็น path ใหม่",
+            "hash": "740c5270",
+            "author": "Thammanoon Semapru",
+            "pr": 756
+          },
+          {
+            "scope": null,
+            "summary": "ยก GL/AP/AR/Asset เป็นโมดูลบนสุดของ moduleList และลบ findAccountingSection",
+            "hash": "b6add1e4",
+            "author": "Thammanoon Semapru",
+            "pr": 756
+          }
+        ]
+      }
+    },
     {
       "version": "2.9.0",
       "build": "2.9.0-build.20261125.eb231138",

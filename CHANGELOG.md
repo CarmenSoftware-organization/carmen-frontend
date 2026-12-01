@@ -4,6 +4,125 @@
 แก้ที่ `changelog.json` หรือแก้ตัว generator (`scripts/changelog.ts`) แล้วรัน
 `bun scripts/changelog-cli.ts` เพื่อ render ใหม่
 
+## [2.10.0] - 2026-12-01
+
+### Added
+- **grn:** ซ่อนขั้นสแกนใบส่งของเมื่อ BU ไม่มี license ai.grn_ocr (#784) — Thammanoon Semapru `216bfc78`
+- **grn-ocr:** เติมผลสแกนในฟอร์ม GRN และแนบใบส่งของตอนบันทึก (#783) — Thammanoon Semapru `2da5d298`
+- **grn-ocr:** ขั้นสแกนใบส่งของใน wizard และป้ายผลต่อบรรทัด (#783) — Thammanoon Semapru `00032816`
+- **grn-ocr:** hook สแกนใบส่งของและการเทจำนวนลงคลัง (#783) — Thammanoon Semapru `9097604f`
+- **accounting:** เมนู Close Period ใต้ GL, AP, AR และ Asset (#782) — Thammanoon Semapru `93173aa3`
+- **accounting-period:** ClosePeriodPanel การ์ดงวดถัดไปและประวัติการปิด (#782) — Thammanoon Semapru `80004153`
+- **accounting-period:** logic งวดถัดไป/ประวัติ และ hook ปิด-เปิดงวดรวม GL กับโมดูล (#782) — Thammanoon Semapru `5f39e442`
+- **accounting-period:** แท็บปิด/เปิดงวด AP, AR และ Asset (#780) — Thammanoon Semapru `41610faf`
+- **accounting-period:** ย้าย GL Period ไป System Admin เป็นหน้า Accounting Period แบบแท็บ (#780) — Thammanoon Semapru `0abb3b53`
+- **accounting-period:** type/hook/endpoint สำหรับสถานะงวดแยกโมดูล (#780) — Thammanoon Semapru `4b0cd8f2`
+- **gl-budget:** หน้ารายการงบเพิ่มคอลัมน์ # และย้ายปุ่มลบเข้าเมนู ⋯ ในคอลัมน์ action (#778) — Thammanoon Semapru `5b6029a0`
+- **gl-budget:** คอลัมน์ปีถัดไปในแท็บ Annual แบบ Carmen4 แก้/คัดลอกยอดแล้วบันทึกลง Annual ของปีถัดไป (#777) — Thammanoon Semapru `12b35508`
+- **gl-budget:** แยก Rev 1–4 ไปแท็บ Revision Budget แบบ Carmen4 (Annual อ้างอิงปีก่อน, Revision อ้างอิง Annual) (#777) — Thammanoon Semapru `e375e183`
+- **gl-budget:** ปุ่มคัดลอกงบทั้งปีไปปีถัดไป ใช้ได้เฉพาะเมื่อปีถัดไปยังไม่มีงบ (#777) — Thammanoon Semapru `23df3281`
+- **gl-budget:** ย้ายปุ่มคัดลอกไว้หน้าชื่อคอลัมน์ และใช้ไอคอนลูกศรขวา (#777) — Thammanoon Semapru `7ec40063`
+- **gl-budget:** dialog เลือกบรรทัดงบจากปีก่อนมาเติมฟอร์มเพิ่มบรรทัด (#777) — Thammanoon Semapru `bfee3eae`
+- **gl-budget:** จับคู่ยอดปีก่อนจาก cost center/บัญชี/dimension ที่เลือกบนฟอร์ม (#777) — Thammanoon Semapru `5122d955`
+- **gl-budget:** แสดงคอลัมน์ปีก่อนในตารางบรรทัดงบตลอด แบบ Carmen4 (#777) — Thammanoon Semapru `16e502b4`
+- **gl-budget:** ตัวกรองหน้ารายการงบ ตัดปุ่มจัดการชุดงบ และเลิกใช้สถานะ active (#776) — Thammanoon Semapru `3a72d3f1`
+- **gl-budget:** แสดงบรรทัดงบทีละ 50 แถว โหลดเพิ่มเมื่อเลื่อนถึงท้ายตาราง (#775) — Thammanoon Semapru `f37f9625`
+- **gl-budget:** แก้ Annual และ Rev 1–4 ของบรรทัดงบได้ตลอดในฟอร์มเดียว ไม่ผูกกับสถานะชุด (#773) — Thammanoon Semapru `846baa05`
+- **gl-budget:** revision 0 แสดงเป็น "งบประจำปี" แล้วต่อด้วย Rev 1–4 และเพิ่มเพดานเป็น 5 ชุดต่อปี (#773) — Thammanoon Semapru `9904f2c5`
+- **gl-budget:** แท็บ Revisions แสดง Rev 1–4 ตายตัว จำกัดการคัดลอกที่ 4 revision และ Enter ในช่องยอดไม่บันทึกฟอร์ม (#772) — Thammanoon Semapru `20959ec8`
+- **gl-budget:** เพิ่มบรรทัดที่ซ้ำกับบรรทัดเดิม เด้งถามให้เปิดบรรทัดเดิมแทน (#772) — Thammanoon Semapru `d520bd2d`
+- **gl-budget:** หน้างบประมาณแบบ Carmen4 — list เป็นบรรทัด ฟอร์มเต็มหน้าทีละบรรทัด แท็บ Annual/Revisions (#772) — Thammanoon Semapru `0b698a90`
+- **gl-budget:** หน้าเทียบงบทุก revision ของปี (#772) — Thammanoon Semapru `8abe4949`
+- **gl-budget:** ตัวแก้กลุ่มงบ 12 งวดพร้อม dimension และยอดปีก่อน (#772) — Thammanoon Semapru `c9655e1f`
+- **gl-budget:** หน้ารายละเอียดชุดงบแบบกลุ่มบรรทัด (#772) — Thammanoon Semapru `6dfd4ea5`
+- **gl-budget:** จัดแถวงบเป็นกลุ่มและคำนวณ delta ต่อกลุ่ม (#772) — Thammanoon Semapru `dee0c635`
+- **gl-budget:** หน้ารายการชุดงบประมาณ (#772) — Thammanoon Semapru `24fd1097`
+- **gl-budget:** โครงโมดูลงบประมาณ สิทธิ์ เมนู และตัวเรียก API (#772) — Thammanoon Semapru `a2c0e415`
+- **coam:** แก้ไขบัญชี/cost center ทุกแถวที่ตรงตัวกรองได้ในคำขอเดียว (#768) — Thammanoon Semapru `0d4a84ff`
+- **theme:** เพิ่มธีม ComplianceOne — น้ำเงินเข้ม มุมเหลี่ยมทุกชิ้น (#767) — Thammanoon Semapru `9a1097f4`
+- **theme:** เพิ่มธีม CreateSpace — น้ำเงินเป็นสีหลัก rose เป็นสีเน้น และกระจกบนแสงสามสี (#767) — Thammanoon Semapru `fc56eab6`
+- **theme:** เพิ่มธีม Octo Code — dark-first สำหรับนักพัฒนา ขอบ 6px ทุกกล่อง (#767) — Thammanoon Semapru `e3b67425`
+- **theme:** เพิ่มธีม Skylearn — ฟ้าสว่าง พื้นขาว ขอบมนกว้าง (ปุ่มใช้ Sky Deep ให้ผ่าน AA) (#767) — Thammanoon Semapru `b842cd79`
+- **design:** ทุกการ์ด/แผง/ตารางใช้ขอบมน xl เท่า Card — เลิกใช้ lg กับกล่อง และแก้กติกาใน DESIGN.md (#767) — Thammanoon Semapru `1273c924`
+- **theme:** Card ใน Blue Glass ขอบมน 8px เท่าการ์ดตาราง (#767) — Thammanoon Semapru `c0479595`
+- **theme:** Blue Glass ขอบมนแคบลง (--radius 0.5rem) (#767) — Thammanoon Semapru `0fc82208`
+- **theme:** แถบ sticky ในเนื้อหาเป็นกระจกในธีม Blue Glass แทนแถบพื้นทึบ (#767) — Thammanoon Semapru `f95359df`
+- **theme:** กระจกของ Blue Glass ชัดขึ้น — แสงสีฟ้าหลัง sidebar ลดความทึบ และเส้นขอบกระจก (#767) — Thammanoon Semapru `56c45468`
+- **design-system:** ตัวอย่างธีมสีทั้ง 6 ธีม (#767) — Thammanoon Semapru `3e2a939a`
+- **theme:** เมนูเลือกธีมสีในโปรไฟล์ (#767) — Thammanoon Semapru `28478461`
+- **theme:** token สีของ 6 ธีม และกระจกเฉพาะโครงหน้าจอของ Blue Glass (#767) — Thammanoon Semapru `28123b10`
+- **theme:** โมดูลธีมสีและตั้ง class ก่อน paint แรก (#767) — Thammanoon Semapru `67265105`
+- **my-pending:** แสดง SLA ในแท็บ My pending ของรายการ PR/PO/SR (#766) — Khafang `2588f6fe`
+- **coam:** เลือกทั้งหมดในแท็บแล้วยืนยันว่าตรวจแล้วในครั้งเดียว (#765) — Thammanoon Semapru `b95fa64b`
+- **my-approval:** แสดง SLA ของแต่ละใบในหน้า My Approval (#764) — Khafang `b84d7a57`
+- **dialog:** เลื่อนเฉพาะเนื้อหากลาง dialog — header/footer อยู่นอกกล่องเลื่อน (#763) — Thammanoon Semapru `fd7a65c6`
+- **procurement:** แถบ dimension ของ PR แสดงใต้ Comment ทุก stage role (#762) — Khafang `2186f71d`
+- **recipe:** ปุ่ม Update price ใช้ราคารับล่าสุดแทนใบราคา (#761) — Khafang `12177a8e`
+- **recipe:** การ์ดขั้นตอนหน้าดูสูตรเหลือแค่รูปย่อ และการ์ดแคบให้รูปขึ้นบนข้อความ (#760) — Khafang `e3734ee8`
+- **running-code:** หน้า Running Code แสดงชื่อเอกสารแบบคนอ่าน เลขตัวอย่างแยกสีตามชิ้น และซ่อน note ค่า default (#759) — Thammanoon Semapru `6e6334dd`
+- เพิ่มตั้งค่ารูปแบบเลขทะเบียนสินทรัพย์ (อัตโนมัติ/กำหนดเอง) ในหน้า Default Setting (#758) — Thammanoon Semapru `b8758962`
+- **purchase-order:** ขั้น Review PO ของการแปลง PR แสดง dimension ของแต่ละบรรทัด (#757) — Khafang `46bb2e72`
+- แยก route บัญชีเป็น /general-ledger /accounts-payable /accounts-receivable /asset และ redirect URL เก่า (#756) — Thammanoon Semapru `1db1c734`
+- จัดตาราง Chart of Accounts ให้อ่านแบบสมุดบัญชีแยกประเภท (#755) — Thammanoon Semapru `688a00cd`
+- ซ่อนแถว audit / ช่อง rev. ในหัวเอกสารตามสวิตช์ของ BU (#753) — Thammanoon Semapru `3d55b4b6`
+- เพิ่มสวิตช์แสดง audit และ rev. ในการ์ด General ของ Default Setting (#753) — Thammanoon Semapru `18a11119`
+- ฟังก์ชันอ่านสวิตช์แสดง audit/rev. ของ BU (#753) — Thammanoon Semapru `b8f3a414`
+- **lookup:** ไฮไลต์รหัสและชื่อในแถว renderItem ทั้ง 16 จุด (#750) — Thammanoon Semapru `cb3b987b`
+- **lookup:** ไฮไลต์คำค้นในป้ายรายการของ LookupCombobox (#750) — Thammanoon Semapru `09187f24`
+- **dashboard:** names for the expiring / expired item widgets (#748) — Khafang `8d853e1f`
+- **dashboard:** names for the rejected-document count widgets (#748) — Khafang `cd2102e3`
+- **dashboard:** ชื่อและลิงก์ของ widget ชุด YTD ปีบัญชี + คิวงาน (PO ถึงกำหนด, PR รอออก PO, ใบเบิกค้างอนุมัติ, สถานะตรวจนับรายคลัง) (#747) — Khafang `22fce3c7`
+- **dashboard:** names, due-window labels and PO links for the receiving-desk tables (#745) — Khafang `ab5b1b53`
+- **dashboard:** ชื่อ dataset PR ค้างตามขั้น + PO รอรับของ (#743) — Khafang `287b01c8`
+- **dashboard:** ชื่อ dataset ยอดสั่งซื้อแยกตามแผนก (#743) — Khafang `f9d8d735`
+- **running-code:** แสดงทุกรายการด้วย lazy load ไม่แบ่งหน้า (#741) — Thammanoon Semapru `cf5cb18a`
+
+### Fixed
+- **pricing-row:** ช่องติ๊ก Inc VAT และ override ส่วนลด/ภาษี อยู่บรรทัดเดียวกับช่องกรอก (#785) — Thammanoon Semapru `a6e1f9ec`
+- **grn-ocr:** แถวคลังในขั้นเลือก PO แสดงจำนวนรับตามผล AI แทนยอดค้าง (#783) — Thammanoon Semapru `0cf50634`
+- **grn:** ดึง PO ของผู้ขายครบทุกหน้า (หน้าละ 100) ใน wizard และ dialog เพิ่ม PO (#783) — Thammanoon Semapru `b97d51e6`
+- **grn-ocr:** sync วันครบกำหนดหลังเติมวันที่ใบแจ้งหนี้ และกรณี qty 0 (#783) — Thammanoon Semapru `da8f007b`
+- **accounting-period:** ปุ่ม Reopen เฉพาะงวดล่าสุด, empty state BU ไม่มีงวด และอัปเดตรายการเมนู AP ในเทสต์ (#782) — Thammanoon Semapru `ade9cf38`
+- **accounting-period:** ประวัติงวดโมดูลยังแสดงงวดที่ GL ปิดแล้ว (#782) — Thammanoon Semapru `39c29f94`
+- **accounting-period:** แยกข้อความปีที่ยังไม่มีงวดออกจากกรณี backend เก่า (#780) — Thammanoon Semapru `bfb6586e`
+- **accounting-period:** จำรายชื่อโมดูลที่มี license ไม่ให้ตาราง GL สร้างคอลัมน์ใหม่ทุก render (#780) — Thammanoon Semapru `cfdd5933`
+- **accounting-period:** ย้ายข้อความ error งวดบัญชีไป errors.byCode (#780) — Thammanoon Semapru `a8b8aa4e`
+- **gl-budget:** รวมยอด Annual และ Rev 1–4 ของบรรทัดงบเป็นตารางเดียว แก้ได้ทุกคอลัมน์ (#774) — Thammanoon Semapru `556ef6e9`
+- **gl-budget:** บันทึก Annual ได้ในปีที่ไม่มีชุด rev 0 — ใช้เลข revision ที่ backend ตอบกลับแทนการเดา max+1 (#773) — Thammanoon Semapru `7dbde491`
+- **running-code:** ขนาดตัวอักษรในเซลล์ตามบทบาทที่ตารางกำหนด (#772) — Thammanoon Semapru `aaeb5e93`
+- **gl-budget:** คลิกทั้งแถวในรายการงบเพื่อเปิดฟอร์มบรรทัด (#772) — Thammanoon Semapru `9318bdbe`
+- **gl-budget:** ส่ง uuid ของบัญชีแทน code และรวมยอดหัวเอกสารจากบรรทัด (#772) — Thammanoon Semapru `8c3926d6`
+- **gl-budget:** ดึงชุดงบของปีด้วย perpage 100 และไม่ส่ง dimension ซ้ำเมื่อแก้แค่ยอด (#772) — Thammanoon Semapru `dd192183`
+- **gl-budget:** หน้าเทียบ revision ใช้ combine ของ useQueries และช่องปีไม่หลุดโฟกัส (#772) — Thammanoon Semapru `e80e9968`
+- **gl-budget:** แปลง dimension เป็นรูปคำขอก่อนส่ง backend (#772) — Thammanoon Semapru `a466f389`
+- **gl-budget:** ใช้ชนิด number ในตัวกรองปีงบ (#772) — Thammanoon Semapru `e9ca25d0`
+- **dimension:** ชิปที่มาของบัญชีบอกฝั่ง AP/GL ตามที่ backend ส่ง (#770) — Khafang `4c34076f`
+- **design:** การ์ดที่ขอบมนหลุดกติกา — report/history/dashboard empty 2xl→xl, ไฟล์ใน Document md→lg (#767) — Thammanoon Semapru `84971649`
+- **category:** แผงต้นไม้และแผงรายละเอียดขอบมนเท่าการ์ดตารางหน้าอื่น (rounded-lg) (#767) — Thammanoon Semapru `e796bfd5`
+- **theme:** สีกราฟลำดับที่ชนกับสีของธีม Emerald/Teal/Violet ใช้น้ำเงินของ Classic แทน (#767) — Thammanoon Semapru `dc29c672`
+- **theme:** หัวหน้า list โปร่งบน desktop ไม่เป็นแถบสี่เหลี่ยมบนพื้นไล่สีของ Blue Glass (#767) — Thammanoon Semapru `f05c4814`
+- **coam:** โหมดเลือกทั้งหมดไม่หลุดเมื่อโหลดแถวเพิ่ม และส่งจำนวนที่ผู้ใช้เห็นตอนกดเลือก (#765) — Thammanoon Semapru `b2198531`
+- **dialog:** ปัก header และปุ่ม X ไว้บน dialog ด้วย (#763) — Thammanoon Semapru `2cf4283e`
+- **dimension:** ปุ่มใน footer ของ dialog Dimension เต็มความกว้างบนมือถือ (#763) — Thammanoon Semapru `8e31f78e`
+- **dialog:** ปักปุ่ม Cancel/Save ไว้ล่าง dialog เสมอ ไม่ต้องเลื่อนหา (#763) — Thammanoon Semapru `f5ae949b`
+- ไอคอนหัวหน้าเอกสารของ GL/AP/AR/Asset กลับมาใช้ชุดภาพ accounting (#756) — Thammanoon Semapru `c125f20c`
+- ตาราง Chart of Accounts แสดง Created/Updated เองเมื่อกล่องกว้างมาก และการ์ดแสดงด้านบัญชีเป็นคำเต็ม (#755) — Thammanoon Semapru `482e5172`
+- ย้ายคอลัมน์ Dr/Cr ไปหลังชื่อบัญชี และขยายหมวดเป็น 156px ให้คำแปลไทยอยู่บรรทัดเดียว (#755) — Thammanoon Semapru `a8870f85`
+- **procurement:** แสดงแถบ dimension ใต้ Comment ในใบ PR ที่เป็น draft / stage create (#754) — Khafang `b56f9a5d`
+- โหลด config BU ตั้งแต่เข้าแอป ซ่อนตาราง audit ระหว่างรอ และตั้งชื่อตาราง rev. ให้ screen reader (#753) — Thammanoon Semapru `d37639e4`
+- **dashboard:** ตัวเลือกช่วงแบบมองไปข้างหน้าขึ้นว่า "ภายใน N วัน" (#749) — Khafang `cf5a3c25`
+- **workflow:** กดบันทึก workflow ไม่ได้เมื่อไม่มีขั้นอนุมัติ (PR/PO/SR) หรือมีขั้นที่ไม่มีใครทำ action ได้ (#746) — Thammanoon Semapru `725de435`
+- **dashboard:** คอลัมน์ยอดเงินในตารางแสดง 2 ตำแหน่งเท่ากันทุกแถว (#744) — Khafang `cf70cf4c`
+- **dashboard:** การ์ด KPI ยอดเงินและผลต่างแสดงทศนิยม 2 ตำแหน่ง (#742) — Khafang `61b96a5a`
+- **running-code:** ขยายคอลัมน์ Example เป็น 210 ไม่ให้ตัวอย่างยาวตัดสองบรรทัด (#741) — Thammanoon Semapru `b3577fa1`
+- **design:** ตัวเลขที่เน้นด้วย text-sm font-semibold ลงเป็น 12px — เน้นด้วยน้ำหนัก ไม่ใช้ขนาด (#740) — Thammanoon Semapru `f6650f55`
+
+### Changed
+- **accounting-period:** หน้า System Admin ใช้ ClosePeriodPanel และตารางงวดแบบอ่านอย่างเดียว (#782) — Thammanoon Semapru `350f1788`
+- **gl-budget:** ฟอร์มบรรทัดงบใช้ FormPageShell ตามมาตรฐานฟอร์ม (#772) — Thammanoon Semapru `3107aebc`
+- เปลี่ยนลิงก์หน้าบัญชีทั้งหมดเป็น path ใหม่ (#756) — Thammanoon Semapru `740c5270`
+- ยก GL/AP/AR/Asset เป็นโมดูลบนสุดของ moduleList และลบ findAccountingSection (#756) — Thammanoon Semapru `b6add1e4`
+
 ## [2.9.0] - 2026-11-25
 
 ### Added
