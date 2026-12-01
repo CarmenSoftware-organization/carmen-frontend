@@ -16,6 +16,66 @@ import {
   type TileRenderer,
 } from "./primitives";
 
+/** กระดาษ + กริดช่องรายการ — แม่แบบเอกสาร (PR Template / SR Template ใช้ภาพเดียวกัน สีตามโมดูลแม่) */
+const docTemplateTile: TileRenderer = ({ palette }) => (
+  <>
+    <TileBase palette={palette} />
+    <Paper palette={palette} />
+    <rect
+      x="14"
+      y="17"
+      width="6"
+      height="2.4"
+      rx="0.8"
+      style={{ fill: palette.accent }}
+    />
+    <rect
+      x="21"
+      y="17"
+      width="6"
+      height="2.4"
+      rx="0.8"
+      style={{ fill: palette.accent }}
+      opacity="0.5"
+    />
+    <rect
+      x="14"
+      y="21.4"
+      width="6"
+      height="2.4"
+      rx="0.8"
+      style={{ fill: palette.accent }}
+      opacity="0.5"
+    />
+    <rect
+      x="21"
+      y="21.4"
+      width="6"
+      height="2.4"
+      rx="0.8"
+      style={{ fill: palette.accent }}
+    />
+    <rect
+      x="14"
+      y="25.8"
+      width="6"
+      height="2.4"
+      rx="0.8"
+      style={{ fill: palette.accent }}
+      opacity="0.5"
+    />
+    <rect
+      x="21"
+      y="25.8"
+      width="6"
+      height="2.4"
+      rx="0.8"
+      style={{ fill: palette.accent }}
+      opacity="0.5"
+    />
+  </>
+);
+
 export const SubTiles: Record<string, TileRenderer> = {
   // ════ Dashboard ════
   dashboard: ({ palette }) => (
@@ -161,6 +221,7 @@ export const SubTiles: Record<string, TileRenderer> = {
       />
     </>
   ),
+  storeRequisitionTemplate: docTemplateTile,
 
   // ════ Procurement ════
   myApproval: ({ palette }) => (
@@ -179,64 +240,7 @@ export const SubTiles: Record<string, TileRenderer> = {
       />
     </>
   ),
-  purchaseRequestTemplate: ({ palette }) => (
-    <>
-      <TileBase palette={palette} />
-      <Paper palette={palette} />
-      <rect
-        x="14"
-        y="17"
-        width="6"
-        height="2.4"
-        rx="0.8"
-        style={{ fill: palette.accent }}
-      />
-      <rect
-        x="21"
-        y="17"
-        width="6"
-        height="2.4"
-        rx="0.8"
-        style={{ fill: palette.accent }}
-        opacity="0.5"
-      />
-      <rect
-        x="14"
-        y="21.4"
-        width="6"
-        height="2.4"
-        rx="0.8"
-        style={{ fill: palette.accent }}
-        opacity="0.5"
-      />
-      <rect
-        x="21"
-        y="21.4"
-        width="6"
-        height="2.4"
-        rx="0.8"
-        style={{ fill: palette.accent }}
-      />
-      <rect
-        x="14"
-        y="25.8"
-        width="6"
-        height="2.4"
-        rx="0.8"
-        style={{ fill: palette.accent }}
-        opacity="0.5"
-      />
-      <rect
-        x="21"
-        y="25.8"
-        width="6"
-        height="2.4"
-        rx="0.8"
-        style={{ fill: palette.accent }}
-        opacity="0.5"
-      />
-    </>
-  ),
+  purchaseRequestTemplate: docTemplateTile,
   creditNote: ({ palette }) => (
     <>
       <TileBase palette={palette} />

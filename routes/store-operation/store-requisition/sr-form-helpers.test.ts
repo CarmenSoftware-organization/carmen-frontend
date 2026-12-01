@@ -2,12 +2,15 @@ import { describe, it, expect } from "vitest";
 import {
   buildSrDefaultValues,
   buildSrDuplicateValues,
+  buildSrTemplateValues,
+  srNewFromTemplatePath,
   srStockVisible,
   srPostedCostByDetail,
 } from "./sr-form-helpers";
 import type {
   SrStockMovementItem,
   StoreRequisition,
+  StoreRequisitionTemplate,
 } from "@/types/store-requisition";
 
 const sr = {
@@ -111,6 +114,99 @@ describe("buildSrDuplicateValues", () => {
     expect(item.current_stage_status).toBe("pending");
     expect(item._initial_stage_status).toBe("pending");
     expect(item.history).toBeUndefined();
+  });
+});
+
+describe("buildSrTemplateValues", () => {
+  const template: StoreRequisitionTemplate = {
+    id: "srt-1",
+    name: "Kitchen weekly",
+    description: "คำอธิบายของแม่แบบ ไม่ใช่ของใบ",
+    workflow_id: "wf-sr",
+    from_location_id: "loc-main",
+    from_location_name: "Main Store",
+    to_location_id: "loc-kitchen",
+    to_location_name: "Kitchen",
+    is_active: true,
+    doc_version: 7,
+    store_requisition_template_detail: [
+      {
+        id: "tpl-line-1",
+        product_id: "prod-1",
+        product_code: "FB001",
+        product_name: "Coca-Cola 325ml",
+        product_local_name: "โค้ก 325 มล.",
+        inventory_unit_name: "CAN",
+        requested_qty: 24,
+        description: "staff canteen",
+        doc_version: 2,
+      },
+      {
+        // แถวเสียที่ไม่มีสินค้า — ต้องไม่โผล่เป็นแถวแดงในฟอร์ม
+        id: "tpl-line-2",
+        product_id: null,
+        requested_qty: 5,
+      },
+    ],
+  };
+  const values = buildSrTemplateValues(template, REQUESTOR, DEPARTMENT);
+
+  it("เติมเวิร์กโฟลว์และคู่คลังจากแม่แบบ", () => {
+    expect(values.workflow_id).toBe("wf-sr");
+    expect(values.from_location_id).toBe("loc-main");
+    expect(values.to_location_id).toBe("loc-kitchen");
+  });
+
+  it("ผู้ขอ แผนก และวันที่เป็นค่าตั้งต้นของฟอร์ม ไม่ได้มาจากแม่แบบ", () => {
+    const blank = buildSrDefaultValues(undefined, REQUESTOR, DEPARTMENT);
+    expect(values.requestor_id).toBe(REQUESTOR);
+    expect(values.department_id).toBe(DEPARTMENT);
+    expect(values.sr_date.slice(0, 10)).toBe(blank.sr_date.slice(0, 10));
+    expect(values.expected_date.slice(0, 10)).toBe(
+      blank.expected_date.slice(0, 10),
+    );
+    // description ของแม่แบบอธิบายตัวแม่แบบ — ไม่ก็อปเป็นคำอธิบายใบ (ทรงเดียวกับ PR)
+    expect(values.description).toBe("");
+    expect(values.doc_version).toBeUndefined();
+  });
+
+  it("บรรทัดได้สินค้า + จำนวน + คำอธิบาย เป็นแถวใหม่ที่ยังไม่ผูกกับแม่แบบ", () => {
+    expect(values.items).toHaveLength(1);
+    const item = values.items[0];
+    expect(item).toMatchObject({
+      product_id: "prod-1",
+      product_name: "Coca-Cola 325ml",
+      product_local_name: "โค้ก 325 มล.",
+      unit_name: "CAN",
+      requested_qty: 24,
+      description: "staff canteen",
+      approved_qty: 0,
+      issued_qty: 0,
+      current_stage_status: "pending",
+      _initial_stage_status: "pending",
+    });
+    // id/doc_version ของบรรทัดแม่แบบห้ามติดไป — ใบเบิกจะส่งเป็น update แทน add
+    expect(item.id).toBeUndefined();
+    expect(item.doc_version).toBeUndefined();
+  });
+
+  it("แม่แบบที่ list ไม่แนบบรรทัดมา = ฟอร์มไม่มีรายการ ไม่ crash", () => {
+    const { store_requisition_template_detail: _drop, ...header } = template;
+    expect(buildSrTemplateValues(header, REQUESTOR, DEPARTMENT).items).toEqual(
+      [],
+    );
+  });
+});
+
+describe("srNewFromTemplatePath", () => {
+  // สัญญาเดียวกับ widget "แม่แบบใบเบิกของฉัน" (table-row-link.ts)
+  it("builds the direct-link URL of the new-SR form", () => {
+    expect(srNewFromTemplatePath("019638a6-2a00-7c4f-8e46-9b7a52c80c4d")).toBe(
+      "/store-operation/store-requisition/new?template_id=019638a6-2a00-7c4f-8e46-9b7a52c80c4d",
+    );
+    expect(srNewFromTemplatePath("a&b")).toBe(
+      "/store-operation/store-requisition/new?template_id=a%26b",
+    );
   });
 });
 

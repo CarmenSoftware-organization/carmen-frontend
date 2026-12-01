@@ -176,3 +176,73 @@ export interface SrStockMovement {
     total_cost_out: number;
   };
 }
+
+// ── แม่แบบใบเบิก (SR template) ────────────────────────────────────────────
+
+/**
+ * บรรทัดของแม่แบบใบเบิก — ทรงตามสัญญา API แบบแบน (`product_id/_code/_name`) ชื่อ/รหัส
+ * server เติมให้ · จำนวนเป็นหน่วยนับคลัง (inventory unit) ของสินค้าเสมอ (ใบเบิกไม่มีช่องเลือกหน่วย)
+ *
+ * ถ้า gateway ติด `@CollapseRefs` ให้เส้นนี้ (ทรงเดียวกับแม่แบบ PR) ของที่มาจะเป็นก้อน
+ * `product: {...}` แทน — `normalizeSrTemplate` (routes/store-operation/shared) แปลงกลับเป็น
+ * ทรงนี้ให้ก่อนถึงมือหน้าเว็บ
+ */
+export interface StoreRequisitionTemplateDetail {
+  id: string;
+  sequence_no?: number | null;
+  product_id: string | null;
+  product_code?: string | null;
+  product_name?: string | null;
+  product_local_name?: string | null;
+  product_sku?: string | null;
+  inventory_unit_id?: string | null;
+  inventory_unit_name?: string | null;
+  requested_qty: number;
+  description?: string | null;
+  comment?: string | null;
+  info?: Record<string, unknown> | null;
+  /** optimistic lock ของ "แถว" — แม่แบบ PR มี ถ้า API ส่งมาก็ส่งกลับตอน update */
+  doc_version?: number | null;
+}
+
+export interface StoreRequisitionTemplate {
+  id: string;
+  name: string;
+  description?: string | null;
+  workflow_id?: string | null;
+  workflow_name?: string | null;
+  from_location_id?: string | null;
+  from_location_code?: string | null;
+  from_location_name?: string | null;
+  to_location_id?: string | null;
+  to_location_code?: string | null;
+  to_location_name?: string | null;
+  is_active: boolean;
+  note?: string | null;
+  info?: Record<string, unknown> | null;
+  doc_version?: number;
+  audit?: Audit;
+  /** list อาจไม่แนบบรรทัดมา — อ่านผ่าน `?? []` เสมอ */
+  store_requisition_template_detail?: StoreRequisitionTemplateDetail[];
+}
+
+export interface SrtDetailPayload {
+  doc_version?: number;
+  product_id: string;
+  requested_qty: number;
+  description: string;
+}
+
+export interface CreateSrtDto {
+  name: string;
+  description: string;
+  workflow_id: string;
+  from_location_id: string;
+  to_location_id: string;
+  is_active: boolean;
+  store_requisition_template_detail: {
+    add?: SrtDetailPayload[];
+    update?: (SrtDetailPayload & { id: string })[];
+    remove?: { id: string }[];
+  };
+}

@@ -5,8 +5,11 @@ import type { TableColumnLink, TableData } from "@/types/dashboard-widget";
  *
  * map อยู่ฝั่ง frontend ไม่ใช่ backend โดยตั้งใจ — micro-data ไม่ควรรู้จัก route
  * ของหน้าเว็บ ไม่งั้นเปลี่ยน path ทีต้อง deploy backend ตาม มันส่งมาแค่ `id`
+ *
+ * ค่าเป็น string = path ฐาน ต่อด้วย `/<id>` (หน้ารายละเอียดของเอกสาร) · เป็นฟังก์ชัน = แถวนี้
+ * ไม่ได้เปิดหน้ารายละเอียด ฟังก์ชันรับ id ที่ encode แล้วคืน path เต็มเอง
  */
-const DOC_ROUTES: Record<string, string> = {
+const DOC_ROUTES: Record<string, string | ((id: string) => string)> = {
   "document.pr-table": "/procurement/purchase-request",
   "document.pr-sent-back": "/procurement/purchase-request",
   "document.pr-rejected": "/procurement/purchase-request",
@@ -31,6 +34,10 @@ const DOC_ROUTES: Record<string, string> = {
   "document.sr-awaiting-issue": "/store-operation/store-requisition",
   "inventory.physical-count-by-location":
     "/inventory-management/physical-count",
+  // แม่แบบใบเบิกของฉัน — แถวคือแม่แบบ กดแล้วเปิดฟอร์มใบเบิกใหม่ที่เติมจากแม่แบบนั้น ไม่ใช่หน้าแม่แบบ
+  // (path เดียวกับ `srNewFromTemplatePath` ใน routes/store-operation — ชั้นนี้ import จาก routes/ ไม่ได้)
+  "document.sr-templates": (id) =>
+    `/store-operation/store-requisition/new?template_id=${id}`,
 };
 
 /** คีย์ของคอลัมน์ที่ถือ id (type `id`) — ไม่มี = แถวนี้ลิงก์ไม่ได้ */
@@ -51,12 +58,12 @@ export function docHref(
   row: Record<string, unknown>,
   key: string | null,
 ): string | null {
-  const base = DOC_ROUTES[datasetId];
-  if (!base || !key) return null;
+  const route = DOC_ROUTES[datasetId];
+  if (!route || !key) return null;
   const id = row[key];
-  return typeof id === "string" && id.length > 0
-    ? `${base}/${encodeURIComponent(id)}`
-    : null;
+  if (typeof id !== "string" || id.length === 0) return null;
+  const encoded = encodeURIComponent(id);
+  return typeof route === "function" ? route(encoded) : `${route}/${encoded}`;
 }
 
 /**

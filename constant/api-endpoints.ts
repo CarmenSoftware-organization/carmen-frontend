@@ -679,6 +679,8 @@ export const API_ENDPOINTS = {
   STORE_REQUISITION_WORKFLOW_STAGES: (buCode: string) =>
     `/api/proxy/api/${buCode}/store-requisitions/workflow-stages`,
   STORE_REQUISITIONS: "/api/proxy/api/store-requisitions",
+  STORE_REQUISITION_TEMPLATES: (buCode: string) =>
+    `/api/proxy/api/${buCode}/store-requisition-templates`,
   STORE_REQUISITION_COMMENT: (buCode: string, srId?: string) =>
     srId
       ? `/api/proxy/api/${buCode}/store-requisition-comments/${srId}`

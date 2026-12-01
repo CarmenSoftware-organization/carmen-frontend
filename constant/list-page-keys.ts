@@ -76,6 +76,7 @@ export const LIST_PAGE_KEYS = {
   REPORT_HISTORY: "report_history",
   // store-operation
   STORE_REQUISITION: "sr",
+  STORE_REQUISITION_TEMPLATE: "srt",
   // system-admin
   USER: "user",
   ROLE: "role",

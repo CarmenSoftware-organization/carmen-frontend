@@ -2,6 +2,7 @@ import { addDays } from "@/lib/date-utils";
 import type {
   SrStockMovementItem,
   StoreRequisition,
+  StoreRequisitionTemplate,
 } from "@/types/store-requisition";
 import { lineDimensionsPayload } from "@/lib/dimension-payload";
 import type { SrFormValues } from "./sr-form-schema";
@@ -100,6 +101,59 @@ export function buildSrDuplicateValues(
         dimensions: d.dimensions ?? [],
         dimensions_dirty: false,
       })) ?? [],
+  };
+}
+
+/**
+ * path ของฟอร์มใบเบิกใหม่ที่เติมจากแม่แบบ — สัญญาเดียวกับลิงก์ของ widget "แม่แบบใบเบิกของฉัน"
+ * บน dashboard (`components/dashboard-widget/table-row-link.ts` ประกอบ path เดียวกันเอง
+ * เพราะชั้นกลาง import จาก routes/ ไม่ได้) — เปลี่ยนที่นี่ต้องเปลี่ยนที่นั่นด้วย
+ */
+export function srNewFromTemplatePath(templateId: string): string {
+  return `/store-operation/store-requisition/new?template_id=${encodeURIComponent(templateId)}`;
+}
+
+/**
+ * ค่าเริ่มต้นของฟอร์มตอนเปิดใบจากแม่แบบ (`/new?template_id=` หรือหน้าเลือกแม่แบบ) —
+ * semantics เดียวกับเปิด PR จากแม่แบบ: ตั้งต้นจากฟอร์มเปล่า (วันที่วันนี้/พรุ่งนี้ ผู้ขอ =
+ * คนเปิด แผนก = แผนกของคนเปิด) แล้วเติม "ของที่เบิก" จากแม่แบบ: เวิร์กโฟลว์ คลังต้นทาง/ปลายทาง
+ * และบรรทัด (สินค้า + จำนวน + คำอธิบาย) · ไม่ก็อป description ของแม่แบบ — อันนั้นอธิบายตัว
+ * แม่แบบ ไม่ใช่ใบเบิก · บรรทัดที่ไม่มีสินค้า (ข้อมูลเสีย) ตัดทิ้ง ไม่งั้นฟอร์มแดงทั้งแถวที่ผู้ใช้
+ * ไม่ได้ใส่เอง
+ */
+export function buildSrTemplateValues(
+  template: StoreRequisitionTemplate,
+  defaultRequestorId: string,
+  defaultDepartmentId: string,
+): SrFormValues {
+  const blank = buildSrDefaultValues(
+    undefined,
+    defaultRequestorId,
+    defaultDepartmentId,
+  );
+  return {
+    ...blank,
+    workflow_id: template.workflow_id ?? "",
+    from_location_id: template.from_location_id ?? "",
+    to_location_id: template.to_location_id ?? "",
+    items: (template.store_requisition_template_detail ?? [])
+      .filter((d) => !!d.product_id)
+      .map((d) => ({
+        product_id: d.product_id ?? "",
+        product_name: d.product_name ?? "",
+        product_local_name: d.product_local_name ?? "",
+        unit_name: d.inventory_unit_name ?? "",
+        description: d.description ?? "",
+        requested_qty: Number(d.requested_qty) || 0,
+        approved_qty: 0,
+        issued_qty: 0,
+        current_stage_status: "pending",
+        stage_status: "",
+        _initial_stage_status: "pending",
+        stage_message: "",
+        dimensions: [],
+        dimensions_dirty: false,
+      })),
   };
 }
 
