@@ -44,7 +44,7 @@ import type { BusinessUnit } from "@/types/profile";
 import type { PrFormValues } from "./pr-form-schema";
 import { usePrItemTable } from "./use-pr-item-table";
 import { usePrItemFilter } from "./use-pr-item-filter";
-import { ItemCards } from "../shared/item-cards";
+import { ItemCards } from "@/components/share/item-cards";
 import { useElementWidth } from "@/hooks/use-element-width";
 import {
   PrActionDialog,
