@@ -80,6 +80,15 @@ describe("docHref", () => {
     expect(docHref("document.sr-awaiting-approval", { id: "sr-9" }, "id")).toBe(
       "/store-operation/store-requisition/sr-9",
     );
+    // ใบเบิกที่รอคลังจ่าย — แถวรายบรรทัดก็เปิดใบเบิกของบรรทัดนั้น
+    for (const id of [
+      "document.sr-awaiting-issue",
+      "document.sr-awaiting-issue-items",
+    ]) {
+      expect(docHref(id, { id: "sr-7" }, "id")).toBe(
+        "/store-operation/store-requisition/sr-7",
+      );
+    }
     expect(
       docHref("inventory.physical-count-by-location", { id: "pc-9" }, "id"),
     ).toBe("/inventory-management/physical-count/pc-9");
