@@ -1988,6 +1988,7 @@
       "recipe": "สูตรอาหาร",
       "equipment_category": "หมวดอุปกรณ์",
       "document": "เลขที่เอกสาร",
+      "document_type": "ประเภทเอกสาร",
       "period": "งวด",
       "day": "วันที่",
       "month": "เดือน",
@@ -2015,7 +2016,8 @@
       "high": "สูง",
       "critical": "วิกฤต"
     },
-    "unknown": "ไม่ระบุ"
+    "unknown": "ไม่ระบุ",
+    "noPr": "ไม่ระบุ (PO ที่ไม่ได้มาจาก PR)"
   },
   "profileGate": {
     "loadingTitle": "กำลังโหลดพื้นที่ทำงาน",
@@ -7778,6 +7780,7 @@
         "movement-by-location__vs-ytd": "ยอดเคลื่อนไหวตามคลัง — งวดปัจจุบันเทียบทั้งปีบัญชี",
         "physical-count-by-location": "สถานะตรวจนับสินค้ารายคลัง",
         "physical-count-completed-locations": "คลังที่ตรวจนับเสร็จแล้ว",
+        "physical-count-incomplete-locations": "คลังที่ยังตรวจนับไม่เสร็จ",
         "movement-by-location-period": "ยอดเคลื่อนไหวตามคลัง — เทียบงวด",
         "issue-by-priority__by-period": "ปัญหาแยกตามความสำคัญ — เทียบงวด",
         "stock-out-by-status__by-period": "Stock Out แยกตามสถานะ — เทียบงวด",
@@ -7792,6 +7795,8 @@
         "below-par-count": "สินค้าที่ต่ำกว่า par",
         "expiring-items-count": "สินค้าใกล้หมดอายุ",
         "expired-items": "สินค้าหมดอายุที่ยังเหลือในสต๊อก",
+        "uncommitted-docs": "เอกสารที่ยังไม่ commit",
+        "uncommitted-docs-by-type": "เอกสารที่ยังไม่ commit แยกตามประเภท",
         "below-par-items": "รายการที่ต้องเติมสต๊อก",
         "issue-by-priority": "ปัญหาแยกตามความสำคัญ",
         "issue-open": "ปัญหาที่ยังเปิดอยู่",
@@ -7826,6 +7831,7 @@
         "pr-by-department__by-period": "ใบขอซื้อแยกตามแผนก — เทียบงวด",
         "pr-by-status__by-period": "ใบขอซื้อแยกตามสถานะ — เทียบงวด",
         "purchasing-by-category__vs-ytd": "ยอดสั่งซื้อแยกตามหมวดสินค้า — งวดปัจจุบันเทียบทั้งปีบัญชี",
+        "purchasing-by-vendor__fiscal-ytd": "ผู้ขายยอดซื้อสูงสุด — ตั้งแต่ต้นปีบัญชี",
         "po-due-count": "จำนวนใบสั่งซื้อที่ถึงกำหนดส่ง",
         "pr-awaiting-po": "ใบขอซื้อที่อนุมัติแล้วรอออกใบสั่งซื้อ",
         "top-purchasing-vendors": "ผู้ขายที่สั่งซื้อมากสุด",

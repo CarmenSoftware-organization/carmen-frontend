@@ -1988,6 +1988,7 @@
       "recipe": "Recipe",
       "equipment_category": "Equipment category",
       "document": "Document no.",
+      "document_type": "Document type",
       "period": "Period",
       "day": "Day",
       "month": "Month",
@@ -2015,7 +2016,8 @@
       "high": "High",
       "critical": "Critical"
     },
-    "unknown": "Not specified"
+    "unknown": "Not specified",
+    "noPr": "Not specified (PO not from a PR)"
   },
   "profileGate": {
     "loadingTitle": "Loading your workspace",
@@ -7778,6 +7780,7 @@
         "movement-by-location__vs-ytd": "Movement by location — period vs year to date",
         "physical-count-by-location": "Physical count status by location",
         "physical-count-completed-locations": "Locations with physical count completed",
+        "physical-count-incomplete-locations": "Locations with physical count not completed",
         "movement-by-location-period": "Movement by location — by period",
         "issue-by-priority__by-period": "Issues by priority — by period",
         "stock-out-by-status__by-period": "Stock Out by status — by period",
@@ -7792,6 +7795,8 @@
         "below-par-count": "Items below par",
         "expiring-items-count": "Items expiring soon",
         "expired-items": "Expired items on hand",
+        "uncommitted-docs": "Uncommitted documents",
+        "uncommitted-docs-by-type": "Uncommitted documents by type",
         "below-par-items": "Replenishment list",
         "issue-by-priority": "Issues by priority",
         "issue-open": "Open issues",
@@ -7826,6 +7831,7 @@
         "pr-by-department__by-period": "PR by department — by period",
         "pr-by-status__by-period": "PR by status — by period",
         "purchasing-by-category__vs-ytd": "Purchasing value by category — period vs year to date",
+        "purchasing-by-vendor__fiscal-ytd": "Top vendors by purchasing — fiscal year to date",
         "po-due-count": "POs due for delivery",
         "pr-awaiting-po": "Approved PRs awaiting a purchase order",
         "top-purchasing-vendors": "Top purchasing vendors",

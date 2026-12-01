@@ -57,6 +57,7 @@ const KNOWN_DIMENSIONS: ReadonlySet<string> = new Set([
   "recipe",
   "equipment_category",
   "document",
+  "document_type",
   "period",
   "day",
   "month",
@@ -180,6 +181,8 @@ export function makeWidgetLabels(
     },
     category: (dimension, raw) => {
       if (raw === "unknown") return t("unknown");
+      // PO ที่ไม่ได้มาจาก PR — ไม่มีแผนกให้หา (micro-data purchasing-by-department)
+      if (raw === "no_pr") return t("noPr");
       if (dimension === "status")
         return tStatus.has(raw) ? tStatus(raw) : humanizeLabel(raw);
       if (dimension === "priority")
