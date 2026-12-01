@@ -131,6 +131,11 @@ describe("dataset names", () => {
     "inventory.movement-by-location.vs-ytd",
     "inventory.expiring-items-count",
     "inventory.expired-items",
+    "document.sr-awaiting-issue",
+    "document.sr-awaiting-issue-items",
+    "document.sr-awaiting-issue-count",
+    "inventory.value-by-category",
+    "inventory.value-total",
     ...["pr", "po", "sr", "grn"].map((d) => `document.${d}-count.fiscal-ytd`),
     ...["pr", "po", "sr"].map((d) => `document.${d}-rejected-count`),
     ...["pr", "po", "sr", "grn"].flatMap((d) => [
