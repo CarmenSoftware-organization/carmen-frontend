@@ -3146,7 +3146,8 @@
       "codePlaceholder": "e.g. USD",
       "namePlaceholder": "e.g. United States Dollar",
       "symbolPlaceholder": "e.g. $, ฿, €",
-      "ratePlaceholder": "e.g. 0.03195"
+      "ratePlaceholder": "e.g. 0.03195",
+      "baseLocked": "Base currency of this business unit. It can't be edited or deleted, and its rate is always 1."
     },
     "unit": {
       "entity": "Unit",
