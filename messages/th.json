@@ -2000,12 +2000,14 @@
       "days": "วัน",
       "transactions": "จำนวนรายการ",
       "qty": "ปริมาณ",
-      "rate": "อัตรา"
+      "rate": "อัตรา",
+      "percent": "เปอร์เซ็นต์"
     },
     "unitSuffix": {
       "items": "รายการ",
       "days": "วัน",
-      "transactions": "รายการ"
+      "transactions": "รายการ",
+      "percent": "%"
     },
     "priority": {
       "low": "ต่ำ",
@@ -7587,7 +7589,12 @@
         "month": "เดือน",
         "today": "วันนี้",
         "this_week": "สัปดาห์นี้",
-        "next_week": "สัปดาห์หน้า"
+        "next_week": "สัปดาห์หน้า",
+        "per_sr": "รายใบ",
+        "per_item": "รายบรรทัด",
+        "issue": "Issue (จ่ายเข้าคลัง direct)",
+        "transfer": "Transfer (โอนเข้าคลังสต๊อก)",
+        "all": "ทั้งหมด"
       },
       "filterCount": {
         "categories": "{count} หมวดหมู่",
@@ -7729,7 +7736,6 @@
         "pr-by-status__by-period": "ใบขอซื้อแยกตามสถานะ — เทียบงวด",
         "sr-awaiting-approval": "ใบเบิกสินค้าที่ค้างอนุมัติ",
         "sr-awaiting-issue": "ใบเบิกสินค้าที่รอคลังจ่าย",
-        "sr-awaiting-issue-items": "รายการเบิกที่รอคลังจ่าย",
         "sr-awaiting-issue-count": "จำนวนใบเบิกสินค้าที่รอคลังจ่าย",
         "pr-count__fiscal-ytd": "จำนวนใบขอซื้อ — ต้นปีบัญชีถึงปัจจุบัน",
         "po-count__fiscal-ytd": "จำนวนใบสั่งซื้อ — ต้นปีบัญชีถึงปัจจุบัน",
@@ -7781,6 +7787,7 @@
         "slow-moving": "สินค้าเคลื่อนไหวช้า",
         "value-by-category": "มูลค่าสินค้าคงคลังแยกตามหมวด",
         "value-total": "มูลค่าสินค้าคงคลัง",
+        "consumption-by-category": "การใช้สินค้าแยกตามหมวด",
         "below-par-by-location": "สินค้าต่ำกว่า par แยกตามสถานที่",
         "below-par-count": "สินค้าที่ต่ำกว่า par",
         "expiring-items-count": "สินค้าใกล้หมดอายุ",
@@ -7830,6 +7837,8 @@
         "po-awaiting-delivery": "ใบสั่งซื้อที่รอรับของ",
         "po-expected-deliveries": "ใบสั่งซื้อที่ถึงกำหนดส่ง",
         "po-overdue": "ใบสั่งซื้อที่เลยกำหนดส่ง",
+        "po-on-time-delivery": "ส่งของตรงเวลา",
+        "po-order-completeness": "ความครบถ้วนของการส่งของ",
         "po-partially-received": "รายการสั่งซื้อที่รับไม่ครบ",
         "po-over-received": "รายการสั่งซื้อที่รับเกิน",
         "po-by-vendor-top": "Vendor ที่มียอดสั่งซื้อสูงสุด",

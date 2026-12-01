@@ -110,6 +110,8 @@ function valueMaker(unit: string | undefined, rand: () => number) {
       return () => Math.round((1 + rand() * 20) * 10) / 10;
     case "rate":
       return () => Math.round((28 + rand() * 8) * 10_000) / 10_000;
+    case "percent":
+      return () => Math.round((60 + rand() * 40) * 10) / 10;
     default:
       return () => Math.round(2 + rand() * 28);
   }
