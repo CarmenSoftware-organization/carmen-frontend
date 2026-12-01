@@ -70,6 +70,13 @@ describe("makeWidgetLabels", () => {
     expect(l.category("priority", "high")).toBe("High");
     expect(l.category("status", "unknown")).toBe("Not specified");
     expect(l.category("vendor", "acme_trading co.")).toBe("acme_trading co.");
+    // ยอดซื้อแยกแผนก: PO ที่ไม่ได้มาจาก PR ไม่มีแผนก — บอกเหตุผล ไม่ใช่ "ไม่ระบุ" เฉย ๆ
+    expect(l.category("department", "no_pr")).toBe(
+      "Not specified (PO not from a PR)",
+    );
+    // ประเภทเอกสาร (GRN / Stock In …) เป็นชื่อแสดงผลอยู่แล้ว แสดงตามที่มา พร้อมหัวแกนของมิติ
+    expect(l.category("document_type", "Stock In")).toBe("Stock In");
+    expect(l.dimension("document_type")).toBe("Document type");
     // ไม่รู้มิติ (backend รุ่นเก่า) = humanize แบบเดิม
     expect(l.category(undefined, "in_progress")).toBe("In Progress");
   });
