@@ -529,15 +529,6 @@ export const moduleList: ModuleDto[] = [
         icon: Store,
       },
       {
-        // แม่แบบใบเบิกผูก license/permission ชุดเดียวกับใบเบิก (ไม่มี permission เหมือน leaf
-        // ใบเบิก) — แม่แบบ PR มีคีย์ของตัวเอง (`procurement.purchase_request_template`) แต่ SR
-        // ไม่มี และการเพิ่มคีย์ใหม่จะล็อกหน้าทันทีที่ deploy จนกว่าจะ seed + assign ทุก BU
-        name: "storeRequisitionTemplate",
-        path: "/store-operation/store-requisition-template",
-        licenseFeature: "store_operations.store_requisition", // คีย์เดียวกับใบเบิก
-        icon: FileSpreadsheet,
-      },
-      {
         name: "stockReplenishment",
         path: "/store-operation/stock-replenishment",
         licenseFeature: "store_operations.stock_replenishment", // app:stock-replenishment

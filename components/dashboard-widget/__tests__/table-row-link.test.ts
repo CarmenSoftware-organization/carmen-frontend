@@ -89,25 +89,6 @@ describe("docHref", () => {
     ).toBe("/inventory-management/physical-count/pc-9");
   });
 
-  // แม่แบบใบเบิกของฉัน — แถวเปิดฟอร์มใบเบิกใหม่ที่เติมจากแม่แบบ ไม่ใช่ `<base>/<id>`
-  it("opens a new store requisition prefilled from the template row", () => {
-    expect(
-      docHref(
-        "document.sr-templates",
-        { id: "019638a6-2a00-7c4f-8e46-9b7a52c80c4d" },
-        "id",
-      ),
-    ).toBe(
-      "/store-operation/store-requisition/new?template_id=019638a6-2a00-7c4f-8e46-9b7a52c80c4d",
-    );
-    // id ถูก encode ก่อนเข้า query string เหมือนเส้นอื่น
-    expect(docHref("document.sr-templates", { id: "a&b=c" }, "id")).toBe(
-      "/store-operation/store-requisition/new?template_id=a%26b%3Dc",
-    );
-    expect(docHref("document.sr-templates", { id: "" }, "id")).toBeNull();
-    expect(docHref("document.sr-templates", { id: "t-1" }, null)).toBeNull();
-  });
-
   // ranked ที่ไม่ใช่เอกสาร (สินค้า/ผู้ขาย) ยังไม่มีหน้าปลายทาง ต้องไม่กดได้
   it("leaves non-document ranked datasets alone", () => {
     expect(

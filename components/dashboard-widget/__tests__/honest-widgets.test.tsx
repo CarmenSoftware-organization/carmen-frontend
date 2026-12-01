@@ -133,7 +133,6 @@ describe("dataset names", () => {
     "inventory.expired-items",
     "document.sr-awaiting-issue",
     "document.sr-awaiting-issue-count",
-    "document.sr-templates",
     "inventory.value-by-category",
     "inventory.value-total",
     "procurement.po-on-time-delivery",
