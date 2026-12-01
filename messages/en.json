@@ -2000,12 +2000,14 @@
       "days": "Days",
       "transactions": "Transactions",
       "qty": "Quantity",
-      "rate": "Rate"
+      "rate": "Rate",
+      "percent": "Percent"
     },
     "unitSuffix": {
       "items": "items",
       "days": "days",
-      "transactions": "transactions"
+      "transactions": "transactions",
+      "percent": "%"
     },
     "priority": {
       "low": "Low",
@@ -7587,7 +7589,12 @@
         "month": "Month",
         "today": "Today",
         "this_week": "This week",
-        "next_week": "Next week"
+        "next_week": "Next week",
+        "per_sr": "One row per requisition",
+        "per_item": "One row per item",
+        "issue": "Issue (to a direct location)",
+        "transfer": "Transfer (to a stock location)",
+        "all": "All"
       },
       "filterCount": {
         "categories": "{count, plural, one {# category} other {# categories}}",
@@ -7729,7 +7736,6 @@
         "pr-by-status__by-period": "Purchase Request by status — by period",
         "sr-awaiting-approval": "Store Requisitions awaiting approval",
         "sr-awaiting-issue": "Store Requisitions awaiting issue",
-        "sr-awaiting-issue-items": "Store Requisition items awaiting issue",
         "sr-awaiting-issue-count": "Store Requisitions awaiting issue (count)",
         "pr-count__fiscal-ytd": "Purchase Request count — fiscal year to date",
         "po-count__fiscal-ytd": "Purchase Order count — fiscal year to date",
@@ -7781,6 +7787,7 @@
         "slow-moving": "Slow moving items",
         "value-by-category": "Inventory value by category",
         "value-total": "Inventory value",
+        "consumption-by-category": "Consumption by category",
         "below-par-by-location": "Below par by location",
         "below-par-count": "Items below par",
         "expiring-items-count": "Items expiring soon",
@@ -7830,6 +7837,8 @@
         "po-awaiting-delivery": "POs awaiting delivery",
         "po-expected-deliveries": "POs expected for delivery",
         "po-overdue": "Overdue purchase orders",
+        "po-on-time-delivery": "On-time delivery",
+        "po-order-completeness": "Order completeness",
         "po-partially-received": "Partially received order lines",
         "po-over-received": "Over-received order lines",
         "po-by-vendor-top": "Top vendors by PO spend",

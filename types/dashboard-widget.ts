@@ -327,6 +327,19 @@ export function isScalarDeltaData(data: unknown): data is ScalarDeltaData {
   );
 }
 
+/**
+ * ตัวเลขเดียวที่ backend ตั้งใจส่งมาว่า "ไม่มีค่า" (`{ value: null }`) — เช่น % ส่งของตรงเวลา
+ * เมื่อไม่มี PO ถึงกำหนดในช่วงนั้น ต้องขึ้น "ไม่มีข้อมูล" ไม่ใช่ 0% และไม่ใช่การ์ดหายทั้งใบ
+ */
+export function isNoValueScalar(data: unknown): boolean {
+  return (
+    !!data &&
+    !Array.isArray(data) &&
+    "value" in (data as object) &&
+    (data as { value: unknown }).value === null
+  );
+}
+
 export function isCategoricalData(
   data: unknown,
 ): data is readonly CategoricalPoint[] {

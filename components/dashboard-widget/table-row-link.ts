@@ -27,9 +27,8 @@ const DOC_ROUTES: Record<string, string> = {
   // คิวงาน — PR ที่รอออก PO · ใบเบิกที่ค้างอนุมัติ · ใบนับล่าสุดของแต่ละคลัง
   "procurement.pr-awaiting-po": "/procurement/purchase-request",
   "document.sr-awaiting-approval": "/store-operation/store-requisition",
-  // ใบเบิกที่ค้างขั้นจ่ายของ — ทั้งรายใบและรายบรรทัดส่ง id ของใบเบิกมา
+  // ใบเบิกที่ค้างขั้นจ่ายของ — ทั้งรายใบและรายบรรทัด (param detail) ส่ง id ของใบเบิกมา
   "document.sr-awaiting-issue": "/store-operation/store-requisition",
-  "document.sr-awaiting-issue-items": "/store-operation/store-requisition",
   "inventory.physical-count-by-location":
     "/inventory-management/physical-count",
 };

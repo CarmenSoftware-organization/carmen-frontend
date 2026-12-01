@@ -72,6 +72,7 @@ import { dashboardDatasetDataQueryOptions } from "@/hooks/use-dashboard-dataset"
 import {
   formatMetric,
   isCurrencyUnit,
+  isPercentUnit,
   useWidgetLabels,
   type WidgetLabels,
 } from "@/components/dashboard-widget/widget-labels";
@@ -80,6 +81,7 @@ import {
   isCategoricalData,
   isMatrixData,
   isScalarDeltaData,
+  isNoValueScalar,
   isTableData,
   isTimeSeriesData,
   type CategoricalPoint,
@@ -499,17 +501,60 @@ function WidgetHeader({ widget, moduleName, subTileFor }: WidgetCardProps) {
   );
 }
 
+/**
+ * การ์ดตัวเลขที่ backend ส่ง `{ value: null }` มา (ไม่มีฐานให้คิด เช่น ไม่มี PO ถึงกำหนด)
+ * — ขึ้นหัวการ์ดตามปกติกับ "ไม่มีข้อมูล" แทนที่จะเป็น 0 หรือหายไปทั้งใบ
+ */
+function NoValueCard({ widget, moduleName, subTileFor }: WidgetCardProps) {
+  const t = useTranslations("dashboardWidget");
+  return (
+    <Card className="h-full min-h-0 gap-2 overflow-hidden py-4">
+      <CardHeader className="px-4">
+        <WidgetHeader
+          widget={widget}
+          moduleName={moduleName}
+          subTileFor={subTileFor}
+        />
+      </CardHeader>
+      <CardContent className="min-h-0 flex-1 px-4">
+        <p className="text-muted-foreground py-6 text-center text-xs">
+          {t("noData")}
+        </p>
+      </CardContent>
+    </Card>
+  );
+}
+
+/**
+ * ทศนิยมเริ่มต้นของตัวเลขเดียวเมื่อผู้ใช้ยังไม่ได้ตั้งเอง — ยอดเงิน 2 ตำแหน่ง (ยอดจาก backend
+ * เป็นเลขทศนิยมยาว 51213.8927558 และ toLocaleString ตัดที่ 3 ซึ่งไม่ใช่รูปแบบยอดเงิน) ·
+ * สัดส่วน (%) 1 ตำแหน่ง · ค่าที่ผู้ใช้ตั้งเองชนะเสมอ
+ */
+function withDefaultDecimals(
+  widget: ResolvedWidget,
+  forCurrency: boolean,
+): ResolvedWidget["display"] {
+  if (widget.display?.decimals != null) return widget.display;
+  if (forCurrency && isCurrencyUnit(widget.meta.unit))
+    return { ...widget.display, decimals: 2 };
+  if (isPercentUnit(widget.meta.unit))
+    return { ...widget.display, decimals: 1 };
+  return widget.display;
+}
+
 export function KpiCard({ widget, moduleName, subTileFor }: WidgetCardProps) {
   const labels = useWidgetLabels();
+  if (isNoValueScalar(widget.data))
+    return (
+      <NoValueCard
+        widget={widget}
+        moduleName={moduleName}
+        subTileFor={subTileFor}
+      />
+    );
   if (!isScalarDeltaData(widget.data)) return null;
   const { value: raw, prev } = widget.data;
-  // ยอดเงินที่ยังไม่ได้ตั้งทศนิยม = 2 ตำแหน่ง: ยอดจาก backend เป็นเลขทศนิยมยาว
-  // (51213.8927558) และ toLocaleString ตัดที่ 3 ตำแหน่ง ซึ่งไม่ใช่รูปแบบยอดเงิน
-  // ค่าที่ผู้ใช้ตั้งเองยังชนะเสมอ
-  const display =
-    isCurrencyUnit(widget.meta.unit) && widget.display?.decimals == null
-      ? { ...widget.display, decimals: 2 }
-      : widget.display;
+  const display = withDefaultDecimals(widget, true);
   const value = applyDecimals(raw, display);
   const hasDelta = widget.meta.shape === "scalar_delta" && prev !== undefined;
   const suffix = labels.unitSuffix(widget.meta.unit);
@@ -558,11 +603,23 @@ export function KpiCard({ widget, moduleName, subTileFor }: WidgetCardProps) {
 export function GaugeCard({ widget, moduleName, subTileFor }: WidgetCardProps) {
   const t = useTranslations("dashboardWidget");
   const labels = useWidgetLabels();
+  if (isNoValueScalar(widget.data))
+    return (
+      <NoValueCard
+        widget={widget}
+        moduleName={moduleName}
+        subTileFor={subTileFor}
+      />
+    );
   if (!isScalarDeltaData(widget.data)) return null;
   const suffix = labels.unitSuffix(widget.meta.unit);
   const raw = widget.data.value;
-  const value = applyDecimals(raw, widget.display);
-  const { min, max, isEstimated } = gaugeRange(raw, widget.display);
+  const value = applyDecimals(raw, withDefaultDecimals(widget, false));
+  const { min, max, isEstimated } = gaugeRange(
+    raw,
+    widget.display,
+    widget.meta.unit,
+  );
   const ratio = Math.min(Math.max((raw - min) / (max - min), 0), 1);
   const color = thresholdColor(raw, widget.display, "var(--chart-1)");
 
