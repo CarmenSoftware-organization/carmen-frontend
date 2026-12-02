@@ -1,6 +1,5 @@
 import type { PoForGrn } from "@/types/purchase-order";
 import type { GrnFormValues } from "../grn-form-schema";
-import { selectableDetailIds } from "../grn-po-usable";
 import type { OcrMatchResponse } from "./grn-ocr.types";
 
 type Items = GrnFormValues["items"];
@@ -10,24 +9,6 @@ const round5 = (n: number) => Math.round(n * 1e5) / 1e5;
 
 export const ocrRowKey = (detailId: string, locationId: string | null) =>
   `${detailId}|${locationId ?? ""}`;
-
-/** บรรทัด PO ที่ AI เจอและมีจำนวน > 0 และเลือกรับได้ — ใช้ติ๊กอัตโนมัติ */
-export function ocrSelection(
-  poList: readonly PoForGrn[],
-  ocr: OcrMatchResponse,
-): Set<string> {
-  const selectable = new Set(selectableDetailIds(poList));
-  return new Set(
-    ocr.lines
-      .filter(
-        (l) =>
-          l.result !== "not_found" &&
-          l.qty > 0 &&
-          selectable.has(l.po_detail_id),
-      )
-      .map((l) => l.po_detail_id),
-  );
-}
 
 /**
  * เทจำนวนที่ AI อ่านได้ (หน่วยสั่งซื้อ) ลงแถวคลังของแต่ละบรรทัด PO ตามลำดับเดิม

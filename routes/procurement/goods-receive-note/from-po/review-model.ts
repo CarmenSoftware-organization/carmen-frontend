@@ -41,8 +41,8 @@ const round5 = (n: number) => Math.round(n * 1e5) / 1e5;
 
 const groupKey = (d: PoGrnDetail) => `${d.product_id}|${d.order_unit_id}`;
 
-/** string compare — ค่าว่าง/null ไปท้าย */
-function cmpStr(a?: string | null, b?: string | null): number {
+/** string compare — ค่าว่าง/null ไปท้าย (export ให้ขั้นเลือก PO ใช้ลำดับเดียวกัน) */
+export function cmpStr(a?: string | null, b?: string | null): number {
   const ea = !a;
   const eb = !b;
   if (ea || eb) return ea === eb ? 0 : ea ? 1 : -1;
@@ -145,6 +145,7 @@ export function reallocateOcr(
   return { ...ocr, lines };
 }
 
+/** `ocr` ต้องเป็นผลของ `reallocateOcr` แล้ว (หรือ null) — คำนวณที่เดียวในหน้า */
 export function buildReviewRows(
   pos: readonly PoForGrn[],
   detailIds: ReadonlySet<string>,
@@ -158,11 +159,7 @@ export function buildReviewRows(
   );
 
   if (ocr) {
-    const { items, aiQtyByRow } = applyOcrToItems(
-      rows,
-      pos,
-      reallocateOcr(pos, detailIds, ocr),
-    );
+    const { items, aiQtyByRow } = applyOcrToItems(rows, pos, ocr);
     rows = items.map((r) =>
       ocrRowKey(r.purchase_order_detail_id ?? "", r.location_id ?? null) in
       aiQtyByRow
@@ -227,7 +224,7 @@ export function groupByProduct(
                 a +
                 ((r.received_qty + r.foc_qty) *
                   rowFactor(detail, r.location_id)) /
-                  detail.order_unit_conversion_factor,
+                  (detail.order_unit_conversion_factor || 1),
               0,
             ),
           0,

@@ -10,6 +10,7 @@ import { useProfile } from "@/hooks/use-profile";
 import { formatDate } from "@/lib/date-utils";
 import { cn } from "@/lib/utils";
 import type { PoForGrn } from "@/types/purchase-order";
+import { cmpStr } from "./review-model";
 import { isDetailUsable, isPoUsable, usableLocations } from "../grn-po-usable";
 
 const PO_CARDS_MAX_WIDTH = 900;
@@ -59,8 +60,11 @@ export function StepSelectPo({
         lines: countRemainingLines(po),
         usable: isPoUsable(po),
       }))
-      .sort((a, b) =>
-        (a.po.delivery_date ?? "").localeCompare(b.po.delivery_date ?? ""),
+      .sort(
+        (a, b) =>
+          cmpStr(a.po.delivery_date, b.po.delivery_date) ||
+          cmpStr(a.po.order_date, b.po.order_date) ||
+          cmpStr(a.po.po_no, b.po.po_no),
       );
   }, [poList, search]);
 
@@ -131,66 +135,71 @@ export function StepSelectPo({
                 key={po.id}
                 title={usable ? undefined : t("poNotUsable")}
                 className={cn(
-                  "border-b px-4 py-2.5 transition-colors last:border-b-0",
-                  asCards
-                    ? "flex items-start gap-2.5"
-                    : "flex items-center gap-2.5",
-                  usable ? "cursor-pointer" : "opacity-50",
+                  "block border-b px-4 py-2.5 transition-colors last:border-b-0",
+                  usable && "cursor-pointer",
                   checked && "bg-primary/5",
                   usable && !checked && "hover:bg-muted/20",
                 )}
               >
-                <Checkbox
-                  checked={checked}
-                  disabled={!usable}
-                  onCheckedChange={() => toggle(po.id)}
-                  className={asCards ? "mt-0.5" : undefined}
-                />
-                {asCards ? (
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-foreground text-xs font-medium">
+                <div
+                  className={cn(
+                    "flex gap-2.5",
+                    asCards ? "items-start" : "items-center",
+                    !usable && "opacity-50",
+                  )}
+                >
+                  <Checkbox
+                    checked={checked}
+                    disabled={!usable}
+                    onCheckedChange={() => toggle(po.id)}
+                    className={asCards ? "mt-0.5" : undefined}
+                  />
+                  {asCards ? (
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-foreground text-xs font-medium">
+                          {po.po_no}
+                        </span>
+                        <span className="text-muted-foreground text-micro">
+                          {po.currency_code}
+                        </span>
+                      </div>
+                      <div className="text-muted-foreground text-micro flex flex-wrap gap-x-3 gap-y-0.5">
+                        <span>
+                          {tfl("orderDate")} {orderDate}
+                        </span>
+                        <span>
+                          {tfl("deliveryDate")} {deliveryDate}
+                        </span>
+                      </div>
+                      <div className="text-micro tabular-nums">
+                        {t("poLineCount", { count: lines })}
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <span className="text-foreground min-w-0 flex-1 truncate text-xs font-medium">
                         {po.po_no}
                       </span>
-                      <span className="text-muted-foreground text-micro">
+                      <span className="w-28 shrink-0 text-xs tabular-nums">
+                        {orderDate}
+                      </span>
+                      <span className="w-28 shrink-0 text-xs tabular-nums">
+                        {deliveryDate}
+                      </span>
+                      <span className="w-24 shrink-0 text-right text-xs tabular-nums">
+                        {t("poLineCount", { count: lines })}
+                      </span>
+                      <span className="text-muted-foreground w-14 shrink-0 text-right text-xs">
                         {po.currency_code}
                       </span>
-                    </div>
-                    <div className="text-muted-foreground text-micro flex flex-wrap gap-x-3 gap-y-0.5">
-                      <span>
-                        {tfl("orderDate")} {orderDate}
-                      </span>
-                      <span>
-                        {tfl("deliveryDate")} {deliveryDate}
-                      </span>
-                    </div>
-                    <div className="text-micro tabular-nums">
-                      {t("poLineCount", { count: lines })}
-                    </div>
-                    {!usable && (
-                      <div className="text-warning-ink text-micro">
-                        {t("poNotUsable")}
-                      </div>
-                    )}
+                    </>
+                  )}
+                </div>
+                {!usable && (
+                  <div className="text-warning-ink text-micro mt-1 ps-6.5">
+                    {t("poNotUsable")}
                   </div>
-                ) : (
-                  <>
-                    <span className="text-foreground min-w-0 flex-1 truncate text-xs font-medium">
-                      {po.po_no}
-                    </span>
-                    <span className="w-28 shrink-0 text-xs tabular-nums">
-                      {orderDate}
-                    </span>
-                    <span className="w-28 shrink-0 text-xs tabular-nums">
-                      {deliveryDate}
-                    </span>
-                    <span className="w-24 shrink-0 text-right text-xs tabular-nums">
-                      {t("poLineCount", { count: lines })}
-                    </span>
-                    <span className="text-muted-foreground w-14 shrink-0 text-right text-xs">
-                      {po.currency_code}
-                    </span>
-                  </>
                 )}
               </label>
             );

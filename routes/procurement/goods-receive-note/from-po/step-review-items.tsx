@@ -212,6 +212,39 @@ function Stat({
   );
 }
 
+/**
+ * ช่องจำนวนที่ถือ draft เป็นสตริง — พิมพ์ "0" / "0.05" ได้โดยกล่องไม่ถูกล้าง
+ * ส่งค่าตัวเลขให้ parent ทุกครั้ง (ว่าง = 0) · sync จาก prop เฉพาะเมื่อค่าต่างจาก
+ * draft เชิงตัวเลข (เช่นหลังสแกน/เทยอดใหม่)
+ */
+function QtyField({
+  value,
+  onValueChange,
+}: {
+  readonly value: number;
+  readonly onValueChange: (n: number) => void;
+}) {
+  const [draft, setDraft] = useState(value ? String(value) : "");
+  const [prevValue, setPrevValue] = useState(value);
+  if (value !== prevValue) {
+    setPrevValue(value);
+    if (value !== parseQty(draft)) setDraft(value ? String(value) : "");
+  }
+  return (
+    <InputQty
+      className="h-8 w-24 text-right"
+      decimals={QTY_MAX_DECIMALS}
+      min={0}
+      value={draft}
+      onChange={(e) => {
+        const raw = e.currentTarget.value;
+        setDraft(raw);
+        onValueChange(parseQty(raw));
+      }}
+    />
+  );
+}
+
 interface LineBlockProps {
   readonly line: ReviewLine;
   readonly ocr: OcrMatchResponse | null;
@@ -276,28 +309,18 @@ function LineBlock({ line, ocr, dateFormat, unit, onEdit }: LineBlockProps) {
               <span className="text-muted-foreground text-micro uppercase">
                 {t("colReceive")}
               </span>
-              <InputQty
-                className="h-8 w-24 text-right"
-                decimals={QTY_MAX_DECIMALS}
-                min={0}
-                value={row.received_qty || ""}
-                onChange={(e) =>
-                  onEdit(key, { received_qty: parseQty(e.currentTarget.value) })
-                }
+              <QtyField
+                value={row.received_qty}
+                onValueChange={(n) => onEdit(key, { received_qty: n })}
               />
             </label>
             <label className="flex shrink-0 items-center gap-1.5">
               <span className="text-muted-foreground text-micro uppercase">
                 {t("colFoc")}
               </span>
-              <InputQty
-                className="h-8 w-24 text-right"
-                decimals={QTY_MAX_DECIMALS}
-                min={0}
-                value={row.foc_qty || ""}
-                onChange={(e) =>
-                  onEdit(key, { foc_qty: parseQty(e.currentTarget.value) })
-                }
+              <QtyField
+                value={row.foc_qty}
+                onValueChange={(n) => onEdit(key, { foc_qty: n })}
               />
             </label>
             <span className="text-muted-foreground text-micro w-12 shrink-0">

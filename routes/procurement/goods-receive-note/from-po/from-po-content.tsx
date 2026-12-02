@@ -111,13 +111,22 @@ export function FromPoContent() {
     return ids;
   }, [selectedPos, addedDetailIds]);
 
+  // กติกา: บรรทัดใน addedDetailIds ไม่เข้า reallocateOcr — ยอดมาจาก fillShortfall/ที่แก้เองเท่านั้น
+  const allocated = useMemo(() => {
+    if (!ocr) return null;
+    const ids = new Set(
+      selectedPos.flatMap((po) => po.po_detail.map((d) => d.id)),
+    );
+    return reallocateOcr(poList, ids, ocr);
+  }, [ocr, poList, selectedPos]);
+
   const rows = useMemo(
-    () => buildReviewRows(poList, detailIds, ocr, edits),
-    [poList, detailIds, ocr, edits],
+    () => buildReviewRows(poList, detailIds, allocated, edits),
+    [poList, detailIds, allocated, edits],
   );
   const groups = useMemo(
-    () => groupByProduct(poList, detailIds, rows, ocr),
-    [poList, detailIds, rows, ocr],
+    () => groupByProduct(poList, detailIds, rows, allocated),
+    [poList, detailIds, rows, allocated],
   );
   const confirmItems = useMemo(() => rowsToConfirm(rows), [rows]);
 
@@ -224,11 +233,11 @@ export function FromPoContent() {
     const first = selectedPos[0];
 
     // aiQtyByRow ฐานเดียวกับแถวที่เทตามลำดับ — ให้ป้าย AI ในฟอร์มทำงานต่อ
-    const aiQtyByRow = ocr
+    const aiQtyByRow = allocated
       ? applyOcrToItems(
           buildReviewRows(poList, detailIds, null, {}),
           poList,
-          reallocateOcr(poList, detailIds, ocr),
+          allocated,
         ).aiQtyByRow
       : null;
 
@@ -353,7 +362,7 @@ export function FromPoContent() {
             <Button
               size="sm"
               onClick={handleNext}
-              disabled={step === 1 ? !vendor : selectedPoIds.size === 0}
+              disabled={step === 1 ? !vendor : selectedPos.length === 0}
             >
               {tc("next")}
               <ArrowRight aria-hidden="true" />
