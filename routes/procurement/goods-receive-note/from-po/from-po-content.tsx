@@ -24,7 +24,7 @@ import { useNavigationGuard } from "@/hooks/use-navigation-guard";
 import { setSessionItem } from "@/lib/safe-storage";
 import { usePurchaseOrderForGrnByVendor } from "../../shared/use-purchase-order";
 import type { VendorForGrn } from "@/types/purchase-order";
-import { applyOcrToItems, ocrRowKey } from "./apply-ocr-result";
+import { applyOcrToItems } from "./apply-ocr-result";
 import type { OcrMatchResponse } from "./grn-ocr.types";
 import { ScanDeliveryNoteDialog } from "./scan-delivery-note-dialog";
 import {
