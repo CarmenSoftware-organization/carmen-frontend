@@ -227,6 +227,18 @@ export function FromPoContent() {
     }
   };
 
+  /** ข้าม wizard หลังเลือกผู้ขาย — ไปฟอร์มเปล่าที่ใส่ผู้ขายไว้แล้ว ไม่มีรายการ
+   * ไม่ส่งสกุลเงิน (ยังไม่รู้จาก PO) ฟอร์มจึงไม่ล็อกช่องสกุลเงิน ผู้ใช้เพิ่มบรรทัด
+   * จาก PO ต่อในฟอร์มได้ */
+  const handleSkip = () => {
+    if (!vendor) return;
+    setSessionItem("grn-wizard-data", {
+      vendorId: vendor.vendor_id,
+      vendorName: vendor.vendor_name,
+    });
+    navGuard.leave(GRN_NEW_PATH, returnState?.state);
+  };
+
   const handleConfirm = () => {
     if (confirmItems.length === 0 || !vendor || selectedPos.length === 0)
       return;
@@ -349,6 +361,11 @@ export function FromPoContent() {
           {tc("cancel")}
         </Button>
         <div className="flex gap-2">
+          {step === 1 && vendor && (
+            <Button variant="ghost" size="sm" onClick={handleSkip}>
+              {t("wizardSkip")}
+            </Button>
+          )}
           {step > 1 && (
             <Button
               variant="outline"

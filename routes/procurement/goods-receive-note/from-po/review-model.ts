@@ -56,8 +56,9 @@ export const lineOrder = (a: LineRef, b: LineRef): number =>
   cmpStr(a.po.po_no, b.po.po_no) ||
   a.detail.sequence_no - b.detail.sequence_no;
 
-/** ยอดค้างรับของบรรทัด (หน่วยสั่งซื้อ) */
-function lineRemain(po: PoForGrn, d: PoGrnDetail): number {
+/** ยอดค้างรับของบรรทัด (หน่วยสั่งซื้อ) — หัวบรรทัดในขั้นรายการใช้ตัวนี้ด้วย
+ * ให้ตัวเลขตรงกับยอดค้างรายคลังข้างใต้ */
+export function lineRemain(po: PoForGrn, d: PoGrnDetail): number {
   if (!d.locations?.length) return Math.max(0, d.order_qty - d.received_qty);
   return usableLocations(po, d).reduce(
     (s, l) => s + (l.remain_qty ?? l.order_qty),

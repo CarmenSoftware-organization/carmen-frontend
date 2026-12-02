@@ -19,6 +19,7 @@ import { OcrResultBanner } from "./ocr-result-banner";
 import {
   addCandidates,
   fillShortfall,
+  lineRemain,
   type Edits,
   type ProductGroup,
   type ReviewLine,
@@ -257,7 +258,7 @@ function LineBlock({ line, ocr, dateFormat, unit, onEdit }: LineBlockProps) {
   const t = useTranslations("procurement.goodsReceiveNote");
   const formatQty = useQuantityFormatter(QTY_MAX_DECIMALS);
   const { po, detail } = line;
-  const open = detail.order_qty - detail.received_qty;
+  const open = lineRemain(po, detail);
 
   return (
     <div className="border-t">

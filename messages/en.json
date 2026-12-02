@@ -7460,6 +7460,7 @@
       "noPo": "No Purchase Orders",
       "noPoDesc": "No approved purchase orders available for receiving.",
       "nSelected": "{count} selected",
+      "wizardSkip": "Skip, fill in myself",
       "wizardVendorTitle": "Select Vendor",
       "wizardVendorDesc": "Choose a vendor to receive goods from.",
       "wizardPoDesc": "Select one or more purchase orders to receive.",
