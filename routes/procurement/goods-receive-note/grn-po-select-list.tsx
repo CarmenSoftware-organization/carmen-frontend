@@ -331,7 +331,7 @@ interface OcrLineBadgesProps {
  * ป้ายผล AI ใต้บรรทัด PO — สถานะต้องมีข้อความเสมอ ไม่ใช้สีอย่างเดียวบอก
  * (สีเป็น `*-ink` อ่านออกทั้งสองธีม) · ไม่มีผลของบรรทัดนี้ = ไม่แสดงอะไร
  */
-function OcrLineBadges({ line, over, open, poPrice, unit }: OcrLineBadgesProps) {
+export function OcrLineBadges({ line, over, open, poPrice, unit }: OcrLineBadgesProps) {
   const t = useTranslations("procurement.goodsReceiveNote");
   if (!line) return null;
   const cfg = OCR_RESULT_BADGE[line.result];

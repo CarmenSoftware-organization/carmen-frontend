@@ -27,6 +27,7 @@ function anySignal(a: AbortSignal, b: AbortSignal): AbortSignal {
 interface ScanVars {
   file: File;
   vendorId: string;
+  poIds: readonly string[];
   signal?: AbortSignal;
 }
 
@@ -38,9 +39,10 @@ export function useGrnOcrMatch() {
   const buCode = useBuCode();
 
   return useMutation<OcrMatchResponse, ApiError, ScanVars>({
-    mutationFn: async ({ file, vendorId, signal }) => {
+    mutationFn: async ({ file, vendorId, poIds, signal }) => {
       const formData = new FormData();
       formData.append("vendor_id", vendorId);
+      poIds.forEach((id) => formData.append("po_ids", id));
       formData.append("file", file, file.name);
       const timeout = AbortSignal.timeout(OCR_TIMEOUT_MS);
       const res = await httpClient.post(
@@ -48,7 +50,8 @@ export function useGrnOcrMatch() {
         formData,
         { signal: signal ? anySignal(timeout, signal) : timeout },
       );
-      if (!res.ok) throw await ApiError.from(res, "Failed to scan delivery note");
+      if (!res.ok)
+        throw await ApiError.from(res, "Failed to scan delivery note");
       const json = await res.json();
       return json.data;
     },

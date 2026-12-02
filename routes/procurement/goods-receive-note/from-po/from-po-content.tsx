@@ -24,40 +24,51 @@ import { useNavigationGuard } from "@/hooks/use-navigation-guard";
 import { setSessionItem } from "@/lib/safe-storage";
 import { usePurchaseOrderForGrnByVendor } from "../../shared/use-purchase-order";
 import type { VendorForGrn } from "@/types/purchase-order";
-import { mapPoDetailToItems } from "../grn-item-table";
-import { GrnPoSelectList } from "../grn-po-select-list";
-import { pickSelectedPos } from "../grn-po-usable";
-import { applyOcrToItems, ocrSelection } from "./apply-ocr-result";
+import { applyOcrToItems } from "./apply-ocr-result";
 import type { OcrMatchResponse } from "./grn-ocr.types";
-import { OcrResultBanner } from "./ocr-result-banner";
-import { StepScanDeliveryNote } from "./step-scan-delivery-note";
+import { ScanDeliveryNoteDialog } from "./scan-delivery-note-dialog";
+import {
+  buildReviewRows,
+  groupByProduct,
+  reallocateOcr,
+  rowsToConfirm,
+  type Edits,
+  type ReviewLine,
+  type RowEdit,
+} from "./review-model";
+import { StepReviewItems } from "./step-review-items";
+import { StepSelectPo } from "./step-select-po";
 import { StepSelectVendor } from "./step-select-vendor";
 
 type Step = 1 | 2 | 3;
 
-const LAST_STEP: Step = 3;
-
-/** license add-on ของขั้นสแกน — gateway บังคับเส้น ocr-match เอง ฝั่งนี้แค่ซ่อนขั้น */
+/** license add-on ของปุ่มสแกน — gateway บังคับเส้น ocr-match เอง ฝั่งนี้แค่ซ่อนปุ่ม */
 const GRN_OCR_FEATURE = "ai.grn_ocr";
 
 const STEPS: ReadonlyArray<{
   readonly step: Step;
-  readonly labelKey: "wizardVendorTitle" | "wizardScanTitle" | "wizardPoTitle";
+  readonly labelKey:
+    "wizardVendorTitle" | "wizardSelectPoTitle" | "wizardReviewTitle";
 }> = [
   { step: 1, labelKey: "wizardVendorTitle" },
-  { step: 2, labelKey: "wizardScanTitle" },
-  { step: 3, labelKey: "wizardPoTitle" },
+  { step: 2, labelKey: "wizardSelectPoTitle" },
+  { step: 3, labelKey: "wizardReviewTitle" },
 ];
 
 const GRN_LIST_PATH = "/procurement/goods-receive-note";
 const GRN_NEW_PATH = `${GRN_LIST_PATH}/new?doc_type=purchase_order`;
 const COMPLETED_INDICATOR = <Check className="size-3" aria-hidden="true" />;
 
+const poKeyOf = (ids: ReadonlySet<string>) => [...ids].sort().join();
+
 /**
- * สร้างใบรับสินค้าจากใบสั่งซื้อ — หน้าเต็ม 3 ขั้น (ผู้ขาย → สแกนใบส่งของ → ใบสั่งซื้อ) (ทรงเดียวกับ wizard ของใบสั่งซื้อ)
+ * สร้างใบรับสินค้าจากใบสั่งซื้อ — หน้าเต็ม 3 ขั้น (ผู้ขาย → เลือก PO → รายการรับ)
+ * ทรงเดียวกับ wizard ของใบสั่งซื้อ
  *
- * ขั้นสแกนขายเป็น add-on (`ai.grn_ocr`) — BU ที่ไม่มี license เห็นแค่ 2 ขั้น (ผู้ขาย → ใบสั่งซื้อ)
- * โดยค่า `step` ภายในยังเป็น 1/3 เหมือนเดิม เลขบนแถบใช้ลำดับที่แสดงแทน
+ * ขั้นเลือก PO เลือกที่ระดับหัวเอกสาร ขั้นรายการจัดตามสินค้าและเทยอดลงบรรทัด PO
+ * ตามลำดับ delivery date · สแกนใบส่งของเป็น dialog ในขั้นรายการ (ปุ่มซ่อนถ้าไม่มี
+ * license `ai.grn_ocr`) · แถวและกลุ่มทั้งหมดคิดสดจากข้อมูล PO + ผลสแกน + ค่าที่แก้
+ * ไม่เก็บเป็น state
  *
  * หน้านี้ไม่สร้างเอกสารเอง แค่ประกอบของที่เลือกไว้ส่งต่อให้ฟอร์มใบรับสินค้าผ่าน
  * sessionStorage แล้วพาไปหน้า `/new` — เหตุผลที่ไม่ส่งผ่าน state ของ router คือ
@@ -70,93 +81,177 @@ export function FromPoContent() {
 
   const { isLicensed } = useLicense();
   const canScan = isLicensed(GRN_OCR_FEATURE);
-  const visibleSteps = canScan ? STEPS : STEPS.filter((s) => s.step !== 2);
 
   const [step, setStep] = useState<Step>(1);
   const [vendor, setVendor] = useState<VendorForGrn | null>(null);
-  const [selected, setSelected] = useState<Set<string>>(new Set());
-  // ผลสแกนใบส่งของ — เป็นของผู้ขายคนเดียว: เปลี่ยนผู้ขาย/กดข้าม = ล้างทิ้ง
+  // po.id ที่เลือกในขั้น 2
+  const [selectedPoIds, setSelectedPoIds] = useState<Set<string>>(new Set());
+  // บรรทัดจาก PO อื่นที่ผู้ใช้เพิ่มเข้ามารับในขั้น 3
+  const [addedDetailIds, setAddedDetailIds] = useState<Set<string>>(new Set());
+  const [edits, setEdits] = useState<Edits>({});
+  // ผลสแกนใบส่งของ — เป็นของผู้ขายและชุด PO ตอนสแกนเท่านั้น
   const [ocr, setOcr] = useState<OcrMatchResponse | null>(null);
+  const [ocrPoKey, setOcrPoKey] = useState<string | null>(null);
+  const [scanOpen, setScanOpen] = useState(false);
 
   const { data, isLoading } = usePurchaseOrderForGrnByVendor(
     vendor?.vendor_id ?? "",
   );
   const poList = useMemo(() => data?.data ?? [], [data]);
 
-  // "ของค้าง" = เลือกอะไรไปแล้วก็นับ ตั้งแต่ผู้ขาย — ไม่ใช่รอจนติ๊กรายการ
-  const isDirty = !!vendor || selected.size > 0 || !!ocr;
+  const selectedPos = useMemo(
+    () => poList.filter((po) => selectedPoIds.has(po.id)),
+    [poList, selectedPoIds],
+  );
+
+  // ทุก detail ของ PO ที่เลือก ∪ บรรทัดที่เพิ่มเอง (การกรองใช้ได้/ไม่ได้อยู่ใน review-model)
+  const detailIds = useMemo(() => {
+    const ids = new Set(addedDetailIds);
+    for (const po of selectedPos) for (const d of po.po_detail) ids.add(d.id);
+    return ids;
+  }, [selectedPos, addedDetailIds]);
+
+  // กติกา: บรรทัดใน addedDetailIds ไม่เข้า reallocateOcr — ยอดมาจาก fillShortfall/ที่แก้เองเท่านั้น
+  const allocated = useMemo(() => {
+    if (!ocr) return null;
+    const ids = new Set(
+      selectedPos.flatMap((po) => po.po_detail.map((d) => d.id)),
+    );
+    return reallocateOcr(poList, ids, ocr);
+  }, [ocr, poList, selectedPos]);
+
+  const rows = useMemo(
+    () => buildReviewRows(poList, detailIds, allocated, edits),
+    [poList, detailIds, allocated, edits],
+  );
+  const groups = useMemo(
+    () => groupByProduct(poList, detailIds, rows, allocated),
+    [poList, detailIds, rows, allocated],
+  );
+  const confirmItems = useMemo(() => rowsToConfirm(rows), [rows]);
+
+  const isDirty = !!vendor;
   const discard = useDiscardConfirm({ isDirty });
   // ปุ่มยกเลิกกับลูกศรย้อนกลับเรียก navigate() ตรง ๆ ซึ่ง useNavigationGuard
   // ดักไม่ได้ (ดักแค่คลิกลิงก์กับปุ่ม Back ของเบราว์เซอร์)
   const handleCancel = () => discard.confirm(() => toList());
   const navGuard = useNavigationGuard(isDirty);
 
-  // ป้าย/คำเตือนเกินยอดในรายการ PO — คิดจากบรรทัด PO ทั้งหมด (ไม่ขึ้นกับการติ๊ก)
-  // ตอนยืนยันจะคิดซ้ำจากรายการที่เลือกจริง
-  const ocrView = useMemo(() => {
-    if (!ocr) return undefined;
-    const allItems = poList.flatMap(
-      (po) =>
-        po.po_detail?.flatMap((d) => mapPoDetailToItems(d, po.id, po.po_no)) ??
-        [],
-    );
-    const applied = applyOcrToItems(allItems, poList, ocr);
-    return {
-      byDetail: new Map(ocr.lines.map((l) => [l.po_detail_id, l] as const)),
-      overByDetail: applied.overByDetail,
-      aiQtyByRow: applied.aiQtyByRow,
-    };
-  }, [poList, ocr]);
-
   const handleSelectVendor = (next: VendorForGrn) => {
-    // เปลี่ยนผู้ขาย = รายการที่ติ๊กไว้และผลสแกนเป็นของผู้ขายเดิมทั้งหมด ล้างทิ้ง
+    // เปลี่ยนผู้ขาย = ทุกอย่างที่เลือก/แก้/สแกนไว้เป็นของผู้ขายเดิม ล้างทิ้ง
     if (next.vendor_id !== vendor?.vendor_id) {
-      setSelected(new Set());
+      setSelectedPoIds(new Set());
+      setAddedDetailIds(new Set());
+      setEdits({});
       setOcr(null);
+      setOcrPoKey(null);
     }
     setVendor(next);
   };
 
   const handleScanResult = (result: OcrMatchResponse) => {
     setOcr(result);
-    setSelected(ocrSelection(poList, result));
-    setStep(3);
+    setOcrPoKey(poKeyOf(selectedPoIds));
+    // ผลสแกนใหม่เป็นตัวกำหนดยอดรับ — ทิ้งยอดรับที่แก้เองไว้ (คง FOC)
+    setEdits((prev) =>
+      Object.fromEntries(
+        Object.entries(prev).map(([k, e]) => [
+          k,
+          { ...e, received_qty: undefined },
+        ]),
+      ),
+    );
   };
 
-  const handleScanSkip = () => {
-    // ข้ามหลังเคยสแกน = กลับ flow เดิม: ทิ้งผลสแกนและการติ๊กอัตโนมัติจากผลนั้น
-    if (ocr) setSelected(new Set());
-    setOcr(null);
+  const handleEdit = (rowKey: string, edit: RowEdit) =>
+    setEdits((prev) => ({ ...prev, [rowKey]: { ...prev[rowKey], ...edit } }));
+
+  const handleAddLine = (line: ReviewLine, prefill: Edits) => {
+    setAddedDetailIds((prev) => new Set(prev).add(line.detail.id));
+    setEdits((prev) => {
+      const next = { ...prev };
+      for (const [k, e] of Object.entries(prefill))
+        next[k] = { ...next[k], ...e };
+      return next;
+    });
+  };
+
+  /** ขั้น 2 → 3 — คืน false ถ้าไปไม่ได้ */
+  const goToReview = (): boolean => {
+    if (selectedPos.length === 0) return false;
+    // กัน PO ต่างสกุลเงินถูกยัดเข้าใบเดียวด้วยเรตของ PO ใบแรก (พังเงียบ)
+    if (
+      selectedPos.some((po) => po.currency_id !== selectedPos[0].currency_id)
+    ) {
+      // เลือกได้แต่ทำต่อไม่ได้ = เตือนให้เลือกใหม่ ไม่ใช่ระบบพัง → warning
+      toast.warning(t("mixedCurrencyError"));
+      return false;
+    }
+    // บรรทัดที่เพิ่มเองซึ่งตอนนี้ PO ของมันถูกเลือกอยู่แล้ว = ซ้ำ ตัดทิ้ง
+    const selectedDetailIds = new Set(
+      selectedPos.flatMap((po) => po.po_detail.map((d) => d.id)),
+    );
+    const nextAdded = new Set(
+      [...addedDetailIds].filter((id) => !selectedDetailIds.has(id)),
+    );
+    const nextIds = new Set([...selectedDetailIds, ...nextAdded]);
+    if (nextAdded.size !== addedDetailIds.size) setAddedDetailIds(nextAdded);
+    setEdits((prev) => {
+      const entries = Object.entries(prev).filter(([k]) =>
+        nextIds.has(k.split("|")[0]),
+      );
+      return entries.length === Object.keys(prev).length
+        ? prev
+        : Object.fromEntries(entries);
+    });
+    if (ocr && ocrPoKey !== poKeyOf(selectedPoIds)) {
+      setOcr(null);
+      setOcrPoKey(null);
+      toast.info(t("scanClearedPoChanged"));
+    }
     setStep(3);
+    return true;
+  };
+
+  const handleNext = () => {
+    if (step === 1) setStep(2);
+    else if (step === 2) goToReview();
   };
 
   const handleStepChange = (value: number) => {
-    // ไม่มี license สแกน = ขั้น 2 ไม่มีอยู่จริง (ไม่ render trigger แต่กันไว้อีกชั้น)
-    if (!canScan && value === 2) return;
     // ถอยกลับได้เสมอ ส่วนเดินหน้าต้องมีผู้ขายก่อน
-    if (value <= step || vendor)
-      setStep(Math.min(LAST_STEP, Math.max(1, value)) as Step);
+    if (value <= step) setStep(Math.max(1, value) as Step);
+    else if (vendor) {
+      if (value === 2) setStep(2);
+      else if (value === 3) goToReview();
+    }
+  };
+
+  /** ข้าม wizard หลังเลือกผู้ขาย — ไปฟอร์มเปล่าที่ใส่ผู้ขายไว้แล้ว ไม่มีรายการ
+   * ไม่ส่งสกุลเงิน (ยังไม่รู้จาก PO) ฟอร์มจึงไม่ล็อกช่องสกุลเงิน ผู้ใช้เพิ่มบรรทัด
+   * จาก PO ต่อในฟอร์มได้ */
+  const handleSkip = () => {
+    if (!vendor) return;
+    setSessionItem("grn-wizard-data", {
+      vendorId: vendor.vendor_id,
+      vendorName: vendor.vendor_name,
+    });
+    navGuard.leave(GRN_NEW_PATH, returnState?.state);
   };
 
   const handleConfirm = () => {
-    const result = pickSelectedPos(poList, selected);
-    if (result.length === 0 || !vendor) return;
-
-    const first = result[0];
-    // กัน PO ต่างสกุลเงินถูกยัดเข้าใบเดียวด้วยเรตของ PO ใบแรก (พังเงียบ)
-    if (result.some((po) => po.currency_id !== first.currency_id)) {
-      // เลือกได้แต่ทำต่อไม่ได้ = เตือนให้เลือกใหม่ ไม่ใช่ระบบพัง → warning
-      toast.warning(t("mixedCurrencyError"));
+    if (confirmItems.length === 0 || !vendor || selectedPos.length === 0)
       return;
-    }
+    const first = selectedPos[0];
 
-    const baseItems = result.flatMap(
-      (po) =>
-        po.po_detail?.flatMap((d) => mapPoDetailToItems(d, po.id, po.po_no)) ??
-        [],
-    );
-    // คิดซ้ำจากรายการที่เลือกจริง — ผู้ใช้อาจติ๊ก/ยกเลิกเองหลังผล AI
-    const applied = ocr ? applyOcrToItems(baseItems, result, ocr) : null;
+    // aiQtyByRow ฐานเดียวกับแถวที่เทตามลำดับ — ให้ป้าย AI ในฟอร์มทำงานต่อ
+    const aiQtyByRow = allocated
+      ? applyOcrToItems(
+          buildReviewRows(poList, detailIds, null, {}),
+          poList,
+          allocated,
+        ).aiQtyByRow
+      : null;
 
     setSessionItem("grn-wizard-data", {
       vendorId: vendor.vendor_id,
@@ -164,15 +259,15 @@ export function FromPoContent() {
       currencyId: first.currency_id,
       currencyCode: first.currency_code,
       exchangeRate: first.exchange_rate,
-      items: applied ? applied.items : baseItems,
+      items: confirmItems,
       ...(ocr &&
-        applied && {
+        aiQtyByRow && {
           ocr: {
             // '' = ผู้ขายไม่มีบรรทัดค้างรับจึงไม่มีไฟล์ — ฟอร์มต้องไม่ส่งไปผูก
             fileToken: ocr.file_token,
             docNo: ocr.document.doc_no ?? null,
             docDate: ocr.document.doc_date ?? null,
-            aiQtyByRow: applied.aiQtyByRow,
+            aiQtyByRow,
           },
         }),
     });
@@ -190,9 +285,9 @@ export function FromPoContent() {
         subtitle={t("fromPoDesc")}
         onBack={handleCancel}
         badges={
-          selected.size > 0 && (
+          selectedPoIds.size > 0 && (
             <Badge className="tabular-nums">
-              {t("nSelected", { count: selected.size })}
+              {t("nSelected", { count: selectedPoIds.size })}
             </Badge>
           )
         }
@@ -208,7 +303,7 @@ export function FromPoContent() {
             เลยต้องคุมความกว้างจากกล่องข้างนอกแทน · max-w-full กันจอแคบล้น */}
         <div className="mx-auto w-96 max-w-full">
           <StepperNav>
-            {visibleSteps.map(({ step: s, labelKey }, i, arr) => (
+            {STEPS.map(({ step: s, labelKey }, i, arr) => (
               <StepperItem key={s} step={s}>
                 <StepperTrigger className="flex-col gap-1">
                   <StepperIndicator>{i + 1}</StepperIndicator>
@@ -230,28 +325,33 @@ export function FromPoContent() {
               onSelect={handleSelectVendor}
             />
           </StepperContent>
-          {canScan && (
-            <StepperContent value={2}>
-              <StepScanDeliveryNote
-                vendorId={vendor?.vendor_id ?? ""}
-                onResult={handleScanResult}
-                onSkip={handleScanSkip}
-              />
-            </StepperContent>
-          )}
+          <StepperContent value={2}>
+            <StepSelectPo
+              poList={poList}
+              isLoading={isLoading}
+              selected={selectedPoIds}
+              onChange={setSelectedPoIds}
+            />
+          </StepperContent>
           <StepperContent value={3}>
-            <div className="space-y-3">
-              {ocr && (
-                <OcrResultBanner ocr={ocr} vendorName={vendor?.vendor_name} />
-              )}
-              <GrnPoSelectList
-                poList={poList}
-                isLoading={isLoading}
-                selected={selected}
-                onChange={setSelected}
-                ocr={ocrView}
-              />
-            </div>
+            <StepReviewItems
+              groups={groups}
+              ocr={ocr}
+              vendorName={vendor?.vendor_name}
+              canScan={canScan}
+              onScan={() => setScanOpen(true)}
+              onEdit={handleEdit}
+              onAddLine={handleAddLine}
+              allPos={poList}
+              detailIds={detailIds}
+            />
+            <ScanDeliveryNoteDialog
+              open={scanOpen}
+              onOpenChange={setScanOpen}
+              vendorId={vendor?.vendor_id ?? ""}
+              poIds={selectedPos.map((po) => po.id)}
+              onResult={handleScanResult}
+            />
           </StepperContent>
         </StepperPanel>
       </Stepper>
@@ -261,33 +361,35 @@ export function FromPoContent() {
           {tc("cancel")}
         </Button>
         <div className="flex gap-2">
+          {step === 1 && vendor && (
+            <Button variant="ghost" size="sm" onClick={handleSkip}>
+              {t("wizardSkip")}
+            </Button>
+          )}
           {step > 1 && (
             <Button
               variant="outline"
               size="sm"
-              onClick={() =>
-                setStep(step === 3 && !canScan ? 1 : ((step - 1) as Step))
-              }
+              onClick={() => setStep((step - 1) as Step)}
             >
               {tc("back")}
             </Button>
           )}
-          {/* ขั้น 2 (สแกน) ไม่มีปุ่ม Next — ปุ่มหลักคือ "สแกน" ในขั้นเอง */}
-          {step === 1 && (
+          {step < 3 && (
             <Button
               size="sm"
-              onClick={() => setStep(canScan ? 2 : 3)}
-              disabled={!vendor}
+              onClick={handleNext}
+              disabled={step === 1 ? !vendor : selectedPos.length === 0}
             >
               {tc("next")}
               <ArrowRight aria-hidden="true" />
             </Button>
           )}
-          {step === LAST_STEP && (
+          {step === 3 && (
             <Button
               size="sm"
               onClick={handleConfirm}
-              disabled={selected.size === 0}
+              disabled={confirmItems.length === 0}
             >
               <ClipboardCheck aria-hidden="true" />
               {tc("confirm")}

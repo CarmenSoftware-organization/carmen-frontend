@@ -80,9 +80,10 @@ export function GrnForm({ goodsReceiveNote }: GrnFormProps) {
       : (getSessionItem<{
           vendorId: string;
           vendorName: string;
-          currencyId: string;
-          currencyCode: string;
-          exchangeRate: number;
+          // ไม่มีเมื่อกด "ข้าม" ใน wizard (ยังไม่ได้เลือก PO จึงไม่รู้สกุลเงิน)
+          currencyId?: string;
+          currencyCode?: string;
+          exchangeRate?: number;
           items?: GrnFormValues["items"];
           ocr?: {
             fileToken: string;
@@ -92,7 +93,8 @@ export function GrnForm({ goodsReceiveNote }: GrnFormProps) {
           };
         }>("grn-wizard-data") ?? null),
   );
-  const fromWizard = !!wizardData;
+  // ล็อกสกุลเงินเฉพาะเมื่อ wizard ส่งสกุลเงินของ PO มา
+  const fromWizard = !!wizardData?.currencyId;
 
   // ผู้รับ + แผนก โชว์ใต้เลขที่ใบอย่างเดียว ไม่เข้า payload · grn_date เป็นช่อง
   // กรอกจริงในฟอร์มแล้ว · defaultCurrency* ใช้เป็น currency เริ่มต้นของ GRN ใหม่
@@ -119,9 +121,11 @@ export function GrnForm({ goodsReceiveNote }: GrnFormProps) {
 
     base.vendor_id = wizardData.vendorId;
     base.vendor_name = wizardData.vendorName;
-    base.currency_id = wizardData.currencyId;
-    base.currency_name = wizardData.currencyCode;
-    base.exchange_rate = wizardData.exchangeRate;
+    if (wizardData.currencyId) {
+      base.currency_id = wizardData.currencyId;
+      base.currency_name = wizardData.currencyCode ?? "";
+      base.exchange_rate = wizardData.exchangeRate ?? 1;
+    }
     if (Array.isArray(wizardData.items) && wizardData.items.length > 0) {
       base.items = wizardData.items;
     }
