@@ -3,7 +3,7 @@ import { useListReturn } from "@/hooks/use-list-return";
 import { useTranslations } from "use-intl";
 import { DocFormHeader } from "@/components/share/doc-form-header";
 import { toast } from "sonner";
-import { ArrowRight, Check, ClipboardCheck } from "lucide-react";
+import { ArrowRight, Check, ClipboardCheck, ScanLine } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DiscardDialog } from "@/components/ui/discard-dialog";
@@ -30,7 +30,7 @@ import { pickSelectedPos } from "../grn-po-usable";
 import { applyOcrToItems, ocrSelection } from "./apply-ocr-result";
 import type { OcrMatchResponse } from "./grn-ocr.types";
 import { OcrResultBanner } from "./ocr-result-banner";
-import { StepScanDeliveryNote } from "./step-scan-delivery-note";
+import { ScanDeliveryNoteDialog } from "./scan-delivery-note-dialog";
 import { StepSelectVendor } from "./step-select-vendor";
 
 type Step = 1 | 2 | 3;
@@ -77,6 +77,7 @@ export function FromPoContent() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   // ผลสแกนใบส่งของ — เป็นของผู้ขายคนเดียว: เปลี่ยนผู้ขาย/กดข้าม = ล้างทิ้ง
   const [ocr, setOcr] = useState<OcrMatchResponse | null>(null);
+  const [scanOpen, setScanOpen] = useState(false);
 
   const { data, isLoading } = usePurchaseOrderForGrnByVendor(
     vendor?.vendor_id ?? "",
@@ -232,10 +233,21 @@ export function FromPoContent() {
           </StepperContent>
           {canScan && (
             <StepperContent value={2}>
-              <StepScanDeliveryNote
+              <div className="mx-auto flex w-full max-w-xl flex-col items-center gap-3">
+                <Button size="sm" onClick={() => setScanOpen(true)}>
+                  <ScanLine aria-hidden="true" />
+                  {t("scanButton")}
+                </Button>
+                <Button variant="outline" size="sm" onClick={handleScanSkip}>
+                  {t("scanSkip")}
+                </Button>
+              </div>
+              <ScanDeliveryNoteDialog
+                open={scanOpen}
+                onOpenChange={setScanOpen}
                 vendorId={vendor?.vendor_id ?? ""}
+                poIds={pickSelectedPos(poList, selected).map((po) => po.id)}
                 onResult={handleScanResult}
-                onSkip={handleScanSkip}
               />
             </StepperContent>
           )}
