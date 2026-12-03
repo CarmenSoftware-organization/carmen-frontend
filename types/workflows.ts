@@ -7,6 +7,8 @@ export enum WORKFLOW_TYPE {
   AP_PAYMENT = "ap_payment",
   AR_INVOICE = "ar_invoice",
   AR_RECEIPT = "ar_receipt",
+  ASSET_REGISTER = "asset_register",
+  ASSET_DISPOSAL = "asset_disposal",
 }
 
 enum enum_sla_unit {

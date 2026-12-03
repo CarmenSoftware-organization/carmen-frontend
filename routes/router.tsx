@@ -836,6 +836,16 @@ export const router = createBrowserRouter([
                   import("./system-admin/workflow/workflow-doc-type.route"),
               },
               {
+                path: "workflow/asset-register",
+                lazy: () =>
+                  import("./system-admin/workflow/workflow-doc-type.route"),
+              },
+              {
+                path: "workflow/asset-disposal",
+                lazy: () =>
+                  import("./system-admin/workflow/workflow-doc-type.route"),
+              },
+              {
                 path: "workflow/new",
                 lazy: () =>
                   import("./system-admin/workflow/workflow-new.route"),

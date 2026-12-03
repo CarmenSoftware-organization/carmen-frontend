@@ -9,6 +9,8 @@ export const workflowTypeField = [
   { label: "AP Payment", value: WORKFLOW_TYPE.AP_PAYMENT },
   { label: "AR Invoice", value: WORKFLOW_TYPE.AR_INVOICE },
   { label: "AR Receipt", value: WORKFLOW_TYPE.AR_RECEIPT },
+  { label: "Asset Register", value: WORKFLOW_TYPE.ASSET_REGISTER },
+  { label: "Asset Disposal", value: WORKFLOW_TYPE.ASSET_DISPOSAL },
 ];
 
 export const WF_ROW_TYPE = {
@@ -20,6 +22,8 @@ export const WF_ROW_TYPE = {
   AP_PAYMENT: "ap_payment",
   AR_INVOICE: "ar_invoice",
   AR_RECEIPT: "ar_receipt",
+  ASSET_REGISTER: "asset_register",
+  ASSET_DISPOSAL: "asset_disposal",
 } as const;
 
 /** ที่มาของ JV ที่ใช้กำหนดขอบเขต workflow (`data.jv_scope.sources`) */
@@ -98,6 +102,18 @@ export const WORKFLOW_CAPS: Record<
     totalOnlyRouting: true,
     canHidePrice: false,
   },
+  [WORKFLOW_TYPE.ASSET_REGISTER]: {
+    hasProducts: false,
+    hasJvScope: false,
+    totalOnlyRouting: true,
+    canHidePrice: false,
+  },
+  [WORKFLOW_TYPE.ASSET_DISPOSAL]: {
+    hasProducts: false,
+    hasJvScope: false,
+    totalOnlyRouting: true,
+    canHidePrice: false,
+  },
 };
 
 /** caps ของชนิดที่ไม่รู้จัก = เหมือน PR (พฤติกรรมเดิมก่อนมี caps — ไม่ซ่อน/ไม่ตัดอะไรของเก่าที่อ่านไม่ออก) */
@@ -116,6 +132,8 @@ export const WORKFLOW_TYPES = [
   { value: WORKFLOW_TYPE.AP_PAYMENT, i18nKey: "typeApPayment" },
   { value: WORKFLOW_TYPE.AR_INVOICE, i18nKey: "typeArInvoice" },
   { value: WORKFLOW_TYPE.AR_RECEIPT, i18nKey: "typeArReceipt" },
+  { value: WORKFLOW_TYPE.ASSET_REGISTER, i18nKey: "typeAssetRegister" },
+  { value: WORKFLOW_TYPE.ASSET_DISPOSAL, i18nKey: "typeAssetDisposal" },
 ] as const;
 
 export function getWorkflowTypeOptions(t: WfI18nFn) {
@@ -134,6 +152,8 @@ const WF_TYPE_I18N_KEY: Record<string, string> = {
   [WF_ROW_TYPE.AP_PAYMENT]: "typeApPayment",
   [WF_ROW_TYPE.AR_INVOICE]: "typeArInvoice",
   [WF_ROW_TYPE.AR_RECEIPT]: "typeArReceipt",
+  [WF_ROW_TYPE.ASSET_REGISTER]: "typeAssetRegister",
+  [WF_ROW_TYPE.ASSET_DISPOSAL]: "typeAssetDisposal",
 };
 
 export function getWorkflowTypeLabels(t: WfI18nFn): Record<string, string> {

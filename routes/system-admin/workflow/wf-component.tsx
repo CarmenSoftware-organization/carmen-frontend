@@ -47,6 +47,8 @@ const TITLE_KEY: Record<WorkflowDocType, string> = {
   "ap-payment": "titleApPayment",
   "ar-invoice": "titleArInvoice",
   "ar-receipt": "titleArReceipt",
+  "asset-register": "titleAssetRegister",
+  "asset-disposal": "titleAssetDisposal",
 };
 
 export default function WorkflowComponent({ docType }: WorkflowComponentProps) {

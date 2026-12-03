@@ -21,6 +21,8 @@ export const WORKFLOW_DOC_TYPES = [
   "ap-payment",
   "ar-invoice",
   "ar-receipt",
+  "asset-register",
+  "asset-disposal",
 ] as const;
 
 export type WorkflowDocType = (typeof WORKFLOW_DOC_TYPES)[number];
@@ -37,6 +39,8 @@ export const WORKFLOW_TYPE_BY_DOC_TYPE: Record<WorkflowDocType, WORKFLOW_TYPE> =
     "ap-payment": WORKFLOW_TYPE.AP_PAYMENT,
     "ar-invoice": WORKFLOW_TYPE.AR_INVOICE,
     "ar-receipt": WORKFLOW_TYPE.AR_RECEIPT,
+    "asset-register": WORKFLOW_TYPE.ASSET_REGISTER,
+    "asset-disposal": WORKFLOW_TYPE.ASSET_DISPOSAL,
   };
 
 /**
@@ -116,6 +120,16 @@ export const useArReceiptWorkflows = (
   options?: { enabled?: boolean },
 ) => useWorkflowsByDocType("ar-receipt", params, options);
 
+export const useAssetRegisterWorkflows = (
+  params?: ParamsDto,
+  options?: { enabled?: boolean },
+) => useWorkflowsByDocType("asset-register", params, options);
+
+export const useAssetDisposalWorkflows = (
+  params?: ParamsDto,
+  options?: { enabled?: boolean },
+) => useWorkflowsByDocType("asset-disposal", params, options);
+
 export const WORKFLOW_LIST_HOOKS: Record<
   WorkflowDocType,
   typeof usePurchaseRequestWorkflows
@@ -128,6 +142,8 @@ export const WORKFLOW_LIST_HOOKS: Record<
   "ap-payment": useApPaymentWorkflows,
   "ar-invoice": useArInvoiceWorkflows,
   "ar-receipt": useArReceiptWorkflows,
+  "asset-register": useAssetRegisterWorkflows,
+  "asset-disposal": useAssetDisposalWorkflows,
 };
 
 /**
