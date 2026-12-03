@@ -3897,6 +3897,7 @@
       "noLocationsAssignedDesc": "Switch to edit mode to assign locations",
       "noLocationsMatchFilter": "No locations match filter",
       "noLocationsMatchFilterDesc": "Clear filter to see all locations",
+      "selectAllVisibleLocations": "Select all shown locations",
       "title": "User Assign",
       "add": "Add User",
       "edit": "Edit User",

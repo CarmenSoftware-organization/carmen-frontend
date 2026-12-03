@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { Controller, type UseFormReturn } from "react-hook-form";
+import { Controller, useWatch, type UseFormReturn } from "react-hook-form";
 import { ListFilter, MapPin } from "lucide-react";
 import { useTranslations } from "use-intl";
 import {
@@ -98,6 +98,12 @@ export function LocationsSection({
   // ของตารางข้างล่าง — dropdown กับคอลัมน์จะได้ไม่เรียกของอย่างเดียวกันคนละชื่อ
   const tloc = useTranslations("config.location");
   const [typeFilter, setTypeFilter] = useState<INVENTORY_TYPE | "all">("all");
+  // useWatch ไม่ใช่ form.watch — React Compiler memo ค่าจาก form.watch ไว้ ตัวเลขหัว section
+  // จึงค้างที่ค่าตอนเปิดหน้า ไม่ขยับตามที่ติ๊ก (ทั้งรายแถวและติ๊กหัวคอลัมน์)
+  const assignedCount = useWatch({
+    control: form.control,
+    name: "location_ids",
+  }).length;
 
   // ทะเบียนคลังทั้ง BU ยิงตอนกด Edit เท่านั้น — คนเปิดดูเฉย ๆ ไม่ต้องเสีย
   const { data: allLocationsData, isLoading } = useLocationAll(undefined, {
@@ -193,7 +199,7 @@ export function LocationsSection({
       description={tu("locationsDesc")}
       // หัว section นับ "คลังของคนนี้" เสมอ ไม่ใช่จำนวนแถวในตาราง — ตอนแก้
       // ตารางโชว์ทั้ง BU ตัวเลขจะกระโดดเป็นหลักร้อยทั้งที่ยังไม่ได้ติ๊กอะไร
-      count={form.watch("location_ids").length}
+      count={assignedCount}
     >
       <LocationsView
         form={form}
@@ -277,7 +283,43 @@ function LocationsView({
   const columns = useMemo<ColumnDef<LocationRow>[]>(() => {
     const assignColumn: ColumnDef<LocationRow> = {
       id: "assigned",
-      header: "",
+      // ติ๊กหัว = ทำกับ "แถวที่เห็น" เท่านั้น (หลังกรองชนิด + ค้น) — คลังที่ถูกซ่อน
+      // อยู่ไม่ถูกแตะ คนกรอง Inventory แล้วติ๊กหัวต้องได้แค่ Inventory
+      header: () => (
+        <Controller
+          control={form.control}
+          name="location_ids"
+          render={({ field }) => {
+            const visibleIds = rows.map((r) => r.id);
+            const selected = new Set(field.value);
+            const n = visibleIds.filter((id) => selected.has(id)).length;
+            // ตาราง/ผลค้นว่าง every() จะเป็น true — เช็คความยาวก่อน ไม่งั้นหัวติ๊กเต็มทั้งที่ไม่มีแถว
+            const allVisible = visibleIds.length > 0 && n === visibleIds.length;
+            let checked: boolean | "indeterminate" = false;
+            if (allVisible) checked = true;
+            else if (n > 0) checked = "indeterminate";
+            return (
+              <Checkbox
+                checked={checked}
+                disabled={visibleIds.length === 0}
+                aria-label={tu("selectAllVisibleLocations")}
+                onCheckedChange={() => {
+                  if (allVisible) {
+                    const visible = new Set(visibleIds);
+                    field.onChange(
+                      field.value.filter((id) => !visible.has(id)),
+                    );
+                  } else {
+                    field.onChange([
+                      ...new Set([...field.value, ...visibleIds]),
+                    ]);
+                  }
+                }}
+              />
+            );
+          }}
+        />
+      ),
       enableSorting: false,
       size: 40,
       cell: ({ row }) => (
@@ -383,7 +425,7 @@ function LocationsView({
     ];
 
     return isDisabled ? base : [assignColumn, ...base];
-  }, [tfl, search, isDisabled, form.control, tier]);
+  }, [tfl, tu, rows, search, isDisabled, form.control, tier]);
 
   const table = useReactTable({
     data: rows,

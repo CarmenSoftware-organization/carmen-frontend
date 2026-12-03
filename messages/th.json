@@ -3897,6 +3897,7 @@
       "noLocationsAssignedDesc": "สลับเป็นโหมดแก้ไขเพื่อกำหนดคลัง",
       "noLocationsMatchFilter": "ไม่มีคลังตรงตัวกรอง",
       "noLocationsMatchFilterDesc": "ล้างตัวกรองเพื่อดูคลังทั้งหมด",
+      "selectAllVisibleLocations": "เลือกคลังทุกแถวที่แสดง",
       "title": "กำหนดผู้ใช้งาน",
       "add": "เพิ่มผู้ใช้",
       "edit": "แก้ไขผู้ใช้",
