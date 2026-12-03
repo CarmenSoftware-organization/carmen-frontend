@@ -11,6 +11,15 @@ export enum WORKFLOW_TYPE {
   ASSET_DISPOSAL = "asset_disposal",
 }
 
+/** field ที่เงื่อนไข routing ตัดสินได้ — ค่าที่ backend อ่านจาก requestData ของเอกสาร */
+export type ConditionField =
+  | "total_amount"
+  | "department"
+  | "category"
+  | "net_book_value"
+  | "proceeds_amount"
+  | "cost_amount";
+
 enum enum_sla_unit {
   minutes = "minutes",
   hours = "hours",

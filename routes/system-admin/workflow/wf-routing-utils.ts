@@ -1,4 +1,5 @@
 import type { WorkflowCreateModel } from "./wf-form-schema";
+import { isAmountConditionField } from "./wf-routing-constants";
 
 type RoutingRule = WorkflowCreateModel["data"]["routing_rules"][number];
 
@@ -83,7 +84,7 @@ export function routingRuleIssue(
   const { field, operator, value, min_value, max_value } = rule.condition;
   if (!field) return "noField";
   if (field === "category") return "category";
-  if (field === "total_amount" && operator === "between") {
+  if (isAmountConditionField(field) && operator === "between") {
     if (!min_value || !max_value) return "noValue";
   } else if (!value?.length || !value[0]) {
     return "noValue";

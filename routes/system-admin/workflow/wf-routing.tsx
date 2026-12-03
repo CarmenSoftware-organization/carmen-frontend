@@ -35,8 +35,8 @@ import type { Product } from "@/types/workflows";
 import type { WorkflowCreateModel } from "./wf-form-schema";
 import { cn } from "@/lib/utils";
 import {
-  conditionFieldKeys,
-  conditionFieldValues,
+  conditionFieldLabelKey,
+  isAmountConditionField,
   operatorKeys,
   operatorValues,
 } from "./wf-routing-constants";
@@ -98,6 +98,10 @@ export function WfRouting({
     name: "data.stages",
   });
   const stageNames = (watchedStages ?? []).map((s) => s.name);
+  const workflowType = useWatch({
+    control: form.control,
+    name: "workflow_type",
+  });
 
   const watchedRules = useWatch({
     control: form.control,
@@ -135,12 +139,13 @@ export function WfRouting({
   const summarize = (rule: RoutingRule | undefined): string | null => {
     const cond = rule?.condition;
     if (!cond?.field) return null;
-    const label = t(conditionFieldKeys[cond.field]);
+    const labelKey = conditionFieldLabelKey(workflowType, cond.field);
+    const label = labelKey ? t(labelKey) : cond.field;
     const amount = (v: string | undefined) => {
       const n = Number(v);
       return v && !Number.isNaN(n) ? formatAmount(n) : "…";
     };
-    if (cond.field === "total_amount") {
+    if (isAmountConditionField(cond.field)) {
       return cond.operator === "between"
         ? `${label} ${amount(cond.min_value)}–${amount(cond.max_value)}`
         : `${label} ${OPERATOR_SYMBOL[cond.operator] ?? ""} ${amount(cond.value?.[0])}`;
@@ -375,10 +380,15 @@ function RuleDetail({
   const t = useTranslations("systemAdmin.workflow");
   const tfl = useTranslations("field");
   const tl = useTranslations("lookup");
-  // JV และ AP Invoice มีแค่ยอดรวม — ไม่มี department/category ให้ตัดสินใจ (mapper ส่ง department เป็น null)
-  const isJv = getWorkflowCaps(
-    useWatch({ control: form.control, name: "workflow_type" }),
-  ).totalOnlyRouting;
+  // field ที่เลือกได้ตามชนิด — ชนิดบัญชีไม่มี department/category (mapper ส่งเป็น null),
+  // Asset Disposal เลือกยอดได้สามแบบ
+  const workflowType = useWatch({ control: form.control, name: "workflow_type" });
+  const routingFields: readonly string[] =
+    getWorkflowCaps(workflowType).routingFields;
+  const fieldLabel = (value: string) => {
+    const key = conditionFieldLabelKey(workflowType, value);
+    return key ? t(key) : value;
+  };
 
   const rule = useWatch({
     control: form.control,
@@ -503,17 +513,19 @@ function RuleDetail({
                 <SelectValue placeholder={t("selectField")} />
               </SelectTrigger>
               <SelectContent>
-                {conditionFieldValues
-                  .filter((value) => !isJv || value === "total_amount")
-                  .map((value) => (
-                    <SelectItem key={value} value={value}>
-                      {t(conditionFieldKeys[value])}
-                    </SelectItem>
-                  ))}
+                {routingFields.map((value) => (
+                  <SelectItem key={value} value={value}>
+                    {fieldLabel(value)}
+                  </SelectItem>
+                ))}
+                {/* ค่าที่บันทึกไว้แต่ชนิดนี้ไม่มีให้เลือก (workflow เก่า) — คงไว้ให้เห็น ไม่ลบทิ้งเงียบ ๆ */}
+                {field && !routingFields.includes(field) && (
+                  <SelectItem value={field}>{fieldLabel(field)}</SelectItem>
+                )}
               </SelectContent>
             </Select>
 
-            {field === "total_amount" && (
+            {isAmountConditionField(field) && (
               <>
                 <Controller
                   control={form.control}

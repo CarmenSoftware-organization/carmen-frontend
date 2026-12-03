@@ -1,4 +1,4 @@
-import { WORKFLOW_TYPE } from "@/types/workflows";
+import { WORKFLOW_TYPE, type ConditionField } from "@/types/workflows";
 
 export const workflowTypeField = [
   { label: "Purchase Request", value: WORKFLOW_TYPE.PR },
@@ -42,7 +42,8 @@ export type JvWorkflowSource = (typeof JV_WORKFLOW_SOURCES)[number];
  * ความสามารถที่ต่างกันตามชนิด workflow — ใช้แทนการเช็ก `=== WORKFLOW_TYPE.JV` กระจายหลายไฟล์
  * - hasProducts: ผูกสินค้าเป็นขอบเขต (tab Products)
  * - hasJvScope: ขอบเขตเป็น prefix/ที่มาของ JV (tab Scope)
- * - totalOnlyRouting: routing ตัดสินจากยอดรวมอย่างเดียว ไม่มี department/category
+ * - routingFields: field ที่เงื่อนไข routing เลือกได้ (ชนิดบัญชีไม่มี department/category เพราะ mapper ส่งเป็น null;
+ *   Asset Disposal เลือกยอดได้สามแบบ — เอกสารจริงต้องส่งครบทุก field ไม่งั้นเงื่อนไขเป็นเท็จเงียบ ๆ)
  * - canHidePrice: ซ่อนราคาตาม stage ได้
  */
 export const WORKFLOW_CAPS: Record<
@@ -50,68 +51,68 @@ export const WORKFLOW_CAPS: Record<
   {
     hasProducts: boolean;
     hasJvScope: boolean;
-    totalOnlyRouting: boolean;
+    routingFields: readonly ConditionField[];
     canHidePrice: boolean;
   }
 > = {
   [WORKFLOW_TYPE.PR]: {
     hasProducts: true,
     hasJvScope: false,
-    totalOnlyRouting: false,
+    routingFields: ["total_amount", "department", "category"],
     canHidePrice: true,
   },
   [WORKFLOW_TYPE.PO]: {
     hasProducts: true,
     hasJvScope: false,
-    totalOnlyRouting: false,
+    routingFields: ["total_amount", "department", "category"],
     canHidePrice: true,
   },
   [WORKFLOW_TYPE.SR]: {
     hasProducts: true,
     hasJvScope: false,
-    totalOnlyRouting: false,
+    routingFields: ["total_amount", "department", "category"],
     canHidePrice: false,
   },
   [WORKFLOW_TYPE.JV]: {
     hasProducts: false,
     hasJvScope: true,
-    totalOnlyRouting: true,
+    routingFields: ["total_amount"],
     canHidePrice: false,
   },
   [WORKFLOW_TYPE.AP_INVOICE]: {
     hasProducts: false,
     hasJvScope: false,
-    totalOnlyRouting: true,
+    routingFields: ["total_amount"],
     canHidePrice: false,
   },
   [WORKFLOW_TYPE.AP_PAYMENT]: {
     hasProducts: false,
     hasJvScope: false,
-    totalOnlyRouting: true,
+    routingFields: ["total_amount"],
     canHidePrice: false,
   },
   [WORKFLOW_TYPE.AR_INVOICE]: {
     hasProducts: false,
     hasJvScope: false,
-    totalOnlyRouting: true,
+    routingFields: ["total_amount"],
     canHidePrice: false,
   },
   [WORKFLOW_TYPE.AR_RECEIPT]: {
     hasProducts: false,
     hasJvScope: false,
-    totalOnlyRouting: true,
+    routingFields: ["total_amount"],
     canHidePrice: false,
   },
   [WORKFLOW_TYPE.ASSET_REGISTER]: {
     hasProducts: false,
     hasJvScope: false,
-    totalOnlyRouting: true,
+    routingFields: ["total_amount"],
     canHidePrice: false,
   },
   [WORKFLOW_TYPE.ASSET_DISPOSAL]: {
     hasProducts: false,
     hasJvScope: false,
-    totalOnlyRouting: true,
+    routingFields: ["net_book_value", "proceeds_amount", "cost_amount"],
     canHidePrice: false,
   },
 };
