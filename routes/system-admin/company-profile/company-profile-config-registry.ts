@@ -302,6 +302,20 @@ export const CONFIG_SECTIONS: readonly ConfigSection[] = [
           { value: "manual", labelKey: "config.assetRegisterNumberFormatOptions.manual" },
         ],
       },
+      {
+        key: "asset.register.allow-creator-approve",
+        datatype: "boolean",
+        defaultValue: "false",
+        label: "Allow the creator to approve their own asset register",
+        labelKey: "config.assetRegisterAllowCreatorApprove",
+      },
+      {
+        key: "asset.disposal.allow-creator-approve",
+        datatype: "boolean",
+        defaultValue: "false",
+        label: "Allow the creator to approve their own asset disposal",
+        labelKey: "config.assetDisposalAllowCreatorApprove",
+      },
     ],
   },
 ];

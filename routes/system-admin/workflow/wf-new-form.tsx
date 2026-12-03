@@ -28,6 +28,8 @@ import {
   useApPaymentWorkflows,
   useArInvoiceWorkflows,
   useArReceiptWorkflows,
+  useAssetRegisterWorkflows,
+  useAssetDisposalWorkflows,
 } from "@/hooks/use-workflow";
 import { useCreateWorkflow } from "./use-wf-mutations";
 import { scrollToFirstInvalidField } from "@/lib/form-helpers";
@@ -108,6 +110,20 @@ export default function WorkflowNewForm({
     !lockedType || lockedType === WORKFLOW_TYPE.AR_RECEIPT;
   const { data: arReceiptWorkflows, isPending: arReceiptPending } =
     useArReceiptWorkflows({ perpage: 100 }, { enabled: arReceiptQueryEnabled });
+  const assetRegisterQueryEnabled =
+    !lockedType || lockedType === WORKFLOW_TYPE.ASSET_REGISTER;
+  const { data: assetRegisterWorkflows, isPending: assetRegisterPending } =
+    useAssetRegisterWorkflows(
+      { perpage: 100 },
+      { enabled: assetRegisterQueryEnabled },
+    );
+  const assetDisposalQueryEnabled =
+    !lockedType || lockedType === WORKFLOW_TYPE.ASSET_DISPOSAL;
+  const { data: assetDisposalWorkflows, isPending: assetDisposalPending } =
+    useAssetDisposalWorkflows(
+      { perpage: 100 },
+      { enabled: assetDisposalQueryEnabled },
+    );
   const apInvoiceActiveExists =
     apInvoiceQueryEnabled &&
     !!apInvoiceWorkflows?.data?.some((w) => w.is_active);
@@ -120,6 +136,12 @@ export default function WorkflowNewForm({
   const arReceiptActiveExists =
     arReceiptQueryEnabled &&
     !!arReceiptWorkflows?.data?.some((w) => w.is_active);
+  const assetRegisterActiveExists =
+    assetRegisterQueryEnabled &&
+    !!assetRegisterWorkflows?.data?.some((w) => w.is_active);
+  const assetDisposalActiveExists =
+    assetDisposalQueryEnabled &&
+    !!assetDisposalWorkflows?.data?.some((w) => w.is_active);
   // ระหว่างโหลดรายการ ถือว่าชนิดนั้นถูกบล็อกไว้ก่อน จนรู้ว่าไม่มีเส้นที่เปิดอยู่
   const apBlocked =
     (watchedType === WORKFLOW_TYPE.AP_INVOICE &&
@@ -129,7 +151,13 @@ export default function WorkflowNewForm({
     (watchedType === WORKFLOW_TYPE.AR_INVOICE &&
       ((arInvoiceQueryEnabled && arInvoicePending) || arInvoiceActiveExists)) ||
     (watchedType === WORKFLOW_TYPE.AR_RECEIPT &&
-      ((arReceiptQueryEnabled && arReceiptPending) || arReceiptActiveExists));
+      ((arReceiptQueryEnabled && arReceiptPending) || arReceiptActiveExists)) ||
+    (watchedType === WORKFLOW_TYPE.ASSET_REGISTER &&
+      ((assetRegisterQueryEnabled && assetRegisterPending) ||
+        assetRegisterActiveExists)) ||
+    (watchedType === WORKFLOW_TYPE.ASSET_DISPOSAL &&
+      ((assetDisposalQueryEnabled && assetDisposalPending) ||
+        assetDisposalActiveExists));
 
   const discard = useDiscardConfirm({
     isDirty: form.formState.isDirty,
@@ -254,7 +282,11 @@ export default function WorkflowNewForm({
                               (opt.value === WORKFLOW_TYPE.AR_INVOICE &&
                                 arInvoiceActiveExists) ||
                               (opt.value === WORKFLOW_TYPE.AR_RECEIPT &&
-                                arReceiptActiveExists)
+                                arReceiptActiveExists) ||
+                              (opt.value === WORKFLOW_TYPE.ASSET_REGISTER &&
+                                assetRegisterActiveExists) ||
+                              (opt.value === WORKFLOW_TYPE.ASSET_DISPOSAL &&
+                                assetDisposalActiveExists)
                             }
                           >
                             {opt.label}
@@ -289,6 +321,18 @@ export default function WorkflowNewForm({
                   arReceiptActiveExists && (
                     <p className="text-muted-foreground text-xs">
                       {t("arReceiptSingleActiveHint")}
+                    </p>
+                  )}
+                {watchedType === WORKFLOW_TYPE.ASSET_REGISTER &&
+                  assetRegisterActiveExists && (
+                    <p className="text-muted-foreground text-xs">
+                      {t("assetRegisterSingleActiveHint")}
+                    </p>
+                  )}
+                {watchedType === WORKFLOW_TYPE.ASSET_DISPOSAL &&
+                  assetDisposalActiveExists && (
+                    <p className="text-muted-foreground text-xs">
+                      {t("assetDisposalSingleActiveHint")}
                     </p>
                   )}
               </Field>
@@ -327,6 +371,24 @@ export default function WorkflowNewForm({
                   className="text-warning-ink col-span-full text-xs"
                 >
                   {t("arReceiptSingleActiveHint")}
+                </p>
+              )}
+            {lockedType === WORKFLOW_TYPE.ASSET_REGISTER &&
+              assetRegisterActiveExists && (
+                <p
+                  role="alert"
+                  className="text-warning-ink col-span-full text-xs"
+                >
+                  {t("assetRegisterSingleActiveHint")}
+                </p>
+              )}
+            {lockedType === WORKFLOW_TYPE.ASSET_DISPOSAL &&
+              assetDisposalActiveExists && (
+                <p
+                  role="alert"
+                  className="text-warning-ink col-span-full text-xs"
+                >
+                  {t("assetDisposalSingleActiveHint")}
                 </p>
               )}
 

@@ -7,7 +7,18 @@ export enum WORKFLOW_TYPE {
   AP_PAYMENT = "ap_payment",
   AR_INVOICE = "ar_invoice",
   AR_RECEIPT = "ar_receipt",
+  ASSET_REGISTER = "asset_register",
+  ASSET_DISPOSAL = "asset_disposal",
 }
+
+/** field ที่เงื่อนไข routing ตัดสินได้ — ค่าที่ backend อ่านจาก requestData ของเอกสาร */
+export type ConditionField =
+  | "total_amount"
+  | "department"
+  | "category"
+  | "net_book_value"
+  | "proceeds_amount"
+  | "cost_amount";
 
 enum enum_sla_unit {
   minutes = "minutes",
