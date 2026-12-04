@@ -230,6 +230,11 @@ export const PERMISSIONS = {
       view: "accounting.ar.view",
       void: "accounting.ar.void",
     },
+    // gateway asset-register: submit needs view, void needs void (resource `accounting.asset`)
+    asset: {
+      view: "accounting.asset.view",
+      void: "accounting.asset.void",
+    },
     gl_jv_template: {
       ...crud("accounting.gl.jv_template"),
       generate: "accounting.gl.jv_template.generate",

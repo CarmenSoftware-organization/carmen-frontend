@@ -1191,13 +1191,12 @@ export const router = createBrowserRouter([
               },
               {
                 path: "register",
-                lazy: () =>
-                  import("./accounting/documents/accounting-document-list.route"),
+                lazy: () => import("./accounting/asset/asset-register-list.route"),
               },
               {
                 path: "register/:id",
                 lazy: () =>
-                  import("./accounting/documents/accounting-document-detail.route"),
+                  import("./accounting/asset/asset-register-detail.route"),
               },
               {
                 path: "disposal",
