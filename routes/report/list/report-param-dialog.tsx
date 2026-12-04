@@ -63,6 +63,10 @@ interface ReportParamDialogProps {
   readonly buCode?: string;
   readonly onRun?: (report: Report, filters: Record<string, string>) => void;
   readonly onExport?: (report: Report, filters: Record<string, string>) => void;
+  readonly onExportExcel?: (
+    report: Report,
+    filters: Record<string, string>,
+  ) => void;
   readonly busy?: boolean;
 }
 
@@ -696,6 +700,7 @@ export function ReportParamDialog({
   buCode,
   onRun,
   onExport,
+  onExportExcel,
   busy,
 }: ReportParamDialogProps) {
   const tc = useTranslations("common");
@@ -808,6 +813,11 @@ export function ReportParamDialog({
   const handleExportClick = () => {
     if (!report || !onExport || !formIsValid()) return;
     onExport(report, collectFilters());
+  };
+
+  const handleExportExcelClick = () => {
+    if (!report || !onExportExcel || !formIsValid()) return;
+    onExportExcel(report, collectFilters());
   };
 
   if (!report) return null;
@@ -938,6 +948,17 @@ export function ReportParamDialog({
               onClick={handleExportClick}
             >
               {t("exportData")}
+            </Button>
+          )}
+          {report._hasExcel && onExportExcel && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={busy}
+              onClick={handleExportExcelClick}
+            >
+              {t("exportExcel")}
             </Button>
           )}
           {report._allowRun !== false && (

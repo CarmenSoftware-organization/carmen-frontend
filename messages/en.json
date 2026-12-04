@@ -8118,6 +8118,7 @@
     "loadError": "Unable to load reports services. Please try again or contact your administrator.",
     "runError": "Unable to open the report. Please try again.",
     "exportData": "Export data",
+    "exportExcel": "Export Excel",
     "exportNoData": "No data for these filters.",
     "exportReady": "\"{name}\" exported",
     "exportError": "Unable to export the data. Please try again.",
