@@ -79,6 +79,54 @@ export interface BankAccountMaster {
   doc_version: number;
 }
 
+/** วิธีคิดค่าเสื่อมของหมวดสินทรัพย์ — `none` ใช้กับที่ดิน */
+export type AssetDepreciationMethod =
+  | "straight_line"
+  | "declining_balance"
+  | "none";
+
+/** บัญชีที่ผูกกับหมวดสินทรัพย์ (backend แนบมาให้แสดงผล) */
+export interface AssetCategoryAccountRef {
+  id: string;
+  code: string;
+  description_1: string;
+}
+
+/** หมวดสินทรัพย์ ตามรูปที่ `GET /config/:bu/asset-categories` ส่งมา */
+export interface AssetCategoryMaster {
+  id: string;
+  code: string;
+  name: string;
+  name_local?: string | null;
+  useful_life_months?: number | null;
+  depreciation_method: AssetDepreciationMethod;
+  salvage_rate: number;
+  asset_account_id: string;
+  accum_dep_account_id?: string | null;
+  dep_expense_account_id?: string | null;
+  tb_asset_account?: AssetCategoryAccountRef | null;
+  tb_accum_dep_account?: AssetCategoryAccountRef | null;
+  tb_dep_expense_account?: AssetCategoryAccountRef | null;
+  is_active: boolean;
+  note?: string | null;
+  doc_version: number;
+}
+
+/** body ของ create/update — `code` ส่งเฉพาะตอนสร้าง (backend ห้ามแก้) */
+export interface AssetCategoryPayload {
+  code?: string;
+  name: string;
+  name_local?: string | null;
+  useful_life_months?: number | null;
+  depreciation_method: AssetDepreciationMethod;
+  salvage_rate: number;
+  asset_account_id: string;
+  accum_dep_account_id?: string | null;
+  dep_expense_account_id?: string | null;
+  is_active: boolean;
+  doc_version?: number;
+}
+
 export type AccountingPeriodModule = "ap" | "ar" | "asset";
 
 /** สมุดงวดที่ปิด/เปิดได้ — GL หรือโมดูล */
@@ -160,17 +208,4 @@ export interface ApMasterAccountMapping {
     requirement: "mandatory" | "optional" | "prohibited";
   }[];
   default_cost_center_id: string | null;
-}
-
-export interface AssetCategoryMaster {
-  id: string;
-  code: string;
-  description: string;
-  useful_life_years: number;
-  depreciation_method: "straight_line" | "declining_balance";
-  cost_account_id?: string | null;
-  accum_dep_account_id?: string | null;
-  dep_expense_account_id?: string | null;
-  is_active: boolean;
-  doc_version: number;
 }

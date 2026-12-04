@@ -206,6 +206,8 @@ export const API_ENDPOINTS = {
   GL_BUDGETS: (buCode: string) => `/api/proxy/api/${buCode}/gl-budgets`,
   GL_BANK_ACCOUNTS: (buCode: string) =>
     `/api/proxy/api/config/${buCode}/bank-accounts`,
+  ASSET_CATEGORIES: (buCode: string) =>
+    `/api/proxy/api/config/${buCode}/asset-categories`,
   GL_PERIODS: (buCode: string) => `/api/proxy/api/config/${buCode}/gl-periods`,
   GL_PERIOD_MODULE_ACTION: (
     buCode: string,
