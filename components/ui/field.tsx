@@ -356,6 +356,7 @@ function FieldInput({
 }
 
 function FieldSelect({
+  id,
   error,
   className,
   placeholder,
@@ -364,6 +365,8 @@ function FieldSelect({
   children,
   ...props
 }: Omit<React.ComponentProps<typeof Select>, "children"> & {
+  /** id ของปุ่ม trigger — ให้ `FieldLabel htmlFor` ผูกชื่อให้ screen reader ได้ */
+  id?: string;
   error?: string;
   className?: string;
   placeholder?: string;
@@ -377,6 +380,7 @@ function FieldSelect({
           <div className="relative">
             <Select {...props}>
               <SelectTrigger
+                id={id}
                 aria-invalid={!!error}
                 size={size}
                 className={cn(

@@ -208,6 +208,10 @@ export const API_ENDPOINTS = {
     `/api/proxy/api/config/${buCode}/bank-accounts`,
   ASSET_CATEGORIES: (buCode: string) =>
     `/api/proxy/api/config/${buCode}/asset-categories`,
+  ASSET_REGISTER_LIST: (buCode: string) =>
+    `/api/proxy/api/${buCode}/asset-register`,
+  ASSET_REGISTER_PREVIOUS_STAGES: (buCode: string, id: string) =>
+    `/api/proxy/api/${buCode}/asset-register/${toSafePathSegment(id)}/previous-stages`,
   GL_PERIODS: (buCode: string) => `/api/proxy/api/config/${buCode}/gl-periods`,
   GL_PERIOD_MODULE_ACTION: (
     buCode: string,
