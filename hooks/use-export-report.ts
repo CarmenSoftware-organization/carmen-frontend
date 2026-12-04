@@ -11,12 +11,15 @@ export interface ExportReportResult {
   rowCount: number | null;
 }
 
-export function useExportReportMutation() {
+// csv → /export, excel → /export-excel (body และรูปแบบ error เหมือนกัน)
+export type ExportReportKind = "csv" | "excel";
+
+export function useExportReportMutation(kind: ExportReportKind = "csv") {
   const buCode = useBuCode();
   return useMutation<ExportReportResult, ApiError, RunReportPayload>({
     mutationFn: async (payload) => {
       const res = await httpClient.post(
-        `${API_ENDPOINTS.REPORTS(buCode!)}/export`,
+        `${API_ENDPOINTS.REPORTS(buCode!)}/${kind === "excel" ? "export-excel" : "export"}`,
         payload,
       );
       if (!res.ok) {

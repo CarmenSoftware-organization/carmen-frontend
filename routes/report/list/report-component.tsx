@@ -19,6 +19,7 @@ import { DisplayModeToggle } from "@/components/share/display-mode-toggle";
 import { CardSkeletonGrid } from "@/components/loader/card-skeleton";
 import EmptyComponent from "@/components/empty-component";
 import { ErrorState } from "@/components/ui/error-state";
+import type { ExportReportKind } from "@/hooks/use-export-report";
 import type { Report, ReportTemplate } from "@/types/report";
 import {
   useExportReportMutation,
@@ -53,6 +54,7 @@ const templateToReport = (t: ReportTemplate): Report => {
     _columns: t.columns ?? [],
     _templateType: t.template_type ?? "list",
     _hasExport: t.has_export ?? false,
+    _hasExcel: t.has_excel ?? false,
     _allowRun: t.allow_run ?? true,
   };
 };
@@ -89,6 +91,7 @@ export default function ReportComponent() {
   const templatesQuery = useReportTemplates(params, { actionable: true });
   const runReport = useRunReportMutation();
   const exportReport = useExportReportMutation();
+  const exportExcel = useExportReportMutation("excel");
   // isPending จาก closure ยังเป็น false จนกว่า React จะ re-render — คลิกซ้ำใน tick เดียวกันหลุดผ่านได้
   const exportInFlight = React.useRef(false);
 
@@ -197,17 +200,24 @@ export default function ReportComponent() {
     }
   };
 
-  const handleExport = async (
+  const handleExportKind = async (
+    kind: ExportReportKind,
     report: Report,
     filters: Record<string, string>,
   ) => {
-    if (exportInFlight.current || exportReport.isPending || runReport.isPending)
+    const mutation = kind === "excel" ? exportExcel : exportReport;
+    if (
+      exportInFlight.current ||
+      exportReport.isPending ||
+      exportExcel.isPending ||
+      runReport.isPending
+    )
       return;
     exportInFlight.current = true;
     const toastId = toast.loading(t("generating", { name: report.ReportName }));
 
     try {
-      const { blob, fileName, rowCount } = await exportReport.mutateAsync({
+      const { blob, fileName, rowCount } = await mutation.mutateAsync({
         template_id: report._templateId ?? "",
         filters,
       });
@@ -218,7 +228,7 @@ export default function ReportComponent() {
       const objectUrl = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = objectUrl;
-      link.download = fileName ?? `${report.ReportName}.csv`;
+      link.download = fileName ?? `${report.ReportName}.${kind === "excel" ? "xlsx" : "csv"}`;
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -235,6 +245,13 @@ export default function ReportComponent() {
       exportInFlight.current = false;
     }
   };
+
+  const handleExport = (report: Report, filters: Record<string, string>) =>
+    handleExportKind("csv", report, filters);
+  const handleExportExcel = (
+    report: Report,
+    filters: Record<string, string>,
+  ) => handleExportKind("excel", report, filters);
 
   const table = useReportTable({
     reports: filteredReports,
@@ -317,7 +334,8 @@ export default function ReportComponent() {
         buCode={buCode}
         onRun={handleRunReport}
         onExport={handleExport}
-        busy={exportReport.isPending}
+        onExportExcel={handleExportExcel}
+        busy={exportReport.isPending || exportExcel.isPending}
       />
 
       <SaveViewDialog
