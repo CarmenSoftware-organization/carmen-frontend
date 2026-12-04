@@ -1964,6 +1964,8 @@
       "description": "Description",
       "sourceDoc": "Source Doc.",
       "category": "Asset Category",
+      "categoryPlaceholder": "Select a category",
+      "noCategories": "No asset category yet. Add one in Config > Asset Categories first.",
       "department": "Department",
       "location": "Location",
       "registerType": "Register Type",

@@ -584,8 +584,10 @@ function RegisterForm({
               label={t("registerType")}
               readonly={readonly}
               value={t(`types.${form.registerType}`)}
+              htmlFor="asset-register-type"
             >
               <FieldSelect
+                id="asset-register-type"
                 value={form.registerType}
                 onValueChange={(value) =>
                   changeType(value as AssetRegisterType)
@@ -633,9 +635,17 @@ function RegisterForm({
               label={t("category")}
               readonly={readonly}
               value={form.categoryLabel}
+              htmlFor="asset-register-category"
               required
+              hint={
+                !readonly && categoryOptions.length === 0
+                  ? t("noCategories")
+                  : null
+              }
             >
               <FieldSelect
+                id="asset-register-category"
+                placeholder={t("categoryPlaceholder")}
                 value={form.categoryId}
                 onValueChange={changeCategory}
               >
@@ -755,8 +765,13 @@ function RegisterForm({
                   ? form.currency
                   : `${form.currency} | ${form.rate.toFixed(5)}`
               }
+              htmlFor="asset-register-currency"
             >
-              <FieldSelect value={form.currency} onValueChange={changeCurrency}>
+              <FieldSelect
+                id="asset-register-currency"
+                value={form.currency}
+                onValueChange={changeCurrency}
+              >
                 <SelectContent>
                   {currencyOptions.map((code) => (
                     <SelectItem key={code} value={code}>
@@ -811,8 +826,10 @@ function RegisterForm({
               label={t("method")}
               readonly={readonly}
               value={t(`methods.${form.method}`)}
+              htmlFor="asset-register-method"
             >
               <FieldSelect
+                id="asset-register-method"
                 value={form.method}
                 onValueChange={(value) =>
                   setForm((previous) => ({
@@ -884,7 +901,7 @@ function RegisterForm({
               value={money(amounts.salvage)}
               htmlFor="asset-register-salvage"
               hint={
-                form.salvageValue === null
+                form.salvageValue === null && form.categoryId
                   ? t("salvageDefaultHint", {
                       rate: form.categorySalvageRate,
                     })

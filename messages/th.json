@@ -1964,6 +1964,8 @@
       "description": "รายละเอียด",
       "sourceDoc": "เอกสารอ้างอิง",
       "category": "หมวดสินทรัพย์",
+      "categoryPlaceholder": "เลือกหมวด",
+      "noCategories": "ยังไม่มีหมวดสินทรัพย์ ต้องเพิ่มที่ Config > Asset Categories ก่อน",
       "department": "แผนก",
       "location": "สถานที่",
       "registerType": "ประเภทใบ",
