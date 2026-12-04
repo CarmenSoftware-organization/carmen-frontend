@@ -2,6 +2,7 @@ import type { LucideIcon } from "lucide-react";
 import { PERMISSIONS, type Permission } from "@/constant/permissions";
 import {
   Boxes,
+  TrendingDown,
   Link2,
   BookText,
   LayoutDashboard,
@@ -363,6 +364,12 @@ const accountingModuleSections: ModuleDto[] = [
         path: "/asset/register",
         licenseFeature: "accounting.asset",
         icon: Boxes,
+      },
+      {
+        name: "assetDepreciation",
+        path: "/asset/depreciation",
+        licenseFeature: "accounting.asset",
+        icon: TrendingDown,
       },
       {
         name: "assetDisposal",
