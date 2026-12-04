@@ -881,7 +881,9 @@
         "accountsPayable": "เจ้าหนี้",
         "accountsPayableDesc": "บัญชีและ prefix ที่ใช้ตอนลงบัญชี AP Invoice และ AP Payment",
         "accountsReceivable": "ลูกหนี้",
-        "accountsReceivableDesc": "บัญชีและ prefix ที่ใช้ตอนลงบัญชีเอกสาร AR"
+        "accountsReceivableDesc": "บัญชีและ prefix ที่ใช้ตอนลงบัญชีเอกสาร AR",
+        "asset": "สินทรัพย์ถาวร",
+        "assetDesc": "บัญชีและ prefix ที่ใช้ตอนลงบัญชีทะเบียนสินทรัพย์"
       },
       "fields": {
         "fiscalYearStartMonth": "เดือนเริ่มต้นปีบัญชี",
@@ -902,14 +904,17 @@
         "whtReceivableAccount": "บัญชีภาษีหัก ณ ที่จ่ายรอเครดิต",
         "bankChargeAccount": "บัญชีค่าธรรมเนียมธนาคาร",
         "customerAdvanceAccount": "บัญชีเงินรับล่วงหน้าจากลูกค้า",
-        "arJvPrefix": "prefix ใบสำคัญลูกหนี้"
+        "arJvPrefix": "prefix ใบสำคัญลูกหนี้",
+        "assetClearingAccount": "บัญชีพักซื้อสินทรัพย์",
+        "assetJvPrefix": "Prefix ใบสำคัญสินทรัพย์"
       },
       "hints": {
         "fiscalYear": "ถ้าเปลี่ยนหลังจากมีงวดบัญชีแล้ว ขอบเขตของทุกงวดจะเลื่อนตาม",
         "apPosting": "ใช้ตอนลงบัญชี AP Invoice — การส่งออก External ใช้บัญชีจาก Chart of Account mapping อย่างเดียว",
         "allowPostToClosedPeriod": "เปิดไว้ = เอกสารที่ลงวันที่ในงวดที่ปิดแล้วยังลงบัญชีได้",
         "apAutoFromGrn": "เปิดไว้ = เมื่อ commit GRN ระบบสร้าง AP invoice ให้อัตโนมัติ",
-        "apAutoFromGrnSetup": "ต้องตั้งบัญชีคุมเจ้าหนี้ prefix ใบสำคัญ AP และ prefix ใบกลับรายการให้ครบก่อนจึงเปิดได้"
+        "apAutoFromGrnSetup": "ต้องตั้งบัญชีคุมเจ้าหนี้ prefix ใบสำคัญ AP และ prefix ใบกลับรายการให้ครบก่อนจึงเปิดได้",
+        "assetClearing": "ฝั่งเครดิตตอนลงบัญชีทะเบียนสินทรัพย์ (เดบิตบัญชีสินทรัพย์ของหมวด) ต้องตั้งก่อนทะเบียนจึงลงบัญชีได้"
       }
     },
     "glBudget": {
@@ -2050,7 +2055,7 @@
       "sendBack": "ส่งกลับ",
       "reject": "ปฏิเสธ",
       "void": "ยกเลิก (Void)",
-      "creatorCannotApproveHint": "คุณเป็นผู้สร้างทะเบียนนี้ จึงอนุมัติเองไม่ได้ ให้ผู้อนุมัติคนอื่นทำแทน",
+      "creatorCannotApproveHint": "คุณเป็นผู้สร้างทะเบียนนี้ จึงอนุมัติเองไม่ได้ ให้ผู้อนุมัติคนอื่นทำแทน หรือเปิด asset.register.allow-creator-approve ในการตั้งค่าเริ่มต้น",
       "periodGlClosed": "งวด GL ของวันที่ทะเบียนยังไม่เปิด ระบบจะไม่ให้ส่งหรือลงบัญชีจนกว่าจะเปิดงวด",
       "periodModuleClosed": "งวดสินทรัพย์ของวันที่ทะเบียนปิดแล้ว ระบบจะไม่ให้ส่งหรือลงบัญชีจนกว่าจะเปิดงวดใหม่",
       "submitPeriodClosed": "งวดของวันที่ทะเบียนยังไม่เปิด",

@@ -441,7 +441,7 @@ function RegisterForm({
   return (
     <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col gap-4 px-4">
       <FormToolbar
-        title={(isDraftDocNo(form.code) ? "" : form.code) || t("newRegister")}
+        title={form.code || t("newRegister")}
         mode={editing ? (isNew ? "add" : "edit") : "view"}
         formId={FORM_ID}
         isPending={create.isPending || update.isPending}
@@ -536,7 +536,8 @@ function RegisterForm({
       <form
         id={FORM_ID}
         onSubmit={save}
-        className="flex min-h-0 min-w-0 flex-1 flex-col"
+        // block ไม่ใช่ flex-col: CompactSection เป็น flex-1 (ไว้ยืดเท่าการ์ดคู่) ถ้าอยู่ใน flex-col จะยืดเต็มความสูงจอ
+        className="min-w-0 flex-1"
       >
         {form.status === "void" && document?.void_reason && (
           <p role="status" className="text-muted-foreground mb-3 text-xs">
@@ -974,7 +975,10 @@ function RegisterForm({
             description={form.status === "void" ? t("unitsVoidHint") : null}
             frameless
           >
-            <AssetRegisterUnits units={units} currency={baseCurrency} />
+            {/* ใบ void ที่ปลดชิ้นแล้ว: คำอธิบายของ section พอ ไม่ต้องบอกว่า "จะสร้างเมื่อ post" */}
+            {(units.length > 0 || form.status === "posted") && (
+              <AssetRegisterUnits units={units} currency={baseCurrency} />
+            )}
           </CompactSection>
         )}
         <div className="mt-5" />

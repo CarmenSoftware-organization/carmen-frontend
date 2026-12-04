@@ -881,7 +881,9 @@
         "accountsPayable": "Accounts payable",
         "accountsPayableDesc": "Accounts and prefix used when AP Invoice and AP Payment are posted.",
         "accountsReceivable": "Accounts receivable",
-        "accountsReceivableDesc": "Accounts and prefix used when AR documents are posted."
+        "accountsReceivableDesc": "Accounts and prefix used when AR documents are posted.",
+        "asset": "Fixed assets",
+        "assetDesc": "Account and prefix used when an Asset Register is posted."
       },
       "fields": {
         "fiscalYearStartMonth": "Fiscal year start month",
@@ -902,14 +904,17 @@
         "whtReceivableAccount": "WHT receivable account",
         "bankChargeAccount": "Bank charge account",
         "customerAdvanceAccount": "Customer advance account",
-        "arJvPrefix": "AR JV prefix"
+        "arJvPrefix": "AR JV prefix",
+        "assetClearingAccount": "Asset clearing account",
+        "assetJvPrefix": "Asset JV prefix"
       },
       "hints": {
         "fiscalYear": "Changing this after GL periods exist shifts every period boundary.",
         "apPosting": "Used by AP Invoice posting. The External export takes accounts from the Chart of Account mapping only.",
         "allowPostToClosedPeriod": "When on, documents dated in a closed period can still be posted.",
         "apAutoFromGrn": "When on, committing a GRN creates its AP invoice automatically.",
-        "apAutoFromGrnSetup": "Set the AP control account, AP JV prefix and reversal prefix first to turn this on."
+        "apAutoFromGrnSetup": "Set the AP control account, AP JV prefix and reversal prefix first to turn this on.",
+        "assetClearing": "Credited when an Asset Register is posted (Dr asset account of the category). Required before a register can post."
       }
     },
     "glBudget": {
@@ -2050,7 +2055,7 @@
       "sendBack": "Send back",
       "reject": "Reject",
       "void": "Void",
-      "creatorCannotApproveHint": "You created this register, so you cannot approve it. Ask another approver.",
+      "creatorCannotApproveHint": "You created this register, so you cannot approve it. Ask another approver, or turn on asset.register.allow-creator-approve in Default Setting.",
       "periodGlClosed": "The GL period of the register date is not open. Submitting or posting will be refused until it is opened.",
       "periodModuleClosed": "The Asset period of the register date is closed. Submitting or posting will be refused until it is reopened.",
       "submitPeriodClosed": "The period of the register date is not open.",
