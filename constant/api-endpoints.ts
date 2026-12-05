@@ -31,9 +31,11 @@ const atDateQuery = (atDate?: string) =>
   atDate ? `?at_date=${encodeURIComponent(atDate)}` : "";
 
 export const API_ENDPOINTS = {
-  PAYMENT_TYPES: (buCode: string) => `/api/proxy/api/config/${buCode}/payment-types`,
+  PAYMENT_TYPES: (buCode: string) =>
+    `/api/proxy/api/config/${buCode}/payment-types`,
   WHT_FORMS: (buCode: string) => `/api/proxy/api/config/${buCode}/wht-forms`,
-  WHT_SERVICE_TYPES: (buCode: string) => `/api/proxy/api/config/${buCode}/wht-service-types`,
+  WHT_SERVICE_TYPES: (buCode: string) =>
+    `/api/proxy/api/config/${buCode}/wht-service-types`,
   ASK_AI_PROVIDERS: (buCode: string) =>
     `/api/proxy/api/${buCode}/ask-ai/providers`,
   ASK_AI_CONFIG: (buCode: string) => `/api/proxy/api/config/${buCode}/ask-ai`,
@@ -58,8 +60,7 @@ export const API_ENDPOINTS = {
   APP_CONFIGS: (buCode: string) => `/api/proxy/api/config/${buCode}/app-config`,
   APP_CONFIG_BY_KEY: (buCode: string, key: string) =>
     `/api/proxy/api/config/${buCode}/app-config/${key}`,
-  BU_API_KEY: (buCode: string) =>
-    `/api/proxy/api/config/${buCode}/bu-api-key`,
+  BU_API_KEY: (buCode: string) => `/api/proxy/api/config/${buCode}/bu-api-key`,
   APP_CONFIG_TEST_EMAIL: (buCode: string) =>
     `/api/proxy/api/config/${buCode}/app-config/test-email`,
   APP_CONFIG_TEST_EMAIL_PROFILE: (buCode: string) =>
@@ -210,6 +211,8 @@ export const API_ENDPOINTS = {
     `/api/proxy/api/config/${buCode}/asset-categories`,
   ASSET_REGISTER_LIST: (buCode: string) =>
     `/api/proxy/api/${buCode}/asset-register`,
+  ASSET_DEPRECIATION: (buCode: string) =>
+    `/api/proxy/api/${buCode}/asset-depreciation`,
   ASSET_REGISTER_PREVIOUS_STAGES: (buCode: string, id: string) =>
     `/api/proxy/api/${buCode}/asset-register/${toSafePathSegment(id)}/previous-stages`,
   GL_PERIODS: (buCode: string) => `/api/proxy/api/config/${buCode}/gl-periods`,
@@ -233,8 +236,7 @@ export const API_ENDPOINTS = {
     `/api/proxy/api/config/${buCode}/cost-centers/import-from-interface/carmen-gl`,
   GL_COST_CENTER_GROUPS: (buCode: string) =>
     `/api/proxy/api/config/${buCode}/cost-center-groups`,
-  DIMENSIONS: (buCode: string) =>
-    `/api/proxy/api/config/${buCode}/dimensions`,
+  DIMENSIONS: (buCode: string) => `/api/proxy/api/config/${buCode}/dimensions`,
   ACCOUNT_DIMENSION_RULES: (buCode: string) =>
     `/api/proxy/api/config/${buCode}/account-dimension-rules`,
   LINE_DIMENSION_RULES: (buCode: string) =>
