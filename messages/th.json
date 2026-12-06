@@ -8070,6 +8070,7 @@
         "po-overdue": "ใบสั่งซื้อที่เลยกำหนดส่ง",
         "po-on-time-delivery": "ส่งของตรงเวลา",
         "po-order-completeness": "ความครบถ้วนของการส่งของ",
+        "spend-vs-budget": "ยอดใช้จริงเทียบงบประมาณ",
         "po-partially-received": "รายการสั่งซื้อที่รับไม่ครบ",
         "po-over-received": "รายการสั่งซื้อที่รับเกิน",
         "po-by-vendor-top": "Vendor ที่มียอดสั่งซื้อสูงสุด",
