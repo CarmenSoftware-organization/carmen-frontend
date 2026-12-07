@@ -2160,6 +2160,7 @@
     "sectionComparison": "เปรียบเทียบ",
     "sectionTrends": "แนวโน้ม",
     "gaugeEstimated": "(ประมาณ)",
+    "budgetUsed": "ใช้ไปแล้ว {value}% ของงบทั้งหมด",
     "tableCol": {
       "label": "รายการ",
       "value": "ค่า",

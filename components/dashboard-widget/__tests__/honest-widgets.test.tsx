@@ -95,6 +95,72 @@ describe("KPI delta line says what prev really is", () => {
   });
 });
 
+// ยอดใช้จริงเทียบงบ: mock Procurement Overview เป็นแถบแนวนอน + "45% of total budget used"
+// ไม่ใช่ตัวเลขใหญ่แบบ KPI ทั่วไป
+describe("spend vs budget draws a budget bar", () => {
+  function budget(value: number, datasetId = "procurement.spend-vs-budget") {
+    const widget = {
+      id: "w1",
+      dataset_id: datasetId,
+      title: "Card",
+      widget_type: "kpi",
+      meta: {
+        id: datasetId,
+        name: "Card",
+        category: "spend",
+        shape: "scalar",
+        unit: "percent",
+      },
+      data: { value },
+    } as unknown as Widget;
+    return render(
+      <IntlProvider locale="en" messages={en}>
+        <KpiCard
+          widget={widget}
+          moduleName="dashboard"
+          subTileFor={() => "x"}
+        />
+      </IntlProvider>,
+    );
+  }
+
+  it("fills the bar to the share used and says so", () => {
+    budget(45);
+    expect(screen.getByText("45%")).toBeInTheDocument();
+    expect(screen.getByText("45% of total budget used")).toBeInTheDocument();
+    expect(screen.getByRole("progressbar")).toHaveAttribute(
+      "aria-valuenow",
+      "45",
+    );
+  });
+
+  it("keeps an over-budget bar full and red, the number tells by how much", () => {
+    budget(2248.9272868217054);
+    expect(
+      screen.getByText("2,248.9% of total budget used"),
+    ).toBeInTheDocument();
+    const bar = screen.getByRole("progressbar");
+    expect(bar).toHaveAttribute("aria-valuenow", "100");
+    expect(bar).toHaveClass("bg-destructive/20");
+  });
+
+  it("leaves other percent KPIs as a number", () => {
+    budget(85, "procurement.po-on-time-delivery");
+    expect(screen.queryByRole("progressbar")).toBeNull();
+    expect(screen.queryByText(/budget/)).toBeNull();
+  });
+
+  it.each([
+    ["en", en],
+    ["th", th],
+  ])("%s has the caption", (_l, msgs) => {
+    expect(
+      (msgs as unknown as { dashboardWidget: Record<string, string> })
+        .dashboardWidget.budgetUsed,
+    ).toContain("{value}%");
+  });
+});
+
 // ชื่อ dataset: id เทียบงวดมีจุดสองจุด (`document.pr-count.vs-period`) เดิมหาคำแปลไม่ได้เลย
 describe("dataset names", () => {
   it("maps an id to its message key", () => {
