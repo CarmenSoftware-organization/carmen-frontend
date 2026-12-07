@@ -39,6 +39,7 @@ import {
 } from "@/components/ui/data-grid/data-grid";
 import { DataGridTable } from "@/components/ui/data-grid/data-grid-table";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AppTile, SubTile } from "@/components/icons/tiles";
 import {
@@ -558,6 +559,7 @@ export function KpiCard({ widget, moduleName, subTileFor }: WidgetCardProps) {
   const value = applyDecimals(raw, display);
   const hasDelta = widget.meta.shape === "scalar_delta" && prev !== undefined;
   const suffix = labels.unitSuffix(widget.meta.unit);
+  const shareCaption = SHARE_BAR_CAPTION[widget.dataset_id];
 
   return (
     <Card className="h-full min-h-0 gap-2 overflow-hidden py-4">
@@ -569,25 +571,80 @@ export function KpiCard({ widget, moduleName, subTileFor }: WidgetCardProps) {
         />
       </CardHeader>
       <CardContent className="min-h-0 flex-1 px-4">
-        <div className="flex items-baseline gap-1.5">
-          <span className="text-3xl font-bold tabular-nums">
-            {value.toLocaleString()}
-          </span>
-          {suffix && (
-            <span className="text-muted-foreground text-xs">{suffix}</span>
-          )}
-        </div>
-        {hasDelta && (
-          <DeltaIndicator
-            value={raw}
-            prev={prev}
-            kind={widget.meta.delta_kind}
-            params={widget.params}
-            display={display}
+        {shareCaption ? (
+          <ShareBar
+            raw={raw}
+            shown={value.toLocaleString()}
+            caption={shareCaption}
           />
+        ) : (
+          <>
+            <div className="flex items-baseline gap-1.5">
+              <span className="text-3xl font-bold tabular-nums">
+                {value.toLocaleString()}
+              </span>
+              {suffix && (
+                <span className="text-muted-foreground text-xs">{suffix}</span>
+              )}
+            </div>
+            {hasDelta && (
+              <DeltaIndicator
+                value={raw}
+                prev={prev}
+                kind={widget.meta.delta_kind}
+                params={widget.params}
+                display={display}
+              />
+            )}
+          </>
         )}
       </CardContent>
     </Card>
+  );
+}
+
+/**
+ * dataset ที่เป็น "ใช้ไปแล้วกี่ % ของทั้งก้อน" — การ์ด KPI วาดเป็นแถบแนวนอน + คำบรรยาย
+ * ตาม mock Procurement Overview แทนตัวเลขใหญ่ · ค่า = คีย์คำบรรยายใน `dashboardWidget`
+ */
+const SHARE_BAR_CAPTION: Readonly<Record<string, "budgetUsed">> = {
+  "procurement.spend-vs-budget": "budgetUsed",
+};
+
+/**
+ * แถบสัดส่วน 0–100% · เกิน 100% (ใช้เกินงบ) แถบเต็มเป็นสีแดง ตัวเลขบอกว่าเกินเท่าไร
+ * (ส่งค่าเกินให้ Progress ตรง ๆ แถบจะเลื่อนหลุดกรอบจนว่าง จึงบีบก่อน)
+ */
+function ShareBar({
+  raw,
+  shown,
+  caption,
+}: {
+  readonly raw: number;
+  readonly shown: string;
+  readonly caption: "budgetUsed";
+}) {
+  const t = useTranslations("dashboardWidget");
+  const text = t(caption, { value: shown });
+  const over = raw > 100;
+  return (
+    <div className="flex h-full min-h-0 flex-col justify-center gap-1.5">
+      <span
+        className={cn(
+          "shrink-0 self-end text-base font-semibold tabular-nums",
+          over && "text-negative-ink",
+        )}
+      >
+        {shown}%
+      </span>
+      <Progress
+        value={Math.min(Math.max(raw, 0), 100)}
+        variant={over ? "destructive" : "primary"}
+        className="h-2.5 shrink-0"
+        aria-label={text}
+      />
+      <p className="text-muted-foreground shrink-0 text-sm">{text}</p>
+    </div>
   );
 }
 

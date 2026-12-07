@@ -2160,6 +2160,7 @@
     "sectionComparison": "Comparison",
     "sectionTrends": "Trends",
     "gaugeEstimated": "(auto)",
+    "budgetUsed": "{value}% of total budget used",
     "tableCol": {
       "label": "Name",
       "value": "Value",
