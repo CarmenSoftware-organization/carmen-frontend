@@ -145,6 +145,7 @@ export const QUERY_KEYS = {
   PURCHASE_REQUEST_TEMPLATES: "purchase-request-templates",
   PURCHASE_REQUEST_WORKFLOW_STAGES: "purchase-request-workflow-stages",
   PURCHASE_REQUEST_PREVIOUS_STAGES: "purchase-request-previous-stages",
+  PURCHASE_REQUEST_BUDGET: "purchase-request-budget",
   REPORTS: "reports",
   REPORT_HISTORY: "report-history",
   REPORT_TEMPLATES: "report-templates",

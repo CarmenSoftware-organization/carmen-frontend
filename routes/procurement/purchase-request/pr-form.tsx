@@ -8,6 +8,8 @@ import {
   draftSaveHandler,
 } from "@/lib/form-helpers";
 import { FormPageShell } from "@/components/share/form-page-shell";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { PrBudgetTab } from "./pr-budget-tab";
 import {
   PR_STATUS,
   type PurchaseRequest,
@@ -89,6 +91,7 @@ export function PurchaseRequestForm({
   const defaultValues = isPrefilled ? getDefaultValues() : initialValues;
   const role = purchaseRequest?.role ?? STAGE_ROLE.CREATE;
 
+  const [tab, setTab] = useState("items");
   const form = useForm<PrFormValues>({
     resolver: zodResolver(
       createPrSchema(tv, tfl, role),
@@ -338,31 +341,46 @@ export function PurchaseRequestForm({
           />
         }
       >
-        <form
-          id="purchase-request-form"
-          onSubmit={(e) => {
-            actions.fillKnownItemDefaults();
-            draftSaveHandler(form, actions.onSubmit)(e);
-          }}
-          className="space-y-4"
-        >
-          <PrItemFields
-            form={form}
-            isDisabled={isDisabled}
-            role={role}
-            prId={purchaseRequest?.id}
-            prStatus={purchaseRequest?.pr_status}
-            buCode={buCode}
-            defaultBu={defaultBu}
-            dateFormat={dateFormat}
-            onSplit={actions.handleSplit}
-            previousStages={previousStages}
-            stagesLoading={stagesLoading}
-            stageActions={stageActions}
-            hiddenFields={purchaseRequest?.hidden_fields}
-            onBulkReview={actions.handleBulkReview}
-          />
-        </form>
+        <Tabs value={tab} onValueChange={setTab} className="gap-0">
+          {purchaseRequest?.id && (
+            <TabsList variant="line" className="mb-3">
+              <TabsTrigger value="items">{t("tabItems")}</TabsTrigger>
+              <TabsTrigger value="budgets">{t("tabBudgets")}</TabsTrigger>
+            </TabsList>
+          )}
+          {/* ฟอร์มรายการไม่ถอดออกตอนสลับแท็บ — state ของตาราง (แถวที่กาง ตัวกรอง) ต้องอยู่ต่อ */}
+          <form
+            hidden={tab !== "items"}
+            id="purchase-request-form"
+            onSubmit={(e) => {
+              actions.fillKnownItemDefaults();
+              draftSaveHandler(form, actions.onSubmit)(e);
+            }}
+            className="space-y-4"
+          >
+            <PrItemFields
+              form={form}
+              isDisabled={isDisabled}
+              role={role}
+              prId={purchaseRequest?.id}
+              prStatus={purchaseRequest?.pr_status}
+              buCode={buCode}
+              defaultBu={defaultBu}
+              dateFormat={dateFormat}
+              onSplit={actions.handleSplit}
+              previousStages={previousStages}
+              stagesLoading={stagesLoading}
+              stageActions={stageActions}
+              hiddenFields={purchaseRequest?.hidden_fields}
+              onBulkReview={actions.handleBulkReview}
+            />
+          </form>
+          {purchaseRequest?.id && (
+            <TabsContent value="budgets">
+              <PrBudgetTab prId={purchaseRequest.id} />
+            </TabsContent>
+          )}
+        </Tabs>
 
         <PrFormDialogs
           purchaseRequest={purchaseRequest}
