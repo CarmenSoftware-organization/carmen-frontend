@@ -141,6 +141,7 @@ describe("dataset names", () => {
     "inventory.value-total",
     "procurement.po-on-time-delivery",
     "procurement.po-order-completeness",
+    "procurement.spend-vs-budget",
     "inventory.consumption-by-category",
     ...["pr", "po", "sr", "grn"].map((d) => `document.${d}-count.fiscal-ytd`),
     ...["pr", "po", "sr"].map((d) => `document.${d}-rejected-count`),

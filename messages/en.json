@@ -8070,6 +8070,7 @@
         "po-overdue": "Overdue purchase orders",
         "po-on-time-delivery": "On-time delivery",
         "po-order-completeness": "Order completeness",
+        "spend-vs-budget": "Actual spend vs budget",
         "po-partially-received": "Partially received order lines",
         "po-over-received": "Over-received order lines",
         "po-by-vendor-top": "Top vendors by PO spend",
