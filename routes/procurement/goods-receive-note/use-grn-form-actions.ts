@@ -12,6 +12,7 @@ import {
   useCommitGoodsReceiveNote,
   useVoidGoodsReceiveNote,
 } from "@/hooks/use-goods-receive-note";
+import { apPostFailureReason } from "./grn-ap-post";
 import { useDiscardConfirm } from "@/hooks/use-discard-confirm";
 import { useNavigationGuard } from "@/hooks/use-navigation-guard";
 import type {
@@ -200,6 +201,16 @@ export function useGrnFormActions({
     setShowVoid(false);
   };
 
+  // post AP อัตโนมัติรันแยกหลัง save / commit / แก้ไข ล้มได้ทั้งที่ใบสำเร็จ (ตอบ 200) — เตือนทันที
+  // ส่วนแถบบนหน้า detail (`ap_post_pending`) พาไปกด retry
+  const warnApPost = (res: unknown) => {
+    const reason = apPostFailureReason(res);
+    if (reason === null) return;
+    toast.warning(
+      reason ? t("apPostFailedToast", { reason }) : t("apPostPendingTitle"),
+    );
+  };
+
   const onSavedToList = () => {
     toast.success(tt("updateSuccess", { entity: t("entity") }));
     toList();
@@ -382,7 +393,10 @@ export function useGrnFormActions({
       if (Object.keys(patchPayload).length === 0) {
         if (willCallSave) {
           saveGrn.mutate(goodsReceiveNote.id, {
-            onSuccess: finishSave,
+            onSuccess: (res) => {
+              warnApPost(res);
+              finishSave();
+            },
             onError: finishAction,
           });
           return;
@@ -418,7 +432,8 @@ export function useGrnFormActions({
           ...(patchPayload as unknown as CreateGrnDto),
         },
         {
-          onSuccess: () => {
+          onSuccess: (res) => {
+            warnApPost(res);
             const finalize = () => {
               toast.success(tt("updateSuccess", { entity: t("entity") }));
               setIsSubmitting(false);
@@ -429,7 +444,10 @@ export function useGrnFormActions({
             };
             if (willCallSave) {
               saveGrn.mutate(goodsReceiveNote.id, {
-                onSuccess: finishSave,
+                onSuccess: (res) => {
+                  warnApPost(res);
+                  finishSave();
+                },
                 onError: finishAction,
               });
             } else {
@@ -474,7 +492,10 @@ export function useGrnFormActions({
           // เพิ่งสร้างเพื่อกรอกต่อ
           if (values.doc_status === "saved" && newId) {
             saveGrn.mutate(newId, {
-              onSuccess: finishSave,
+              onSuccess: (res) => {
+                warnApPost(res);
+                finishSave();
+              },
               onError: finishAction,
             });
           } else {
@@ -608,7 +629,8 @@ export function useGrnFormActions({
         ),
       },
       {
-        onSuccess: () => {
+        onSuccess: (res) => {
+          warnApPost(res);
           // commit ตัดของเข้าสต๊อกจริงและย้อนไม่ได้ — dialog เตือนไว้ก่อนกด แล้ว
           // ตอนสำเร็จต้องบอกด้วยว่าสต๊อกขยับแล้ว ไม่ใช่ "อัปเดตใบรับสินค้าสำเร็จ"
           // ซึ่งเป็นข้อความเดียวกับตอนกดเซฟเฉย ๆ คนกดแยกไม่ออกว่าของเข้าหรือยัง

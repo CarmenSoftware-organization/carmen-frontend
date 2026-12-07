@@ -193,8 +193,11 @@ export interface GoodsReceiveNote {
   ap_invoices?: GrnApInvoiceRef[];
   // ใบ grn_auto ที่ถูก void ของ GRN นี้ (มี gl_jv_id เดิม + void_gl_jv_id กลับรายการ)
   ap_invoices_voided?: GrnApInvoiceRef[];
-  // สวิตช์ของ BU: commit GRN แล้วสร้าง AP invoice อัตโนมัติ
+  // สวิตช์ของ BU: save (ต้นทุนเฉลี่ย) / commit / แก้ไข GRN แล้ว post AP invoice อัตโนมัติ
   ap_auto_from_grn?: boolean;
+  // สวิตช์เปิดแต่ฝั่ง AP ยังตามหลังใบ (post อัตโนมัติล้ม ยังไม่เคยรัน หรือแก้หัวใบหลังออก invoice)
+  // หน้า detail แสดงแถบเตือนพร้อมปุ่ม retry (POST .../post-to-ap) · backend รุ่นก่อนไม่ส่งมา
+  ap_post_pending?: boolean;
   // list/detail response omit raw created/updated fields — gateway enrich เป็น audit object
   audit?: Audit;
   // Detail items (nested: detail → items[])
