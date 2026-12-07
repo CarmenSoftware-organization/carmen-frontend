@@ -12,6 +12,7 @@ import type { FormMode } from "@/types/form";
 import { GrnExtraCostFields } from "./grn-extra-cost-fields";
 import { GrnStockTable } from "./grn-stock-table";
 import { GrnJournalTab } from "./grn-journal-tab";
+import { GrnApPostBanner } from "./grn-ap-post-banner";
 import {
   createGrnSchema,
   GRN_INVOICE_NO_MAX,
@@ -324,6 +325,9 @@ export function GrnForm({ goodsReceiveNote }: GrnFormProps) {
           onSubmit={draftSaveHandler(form, actions.onSubmit)}
           className="space-y-3"
         >
+          {goodsReceiveNote && (
+            <GrnApPostBanner goodsReceiveNote={goodsReceiveNote} />
+          )}
           <Tabs defaultValue="general">
             {/* มือถือ 4 แท็บกว้างเกินกล่อง (~370 > 334px) → เลื่อนแนวนอนในแถบแทนล้นจอ ·
               pb-1.5 เผื่อเส้นใต้แท็บที่เลือก (after:bottom-[-5px]) ไม่ให้ overflow ตัดทิ้ง */}

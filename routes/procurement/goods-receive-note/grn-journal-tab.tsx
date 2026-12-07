@@ -1,13 +1,10 @@
 import { Fragment } from "react";
 import { Link } from "react-router";
 import { useTranslations } from "use-intl";
-import { toast } from "sonner";
 import { BookOpenText } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
   Empty,
-  EmptyContent,
   EmptyDescription,
   EmptyHeader,
   EmptyMedia,
@@ -15,28 +12,15 @@ import {
 } from "@/components/ui/empty";
 import { ErrorState } from "@/components/ui/error-state";
 import { Spinner } from "@/components/ui/spinner";
-import { useCan } from "@/hooks/use-can";
 import { useProfile } from "@/hooks/use-profile";
 import { formatDate } from "@/lib/date-utils";
 import { cn } from "@/lib/utils";
 import { useAmountFormatter } from "@/hooks/use-number-formatter";
-import { PERMISSIONS } from "@/constant/permissions";
 import type { GoodsReceiveNote } from "@/types/goods-receive-note";
 import {
-  useCreateGrnApInvoice,
   useGrnJournalVouchers,
   type GrnJvView,
 } from "./use-grn-journal-vouchers";
-
-/** ปุ่ม Create AP Invoice โชว์เมื่อ GRN พร้อม post และยังไม่มีใบที่ระบบสร้าง (ใบคนสร้างไม่นับ) */
-function canCreateGrnApInvoice(grn: GoodsReceiveNote): boolean {
-  return (
-    grn.doc_status === "committed" &&
-    grn.post_type === "ap" &&
-    grn.ap_auto_from_grn === true &&
-    !(grn.ap_invoices ?? []).some((inv) => inv.doc_source === "grn_auto")
-  );
-}
 
 function JvCard({ view }: { readonly view: GrnJvView }) {
   const t = useTranslations("procurement.goodsReceiveNote");
@@ -159,25 +143,18 @@ function JvCard({ view }: { readonly view: GrnJvView }) {
   );
 }
 
-/** แท็บ Journal Voucher ของใบรับสินค้า — อ่านอย่างเดียว */
+/**
+ * แท็บ Journal Voucher ของใบรับสินค้า — อ่านอย่างเดียว
+ * ปุ่ม retry การ post AP อยู่ที่แถบเตือนเหนือแท็บ (`GrnApPostBanner`) ซึ่งเห็นได้จากทุกแท็บ
+ */
 export function GrnJournalTab({
   goodsReceiveNote,
 }: {
   readonly goodsReceiveNote: GoodsReceiveNote;
 }) {
   const t = useTranslations("procurement.goodsReceiveNote");
-  const { can, canWrite } = useCan();
   const { active, reversed, isLoading, isError } =
     useGrnJournalVouchers(goodsReceiveNote);
-  const createApInvoice = useCreateGrnApInvoice(goodsReceiveNote.id);
-
-  const canCommit = can(PERMISSIONS.procurement.goods_received_note.commit);
-  const showCreate = canCreateGrnApInvoice(goodsReceiveNote) && canCommit;
-
-  const handleCreate = () =>
-    createApInvoice.mutate(undefined, {
-      onSuccess: () => toast.success(t("jvCreateSuccess")),
-    });
 
   if (isLoading) {
     return (
@@ -197,18 +174,6 @@ export function GrnJournalTab({
         {active.map((v) => (
           <JvCard key={`${v.kind}-${v.jv.id}`} view={v} />
         ))}
-        {showCreate && (
-          <div className="flex justify-end">
-            <Button
-              type="button"
-              size="sm"
-              disabled={!canWrite || createApInvoice.isPending}
-              onClick={handleCreate}
-            >
-              {t("jvCreateApInvoice")}
-            </Button>
-          </div>
-        )}
         {reversed.length > 0 && (
           <>
             <h3 className="text-muted-foreground pt-2 text-sm font-semibold">
@@ -248,18 +213,6 @@ export function GrnJournalTab({
         <EmptyTitle>{t("tabJournal")}</EmptyTitle>
         <EmptyDescription>{description}</EmptyDescription>
       </EmptyHeader>
-      {showCreate && (
-        <EmptyContent>
-          <Button
-            type="button"
-            size="sm"
-            disabled={!canWrite || createApInvoice.isPending}
-            onClick={handleCreate}
-          >
-            {t("jvCreateApInvoice")}
-          </Button>
-        </EmptyContent>
-      )}
     </Empty>
   );
 }

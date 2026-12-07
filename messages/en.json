@@ -912,7 +912,7 @@
         "fiscalYear": "Changing this after GL periods exist shifts every period boundary.",
         "apPosting": "Used by AP Invoice posting. The External export takes accounts from the Chart of Account mapping only.",
         "allowPostToClosedPeriod": "When on, documents dated in a closed period can still be posted.",
-        "apAutoFromGrn": "When on, committing a GRN creates its AP invoice automatically.",
+        "apAutoFromGrn": "When on, committing a GRN (or saving it, under average costing) creates and posts its AP invoice automatically. If that fails, the GRN still goes through and its page offers a retry.",
         "apAutoFromGrnSetup": "Set the AP control account, AP JV prefix and reversal prefix first to turn this on.",
         "assetClearing": "Credited when an Asset Register is posted (Dr asset account of the category). Required before a register can post."
       }
@@ -7563,8 +7563,13 @@
       "jvEmptyNotCommitted": "A journal voucher is created when this goods receive note is committed.",
       "jvEmptyNotAp": "Only goods receive notes posted to accounts payable have a journal voucher.",
       "jvEmptyNoInvoice": "No AP invoice has been created for this goods receive note yet, so there is no journal voucher.",
-      "jvCreateApInvoice": "Create AP Invoice",
       "jvCreateSuccess": "AP invoice created",
+      "apPostPendingTitle": "AP invoice not posted",
+      "apPostPendingDescription": "The goods receive note went through, but its AP invoice could not be created automatically. Fix the cause (e.g. the product account mapping, or an AP period that is not open) and retry.",
+      "apPostRetry": "Retry",
+      "apPostFailedToast": "Done, but the AP invoice was not created: {reason}",
+      "apPostUpToDate": "AP already matches this goods receive note",
+      "apPostVoided": "Auto AP invoice voided",
       "jvEmptyInvoiceNoJv": "AP invoice {docNos} has no journal voucher yet.",
       "jvLoadError": "Could not load the journal voucher",
       "jvStatus": {

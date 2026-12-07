@@ -912,7 +912,7 @@
         "fiscalYear": "ถ้าเปลี่ยนหลังจากมีงวดบัญชีแล้ว ขอบเขตของทุกงวดจะเลื่อนตาม",
         "apPosting": "ใช้ตอนลงบัญชี AP Invoice — การส่งออก External ใช้บัญชีจาก Chart of Account mapping อย่างเดียว",
         "allowPostToClosedPeriod": "เปิดไว้ = เอกสารที่ลงวันที่ในงวดที่ปิดแล้วยังลงบัญชีได้",
-        "apAutoFromGrn": "เปิดไว้ = เมื่อ commit GRN ระบบสร้าง AP invoice ให้อัตโนมัติ",
+        "apAutoFromGrn": "เปิดไว้ = เมื่อ commit GRN (หรือ save เมื่อคิดต้นทุนแบบเฉลี่ย) ระบบสร้างและ post AP invoice ให้อัตโนมัติ ถ้าสร้างไม่สำเร็จ ใบรับสินค้ายังสำเร็จ และกดลองอีกครั้งได้ที่หน้าใบรับสินค้า",
         "apAutoFromGrnSetup": "ต้องตั้งบัญชีคุมเจ้าหนี้ prefix ใบสำคัญ AP และ prefix ใบกลับรายการให้ครบก่อนจึงเปิดได้",
         "assetClearing": "ฝั่งเครดิตตอนลงบัญชีทะเบียนสินทรัพย์ (เดบิตบัญชีสินทรัพย์ของหมวด) ต้องตั้งก่อนทะเบียนจึงลงบัญชีได้"
       }
@@ -7563,8 +7563,13 @@
       "jvEmptyNotCommitted": "ระบบจะสร้างใบสำคัญสมุดรายวันเมื่อ commit ใบรับสินค้านี้",
       "jvEmptyNotAp": "เฉพาะใบรับสินค้าที่ลงบัญชีเจ้าหนี้เท่านั้นที่มีใบสำคัญสมุดรายวัน",
       "jvEmptyNoInvoice": "ใบรับสินค้านี้ยังไม่มี AP invoice จึงยังไม่มีใบสำคัญสมุดรายวัน",
-      "jvCreateApInvoice": "สร้าง AP Invoice",
       "jvCreateSuccess": "สร้าง AP invoice แล้ว",
+      "apPostPendingTitle": "ยังไม่ได้สร้าง AP Invoice ของใบนี้",
+      "apPostPendingDescription": "ทำรายการใบรับสินค้าสำเร็จแล้ว แต่ระบบสร้าง AP Invoice อัตโนมัติไม่สำเร็จ แก้สาเหตุ (เช่น ผังบัญชีของสินค้า หรืองวด AP ที่ยังไม่เปิด) แล้วกดลองอีกครั้ง",
+      "apPostRetry": "ลองอีกครั้ง",
+      "apPostFailedToast": "ทำรายการสำเร็จ แต่สร้าง AP Invoice ไม่สำเร็จ: {reason}",
+      "apPostUpToDate": "AP ตรงกับใบรับสินค้านี้อยู่แล้ว",
+      "apPostVoided": "ยกเลิก AP Invoice อัตโนมัติแล้ว",
       "jvEmptyInvoiceNoJv": "AP invoice {docNos} ยังไม่มีใบสำคัญสมุดรายวัน",
       "jvLoadError": "โหลดใบสำคัญสมุดรายวันไม่สำเร็จ",
       "jvStatus": {
