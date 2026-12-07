@@ -566,6 +566,8 @@ export const API_ENDPOINTS = {
     `/api/proxy/api/${buCode}/purchase-requests/for-po`,
   PURCHASE_REQUEST_PREVIOUS_STAGES: (buCode: string, prId: string) =>
     `/api/proxy/api/${buCode}/purchase-requests/${prId}/previous-stages`,
+  PURCHASE_REQUEST_BUDGET: (buCode: string, prId: string) =>
+    `/api/proxy/api/${buCode}/purchase-requests/${prId}/budget`,
   PURCHASE_REQUEST_BATCH: (buCode: string) =>
     `/api/proxy/api/${buCode}/purchase-requests/batch`,
   PURCHASE_REQUEST_SWIPE_APPROVE: (buCode: string) =>
