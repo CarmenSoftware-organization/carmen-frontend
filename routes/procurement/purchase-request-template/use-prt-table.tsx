@@ -30,20 +30,26 @@ interface UsePrtTableOptions {
  * คอลัมน์สั้นกว้างคงที่ คำอธิบายรับที่เหลือ (`meta.grow`) — เดิมแบ่งสัดส่วนเท่ากัน บน Full HD
  * แต่ละคอลัมน์กว้าง 275px ชื่อกับเวิร์กโฟลว์ห่างกันโดยไม่จำเป็น ตารางกว้างขั้นต่ำเท่าผลรวม `size`
  * ซึ่งนับคอลัมน์ select (55) ที่หน้านี้ไม่ได้เรนเดอร์ด้วย:
- *   ครบ             55+48+220+160+160+160+100+60 = 963
- *   ไม่มีผู้สร้าง                                    = 803
- *   ไม่มีเวิร์กโฟลว์                                  = 643  (กล่องที่จอ 768 = 662)
+ *   ครบ             55+48+220+100+160+160+160+100+160+60 = 1223
+ *   ไม่มีผู้สร้าง                                            = 1063
+ *   ไม่มีเวิร์กโฟลว์                                          = 903
+ *   ไม่มีจำนวนรายการ                                         = 803
+ *   ไม่มีแก้ล่าสุด                                            = 643  (กล่องที่จอ 768 = 662)
  * `#` แสดงตลอดทุกขั้น (2026-11-18 ผู้ใช้ใช้เลขอ้างอิงแถวเวลาคุยกัน) — ไม่อยู่ในขั้นที่ซ่อน
- * ซ่อนเลขลำดับก่อน (บอกอะไรน้อยสุด) แล้วผู้สร้าง แล้วเวิร์กโฟลว์ · จุดเปลี่ยนขั้นตั้งสูงกว่าผลรวม
- * 35px — คอลัมน์รองกลับมาเมื่อคำอธิบายได้ที่ ~195px แล้วเท่านั้น
- * ของที่ซ่อนยังดูได้: เวิร์กโฟลว์ = มุมมองการ์ด/หน้ารายละเอียด · ผู้สร้าง = Activity ของแถว ·
- * คอลัมน์ที่ผู้ใช้เปิดเพิ่มเอง (created, updated) ไม่นับในงบ — เกินกล่องก็เลื่อนแนวนอนในกรอบเอง
+ * ซ่อนผู้สร้างก่อน (Updated บอกชื่อคนแก้ล่าสุดอยู่แล้ว) แล้วเวิร์กโฟลว์ แล้วจำนวนรายการ
+ * แล้วแก้ล่าสุด · จุดเปลี่ยนขั้นตั้งสูงกว่าผลรวม ~35px — คอลัมน์รองกลับมาเมื่อคำอธิบายได้ที่
+ * ~195px แล้วเท่านั้น
+ * ของที่ซ่อนยังดูได้: เวิร์กโฟลว์/จำนวนรายการ/แก้ล่าสุด = มุมมองการ์ด · ผู้สร้าง = Activity ของแถว ·
+ * Updated แสดงเป็น default (2026-12-08 ผู้ใช้สั่ง คู่กับเรียงตามแก้ล่าสุด) จึงนับในงบ ·
+ * คอลัมน์ที่ผู้ใช้เปิดเพิ่มเอง (created) ไม่นับในงบ — เกินกล่องก็เลื่อนแนวนอนในกรอบเอง
  */
 function columnTier(width: number | undefined) {
   const w = width ?? Number.POSITIVE_INFINITY;
   return {
-    showCreatedBy: w >= 1000,
-    showWorkflow: w >= 840,
+    showCreatedBy: w >= 1260,
+    showWorkflow: w >= 1100,
+    showItemCount: w >= 940,
+    showUpdated: w >= 840,
   };
 }
 
@@ -58,9 +64,11 @@ export function usePrtTable({
 }: UsePrtTableOptions) {
   "use no memo";
 
+  const t = useTranslations("procurement.purchaseRequestTemplate");
   const tfl = useTranslations("field");
   const { dateTimeFormat } = useProfile();
-  const { showCreatedBy, showWorkflow } = columnTier(containerWidth);
+  const { showCreatedBy, showWorkflow, showItemCount, showUpdated } =
+    columnTier(containerWidth);
 
   const columns: ColumnDef<PurchaseRequestTemplate>[] = [
     {
@@ -75,6 +83,31 @@ export function usePrtTable({
       ),
       size: 220,
       meta: { headerTitle: tfl("name") },
+    },
+    {
+      // จำนวนรายการในแม่แบบ — คนเลือกแม่แบบไปเปิดใบขอซื้อดูขนาดใบได้ทันที และแม่แบบที่
+      // ยังว่างเอาไปใช้ไม่ได้ จึงเตือนตั้งแต่หน้ารายการ · list API ส่งรายการมาครบทั้งชุด
+      // อยู่แล้ว นับฝั่ง FE ได้ · ไม่ให้เรียงเพราะ backend ไม่มีคอลัมน์นับ
+      id: "item_count",
+      accessorFn: (row) => row.purchase_request_template_detail?.length ?? 0,
+      header: () => <span className="block text-right">{tfl("items")}</span>,
+      cell: ({ row }) => {
+        const count =
+          row.original.purchase_request_template_detail?.length ?? 0;
+        if (count === 0) {
+          return <span className="text-warning-ink">{t("noItems")}</span>;
+        }
+        return (
+          <span className="tabular-nums">{t("itemsCount", { count })}</span>
+        );
+      },
+      size: 100,
+      enableSorting: false,
+      meta: {
+        headerTitle: tfl("items"),
+        cellClassName: "text-right whitespace-nowrap",
+        skeleton: columnSkeletons.textShort,
+      },
     },
     {
       id: "workflow_name",
@@ -151,6 +184,8 @@ export function usePrtTable({
   const hidden = new Set<string>([
     ...(showCreatedBy ? [] : ["created_by"]),
     ...(showWorkflow ? [] : ["workflow_name"]),
+    ...(showItemCount ? [] : ["item_count"]),
+    ...(showUpdated ? [] : ["updated_at"]),
   ]);
   const visibleColumns = columns.filter((c) => {
     const key =
@@ -166,9 +201,10 @@ export function usePrtTable({
     tableConfig,
     onDelete,
     hideStatus: true,
-    // คอลัมน์ audit ซ่อนเป็น default (เปิดได้จากเมนู Toggle Columns)
+    // Created ซ่อนเป็น default (เปิดได้จากเมนู Toggle Columns) · Updated แสดงเลย —
+    // หน้านี้เรียงตามแก้ล่าสุดเป็นค่าเริ่มต้น คอลัมน์ที่ใช้เรียงต้องเห็น
     initialState: {
-      columnVisibility: { created_at: false, updated_at: false },
+      columnVisibility: { created_at: false },
     },
     activity: { id: (r) => r.id, label: (r) => r.name },
   });

@@ -37,6 +37,8 @@ import { listGridMaxH } from "@/components/share/list-grid-max-h";
 import { DocumentListActions } from "@/components/share/document-list-actions";
 import { rowNumber } from "@/lib/row-number";
 
+const PRT_DEFAULT_SORT = "updated_at:desc";
+
 export default function PrtComponent() {
   const t = useTranslations("procurement.purchaseRequestTemplate");
   const tc = useTranslations("common");
@@ -53,7 +55,10 @@ export default function PrtComponent() {
   const { dateTimeFormat } = useProfile();
   const deletePrt = useDeletePrt();
   const { exportPrt, isExporting } = useExportPrt();
-  const { params, search, setSearch, tableConfig } = useDataGridState();
+  // แม่แบบที่เพิ่งแก้คือของที่กำลังใช้อยู่ — เรียงแก้ล่าสุดขึ้นก่อน (ผู้ใช้สั่ง 2026-12-08)
+  const { params, search, setSearch, tableConfig } = useDataGridState({
+    defaultSort: PRT_DEFAULT_SORT,
+  });
 
   const isGridMode = isMobile || displayMode === "grid";
   const useInfiniteScroll = !!isMobile;
@@ -73,6 +78,7 @@ export default function PrtComponent() {
   const lf = useListFilters({
     pageKey: LIST_PAGE_KEYS.PURCHASE_REQUEST_TEMPLATE,
     fields: prtFilterFields,
+    defaultSort: PRT_DEFAULT_SORT,
   });
 
   const queryParams = { ...params, filter: lf.filterParam };
@@ -100,6 +106,11 @@ export default function PrtComponent() {
         params: queryParams,
         columns: [
           { header: tfl("name"), value: (r) => r.name, width: 28 },
+          {
+            header: tfl("items"),
+            value: (r) => r.purchase_request_template_detail?.length ?? 0,
+            width: 10,
+          },
           {
             header: tfl("workflow"),
             value: (r) => r.workflow?.name,

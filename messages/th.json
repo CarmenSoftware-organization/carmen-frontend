@@ -7289,6 +7289,7 @@
       "addItem": "เพิ่มรายการ",
       "selectWorkflowFirst": "เลือกเวิร์กโฟลว์ก่อน แล้วค่อยเพิ่มรายการ",
       "noItems": "ยังไม่มีรายการ",
+      "itemsCount": "{count} รายการ",
       "noItemsDesc": "เพิ่มรายการในแม่แบบนี้",
       "removeItem": "ลบรายการ",
       "namePlaceholder": "เช่น แม่แบบอาหาร",
