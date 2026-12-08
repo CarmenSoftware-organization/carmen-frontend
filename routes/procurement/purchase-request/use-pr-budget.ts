@@ -3,7 +3,7 @@ import { useBuCode } from "@/hooks/use-bu-code";
 import { httpClient } from "@/lib/http-client";
 import { API_ENDPOINTS } from "@/constant/api-endpoints";
 import { QUERY_KEYS } from "@/constant/query-keys";
-import { ApiError } from "@/lib/api-error";
+import { ApiError, ERROR_CODES } from "@/lib/api-error";
 
 /**
  * สถานะของแถวงบเทียบกับใบขอซื้อ — `no_budget` = ไม่มีบรรทัดงบของบัญชี + cost center นั้น ·
@@ -67,5 +67,13 @@ export function usePrBudget(prId: string | undefined, enabled = true) {
       return json.data as PrBudget;
     },
     enabled: !!buCode && !!prId && enabled,
+    // หน้าใบที่มีหลายบรรทัดยิง request เกินเพดานฝั่ง client (50 ครั้ง/10 วินาที ใน http-client)
+    // ตอนโหลด — เปิดแท็บเร็วจึงโดนปัดก่อนถึง server ทั้งที่รอไม่กี่วินาทีก็ผ่าน
+    // ค่า default ของแอปไม่ retry 4xx จึงต้องบอกเองว่า 429 ตัวนี้รอแล้วลองใหม่ได้
+    retry: (failureCount, error) =>
+      error instanceof ApiError &&
+      error.code === ERROR_CODES.RATE_LIMITED &&
+      failureCount < 4,
+    retryDelay: 3000,
   });
 }
