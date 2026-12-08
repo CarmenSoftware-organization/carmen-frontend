@@ -4,8 +4,8 @@ import type { ParamsDto } from "@/types/params";
 import {
   budgetRepository as repository,
   type BudgetUpdateInput,
-} from "./budget-repository";
-import type { BudgetCopyTarget } from "./budget-types";
+} from "@/lib/gl-budget-repository";
+import type { BudgetCopyTarget } from "@/types/gl-budget";
 
 export const BUDGET_QUERY_KEYS = {
   root: (buCode: string) => ["gl-budgets", buCode] as const,

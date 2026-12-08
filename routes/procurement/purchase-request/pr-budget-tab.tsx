@@ -6,8 +6,9 @@ import {
   ArrowUp,
   ArrowUpDown,
   CirclePlus,
-  ExternalLink,
   MoreHorizontal,
+  Pencil,
+  Trash2,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -24,11 +25,14 @@ import { PERMISSIONS } from "@/constant/permissions";
 import { useCan } from "@/hooks/use-can";
 import { useAmountFormatter } from "@/hooks/use-number-formatter";
 import {
+  poolKey,
+  rowKey,
   usePrBudget,
   type PrBudget,
   type PrBudgetRow,
   type PrBudgetStatus,
 } from "./use-pr-budget";
+import { PrBudgetDialog, PrBudgetRemoveDialog } from "./pr-budget-dialog";
 
 // หัวคอลัมน์ตัดบรรทัดได้เหมือน design ("Hard / Commitment") — ตารางจึงพอดีกล่องที่ 1366 โดยไม่ต้องเลื่อน
 const TH = "px-3 py-2 text-xs font-medium align-middle";
@@ -78,27 +82,11 @@ function Money({ value }: { readonly value: number | null }) {
   return <>{value === null ? "—" : format(value)}</>;
 }
 
-/** ชื่อ location ของบรรทัดในใบที่ตกแถวนี้ · ไม่มี = ใช้ชื่อ cost center */
-function locationText(row: PrBudgetRow): string {
-  return (
-    row.locations?.join(", ") ||
-    row.cost_center_name ||
-    row.cost_center_code ||
-    ""
-  );
-}
+const locationText = (row: PrBudgetRow): string => row.location_name ?? "";
 
-/** ชื่อหมวดสินค้าของบรรทัดในใบที่ตกแถวนี้ · ไม่มี = ใช้ชื่อบัญชี */
-function categoryText(row: PrBudgetRow): string {
-  return row.categories?.join(", ") || row.account_name || "";
-}
-
-function accountText(row: PrBudgetRow): string {
-  if (!row.account_code) return "";
-  return row.account_name
-    ? `${row.account_code} · ${row.account_name}`
-    : row.account_code;
-}
+/** Budget Category ของ design = ชื่อบัญชี GL ที่ location × สินค้านั้นลงบัญชี */
+const categoryText = (row: PrBudgetRow): string =>
+  row.account_name || row.account_code || "";
 
 function sortValue(row: PrBudgetRow, key: SortKey): string | number | null {
   if (key === "location") return locationText(row).toLowerCase();
@@ -128,13 +116,9 @@ function matches(row: PrBudgetRow, search: string, statuses: string): boolean {
   if (statuses && !statuses.split(",").includes(row.status)) return false;
   const q = search.trim().toLowerCase();
   if (!q) return true;
-  return [
-    locationText(row),
-    categoryText(row),
-    row.cost_center_code,
-    row.cost_center_name,
-    accountText(row),
-  ].some((v) => v?.toLowerCase().includes(q));
+  return [locationText(row), categoryText(row), row.account_code].some((v) =>
+    v?.toLowerCase().includes(q),
+  );
 }
 
 function SortHeader({
@@ -176,43 +160,28 @@ function SortHeader({
   );
 }
 
+interface RowActions {
+  readonly onEdit: (row: PrBudgetRow) => void;
+  readonly onRemove: (row: PrBudgetRow) => void;
+}
+
 function BudgetRow({
   row,
-  glBudgetHref,
+  hasActionsColumn,
+  actions,
 }: {
   readonly row: PrBudgetRow;
-  readonly glBudgetHref?: string;
+  readonly hasActionsColumn: boolean;
+  /** ไม่มี = ไม่มีชุดงบ active ให้เขียน: ช่อง Actions ว่าง */
+  readonly actions?: RowActions;
 }) {
   const t = useTranslations("procurement.purchaseRequest.budget");
   const num = `${TD} text-right whitespace-nowrap tabular-nums`;
-  const location = locationText(row);
-  const category = categoryText(row);
-  const costCenter = row.cost_center_name ?? row.cost_center_code;
-  const account = accountText(row);
+  const hasBudget = row.total_budget !== null;
   return (
     <tr className="border-b last:border-b-0">
-      <td className={TD}>
-        <div className="font-medium">{location || t("noCostCenter")}</div>
-        {/* cost center ที่งบผูกอยู่ — บอกไว้ใต้ชื่อ location เมื่อเป็นคนละชื่อ */}
-        {location && location !== costCenter && (
-          <div className="text-muted-foreground text-xs">
-            {costCenter ?? t("noCostCenter")}
-          </div>
-        )}
-      </td>
-      <td className={TD}>
-        <div>{category || account || t("noAccount")}</div>
-        {category && category !== row.account_name && (
-          <div className="text-muted-foreground text-xs tabular-nums">
-            {account || t("noAccount")}
-          </div>
-        )}
-        {!category && account && row.account_name && (
-          <div className="text-muted-foreground text-xs tabular-nums">
-            {row.account_code}
-          </div>
-        )}
-      </td>
+      <td className={`${TD} font-medium`}>{locationText(row) || "—"}</td>
+      <td className={TD}>{categoryText(row) || "—"}</td>
       <td className={`${num} font-medium`}>
         <Money value={row.total_budget} />
       </td>
@@ -234,28 +203,42 @@ function BudgetRow({
       <td className={`${TD} whitespace-nowrap`}>
         <StatusBadge status={row.status} />
       </td>
-      {glBudgetHref && (
+      {hasActionsColumn && (
         <td className={`${TD} text-center`}>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="size-7"
-                aria-label={t("actions")}
-              >
-                <MoreHorizontal className="size-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem asChild>
-                <Link to={glBudgetHref}>
-                  <ExternalLink className="size-4" />
-                  {t("openGlBudget")}
-                </Link>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          {/* แถวที่หาบัญชีไม่ได้ไม่มีก้อนงบให้ตั้ง */}
+          {actions && row.chart_of_accounts_id && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="size-7"
+                  aria-label={t("actions")}
+                >
+                  <MoreHorizontal className="size-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onSelect={() => actions.onEdit(row)}>
+                  {hasBudget ? (
+                    <Pencil className="size-4" />
+                  ) : (
+                    <CirclePlus className="size-4" />
+                  )}
+                  {hasBudget ? t("editBudget") : t("addBudget")}
+                </DropdownMenuItem>
+                {hasBudget && (
+                  <DropdownMenuItem
+                    variant="destructive"
+                    onSelect={() => actions.onRemove(row)}
+                  >
+                    <Trash2 className="size-4" />
+                    {t("removeBudget")}
+                  </DropdownMenuItem>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
         </td>
       )}
     </tr>
@@ -280,14 +263,15 @@ function SummaryFigure({
 }
 
 /**
- * แท็บ Budgets ของใบขอซื้อ (design "Budget Allocation") — งบมาจาก GL Budget (ตั้งที่หน้า GL Budget)
- * แถว = cost center × บัญชี GL ที่บรรทัดของใบจะลงบัญชี แสดงเป็น Location / Budget Category ของบรรทัดในใบ
- * Soft = PR ที่ส่งอนุมัติแล้วจนกว่าจะถูกหยิบไปทำ PO + PO ที่ยังไม่รับของ · Hard = AP ทั้งหมดหักด้วย credit note
- * Add Budget และเมนู Actions พาไปหน้า GL Budget (แท็บนี้ไม่แก้งบเอง) จึงมีเฉพาะผู้ที่มีสิทธิ์หน้านั้น
+ * แท็บ Budgets ของใบขอซื้อ (design "Budget Allocation") — งบมาจากชุดงบ GL ที่ active ของปี
+ * แถว = Location × Budget Category (ชื่อบัญชี GL ที่ location นั้นลงบัญชี) · ทุกยอดนับในงวด GL ของวันที่ใบขอซื้อ
+ * Soft = PR ที่ส่งอนุมัติแล้วจนกว่าจะถูกหยิบไปทำ PO + PO ที่ยังไม่รับของ · Hard = AP ที่ posted หักด้วย credit note
+ * Add Budget และเมนู ⋯ แก้งบของงวดนั้นได้ในแท็บ (เขียนลง GL Budget) จึงมีเฉพาะผู้ที่แก้ GL Budget ได้ —
+ * การเพิ่มบรรทัดลงชุดที่มีอยู่เป็น PATCH ฝั่ง backend จึงใช้สิทธิ์ update ทั้ง Add / Edit / Remove
  */
 export function PrBudgetTab({ prId }: { readonly prId: string }) {
   const t = useTranslations("procurement.purchaseRequest.budget");
-  const { can } = useCan();
+  const { can, canWrite } = useCan();
   const { data, isLoading, isError } = usePrBudget(prId);
 
   if (isLoading) return <Skeleton className="h-40 w-full" />;
@@ -299,25 +283,30 @@ export function PrBudgetTab({ prId }: { readonly prId: string }) {
       glBudgetHref={
         can(PERMISSIONS.accounting.gl_budget.view) ? GL_BUDGET_PATH : undefined
       }
-      canAddBudget={can(PERMISSIONS.accounting.gl_budget.create)}
+      canEditBudget={canWrite && can(PERMISSIONS.accounting.gl_budget.update)}
     />
   );
 }
+
+type Editing =
+  | { readonly mode: "add" }
+  | { readonly mode: "edit" | "remove"; readonly row: PrBudgetRow };
 
 /** ตัววาดของแท็บ — แยกจากการโหลดข้อมูลและการเช็คสิทธิ์ */
 export function PrBudgetView({
   data,
   glBudgetHref,
-  canAddBudget = false,
+  canEditBudget = false,
 }: {
   readonly data: PrBudget;
   readonly glBudgetHref?: string;
-  readonly canAddBudget?: boolean;
+  readonly canEditBudget?: boolean;
 }) {
   const t = useTranslations("procurement.purchaseRequest.budget");
   const [search, setSearch] = useState("");
   const [statuses, setStatuses] = useState("");
   const [sort, setSort] = useState<Sort | null>(null);
+  const [editing, setEditing] = useState<Editing | null>(null);
   const rows = useMemo(
     () =>
       sortRows(
@@ -337,7 +326,24 @@ export function PrBudgetView({
       return cur.desc ? null : { key, desc: true };
     });
   const head = { sort, onSort };
-  const columns = glBudgetHref ? 10 : 9;
+  const columns = canEditBudget ? 10 : 9;
+  // แถวที่ยังไม่มีงบ หนึ่งแถวต่อก้อนงบ — ตัวเลือกของ Add Budget
+  const seen = new Set<string>();
+  const candidates = data.rows.filter((r) => {
+    if (!r.chart_of_accounts_id || r.total_budget !== null) return false;
+    if (seen.has(poolKey(r))) return false;
+    seen.add(poolKey(r));
+    return true;
+  });
+  // ไม่มีชุดงบ active = ไม่มีที่ให้เขียน
+  const hasBudgetSet = data.budget_id !== null && data.period_no !== null;
+  const actions: RowActions | undefined =
+    canEditBudget && hasBudgetSet
+      ? {
+          onEdit: (row: PrBudgetRow) => setEditing({ mode: "edit", row }),
+          onRemove: (row: PrBudgetRow) => setEditing({ mode: "remove", row }),
+        }
+      : undefined;
 
   return (
     <section className="space-y-4">
@@ -363,12 +369,19 @@ export function PrBudgetView({
               label: t(`status.${s}`),
             }))}
           />
-          {glBudgetHref && canAddBudget && (
-            <Button asChild size="sm">
-              <Link to={glBudgetHref}>
-                <CirclePlus className="size-4" />
-                {t("addBudget")}
-              </Link>
+          {canEditBudget && (
+            <Button
+              size="sm"
+              disabled={!hasBudgetSet || candidates.length === 0}
+              title={
+                hasBudgetSet && candidates.length === 0
+                  ? t("allRowsBudgeted")
+                  : undefined
+              }
+              onClick={() => setEditing({ mode: "add" })}
+            >
+              <CirclePlus className="size-4" />
+              {t("addBudget")}
             </Button>
           )}
         </div>
@@ -419,7 +432,7 @@ export function PrBudgetView({
                 sortKey="status"
                 {...head}
               />
-              {glBudgetHref && (
+              {canEditBudget && (
                 <th className={`${TH} text-center`} rowSpan={2}>
                   {t("actions")}
                 </th>
@@ -451,9 +464,10 @@ export function PrBudgetView({
             ) : (
               rows.map((row) => (
                 <BudgetRow
-                  key={`${row.account_code}|${row.cost_center_id}`}
+                  key={rowKey(row)}
                   row={row}
-                  glBudgetHref={glBudgetHref}
+                  hasActionsColumn={canEditBudget}
+                  actions={actions}
                 />
               ))
             )}
@@ -485,7 +499,15 @@ export function PrBudgetView({
         </div>
       </div>
       <p className="text-muted-foreground text-xs">
-        {budgetSource(t, data.fiscal_year, data.revision)}
+        {budgetSource(t, data)}
+        {data.fiscal_year !== null && !hasBudgetSet && glBudgetHref && (
+          <>
+            {" "}
+            <Link to={glBudgetHref} className="underline">
+              {t("openGlBudget")}
+            </Link>
+          </>
+        )}
         {data.summary.unbudgeted_request > 0 && (
           <>
             {" "}
@@ -493,6 +515,26 @@ export function PrBudgetView({
           </>
         )}
       </p>
+
+      {canEditBudget && hasBudgetSet && (
+        <>
+          <PrBudgetDialog
+            open={editing?.mode === "add" || editing?.mode === "edit"}
+            onOpenChange={(open) => {
+              if (!open) setEditing(null);
+            }}
+            data={data}
+            row={editing?.mode === "edit" ? editing.row : null}
+            candidates={candidates}
+            glBudgetHref={glBudgetHref}
+          />
+          <PrBudgetRemoveDialog
+            row={editing?.mode === "remove" ? editing.row : null}
+            onClose={() => setEditing(null)}
+            data={data}
+          />
+        </>
+      )}
     </section>
   );
 }
@@ -503,15 +545,19 @@ function UnbudgetedNote({ value }: { readonly value: number }) {
   return <>{t("unbudgetedNote", { amount: format(value) })}</>;
 }
 
-/** บรรทัดใต้ตาราง: งบที่ใช้เทียบมาจากปีไหน revision ไหน หรือไม่มีเพราะอะไร */
+/** บรรทัดใต้ตาราง: ยอดในตารางเป็นของงวดไหน เทียบกับชุดงบไหน หรือไม่มีงบเพราะอะไร */
 function budgetSource(
   t: ReturnType<typeof useTranslations>,
-  fiscalYear: number | null,
-  revision: number | null,
+  data: PrBudget,
 ): string {
-  if (fiscalYear === null) return t("noGlYear");
-  if (revision === null) return t("noBudgetForYear", { year: fiscalYear });
-  return revision === 0
-    ? t("sourceAnnual", { year: fiscalYear })
-    : t("sourceRevision", { year: fiscalYear, revision });
+  if (data.fiscal_year === null || data.period_no === null)
+    return t("noGlYear");
+  const period = {
+    period: data.period_no,
+    year: data.fiscal_year,
+    start: data.period_start ?? "",
+    end: data.period_end ?? "",
+  };
+  if (data.budget_id === null) return t("noActiveBudget", period);
+  return t("source", { ...period, name: data.budget_name ?? "" });
 }

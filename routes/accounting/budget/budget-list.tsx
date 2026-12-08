@@ -45,13 +45,13 @@ import {
   groupBudgetLines,
   groupDelta,
 } from "./budget-groups";
-import { type Budget, type BudgetDetail } from "./budget-types";
+import { type Budget, type BudgetDetail } from "@/types/gl-budget";
 import {
   useBudget,
   useBudgetsOfYear,
   useCopyBudget,
   useUpdateBudget,
-} from "./use-budget";
+} from "@/hooks/use-gl-budget";
 import { type GroupLabeled, useBudgetLabels } from "./use-budget-labels";
 import { usePreviousYearGroups } from "./use-previous-year-groups";
 

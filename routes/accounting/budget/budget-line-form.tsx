@@ -35,14 +35,14 @@ import {
   identityChanged,
 } from "./budget-groups";
 import { budgetGroupFormSchema } from "./budget-group-form-schema";
-import { type BudgetDetail, MAX_BUDGET_REVISIONS } from "./budget-types";
+import { type BudgetDetail, MAX_BUDGET_REVISIONS } from "@/types/gl-budget";
 import { PreviousYearLineDialog } from "./previous-year-line-dialog";
 import { BudgetLineWorksheet, focusBudgetCell } from "./budget-line-worksheet";
 import {
   BUDGET_QUERY_KEYS,
   useCreateBudget,
   useUpdateBudget,
-} from "./use-budget";
+} from "@/hooks/use-gl-budget";
 
 const FORM_ID = "budget-line-form";
 const LIST_PATH = "/general-ledger/budget";

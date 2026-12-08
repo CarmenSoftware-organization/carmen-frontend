@@ -3,7 +3,7 @@ import type {
   BudgetLine,
   BudgetLineInput,
   BudgetLinesDelta,
-} from "./budget-types";
+} from "@/types/gl-budget";
 
 const PERIODS = 12;
 
