@@ -7289,6 +7289,7 @@
       "addItem": "Add Item",
       "selectWorkflowFirst": "Select a workflow first, then add items.",
       "noItems": "No Items Yet",
+      "itemsCount": "{count, plural, =1 {# item} other {# items}}",
       "noItemsDesc": "Add items to this template.",
       "removeItem": "Remove Item",
       "namePlaceholder": "e.g. Food Template",
