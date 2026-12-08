@@ -8,6 +8,13 @@ import SearchInput from "@/components/search-input";
 import { usePurchaseRequestTemplates } from "../use-purchase-request";
 import { useCreatableWorkflows } from "@/hooks/use-workflow";
 import { WORKFLOW_TYPE } from "@/types/workflows";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import TemplateCard from "./template-card";
 import { QtyStep } from "./qty-step";
 import type { PurchaseRequestTemplate } from "@/types/purchase-request";
@@ -15,6 +22,7 @@ import type { PurchaseRequestTemplate } from "@/types/purchase-request";
 const PR_LIST_PATH = "/procurement/purchase-request";
 /** เพดานต่อครั้ง — ไม่ใช้ perpage=-1 (ดึงทั้งตารางพร้อมรายการทุกใบ) */
 const TEMPLATE_PAGE_SIZE = 100;
+const ALL_WORKFLOWS = "_all";
 
 /**
  * เริ่มใบขอซื้อจากเทมเพลต — สองขั้นในหน้าเดียว: เลือกเทมเพลต → กรอกจำนวน
@@ -25,8 +33,11 @@ const TEMPLATE_PAGE_SIZE = 100;
  */
 export function FromTemplateContent() {
   const t = useTranslations("procurement.purchaseRequest");
+  const tc = useTranslations("common");
+  const tfl = useTranslations("field");
   const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState("");
+  const [workflowId, setWorkflowId] = useState(ALL_WORKFLOWS);
   const [selected, setSelected] = useState<PurchaseRequestTemplate | null>(
     null,
   );
@@ -50,13 +61,16 @@ export function FromTemplateContent() {
   const isLoading = isLoadingWorkflows || isLoadingTemplates;
 
   const term = searchTerm.trim().toLowerCase();
-  const filteredTemplates = !term
-    ? (templates ?? [])
-    : (templates ?? []).filter(
-        (template) =>
-          template.name?.toLowerCase().includes(term) ||
-          template.workflow?.name?.toLowerCase().includes(term),
-      );
+  // กรองฝั่ง client จากชุดที่โหลดมาแล้ว (ได้ครบถึง 100 ใบ) — สลับ workflow ไม่ต้องยิงซ้ำ
+  const filteredTemplates = (templates ?? []).filter(
+    (template) =>
+      (workflowId === ALL_WORKFLOWS || template.workflow?.id === workflowId) &&
+      (!term ||
+        template.name?.toLowerCase().includes(term) ||
+        template.workflow?.name?.toLowerCase().includes(term)),
+  );
+  // สร้างได้ workflow เดียว = ทุกใบเป็น workflow นั้นอยู่แล้ว ตัวกรองไม่มีอะไรให้เลือก
+  const showWorkflowFilter = creatableWorkflows.length > 1;
 
   const hasTemplates = !isLoading && !!templates && templates.length > 0;
 
@@ -95,12 +109,37 @@ export function FromTemplateContent() {
 
       <div className="space-y-4">
         {hasTemplates && (
-          <SearchInput
-            defaultValue={searchTerm}
-            onSearch={setSearchTerm}
-            onInputChange={setSearchTerm}
-            containerClassName="w-full max-w-96"
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            {/* ห่อเอง — ในแถว flex ตัว container ของ SearchInput หดตามเนื้อหา ไม่ยืดถึง max-w */}
+            <div className="w-full max-w-96">
+              <SearchInput
+                defaultValue={searchTerm}
+                onSearch={setSearchTerm}
+                onInputChange={setSearchTerm}
+                containerClassName="w-full"
+              />
+            </div>
+            {showWorkflowFilter && (
+              <Select value={workflowId} onValueChange={setWorkflowId}>
+                <SelectTrigger
+                  aria-label={tfl("workflow")}
+                  className="w-full sm:w-56"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={ALL_WORKFLOWS}>
+                    {tfl("workflow")}: {tc("all")}
+                  </SelectItem>
+                  {creatableWorkflows.map((wf) => (
+                    <SelectItem key={wf.id} value={wf.id}>
+                      {wf.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          </div>
         )}
         {isLoading && (
           <div className="flex items-center justify-center py-16">
