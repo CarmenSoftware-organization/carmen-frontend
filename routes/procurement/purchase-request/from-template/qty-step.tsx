@@ -23,7 +23,6 @@ import { DataGridTable } from "@/components/ui/data-grid/data-grid-table";
 import { DataGridColumnHeader } from "@/components/ui/data-grid/data-grid-column-header";
 import { NameWithSubtext } from "@/components/share/name-with-sub-text";
 import { TemplateStepNav } from "./template-step-nav";
-import { cn } from "@/lib/utils";
 import type {
   PurchaseRequestTemplate,
   PurchaseRequestTemplateDetail,
@@ -200,8 +199,18 @@ export function QtyStep({ template, onBack, onContinue }: QtyStepProps) {
         subtitle={t("templateQtyDesc")}
         onBack={onBack}
         actions={
-          // ปุ่มที่กดไม่ได้ไม่มี tooltip — บอกเหตุผลใต้ปุ่มตรง ๆ
-          <div className="flex flex-col items-end gap-1">
+          // ปุ่มที่กดไม่ได้ไม่มี tooltip — บอกเหตุผลข้างปุ่มตรง ๆ
+          // บรรทัดเดียวกับปุ่ม ไม่วางใต้ปุ่ม: กลุ่มปุ่มสูงสองบรรทัดแล้วหัวจัดชื่อกลางแนวตั้ง
+          // ชื่อเลยตกต่ำกว่าลูกศรย้อนกลับ · ถอดทิ้งได้เลยเมื่อกรอกแล้ว (ไม่กระทบความสูงหัว)
+          <div className="flex items-center gap-2">
+            {pickedItems.length === 0 && (
+              <p
+                id="template-qty-hint"
+                className="text-muted-foreground text-micro text-right"
+              >
+                {t("templateQtyRequired")}
+              </p>
+            )}
             <Button
               size="sm"
               onClick={() =>
@@ -220,17 +229,6 @@ export function QtyStep({ template, onBack, onContinue }: QtyStepProps) {
               {tc("next")}
               <ArrowRight />
             </Button>
-            {/* invisible ไม่ถอดทิ้ง — กรอกตัวแรกแล้วหัวไม่หดจนแถบขั้นตอนกระโดด */}
-            <p
-              id="template-qty-hint"
-              aria-hidden={pickedItems.length > 0}
-              className={cn(
-                "text-muted-foreground text-micro text-right",
-                pickedItems.length > 0 && "invisible",
-              )}
-            >
-              {t("templateQtyRequired")}
-            </p>
           </div>
         }
       />
