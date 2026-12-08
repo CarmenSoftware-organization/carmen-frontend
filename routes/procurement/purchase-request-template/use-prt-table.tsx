@@ -31,22 +31,23 @@ interface UsePrtTableOptions {
  * แต่ละคอลัมน์กว้าง 275px ชื่อกับเวิร์กโฟลว์ห่างกันโดยไม่จำเป็น ตารางกว้างขั้นต่ำเท่าผลรวม `size`
  * ซึ่งนับคอลัมน์ select (55) ที่หน้านี้ไม่ได้เรนเดอร์ด้วย:
  *   ครบ             55+48+220+100+160+160+160+100+160+60 = 1223
- *   ไม่มีผู้สร้าง                                            = 1063
+ *   ไม่มีวันที่สร้าง                                            = 1063
  *   ไม่มีเวิร์กโฟลว์                                          = 903
  *   ไม่มีจำนวนรายการ                                         = 803
  *   ไม่มีแก้ล่าสุด                                            = 643  (กล่องที่จอ 768 = 662)
  * `#` แสดงตลอดทุกขั้น (2026-11-18 ผู้ใช้ใช้เลขอ้างอิงแถวเวลาคุยกัน) — ไม่อยู่ในขั้นที่ซ่อน
- * ซ่อนผู้สร้างก่อน (Updated บอกชื่อคนแก้ล่าสุดอยู่แล้ว) แล้วเวิร์กโฟลว์ แล้วจำนวนรายการ
+ * ซ่อน Created ก่อน (Updated บอกวันที่ + คนแก้ล่าสุดอยู่แล้ว) แล้วเวิร์กโฟลว์ แล้วจำนวนรายการ
  * แล้วแก้ล่าสุด · จุดเปลี่ยนขั้นตั้งสูงกว่าผลรวม ~35px — คอลัมน์รองกลับมาเมื่อคำอธิบายได้ที่
  * ~195px แล้วเท่านั้น
- * ของที่ซ่อนยังดูได้: เวิร์กโฟลว์/จำนวนรายการ/แก้ล่าสุด = มุมมองการ์ด · ผู้สร้าง = Activity ของแถว ·
- * Updated แสดงเป็น default (2026-12-08 ผู้ใช้สั่ง คู่กับเรียงตามแก้ล่าสุด) จึงนับในงบ ·
- * คอลัมน์ที่ผู้ใช้เปิดเพิ่มเอง (created) ไม่นับในงบ — เกินกล่องก็เลื่อนแนวนอนในกรอบเอง
+ * ของที่ซ่อนยังดูได้: เวิร์กโฟลว์/จำนวนรายการ/สร้าง/แก้ล่าสุด = มุมมองการ์ด · Activity ของแถว ·
+ * Created + Updated แสดงเป็น default (2026-12-08 ผู้ใช้สั่ง คู่กับเรียงตามแก้ล่าสุด) จึงนับ
+ * ในงบ · Created แทนคอลัมน์ Created By (ชื่อผู้สร้างอยู่ในเซลล์ Created แล้ว ไม่ให้ซ้ำสองช่อง)
+ * Created By จึงซ่อนเป็น default เปิดเองจากเมนูได้ แต่ไม่นับในงบ — เกินกล่องก็เลื่อนแนวนอนในกรอบเอง
  */
 function columnTier(width: number | undefined) {
   const w = width ?? Number.POSITIVE_INFINITY;
   return {
-    showCreatedBy: w >= 1260,
+    showCreated: w >= 1260,
     showWorkflow: w >= 1100,
     showItemCount: w >= 940,
     showUpdated: w >= 840,
@@ -67,7 +68,7 @@ export function usePrtTable({
   const t = useTranslations("procurement.purchaseRequestTemplate");
   const tfl = useTranslations("field");
   const { dateTimeFormat } = useProfile();
-  const { showCreatedBy, showWorkflow, showItemCount, showUpdated } =
+  const { showCreated, showWorkflow, showItemCount, showUpdated } =
     columnTier(containerWidth);
 
   const columns: ColumnDef<PurchaseRequestTemplate>[] = [
@@ -182,7 +183,7 @@ export function usePrtTable({
   // ซ่อนผ่านรายการคอลัมน์ ไม่ใช่ CSS — ความกว้างขั้นต่ำของตารางที่มีคอลัมน์ยืดคิดจากทุกคอลัมน์
   // ที่ TanStack ถือว่ามองเห็น · ตัดออกจากรายการเลย เมนู Toggle Columns ของผู้ใช้จึงไม่ถูกทับ
   const hidden = new Set<string>([
-    ...(showCreatedBy ? [] : ["created_by"]),
+    ...(showCreated ? [] : ["created_at"]),
     ...(showWorkflow ? [] : ["workflow_name"]),
     ...(showItemCount ? [] : ["item_count"]),
     ...(showUpdated ? [] : ["updated_at"]),
@@ -201,10 +202,10 @@ export function usePrtTable({
     tableConfig,
     onDelete,
     hideStatus: true,
-    // Created ซ่อนเป็น default (เปิดได้จากเมนู Toggle Columns) · Updated แสดงเลย —
-    // หน้านี้เรียงตามแก้ล่าสุดเป็นค่าเริ่มต้น คอลัมน์ที่ใช้เรียงต้องเห็น
+    // Created/Updated แสดงเลย (หน้านี้เรียงตามแก้ล่าสุด คอลัมน์ที่ใช้เรียงต้องเห็น) ·
+    // Created By ซ่อนเป็น default — ชื่อผู้สร้างอยู่ในเซลล์ Created แล้ว เปิดเองจากเมนูได้
     initialState: {
-      columnVisibility: { created_at: false },
+      columnVisibility: { created_by: false },
     },
     activity: { id: (r) => r.id, label: (r) => r.name },
   });
