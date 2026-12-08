@@ -7606,6 +7606,12 @@
       "apPostFailedToast": "Done, but the AP invoice was not created: {reason}",
       "apPostUpToDate": "AP already matches this goods receive note",
       "apPostVoided": "Auto AP invoice voided",
+      "apUnmappedTitle": "{count, plural, one {# product has} other {# products have}} no Inventory Account",
+      "apUnmappedPending": "So the AP invoice could not be created. Map an Inventory Account on Product Category, then press Retry in the bar above.",
+      "apUnmappedBeforeBilling": "Map an Inventory Account on Product Category first, or the AP invoice for this receipt cannot be created automatically.",
+      "apUnmappedMapGroup": "Map account on Product Category",
+      "apUnmappedNoGroup": "Not in an item group",
+      "apUnmappedSetGroup": "Set the product's item group",
       "jvEmptyInvoiceNoJv": "AP invoice {docNos} has no journal voucher yet.",
       "jvLoadError": "Could not load the journal voucher",
       "jvStatus": {
