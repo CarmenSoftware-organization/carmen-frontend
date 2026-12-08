@@ -175,22 +175,28 @@ export function usePurchaseRequestWorkflowStages() {
 }
 
 /**
- * Hook ดึงรายการ template ของ PR ทั้งหมดใน BU ปัจจุบัน
- * ใช้เมื่อต้องการ lookup PRT ในหน้าสร้าง PR จะไม่ fetch จนกว่า buCode และ enabled
+ * Hook ดึงรายการ template ของ PR ใน BU ปัจจุบัน (ใช้ในหน้าเลือกเทมเพลตตอนสร้าง PR)
+ *
+ * ส่ง `params` เสมอเมื่อต้องการ "ทั้งหมด" — ไม่ส่ง perpage = backend ตัดที่ 10 ใบ
+ * (QueryParams default) เทมเพลตใบที่ 11 ขึ้นไปจะหายไปเงียบ ๆ
+ * @param params - page/perpage/sort/filter ส่งต่อเป็น query string
  * @param enabled - เปิด/ปิดการ fetch (default true)
  * @returns React Query ของ PurchaseRequestTemplate[]
  * @example
- * const { data: templates } = usePurchaseRequestTemplates(open);
+ * const { data } = usePurchaseRequestTemplates({ perpage: 100, sort: "updated_at:desc" });
  */
-export function usePurchaseRequestTemplates(enabled: boolean = true) {
+export function usePurchaseRequestTemplates(
+  params?: ParamsDto,
+  enabled: boolean = true,
+) {
   const buCode = useBuCode();
 
   return useQuery<PurchaseRequestTemplate[]>({
-    queryKey: [QUERY_KEYS.PURCHASE_REQUEST_TEMPLATES, buCode],
+    queryKey: [QUERY_KEYS.PURCHASE_REQUEST_TEMPLATES, buCode, "picker", params],
     queryFn: async () => {
       if (!buCode) throw new Error("Missing buCode");
       const res = await httpClient.get(
-        API_ENDPOINTS.PURCHASE_REQUEST_TEMPLATES(buCode),
+        buildUrl(API_ENDPOINTS.PURCHASE_REQUEST_TEMPLATES(buCode), params),
       );
       if (!res.ok)
         throw await ApiError.from(

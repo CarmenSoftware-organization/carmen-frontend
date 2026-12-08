@@ -8,11 +8,21 @@ import SearchInput from "@/components/search-input";
 import { usePurchaseRequestTemplates } from "../use-purchase-request";
 import { useCreatableWorkflows } from "@/hooks/use-workflow";
 import { WORKFLOW_TYPE } from "@/types/workflows";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import TemplateCard from "./template-card";
 import { QtyStep } from "./qty-step";
 import type { PurchaseRequestTemplate } from "@/types/purchase-request";
 
 const PR_LIST_PATH = "/procurement/purchase-request";
+/** เพดานต่อครั้ง — ไม่ใช้ perpage=-1 (ดึงทั้งตารางพร้อมรายการทุกใบ) */
+const TEMPLATE_PAGE_SIZE = 100;
+const ALL_WORKFLOWS = "_all";
 
 /**
  * เริ่มใบขอซื้อจากเทมเพลต — สองขั้นในหน้าเดียว: เลือกเทมเพลต → กรอกจำนวน
@@ -23,33 +33,44 @@ const PR_LIST_PATH = "/procurement/purchase-request";
  */
 export function FromTemplateContent() {
   const t = useTranslations("procurement.purchaseRequest");
+  const tc = useTranslations("common");
+  const tfl = useTranslations("field");
   const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState("");
+  const [workflowId, setWorkflowId] = useState(ALL_WORKFLOWS);
   const [selected, setSelected] = useState<PurchaseRequestTemplate | null>(
     null,
   );
-  const { data: allTemplates, isLoading: isLoadingTemplates } =
-    usePurchaseRequestTemplates(true);
   const { workflows: creatableWorkflows, isLoading: isLoadingWorkflows } =
     useCreatableWorkflows(WORKFLOW_TYPE.PR);
-  const isLoading = isLoadingTemplates || isLoadingWorkflows;
-
   // ใบที่มาจากเทมเพลตถูกล็อก workflow ตามเทมเพลต (pr-form) — เทมเพลตที่ผู้ใช้
   // เริ่ม workflow นั้นไม่ได้ กรอกไปก็ส่งไม่ได้ จึงโชว์เฉพาะของที่สร้างได้จริง
-  const creatableIds = new Set(creatableWorkflows.map((wf) => wf.id));
-  const templates = allTemplates?.filter(
-    (template) =>
-      !!template.workflow?.id && creatableIds.has(template.workflow.id),
-  );
+  // กรองที่ backend (ตาราง template มี workflow_id) ไม่ใช่กรองหน้าแรก 10 ใบฝั่ง FE —
+  // ของเดิมไม่ส่ง perpage เทมเพลตเกิน 10 ใบจึงหายไปก่อนจะได้กรอง
+  const creatableIds = creatableWorkflows.map((wf) => wf.id);
+  const { data: templates, isLoading: isLoadingTemplates } =
+    usePurchaseRequestTemplates(
+      {
+        perpage: TEMPLATE_PAGE_SIZE,
+        // ใช้บ่อย = เพิ่งแก้ เรียงตรงกับหน้ารายการแม่แบบ
+        sort: "updated_at:desc",
+        filter: `workflow_id|string:${creatableIds.join(",")}`,
+      },
+      !isLoadingWorkflows && creatableIds.length > 0,
+    );
+  const isLoading = isLoadingWorkflows || isLoadingTemplates;
 
   const term = searchTerm.trim().toLowerCase();
-  const filteredTemplates = !term
-    ? (templates ?? [])
-    : (templates ?? []).filter(
-        (template) =>
-          template.name?.toLowerCase().includes(term) ||
-          template.workflow?.name?.toLowerCase().includes(term),
-      );
+  // กรองฝั่ง client จากชุดที่โหลดมาแล้ว (ได้ครบถึง 100 ใบ) — สลับ workflow ไม่ต้องยิงซ้ำ
+  const filteredTemplates = (templates ?? []).filter(
+    (template) =>
+      (workflowId === ALL_WORKFLOWS || template.workflow?.id === workflowId) &&
+      (!term ||
+        template.name?.toLowerCase().includes(term) ||
+        template.workflow?.name?.toLowerCase().includes(term)),
+  );
+  // สร้างได้ workflow เดียว = ทุกใบเป็น workflow นั้นอยู่แล้ว ตัวกรองไม่มีอะไรให้เลือก
+  const showWorkflowFilter = creatableWorkflows.length > 1;
 
   const hasTemplates = !isLoading && !!templates && templates.length > 0;
 
@@ -78,7 +99,7 @@ export function FromTemplateContent() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 p-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+    <div className="flex w-full flex-col gap-4 p-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
       <DocFormHeader
         flush
         title={t("selectTemplate")}
@@ -88,12 +109,37 @@ export function FromTemplateContent() {
 
       <div className="space-y-4">
         {hasTemplates && (
-          <SearchInput
-            defaultValue={searchTerm}
-            onSearch={setSearchTerm}
-            onInputChange={setSearchTerm}
-            containerClassName="w-96"
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            {/* ห่อเอง — ในแถว flex ตัว container ของ SearchInput หดตามเนื้อหา ไม่ยืดถึง max-w */}
+            <div className="w-full max-w-96">
+              <SearchInput
+                defaultValue={searchTerm}
+                onSearch={setSearchTerm}
+                onInputChange={setSearchTerm}
+                containerClassName="w-full"
+              />
+            </div>
+            {showWorkflowFilter && (
+              <Select value={workflowId} onValueChange={setWorkflowId}>
+                <SelectTrigger
+                  aria-label={tfl("workflow")}
+                  className="w-full sm:w-56"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={ALL_WORKFLOWS}>
+                    {tfl("workflow")}: {tc("all")}
+                  </SelectItem>
+                  {creatableWorkflows.map((wf) => (
+                    <SelectItem key={wf.id} value={wf.id}>
+                      {wf.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          </div>
         )}
         {isLoading && (
           <div className="flex items-center justify-center py-16">
@@ -102,7 +148,9 @@ export function FromTemplateContent() {
         )}
 
         {hasTemplates && filteredTemplates.length > 0 && (
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          // จำนวนคอลัมน์ตามความกว้างกล่องจริง (sidebar พับ/กางได้) ไม่ใช่ breakpoint ของจอ —
+          // การ์ดกว้างอย่างน้อย 24rem — 20rem ตัดชื่อสินค้าในตัวอย่างกลางคำ
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(24rem,100%),1fr))] gap-3">
             {filteredTemplates.map((template) => (
               <TemplateCard
                 key={template.id}
