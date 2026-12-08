@@ -10,6 +10,8 @@ import {
 import { FormPageShell } from "@/components/share/form-page-shell";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PrBudgetTab } from "./pr-budget-tab";
+import { WorkflowHistoryTimeline } from "@/components/share/workflow-history-timeline";
+import { PR_WORKFLOW_ACTION_CONFIG } from "@/constant/purchase-request";
 import {
   PR_STATUS,
   type PurchaseRequest,
@@ -346,6 +348,7 @@ export function PurchaseRequestForm({
             <TabsList variant="line" className="mb-3">
               <TabsTrigger value="items">{t("tabItems")}</TabsTrigger>
               <TabsTrigger value="budgets">{t("tabBudgets")}</TabsTrigger>
+              <TabsTrigger value="workflow">{t("tabWorkflow")}</TabsTrigger>
             </TabsList>
           )}
           {/* ฟอร์มรายการไม่ถอดออกตอนสลับแท็บ — state ของตาราง (แถวที่กาง ตัวกรอง) ต้องอยู่ต่อ */}
@@ -378,6 +381,17 @@ export function PurchaseRequestForm({
           {purchaseRequest?.id && (
             <TabsContent value="budgets">
               <PrBudgetTab prId={purchaseRequest.id} />
+            </TabsContent>
+          )}
+          {purchaseRequest?.id && (
+            <TabsContent value="workflow">
+              <WorkflowHistoryTimeline
+                history={purchaseRequest.workflow_history ?? []}
+                statusConfig={PR_WORKFLOW_ACTION_CONFIG}
+                emptyLabel={t("noWorkflowHistory")}
+                requestorName={purchaseRequest.requestor?.name ?? undefined}
+                createdAt={purchaseRequest.audit?.created?.at}
+              />
             </TabsContent>
           )}
         </Tabs>

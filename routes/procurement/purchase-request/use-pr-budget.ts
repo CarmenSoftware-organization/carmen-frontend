@@ -12,6 +12,10 @@ import { ApiError } from "@/lib/api-error";
 export type PrBudgetStatus = "within" | "over" | "no_budget" | "unmapped";
 
 export interface PrBudgetRow {
+  /** location ของบรรทัดในใบที่ตกแถวนี้ (backend รุ่นเก่าไม่ส่ง) */
+  readonly locations?: readonly string[];
+  /** หมวดสินค้าของบรรทัดในใบที่ตกแถวนี้ (backend รุ่นเก่าไม่ส่ง) */
+  readonly categories?: readonly string[];
   readonly account_code: string | null;
   readonly account_name: string | null;
   readonly cost_center_id: string | null;
