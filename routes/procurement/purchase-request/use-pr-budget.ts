@@ -18,14 +18,12 @@ export interface PrBudgetRow {
   readonly cost_center_code: string | null;
   readonly cost_center_name: string | null;
   readonly total_budget: number | null;
-  /** PR ใบอื่นที่ยังรออนุมัติ */
+  /** PR ใบอื่น ตั้งแต่ส่งอนุมัติจนกว่าจะถูกหยิบไปทำ PO */
   readonly soft_pr: number | null;
-  /** PR ที่อนุมัติแล้วแต่ยังไม่ออก PO + PO ที่ยังไม่ส่งผู้ขาย */
+  /** PO ที่ยังไม่ได้รับของ (เฉพาะจำนวนที่ยังไม่รับ) */
   readonly soft_po: number | null;
-  /** PO ที่ส่งผู้ขายแล้ว เฉพาะส่วนที่ยังไม่ได้รับของ */
+  /** AP ทั้งหมด (คีย์เองและที่เกิดจากใบรับ) หักด้วย credit note */
   readonly hard: number | null;
-  /** ยอดรับจริงในปีบัญชี (GRN + Stock In) */
-  readonly actual: number | null;
   readonly available: number | null;
   readonly current_amount: number;
   readonly status: PrBudgetStatus;
@@ -50,7 +48,7 @@ export interface PrBudget {
 }
 
 /**
- * ข้อมูลแท็บ Budgets ของใบขอซื้อ — งบ GL / ยอดจอง / ยอดรับจริง ต่อบัญชี + cost center
+ * ข้อมูลแท็บ Budgets ของใบขอซื้อ — งบ GL / ยอดจอง soft / hard ต่อบัญชี + cost center
  * โหลดเมื่อเปิดแท็บเท่านั้น (`enabled`) เพราะ query ฝั่ง backend กวาดเอกสารทั้งปี
  */
 export function usePrBudget(prId: string | undefined, enabled = true) {

@@ -66,9 +66,6 @@ function BudgetRow({ row }: { readonly row: PrBudgetRow }) {
       <td className={num}>
         <Money value={row.hard} />
       </td>
-      <td className={num}>
-        <Money value={row.actual} />
-      </td>
       <td className={`${num} font-medium`}>
         <Money value={row.available} />
       </td>
@@ -102,7 +99,8 @@ function SummaryFigure({
 /**
  * แท็บ Budgets ของใบขอซื้อ (design "Budget Allocation") — ดูอย่างเดียว: งบมาจาก GL Budget
  * (ตั้งที่หน้า GL Budget) แถว = cost center × บัญชี GL ที่บรรทัดของใบจะลงบัญชี
- * ต่างจาก design: มีคอลัมน์ Actual เพราะงบคงเหลือหักยอดรับจริงด้วย และไม่มีปุ่ม Add Budget / Actions
+ * Soft = PR ที่ส่งอนุมัติแล้วจนกว่าจะถูกหยิบไปทำ PO + PO ที่ยังไม่รับของ · Hard = AP ทั้งหมดหักด้วย credit note
+ * ต่างจาก design: ไม่มีปุ่ม Add Budget / Actions
  */
 export function PrBudgetTab({ prId }: { readonly prId: string }) {
   const t = useTranslations("procurement.purchaseRequest.budget");
@@ -149,9 +147,6 @@ export function PrBudgetView({ data }: { readonly data: PrBudget }) {
                 {t("hardCommitment")}
               </th>
               <th className={`${TH} text-right`} rowSpan={2}>
-                {t("actual")}
-              </th>
-              <th className={`${TH} text-right`} rowSpan={2}>
                 {t("available")}
               </th>
               <th className={`${TH} text-right`} rowSpan={2}>
@@ -178,7 +173,7 @@ export function PrBudgetView({ data }: { readonly data: PrBudget }) {
             {data.rows.length === 0 ? (
               <tr>
                 <td
-                  colSpan={10}
+                  colSpan={9}
                   className="text-muted-foreground px-3 py-8 text-center text-sm"
                 >
                   {t("empty")}
