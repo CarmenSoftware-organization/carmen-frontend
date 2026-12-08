@@ -6,6 +6,8 @@ import { Loader2 } from "lucide-react";
 import EmptyComponent from "@/components/empty-component";
 import SearchInput from "@/components/search-input";
 import { usePurchaseRequestTemplates } from "../use-purchase-request";
+import { useCreatableWorkflows } from "@/hooks/use-workflow";
+import { WORKFLOW_TYPE } from "@/types/workflows";
 import TemplateCard from "./template-card";
 import { QtyStep } from "./qty-step";
 import type { PurchaseRequestTemplate } from "@/types/purchase-request";
@@ -26,7 +28,19 @@ export function FromTemplateContent() {
   const [selected, setSelected] = useState<PurchaseRequestTemplate | null>(
     null,
   );
-  const { data: templates, isLoading } = usePurchaseRequestTemplates(true);
+  const { data: allTemplates, isLoading: isLoadingTemplates } =
+    usePurchaseRequestTemplates(true);
+  const { workflows: creatableWorkflows, isLoading: isLoadingWorkflows } =
+    useCreatableWorkflows(WORKFLOW_TYPE.PR);
+  const isLoading = isLoadingTemplates || isLoadingWorkflows;
+
+  // ใบที่มาจากเทมเพลตถูกล็อก workflow ตามเทมเพลต (pr-form) — เทมเพลตที่ผู้ใช้
+  // เริ่ม workflow นั้นไม่ได้ กรอกไปก็ส่งไม่ได้ จึงโชว์เฉพาะของที่สร้างได้จริง
+  const creatableIds = new Set(creatableWorkflows.map((wf) => wf.id));
+  const templates = allTemplates?.filter(
+    (template) =>
+      !!template.workflow?.id && creatableIds.has(template.workflow.id),
+  );
 
   const term = searchTerm.trim().toLowerCase();
   const filteredTemplates = !term
