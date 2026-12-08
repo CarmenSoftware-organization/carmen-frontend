@@ -7255,8 +7255,8 @@
       "selectProductForInventory": "Select a product to view inventory",
       "summary": "Summary",
       "needsReorder": "Needs Reorder",
-      "nItems": "{count} item(s)",
-      "nMore": "+{count} more item(s)",
+      "nItems": "{count, plural, =1 {# item} other {# items}}",
+      "nMore": "{count, plural, =1 {+# more item} other {+# more items}}",
       "noTemplateResults": "No templates found",
       "tryDifferentSearch": "Try searching with different keywords",
       "stockStatus": {
