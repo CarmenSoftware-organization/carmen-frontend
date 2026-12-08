@@ -36,6 +36,7 @@ import { ListPageShell } from "@/components/share/list-page-shell";
 import { listGridMaxH } from "@/components/share/list-grid-max-h";
 import { DocumentListActions } from "@/components/share/document-list-actions";
 import { rowNumber } from "@/lib/row-number";
+import { WORKFLOW_TYPE } from "@/types/workflows";
 
 const PRT_DEFAULT_SORT = "updated_at:desc";
 
@@ -70,6 +71,15 @@ export default function PrtComponent() {
         section: "listView.sectionDocument",
         control: "status",
         labelKey: "common.status",
+      },
+      {
+        // ค่าที่เก็บเป็น clause เต็ม `workflow_id|string:id1,id2` (FilterWorkflow สร้างเอง)
+        // ตาราง template มีคอลัมน์ workflow_id ตัวกรองทั่วไปของ backend จึงรับได้เลย
+        key: "workflow",
+        control: "workflow",
+        labelKey: "field.workflow",
+        section: "listView.sectionDocument",
+        workflowType: WORKFLOW_TYPE.PR,
       },
     ],
     [],
