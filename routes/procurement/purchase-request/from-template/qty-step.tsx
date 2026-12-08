@@ -22,6 +22,7 @@ import {
 import { DataGridTable } from "@/components/ui/data-grid/data-grid-table";
 import { DataGridColumnHeader } from "@/components/ui/data-grid/data-grid-column-header";
 import { NameWithSubtext } from "@/components/share/name-with-sub-text";
+import { TemplateStepNav } from "./template-step-nav";
 import type {
   PurchaseRequestTemplate,
   PurchaseRequestTemplateDetail,
@@ -184,7 +185,8 @@ export function QtyStep({ template, onBack, onContinue }: QtyStepProps) {
   const pickedItems = rows.filter((d) => (qtyById[d.id] ?? 0) > 0);
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 p-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+    // เต็มความกว้างเท่าขั้นเลือกเทมเพลต — กดการ์ดแล้วเนื้อหาไม่หดเหลือแถบกลางจอ
+    <div className="flex w-full flex-col gap-4 p-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
       {/* workflow นำหน้าชื่อเทมเพลต — ใบที่กำลังจะเกิดเดินตาม workflow นี้
           และเปลี่ยนทีหลังไม่ได้ ต้องเห็นก่อนกรอกจำนวน ไม่ใช่ไปรู้ในฟอร์ม */}
       <DocFormHeader
@@ -197,23 +199,41 @@ export function QtyStep({ template, onBack, onContinue }: QtyStepProps) {
         subtitle={t("templateQtyDesc")}
         onBack={onBack}
         actions={
-          <Button
-            size="sm"
-            onClick={() =>
-              onContinue(
-                pickedItems.map((d) => ({
-                  ...d,
-                  requested_qty: qtyById[d.id] ?? 0,
-                })),
-              )
-            }
-            disabled={pickedItems.length === 0}
-          >
-            {tc("next")}
-            <ArrowRight />
-          </Button>
+          // ปุ่มที่กดไม่ได้ไม่มี tooltip — บอกเหตุผลข้างปุ่มตรง ๆ
+          // บรรทัดเดียวกับปุ่ม ไม่วางใต้ปุ่ม: กลุ่มปุ่มสูงสองบรรทัดแล้วหัวจัดชื่อกลางแนวตั้ง
+          // ชื่อเลยตกต่ำกว่าลูกศรย้อนกลับ · ถอดทิ้งได้เลยเมื่อกรอกแล้ว (ไม่กระทบความสูงหัว)
+          <div className="flex items-center gap-2">
+            {pickedItems.length === 0 && (
+              <p
+                id="template-qty-hint"
+                className="text-muted-foreground text-micro text-right"
+              >
+                {t("templateQtyRequired")}
+              </p>
+            )}
+            <Button
+              size="sm"
+              onClick={() =>
+                onContinue(
+                  pickedItems.map((d) => ({
+                    ...d,
+                    requested_qty: qtyById[d.id] ?? 0,
+                  })),
+                )
+              }
+              disabled={pickedItems.length === 0}
+              aria-describedby={
+                pickedItems.length === 0 ? "template-qty-hint" : undefined
+              }
+            >
+              {tc("next")}
+              <ArrowRight />
+            </Button>
+          </div>
         }
       />
+
+      <TemplateStepNav step={2} onBack={onBack} />
 
       <div className="space-y-4">
         <DataGrid

@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/select";
 import TemplateCard from "./template-card";
 import { QtyStep } from "./qty-step";
+import { TemplateStepNav } from "./template-step-nav";
 import type { PurchaseRequestTemplate } from "@/types/purchase-request";
 
 const PR_LIST_PATH = "/procurement/purchase-request";
@@ -106,6 +107,8 @@ export function FromTemplateContent() {
         subtitle={t("selectTemplateDesc")}
         onBack={() => navigate(PR_LIST_PATH)}
       />
+
+      <TemplateStepNav step={1} onBack={() => navigate(PR_LIST_PATH)} />
 
       <div className="space-y-4">
         {hasTemplates && (
