@@ -21,6 +21,7 @@ import {
   useGrnJournalVouchers,
   type GrnJvView,
 } from "./use-grn-journal-vouchers";
+import { GrnApUnmappedNotice } from "./grn-ap-unmapped-notice";
 
 function JvCard({ view }: { readonly view: GrnJvView }) {
   const t = useTranslations("procurement.goodsReceiveNote");
@@ -145,7 +146,9 @@ function JvCard({ view }: { readonly view: GrnJvView }) {
 
 /**
  * แท็บ Journal Voucher ของใบรับสินค้า — อ่านอย่างเดียว
- * ปุ่ม retry การ post AP อยู่ที่แถบเตือนเหนือแท็บ (`GrnApPostBanner`) ซึ่งเห็นได้จากทุกแท็บ
+ * ปุ่ม retry การ post AP อยู่ที่แถบเตือนเหนือแท็บ (`GrnApPostBanner`) ซึ่งเห็นได้จากทุกแท็บ ·
+ * สินค้าที่ยังไม่มีบัญชีสินค้าคงเหลือ (`GrnApUnmappedNotice`) ขึ้นบนสุดของแท็บ พร้อมลิงก์ไปผูกบัญชี
+ * และแทนที่ข้อความว่างเมื่อยังไม่มี JV เพราะมันคือเหตุที่ยังไม่มี
  */
 export function GrnJournalTab({
   goodsReceiveNote,
@@ -155,6 +158,13 @@ export function GrnJournalTab({
   const t = useTranslations("procurement.goodsReceiveNote");
   const { active, reversed, isLoading, isError } =
     useGrnJournalVouchers(goodsReceiveNote);
+  const unmapped = goodsReceiveNote.ap_post_unmapped_products ?? [];
+  const notice = (
+    <GrnApUnmappedNotice
+      products={unmapped}
+      isPending={goodsReceiveNote.ap_post_pending === true}
+    />
+  );
 
   if (isLoading) {
     return (
@@ -171,6 +181,7 @@ export function GrnJournalTab({
   if (active.length > 0 || reversed.length > 0) {
     return (
       <div className="space-y-3 pt-3">
+        {notice}
         {active.map((v) => (
           <JvCard key={`${v.kind}-${v.jv.id}`} view={v} />
         ))}
@@ -187,6 +198,8 @@ export function GrnJournalTab({
       </div>
     );
   }
+
+  if (unmapped.length > 0) return <div className="pt-3">{notice}</div>;
 
   const isCommitted = goodsReceiveNote.doc_status === "committed";
   let description = t("jvEmptyNotCommitted");

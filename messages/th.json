@@ -7610,6 +7610,12 @@
       "apPostFailedToast": "ทำรายการสำเร็จ แต่สร้าง AP Invoice ไม่สำเร็จ: {reason}",
       "apPostUpToDate": "AP ตรงกับใบรับสินค้านี้อยู่แล้ว",
       "apPostVoided": "ยกเลิก AP Invoice อัตโนมัติแล้ว",
+      "apUnmappedTitle": "สินค้า {count} รายการยังไม่ได้ผูกบัญชี Inventory",
+      "apUnmappedPending": "ระบบจึงสร้าง AP Invoice ไม่ได้ ไปผูกบัญชี Inventory ที่หน้าหมวดหมู่สินค้า แล้วกด \"ลองอีกครั้ง\" ที่แถบด้านบน",
+      "apUnmappedBeforeBilling": "ผูกบัญชี Inventory ที่หน้าหมวดหมู่สินค้าก่อน ไม่งั้นระบบจะสร้าง AP Invoice ของใบนี้ให้อัตโนมัติไม่ได้",
+      "apUnmappedMapGroup": "ไปผูกบัญชีที่หมวดหมู่สินค้า",
+      "apUnmappedNoGroup": "ยังไม่อยู่ใน item group",
+      "apUnmappedSetGroup": "กำหนด item group ให้สินค้า",
       "jvEmptyInvoiceNoJv": "AP invoice {docNos} ยังไม่มีใบสำคัญสมุดรายวัน",
       "jvLoadError": "โหลดใบสำคัญสมุดรายวันไม่สำเร็จ",
       "jvStatus": {

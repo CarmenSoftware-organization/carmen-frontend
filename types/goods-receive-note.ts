@@ -72,7 +72,8 @@ interface GrnDetailItem extends TaxFields, DiscountFields, ItemMoneyFields {
  * - `credit_note` — มีใบลดหนี้ที่ยังไม่ยกเลิกอ้างบรรทัดนี้ (รวมใบร่าง)
  * - `legacy_posting` — ใบลงสต๊อกแบบเก่าที่การแก้ไขลงใหม่ให้ไม่ได้
  */
-export type GrnStockLockReason = "stock_consumed" | "credit_note" | "legacy_posting";
+export type GrnStockLockReason =
+  "stock_consumed" | "credit_note" | "legacy_posting";
 
 interface GoodsReceiveNoteDetail {
   id: string;
@@ -144,6 +145,17 @@ export interface GrnApInvoiceRef {
   has_live_payment?: boolean;
 }
 
+/** สินค้าในใบที่ AP ยังวางบิลไม่ได้เพราะไม่มีบัญชีสินค้าคงเหลือ (`ap_post_unmapped_products` ของ GET detail) */
+export interface GrnApUnmappedProduct {
+  id: string;
+  code: string;
+  name: string;
+  /** null = สินค้ายังไม่อยู่ใน item group ไหน ต้องกำหนดกลุ่มให้สินค้าก่อน */
+  item_group_id: string | null;
+  item_group_code: string | null;
+  item_group_name: string | null;
+}
+
 export interface GoodsReceiveNote {
   id: string;
   grn_no: string;
@@ -198,6 +210,9 @@ export interface GoodsReceiveNote {
   // สวิตช์เปิดแต่ฝั่ง AP ยังตามหลังใบ (post อัตโนมัติล้ม ยังไม่เคยรัน หรือแก้หัวใบหลังออก invoice)
   // หน้า detail แสดงแถบเตือนพร้อมปุ่ม retry (POST .../post-to-ap) · backend รุ่นก่อนไม่ส่งมา
   ap_post_pending?: boolean;
+  // สินค้าที่ไม่มีบัญชีสินค้าคงเหลือให้ AP ลง Dr — มีค่าเฉพาะใบ AP ที่ AP ยังต้องวางบิล (ก่อน commit และตอนค้าง)
+  // แท็บ Journal Voucher บอกให้ไปผูกบัญชีที่หน้าหมวดสินค้า · backend รุ่นก่อนไม่ส่งมา
+  ap_post_unmapped_products?: GrnApUnmappedProduct[];
   // list/detail response omit raw created/updated fields — gateway enrich เป็น audit object
   audit?: Audit;
   // Detail items (nested: detail → items[])
