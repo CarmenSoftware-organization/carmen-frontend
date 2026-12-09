@@ -12,7 +12,7 @@ import type {
   BudgetLine,
   BudgetLineInput,
   BudgetLinesDelta,
-} from "./budget-types";
+} from "@/types/gl-budget";
 
 type Raw = Record<string, unknown>;
 

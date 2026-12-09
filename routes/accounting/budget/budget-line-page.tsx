@@ -7,13 +7,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { PERMISSIONS } from "@/constant/permissions";
 import { useCan } from "@/hooks/use-can";
 import { groupBudgetLines } from "./budget-groups";
-import type { BudgetDetail } from "./budget-types";
+import type { BudgetDetail } from "@/types/gl-budget";
 import { BudgetLineForm } from "./budget-line-form";
 import {
   useAnnualGroups,
   usePreviousYearGroups,
 } from "./use-previous-year-groups";
-import { useBudget } from "./use-budget";
+import { useBudget } from "@/hooks/use-gl-budget";
 import { useYearSets } from "./use-year-sets";
 
 const LIST_PATH = "/general-ledger/budget";

@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { type BudgetGroup, groupBudgetLines } from "./budget-groups";
-import type { BudgetDetail } from "./budget-types";
-import { useBudget, useBudgetsOfYear } from "./use-budget";
+import type { BudgetDetail } from "@/types/gl-budget";
+import { useBudget, useBudgetsOfYear } from "@/hooks/use-gl-budget";
 
 const EMPTY = new Map<string, BudgetGroup>();
 const EMPTY_GROUPS: BudgetGroup[] = [];

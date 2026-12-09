@@ -1,9 +1,9 @@
 import { useMemo } from "react";
 import { useQueries } from "@tanstack/react-query";
 import { useBuCode } from "@/hooks/use-bu-code";
-import { budgetRepository } from "./budget-repository";
-import type { BudgetDetail } from "./budget-types";
-import { BUDGET_QUERY_KEYS, useBudgetsOfYear } from "./use-budget";
+import { budgetRepository } from "@/lib/gl-budget-repository";
+import type { BudgetDetail } from "@/types/gl-budget";
+import { BUDGET_QUERY_KEYS, useBudgetsOfYear } from "@/hooks/use-gl-budget";
 
 /** ทุกชุด (revision) ของปีพร้อมบรรทัด เรียงตาม revision — key เดียวกับ useBudget จึงแชร์แคช */
 export function useYearSets(year: number) {

@@ -9,7 +9,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useAmountFormatter } from "@/hooks/use-number-formatter";
-import { MAX_BUDGET_REVISIONS } from "./budget-types";
+import { MAX_BUDGET_REVISIONS } from "@/types/gl-budget";
 import { AmountCell } from "./amount-cell";
 import { useRevisionLabel } from "./use-revision-label";
 

@@ -1,23 +1,50 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, within } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { IntlProvider } from "use-intl";
+import { MemoryRouter } from "react-router";
+import userEvent from "@testing-library/user-event";
 import en from "@/messages/en.json";
 import th from "@/messages/th.json";
 import { PrBudgetTab } from "./pr-budget-tab";
 import type { PrBudget, PrBudgetRow } from "./use-pr-budget";
+import type { BudgetLine } from "@/types/gl-budget";
 
 const state: { data?: PrBudget; isLoading: boolean; isError: boolean } = {
   isLoading: false,
   isError: false,
 };
-vi.mock("./use-pr-budget", () => ({ usePrBudget: () => state }));
+vi.mock("./use-pr-budget", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./use-pr-budget")>()),
+  usePrBudget: () => state,
+}));
+const perms = { all: true, canWrite: true };
+vi.mock("@/hooks/use-can", () => ({
+  useCan: () => ({ can: () => perms.all, canWrite: perms.canWrite }),
+}));
+// ชุดงบ GL ที่ active — dialog อ่านบรรทัดจากตรงนี้แล้วส่ง PATCH ผ่าน mutate
+const gl: { lines: BudgetLine[]; mutate: ReturnType<typeof vi.fn> } = {
+  lines: [],
+  mutate: vi.fn(),
+};
+vi.mock("@/hooks/use-gl-budget", () => ({
+  useBudget: (id?: string) => ({
+    data: id ? { id, doc_version: 7, lines: gl.lines } : undefined,
+    isLoading: false,
+  }),
+  useUpdateBudget: () => ({ mutate: gl.mutate, isPending: false }),
+}));
+vi.mock("@/hooks/use-profile", () => ({ useProfile: () => ({}) }));
 vi.mock("@/hooks/use-number-formatter", () => ({
   useAmountFormatter: () => (n: number) =>
     n.toLocaleString("en-US", { minimumFractionDigits: 2 }),
 }));
 
 const row = (over: Partial<PrBudgetRow>): PrBudgetRow => ({
+  location_id: "loc-1",
+  location_name: "Front Office",
   account_code: "5100",
+  chart_of_accounts_id: "coa-1",
   account_name: "Computer",
   cost_center_id: "cc-1",
   cost_center_code: "FO",
@@ -26,15 +53,32 @@ const row = (over: Partial<PrBudgetRow>): PrBudgetRow => ({
   soft_pr: 0,
   soft_po: 0,
   hard: 0,
-  actual: 0,
   available: 20000,
   current_amount: 0,
+  pool_current_amount: 0,
   status: "within",
+  ...over,
+});
+
+const line = (over: Partial<BudgetLine>): BudgetLine => ({
+  id: "line-1",
+  cost_center_id: "cc-1",
+  chart_of_accounts_id: "coa-1",
+  period_no: 12,
+  amount: 20000,
+  dimension_key: "",
+  dimensions: [],
   ...over,
 });
 
 const budget = (over: Partial<PrBudget>): PrBudget => ({
   fiscal_year: 2026,
+  period_no: 12,
+  period_start: "2026-12-01",
+  period_end: "2026-12-31",
+  budget_id: "set-1",
+  budget_doc_version: 7,
+  budget_name: "Annual 2026",
   revision: 0,
   is_hidden: false,
   rows: [],
@@ -51,9 +95,13 @@ const budget = (over: Partial<PrBudget>): PrBudget => ({
 function show(data: PrBudget | undefined, messages: typeof en = en) {
   state.data = data;
   return render(
-    <IntlProvider locale="en" messages={messages}>
-      <PrBudgetTab prId="pr-1" />
-    </IntlProvider>,
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter>
+        <IntlProvider locale="en" messages={messages}>
+          <PrBudgetTab prId="pr-1" />
+        </IntlProvider>
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 }
 
@@ -61,6 +109,238 @@ describe("PR Budgets tab", () => {
   beforeEach(() => {
     state.isLoading = false;
     state.isError = false;
+    perms.all = true;
+    perms.canWrite = true;
+    gl.lines = [];
+    gl.mutate.mockReset();
+  });
+
+  // หัวตารางและเครื่องมือของ design "Budget Allocation"
+  it("has the design's columns and toolbar", () => {
+    show(budget({ rows: [row({})] }));
+    for (const h of [
+      "Location",
+      "Budget Category",
+      "Total Budget",
+      "Soft Commitment",
+      "Dept. Head",
+      "PO",
+      "Hard Commitment",
+      "Available Budget",
+      "Current PR Amount",
+      "Actions",
+    ])
+      expect(screen.getByText(h)).toBeInTheDocument();
+    expect(
+      screen.getByPlaceholderText("Search budgets..."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Add Budget/ }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Actual")).toBeNull();
+    // cost center และรหัสบัญชีเป็นตัวเชื่อมหลังบ้าน ไม่ใช่คอลัมน์
+    expect(screen.queryByText("Cost Center")).toBeNull();
+    expect(screen.queryByText("Account")).toBeNull();
+  });
+
+  // design: 1 แถว = 1 Location × 1 Budget Category (ชื่อบัญชี GL)
+  it("shows one location and the account name per row, nothing under them", () => {
+    show(
+      budget({
+        rows: [
+          row({ location_name: "Banquet", account_name: "Food Cost" }),
+          row({
+            location_id: "loc-2",
+            location_name: "HR",
+            account_name: "Food Cost",
+          }),
+        ],
+      }),
+    );
+    const cells = (name: string) =>
+      [...screen.getByText(name).closest("tr")!.querySelectorAll("td")]
+        .slice(0, 2)
+        .map((td) => td.textContent);
+    expect(cells("Banquet")).toEqual(["Banquet", "Food Cost"]);
+    expect(cells("HR")).toEqual(["HR", "Food Cost"]);
+    expect(screen.queryByText(/5100/)).toBeNull();
+  });
+
+  it("hides Add Budget and Actions from a user who cannot edit GL budgets", () => {
+    perms.all = false;
+    const { unmount } = show(budget({ rows: [row({})] }));
+    expect(screen.queryByText("Add Budget")).toBeNull();
+    expect(screen.queryByText("Actions")).toBeNull();
+    unmount();
+    // มีสิทธิ์แต่ license อ่านอย่างเดียว
+    perms.all = true;
+    perms.canWrite = false;
+    show(budget({ rows: [row({})] }));
+    expect(screen.queryByText("Add Budget")).toBeNull();
+  });
+
+  it("edits the period's budget from the row menu", async () => {
+    const user = userEvent.setup();
+    gl.lines = [
+      line({}),
+      line({ id: "other-period", period_no: 11, amount: 5 }),
+    ];
+    show(budget({ rows: [row({})] }));
+    await user.click(screen.getByRole("button", { name: "Actions" }));
+    await user.click(screen.getByRole("menuitem", { name: /Edit Budget/ }));
+    const input = screen.getByLabelText("Budget for this period");
+    expect(input).toHaveValue("20000.00");
+    await user.clear(input);
+    await user.type(input, "25000");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(gl.mutate.mock.calls[0][0]).toEqual({
+      id: "set-1",
+      doc_version: 7,
+      details: {
+        update: [
+          {
+            id: "line-1",
+            cost_center_id: "cc-1",
+            chart_of_accounts_id: "coa-1",
+            period_no: 12,
+            amount: 25000,
+          },
+        ],
+      },
+    });
+  });
+
+  it("adds a budget line for a row that has none", async () => {
+    const user = userEvent.setup();
+    show(
+      budget({
+        rows: [
+          row({}),
+          row({
+            location_id: "loc-2",
+            location_name: "HR",
+            cost_center_id: "cc-2",
+            total_budget: null,
+            available: null,
+            status: "no_budget",
+          }),
+        ],
+      }),
+    );
+    await user.click(screen.getByRole("button", { name: /Add Budget/ }));
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getAllByText("HR").length).toBeGreaterThan(0);
+    await user.type(
+      within(dialog).getByLabelText("Budget for this period"),
+      "900",
+    );
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    expect(gl.mutate.mock.calls[0][0]).toEqual({
+      id: "set-1",
+      doc_version: 7,
+      details: {
+        add: [
+          {
+            cost_center_id: "cc-2",
+            chart_of_accounts_id: "coa-1",
+            period_no: 12,
+            amount: 900,
+          },
+        ],
+      },
+    });
+  });
+
+  it("removes the period's budget line after confirming", async () => {
+    const user = userEvent.setup();
+    gl.lines = [line({})];
+    show(budget({ rows: [row({})] }));
+    await user.click(screen.getByRole("button", { name: "Actions" }));
+    await user.click(screen.getByRole("menuitem", { name: /Remove Budget/ }));
+    await user.click(screen.getByRole("button", { name: "Confirm" }));
+    expect(gl.mutate.mock.calls[0][0]).toEqual({
+      id: "set-1",
+      doc_version: 7,
+      details: { remove: [{ id: "line-1" }] },
+    });
+  });
+
+  it("does not edit a budget split by dimension", async () => {
+    const user = userEvent.setup();
+    gl.lines = [line({}), line({ id: "line-2", dimension_key: "d1" })];
+    show(budget({ rows: [row({})] }));
+    await user.click(screen.getByRole("button", { name: "Actions" }));
+    await user.click(screen.getByRole("menuitem", { name: /Edit Budget/ }));
+    expect(screen.getByText(/split by dimension/)).toBeInTheDocument();
+    expect(screen.queryByLabelText("Budget for this period")).toBeNull();
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+  });
+
+  it("says who shares the budget being edited", async () => {
+    const user = userEvent.setup();
+    gl.lines = [line({})];
+    show(
+      budget({
+        rows: [row({}), row({ location_id: "loc-2", location_name: "HR" })],
+      }),
+    );
+    await user.click(screen.getAllByRole("button", { name: "Actions" })[0]);
+    await user.click(screen.getByRole("menuitem", { name: /Edit Budget/ }));
+    expect(screen.getByText(/shared with: HR/)).toBeInTheDocument();
+  });
+
+  it("cannot write a budget when no GL budget set is active", () => {
+    show(
+      budget({
+        budget_id: null,
+        budget_doc_version: null,
+        rows: [
+          row({ total_budget: null, available: null, status: "no_budget" }),
+        ],
+      }),
+    );
+    expect(screen.getByRole("button", { name: /Add Budget/ })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Actions" })).toBeNull();
+    expect(
+      screen.getByText(/No GL budget is active for 2026/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Open GL Budget" }),
+    ).toHaveAttribute("href", "/general-ledger/budget");
+  });
+
+  it("searches and sorts the rows", async () => {
+    const user = userEvent.setup();
+    show(
+      budget({
+        rows: [
+          row({ available: 14000 }),
+          row({
+            location_id: "loc-2",
+            location_name: "Accounting",
+            cost_center_id: "cc-2",
+            available: 20000,
+          }),
+        ],
+      }),
+    );
+    const names = () =>
+      screen
+        .getAllByRole("row")
+        .slice(2)
+        .map((r) => r.querySelector("td")?.textContent);
+    expect(names()).toEqual(["Front Office", "Accounting"]);
+    await user.click(screen.getByRole("button", { name: "Location" }));
+    expect(names()).toEqual(["Accounting", "Front Office"]);
+    await user.click(screen.getByRole("button", { name: "Available Budget" }));
+    await user.click(screen.getByRole("button", { name: "Available Budget" }));
+    expect(names()).toEqual(["Accounting", "Front Office"]);
+    await user.type(screen.getByPlaceholderText("Search budgets..."), "front");
+    expect(names()).toEqual(["Front Office"]);
+    await user.type(screen.getByPlaceholderText("Search budgets..."), "zzz");
+    expect(
+      screen.getByText("No budget rows match the search or filter."),
+    ).toBeInTheDocument();
   });
 
   // แถว Front Office ของ design: 20,000 − 1,000 − 3,000 − 2,000 = 14,000 แต่ขอ 15,000
@@ -86,7 +366,7 @@ describe("PR Budgets tab", () => {
         },
       }),
     );
-    const line = screen.getByText("Front Office").closest("tr")!;
+    const tr = screen.getByText("Front Office").closest("tr")!;
     for (const v of [
       "20,000.00",
       "1,000.00",
@@ -95,13 +375,17 @@ describe("PR Budgets tab", () => {
       "14,000.00",
       "15,000.00",
     ])
-      expect(within(line).getByText(v)).toBeInTheDocument();
-    expect(within(line).getByText("Over Budget")).toBeInTheDocument();
+      expect(within(tr).getByText(v)).toBeInTheDocument();
+    expect(within(tr).getByText("Over Budget")).toBeInTheDocument();
     expect(screen.getByText("38,000.00")).toBeInTheDocument();
     expect(screen.getByText("54,000.00")).toBeInTheDocument();
     expect(screen.getByText("16,000.00")).toBeInTheDocument();
     expect(screen.getByText("Within Budget")).toBeInTheDocument();
-    expect(screen.getByText(/2026 GL budget \(annual\)/)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /period 12\/2026 \(2026-12-01 – 2026-12-31\), against the active GL budget "Annual 2026"/,
+      ),
+    ).toBeInTheDocument();
   });
 
   it("says a row has no budget instead of calling it over or within", () => {
@@ -137,6 +421,7 @@ describe("PR Budgets tab", () => {
         rows: [
           row({
             account_code: null,
+            chart_of_accounts_id: null,
             account_name: null,
             cost_center_id: null,
             cost_center_code: null,
@@ -145,7 +430,6 @@ describe("PR Budgets tab", () => {
             soft_pr: null,
             soft_po: null,
             hard: null,
-            actual: null,
             available: null,
             current_amount: 300,
             status: "unmapped",
@@ -153,18 +437,14 @@ describe("PR Budgets tab", () => {
         ],
       }),
     );
-    expect(screen.getByText("No account mapped")).toBeInTheDocument();
-    expect(screen.getByText("No cost center")).toBeInTheDocument();
-    expect(screen.getByText("No Account")).toBeInTheDocument();
+    const tr = screen.getByText("Front Office").closest("tr")!;
+    expect(tr.querySelectorAll("td")[1].textContent).toBe("—");
+    expect(within(tr).getByText("No Account")).toBeInTheDocument();
+    expect(within(tr).queryByRole("button", { name: "Actions" })).toBeNull();
   });
 
-  it("explains a year with no budget, and a date outside every GL period", () => {
-    const { unmount } = show(budget({ revision: null }));
-    expect(
-      screen.getByText("No GL budget has been set for 2026."),
-    ).toBeInTheDocument();
-    unmount();
-    show(budget({ fiscal_year: null, revision: null }));
+  it("explains a date outside every GL period", () => {
+    show(budget({ fiscal_year: null, period_no: null, budget_id: null }));
     expect(
       screen.getByText("No GL period covers this request's date."),
     ).toBeInTheDocument();

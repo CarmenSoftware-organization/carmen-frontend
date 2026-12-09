@@ -11,30 +11,54 @@ import { ApiError, ERROR_CODES } from "@/lib/api-error";
  */
 export type PrBudgetStatus = "within" | "over" | "no_budget" | "unmapped";
 
+/**
+ * หนึ่งแถว = หนึ่ง location กับบัญชี GL ที่บรรทัดของ location นั้นลงบัญชี (design: Location × Budget Category)
+ * งบและยอดผูกพันเป็นของ "ก้อนงบ" (บัญชี + cost center) — location ที่ใช้ก้อนเดียวกันจึงเห็นตัวเลขชุดเดียวกัน
+ * มีแค่ `current_amount` ที่เป็นของแถวเอง
+ */
 export interface PrBudgetRow {
+  readonly location_id: string | null;
+  readonly location_name: string | null;
   readonly account_code: string | null;
+  /** id ของบัญชี — ใช้ตอนเขียนบรรทัดงบของแถวนี้ */
+  readonly chart_of_accounts_id: string | null;
+  /** แสดงเป็น Budget Category */
   readonly account_name: string | null;
   readonly cost_center_id: string | null;
   readonly cost_center_code: string | null;
   readonly cost_center_name: string | null;
   readonly total_budget: number | null;
-  /** PR ใบอื่นที่ยังรออนุมัติ */
+  /** PR ใบอื่น ตั้งแต่ส่งอนุมัติจนกว่าจะถูกหยิบไปทำ PO */
   readonly soft_pr: number | null;
-  /** PR ที่อนุมัติแล้วแต่ยังไม่ออก PO + PO ที่ยังไม่ส่งผู้ขาย */
+  /** PO ที่ยังไม่ได้รับของ (เฉพาะจำนวนที่ยังไม่รับ) */
   readonly soft_po: number | null;
-  /** PO ที่ส่งผู้ขายแล้ว เฉพาะส่วนที่ยังไม่ได้รับของ */
+  /** AP ที่ posted (คีย์เองและที่เกิดจากใบรับ) หักด้วย credit note */
   readonly hard: number | null;
-  /** ยอดรับจริงในปีบัญชี (GRN + Stock In) */
-  readonly actual: number | null;
   readonly available: number | null;
   readonly current_amount: number;
+  /** ยอดของใบนี้รวมทั้งก้อนงบ — ตัวที่สถานะใช้เทียบกับ available */
+  readonly pool_current_amount: number;
   readonly status: PrBudgetStatus;
 }
+
+/** งบหนึ่งก้อน = บัญชี + cost center — แถวที่ key นี้เท่ากันใช้งบก้อนเดียวกัน */
+export const poolKey = (row: PrBudgetRow): string =>
+  `${row.account_code}|${row.cost_center_id}`;
+
+export const rowKey = (row: PrBudgetRow): string =>
+  `${row.location_id}|${poolKey(row)}`;
 
 export interface PrBudget {
   /** ปีบัญชี GL ของวันที่ใบขอซื้อ · null = ไม่มีงวด GL ครอบวันนั้น */
   readonly fiscal_year: number | null;
-  /** revision ของงบที่ใช้ · null = ปีนั้นไม่มีงบ */
+  /** งวด GL (1–12) ของวันที่ใบขอซื้อ — ทุกยอดในแท็บนับในงวดนี้ */
+  readonly period_no: number | null;
+  readonly period_start: string | null;
+  readonly period_end: string | null;
+  /** ชุดงบ GL ที่ active ของปี · null = ยังไม่มีชุด active (แก้งบจากแท็บนี้ไม่ได้) */
+  readonly budget_id: string | null;
+  readonly budget_doc_version: number | null;
+  readonly budget_name: string | null;
   readonly revision: number | null;
   /** ขั้นของผู้ใช้ซ่อนยอดรวม — backend ไม่ส่งตัวเลขมา */
   readonly is_hidden: boolean;
@@ -50,8 +74,8 @@ export interface PrBudget {
 }
 
 /**
- * ข้อมูลแท็บ Budgets ของใบขอซื้อ — งบ GL / ยอดจอง / ยอดรับจริง ต่อบัญชี + cost center
- * โหลดเมื่อเปิดแท็บเท่านั้น (`enabled`) เพราะ query ฝั่ง backend กวาดเอกสารทั้งปี
+ * ข้อมูลแท็บ Budgets ของใบขอซื้อ — งบ GL / ยอดจอง soft / hard ของงวดของใบ ต่อ location + บัญชี
+ * โหลดเมื่อเปิดแท็บเท่านั้น (`enabled`) เพราะ query ฝั่ง backend กวาดเอกสารทั้งงวด
  */
 export function usePrBudget(prId: string | undefined, enabled = true) {
   const buCode = useBuCode();
