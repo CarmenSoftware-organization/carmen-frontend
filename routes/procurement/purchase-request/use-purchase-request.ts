@@ -306,11 +306,30 @@ export interface PrPreviousStage {
   name: string;
 }
 
-export function usePrPreviousStages(prId: string | undefined, enabled = true) {
+/**
+ * รายชื่อ stage ที่ส่งกลับไปได้ของ PR
+ *
+ * คำตอบขึ้นกับ stage ปัจจุบันของเอกสาร จึงต้องมี `currentStage` ใน query key — ไม่งั้น
+ * คนที่สร้างแล้ว submit เอง (ผู้สร้างเป็นผู้อนุมัติด้วย) จะได้ผลที่ cache ไว้ตอนอยู่ stage แรก
+ * ซึ่งว่างเปล่า หน้าต่าง Send Back เลยไม่มีตัวเลือก stage ให้กด
+ * @param prId - id ของ PR
+ * @param currentStage - `workflow_current_stage` ของ PR
+ * @param enabled - เปิด query หรือไม่
+ */
+export function usePrPreviousStages(
+  prId: string | undefined,
+  currentStage: string | null | undefined,
+  enabled = true,
+) {
   const buCode = useBuCode();
 
   return useQuery<PrPreviousStage[]>({
-    queryKey: [QUERY_KEYS.PURCHASE_REQUEST_PREVIOUS_STAGES, buCode, prId],
+    queryKey: [
+      QUERY_KEYS.PURCHASE_REQUEST_PREVIOUS_STAGES,
+      buCode,
+      prId,
+      currentStage ?? "",
+    ],
     queryFn: async () => {
       const res = await httpClient.get(
         API_ENDPOINTS.PURCHASE_REQUEST_PREVIOUS_STAGES(buCode!, prId!),

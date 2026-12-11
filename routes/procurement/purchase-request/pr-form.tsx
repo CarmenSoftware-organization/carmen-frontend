@@ -78,6 +78,7 @@ export function PurchaseRequestForm({
   const { data: previousStages, isLoading: stagesLoading } =
     usePrPreviousStages(
       purchaseRequest?.id,
+      purchaseRequest?.workflow_current_stage,
       !!purchaseRequest?.workflow?.id &&
         !!purchaseRequest?.workflow_current_stage,
     );
