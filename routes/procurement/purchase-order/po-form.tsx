@@ -107,7 +107,10 @@ export default function PoForm({ purchaseOrder }: PoFormProps) {
       purchaseOrder.po_status === PO_STATUS.SENT_OR_PRINT ||
       purchaseOrder.po_status === PO_STATUS.PARTIAL);
   const { data: previousStages, isLoading: stagesLoading } =
-    usePoPreviousStages(purchaseOrder?.id);
+    usePoPreviousStages(
+      purchaseOrder?.id,
+      purchaseOrder?.workflow_current_stage,
+    );
 
   const buyerName = [
     profileData?.user_info?.firstname,

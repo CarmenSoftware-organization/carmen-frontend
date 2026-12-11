@@ -369,11 +369,25 @@ export interface PoPreviousStage {
   name: string;
 }
 
-export function usePoPreviousStages(poId: string | undefined) {
+/**
+ * รายชื่อ stage ที่ส่งกลับไปได้ของ PO — คำตอบขึ้นกับ stage ปัจจุบัน จึงต้องมี
+ * `currentStage` ใน query key (เหตุผลเดียวกับ `usePrPreviousStages`)
+ * @param poId - id ของ PO
+ * @param currentStage - `workflow_current_stage` ของ PO
+ */
+export function usePoPreviousStages(
+  poId: string | undefined,
+  currentStage: string | null | undefined,
+) {
   const buCode = useBuCode();
 
   return useQuery<PoPreviousStage[]>({
-    queryKey: [QUERY_KEYS.PURCHASE_ORDER_PREVIOUS_STAGES, buCode, poId],
+    queryKey: [
+      QUERY_KEYS.PURCHASE_ORDER_PREVIOUS_STAGES,
+      buCode,
+      poId,
+      currentStage ?? "",
+    ],
     queryFn: async () => {
       const res = await httpClient.get(
         `${API_ENDPOINTS.PURCHASE_ORDER(buCode!)}/${poId}/previous-stages`,
