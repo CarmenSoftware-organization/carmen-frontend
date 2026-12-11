@@ -84,9 +84,18 @@ function Money({ value }: { readonly value: number | null }) {
 
 const locationText = (row: PrBudgetRow): string => row.location_name ?? "";
 
-/** Budget Category ของ design = ชื่อบัญชี GL ที่ location × สินค้านั้นลงบัญชี */
-const categoryText = (row: PrBudgetRow): string =>
-  row.account_name || row.account_code || "";
+/**
+ * Budget Category = บัญชี GL + cost center ที่ location × สินค้านั้นลงบัญชี บรรทัดเดียว:
+ * "รหัสบัญชี ชื่อบัญชี · cost center" (ส่วนที่ไม่มีค่าถูกข้าม · หาบัญชีไม่ได้ = ว่าง)
+ */
+const categoryText = (row: PrBudgetRow): string => {
+  const account = [row.account_code, row.account_name]
+    .filter(Boolean)
+    .join(" ");
+  if (!account) return "";
+  const costCenter = row.cost_center_code || row.cost_center_name;
+  return costCenter ? `${account} · ${costCenter}` : account;
+};
 
 function sortValue(row: PrBudgetRow, key: SortKey): string | number | null {
   if (key === "location") return locationText(row).toLowerCase();
@@ -116,7 +125,7 @@ function matches(row: PrBudgetRow, search: string, statuses: string): boolean {
   if (statuses && !statuses.split(",").includes(row.status)) return false;
   const q = search.trim().toLowerCase();
   if (!q) return true;
-  return [locationText(row), categoryText(row), row.account_code].some((v) =>
+  return [locationText(row), categoryText(row)].some((v) =>
     v?.toLowerCase().includes(q),
   );
 }

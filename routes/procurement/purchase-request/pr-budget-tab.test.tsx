@@ -138,13 +138,13 @@ describe("PR Budgets tab", () => {
       screen.getByRole("button", { name: /Add Budget/ }),
     ).toBeInTheDocument();
     expect(screen.queryByText("Actual")).toBeNull();
-    // cost center และรหัสบัญชีเป็นตัวเชื่อมหลังบ้าน ไม่ใช่คอลัมน์
+    // cost center และรหัสบัญชีแสดงในช่อง Budget Category ไม่ใช่คอลัมน์แยก
     expect(screen.queryByText("Cost Center")).toBeNull();
     expect(screen.queryByText("Account")).toBeNull();
   });
 
-  // design: 1 แถว = 1 Location × 1 Budget Category (ชื่อบัญชี GL)
-  it("shows one location and the account name per row, nothing under them", () => {
+  // 1 แถว = 1 Location × 1 Budget Category · Budget Category = รหัสบัญชี ชื่อบัญชี · cost center บรรทัดเดียว
+  it("shows one location per row and the account code, name and cost center on one line", () => {
     show(
       budget({
         rows: [
@@ -161,9 +161,35 @@ describe("PR Budgets tab", () => {
       [...screen.getByText(name).closest("tr")!.querySelectorAll("td")]
         .slice(0, 2)
         .map((td) => td.textContent);
-    expect(cells("Banquet")).toEqual(["Banquet", "Food Cost"]);
-    expect(cells("HR")).toEqual(["HR", "Food Cost"]);
-    expect(screen.queryByText(/5100/)).toBeNull();
+    expect(cells("Banquet")).toEqual(["Banquet", "5100 Food Cost · FO"]);
+    expect(cells("HR")).toEqual(["HR", "5100 Food Cost · FO"]);
+  });
+
+  it("leaves out the parts of Budget Category that are missing", () => {
+    show(
+      budget({
+        rows: [
+          row({
+            location_name: "Banquet",
+            cost_center_id: null,
+            cost_center_code: null,
+            cost_center_name: null,
+          }),
+          row({
+            location_id: "loc-2",
+            location_name: "HR",
+            account_name: null,
+            cost_center_code: null,
+            cost_center_name: "Human Resources",
+          }),
+        ],
+      }),
+    );
+    const category = (name: string) =>
+      screen.getByText(name).closest("tr")!.querySelectorAll("td")[1]
+        .textContent;
+    expect(category("Banquet")).toBe("5100 Computer");
+    expect(category("HR")).toBe("5100 · Human Resources");
   });
 
   it("hides Add Budget and Actions from a user who cannot edit GL budgets", () => {
