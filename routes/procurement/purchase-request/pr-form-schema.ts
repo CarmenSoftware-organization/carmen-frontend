@@ -300,6 +300,56 @@ export const EMPTY_FORM: PrFormValues = {
  *   defaultValues: getDefaultValues(purchaseRequest),
  * });
  */
+/**
+ * สถานะของบรรทัดที่ "ตัดสินแล้วจริง" ตอนโหลดจาก server — ใช้เป็น `_initial_stage_status`
+ * ซึ่งเป็นตัวตัดสินว่าแถวล็อกหรือไม่ (`isRowLocked`)
+ *
+ * `current_stage_status` อย่างเดียวบอกไม่ได้ เพราะ /save เขียนคอลัมน์นี้ตรง ๆ: ผู้อนุมัติ
+ * ติ๊ก approve/reject รายบรรทัดแล้วกด Save ค่าจะลง DB เป็น "ร่าง" ทั้งที่เอกสารยังไม่เดิน
+ * ถ้าถือร่างเป็นคำตัดสิน แถวจะล็อกหลัง reload แก้จำนวนหรือเปลี่ยนใจไม่ได้
+ * คำตัดสินจริงถูกบันทึกลง `stages_status` เฉพาะตอนกด action ของ workflow จึงเทียบกับ
+ * `stages_status` ด้วยกติกาเดียวกับ backend (`resolveCurrentStageStatus`):
+ * มี reject ที่ใดก็ตาม = reject · มี approve ที่ entry ของ stage ปัจจุบันหรือหลังจากนั้น = approve
+ *
+ * ถ้า payload ไม่มี `stages_status` เลย (ข้อมูลเก่า) จะเชื่อ `current_stage_status` ตามเดิม
+ * @param detail - บรรทัด PR จาก API
+ * @param workflowCurrentStage - ชื่อ stage ปัจจุบันของเอกสาร
+ * @returns สถานะที่ตัดสินแล้ว หรือ "pending" ถ้ายังไม่ตัดสิน (รวมกรณีเป็นแค่ร่าง)
+ */
+export function resolveCommittedStageStatus(
+  detail: Pick<
+    NonNullable<PurchaseRequest["purchase_request_detail"]>[number],
+    "current_stage_status" | "stages_status"
+  >,
+  workflowCurrentStage?: string | null,
+): string {
+  const current = detail.current_stage_status || PR_ITEM_STAGE_STATUS.PENDING;
+  const decided = denormalizeStageStatus(current);
+  if (
+    decided !== PR_ITEM_STAGE_STATUS.APPROVE &&
+    decided !== PR_ITEM_STAGE_STATUS.REJECT
+  ) {
+    return current;
+  }
+  const stages = detail.stages_status;
+  if (!Array.isArray(stages) || stages.length === 0) return current;
+
+  if (decided === PR_ITEM_STAGE_STATUS.REJECT) {
+    const hasReject = stages.some(
+      (s) => s?.status === PR_ITEM_STAGE_STATUS.REJECT,
+    );
+    return hasReject ? current : PR_ITEM_STAGE_STATUS.PENDING;
+  }
+  const stageIndex = stages.findLastIndex(
+    (s) => s?.name === workflowCurrentStage,
+  );
+  if (stageIndex === -1) return PR_ITEM_STAGE_STATUS.PENDING;
+  const hasApprove = stages
+    .slice(stageIndex)
+    .some((s) => s?.status === PR_ITEM_STAGE_STATUS.APPROVE);
+  return hasApprove ? current : PR_ITEM_STAGE_STATUS.PENDING;
+}
+
 export function getDefaultValues(
   purchaseRequest?: PurchaseRequest,
   template?: PurchaseRequestTemplate,
@@ -326,7 +376,10 @@ export function getDefaultValues(
           vendor_name: d.vendor?.name ?? "",
           stage_status: d.state_status ?? "",
           current_stage_status: d.current_stage_status || "pending",
-          _initial_stage_status: d.current_stage_status || "pending",
+          _initial_stage_status: resolveCommittedStageStatus(
+            d,
+            purchaseRequest.workflow_current_stage,
+          ),
           stage_message: d.state_message ?? "",
           location_id: d.location?.id ?? null,
           location_code: d.location?.code ?? "",
@@ -587,8 +640,20 @@ export function prepareApproveDetails(
   items: PrFormValues["items"],
   purchaseRequestId?: string,
   hidden?: readonly HiddenPriceField[],
+  options?: { readonly withDraftStatus?: boolean },
 ): ApproveDetail[] {
   const anyHidden = (hidden?.length ?? 0) > 0;
+  // /save ทิ้ง stage_status (และ stage_status ของ role นี้ default เป็น approve ทุกแถว
+  // ที่ไม่ใช่ reject/review จึงใช้เป็นร่างไม่ได้) — คำตัดสินที่ผู้ใช้ติ๊กจริงอยู่ใน
+  // current_stage_status ของฟอร์ม ส่งไปด้วยเฉพาะตอน Save ให้ backend เก็บเป็นร่าง
+  const draftStatus = (item: PrFormValues["items"][number]) =>
+    options?.withDraftStatus
+      ? {
+          current_stage_status: denormalizeStageStatus(
+            item.current_stage_status || PR_ITEM_STAGE_STATUS.PENDING,
+          ),
+        }
+      : {};
   return items
     .filter((item) => item.id)
     .map((item) => {
@@ -598,6 +663,7 @@ export function prepareApproveDetails(
           purchase_request_id: purchaseRequestId,
           stage_status: resolveApproveStageStatus(item),
           stage_message: item.stage_message || "",
+          ...draftStatus(item),
           approved_qty: resolveApprovedQty(item),
           approved_unit_id: item.approved_unit_id || item.requested_unit_id,
           delivery_point_id: item.delivery_point_id || undefined,
@@ -613,6 +679,7 @@ export function prepareApproveDetails(
         purchase_request_id: purchaseRequestId,
         stage_status: resolveApproveStageStatus(item),
         stage_message: item.stage_message || "",
+        ...draftStatus(item),
         approved_qty: resolveApprovedQty(item),
         approved_unit_id: item.approved_unit_id || item.requested_unit_id,
         vendor_id: item.vendor_id || undefined,
