@@ -191,6 +191,18 @@ function fileNameOf(log: ActivityLog): string | null {
   return log.description?.trim() || null;
 }
 
+/**
+ * หัวข้อของ action `other` — อ่านจาก description เพราะ `other` เป็นถุงรวมของเหตุการณ์
+ * ที่ไม่มีค่าในเอนัม (เช่น PO "Marked as sent to vendor", JV "Scheduled posting failed…")
+ * คำว่า "Other" เฉย ๆ ไม่บอกอะไรเลย · ต่างจาก action อื่นที่ description ถูกสร้างอัตโนมัติ
+ * เป็น "update on tb_xxx (uuid)" — ทุกจุดที่เขียน `other` ฝั่ง backend เขียนประโยคเอง
+ * ไม่มีชื่อตาราง (ตรวจ 2026-12-15: purchase-order.service, gl-posting.service)
+ */
+function otherTitleOf(log: ActivityLog): string | null {
+  if (log.action?.toLowerCase() !== "other") return null;
+  return log.description?.trim() || null;
+}
+
 function FieldChangeRow({ change }: { change: ActivityFieldChange }) {
   return (
     <div className="text-micro grid grid-cols-[minmax(0,9rem)_1fr] gap-2 py-0.5">
@@ -395,7 +407,9 @@ export function ActivitySheet({
       at,
       day: formatDate(at, dateFormat),
       // action ที่ไม่รู้จักต้องไม่ไปยืมหัวข้อของ action อื่น
-      title: titleKey ? tHistory(titleKey) : humanize(log.action ?? ""),
+      title: titleKey
+        ? tHistory(titleKey)
+        : (otherTitleOf(log) ?? humanize(log.action ?? "")),
       actor: actorNameOf(log),
       fileName: fileNameOf(log),
       marker,
