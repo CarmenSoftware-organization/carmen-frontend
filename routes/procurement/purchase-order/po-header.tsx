@@ -2,7 +2,9 @@ import type { ReactNode } from "react";
 import { DOC_HEADER_CARD } from "@/components/loader/doc-page-skeleton";
 import { useState } from "react";
 import { useTranslations } from "use-intl";
-import { Building2, Lock, Mail } from "lucide-react";
+import { Building2, Lock, Mail, Send } from "lucide-react";
+import { toast } from "sonner";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { PersonAvatar } from "@/components/share/person-avatar";
 import { Button } from "@/components/ui/button";
 import { DocActions } from "@/components/share/doc-actions";
@@ -16,6 +18,9 @@ import { PO_STATUS_CONFIG, PO_TYPE_CONFIG } from "@/constant/purchase-order";
 import type { FormMode } from "@/types/form";
 import { FormToolbar, ToolbarLabel } from "@/components/share/form-toolbar";
 import { PoSendEmailDialog } from "./po-send-email-dialog";
+import { usePoMarkSent } from "./use-po-mark-sent";
+import { useCan } from "@/hooks/use-can";
+import { PERMISSIONS } from "@/constant/permissions";
 import {
   DocAuditButton,
   DocAuditLine,
@@ -78,13 +83,23 @@ export function PoHeader({
   const tf = useTranslations("form");
   const { total: commentCount } = usePurchaseOrderComments(purchaseOrder?.id);
   const [showSendEmail, setShowSendEmail] = useState(false);
+  const [showMarkSent, setShowMarkSent] = useState(false);
+  const markSent = usePoMarkSent(purchaseOrder?.id ?? "");
 
   const isView = mode === "view";
   // ไม่ผูกกับโหมด view/edit — สถานะ partial ยังแก้ไขได้ (ไม่ใช่ terminalStatus) แต่
   // ต้องส่งอีเมลได้เหมือนกัน เอกสารที่ส่งจริงมาจาก DB ที่ persist แล้วเสมอ ไม่ใช่
-  // ฟอร์มที่ยังไม่ได้บันทึก
+  // ฟอร์มที่ยังไม่ได้บันทึก · ผูกสิทธิ์ procurement.purchase_order.send ด้วย เพราะการส่ง
+  // อีเมลใบ approved เปลี่ยนสถานะเป็น sent_or_print (ด่านจริงคือ @Permission ฝั่ง gateway)
+  const { can } = useCan();
+  const canSend = can(PERMISSIONS.procurement.purchase_order.send);
   const canSendEmail =
-    !!purchaseOrder && SEND_EMAIL_STATUSES.includes(purchaseOrder.po_status);
+    canSend &&
+    !!purchaseOrder &&
+    SEND_EMAIL_STATUSES.includes(purchaseOrder.po_status);
+  // ใบที่ถึงผู้ขายโดยไม่ผ่านอีเมล (พิมพ์ยื่น · แฟกซ์ · โทรศัพท์) — backend รับเฉพาะ approved
+  const canMarkSent =
+    canSend && purchaseOrder?.po_status === PO_STATUS.APPROVED;
   const poStatusConfig = purchaseOrder
     ? PO_STATUS_CONFIG[purchaseOrder.po_status]
     : null;
@@ -253,6 +268,19 @@ export function PoHeader({
                   <ToolbarLabel>{t("sendEmail.button")}</ToolbarLabel>
                 </Button>
               )}
+              {canMarkSent && (
+                <Button
+                  title={t("markSent.button")}
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={isPending || markSent.isPending}
+                  onClick={() => setShowMarkSent(true)}
+                >
+                  <Send aria-hidden="true" />
+                  <ToolbarLabel>{t("markSent.button")}</ToolbarLabel>
+                </Button>
+              )}
               <DocActions
                 onComment={onShowComment}
                 commentCount={commentCount}
@@ -284,6 +312,23 @@ export function PoHeader({
           open={showSendEmail}
           onOpenChange={setShowSendEmail}
           purchaseOrder={purchaseOrder}
+        />
+      )}
+      {canMarkSent && purchaseOrder && (
+        <ConfirmDialog
+          open={showMarkSent}
+          onOpenChange={setShowMarkSent}
+          title={t("markSent.title")}
+          description={t("markSent.desc", { poNo: purchaseOrder.po_no })}
+          confirmText={t("markSent.button")}
+          confirmIcon={<Send aria-hidden="true" />}
+          isPending={markSent.isPending}
+          onConfirm={() =>
+            markSent.mutate(undefined, {
+              onSuccess: () => toast.success(t("markSent.success")),
+              onSettled: () => setShowMarkSent(false),
+            })
+          }
         />
       )}
     </>

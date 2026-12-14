@@ -80,7 +80,11 @@ export const PERMISSIONS = {
       view_all: "procurement.purchase_request.view_all",
     },
     purchase_request_template: crud("procurement.purchase_request_template"),
-    purchase_order: viewOnly("procurement.purchase_order"),
+    purchase_order: {
+      ...viewOnly("procurement.purchase_order"),
+      /** ส่ง PO ถึงผู้ขาย — ส่งอีเมล และ Mark as sent (approved → sent_or_print) */
+      send: "procurement.purchase_order.send",
+    },
     goods_received_note: {
       view: "procurement.goods_received_note.view",
       create: "procurement.goods_received_note.create",

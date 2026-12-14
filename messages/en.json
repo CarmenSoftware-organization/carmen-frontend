@@ -7473,6 +7473,12 @@
       "sentBack": "Purchase order sent back",
       "closed": "Purchase order closed",
       "deleteProductLine": "Remove this product and all its locations",
+      "markSent": {
+        "button": "Mark as sent",
+        "title": "Mark purchase order as sent?",
+        "desc": "Use this when {poNo} reached the vendor without email — printed, faxed or by phone. The status changes to Sent/Printed.",
+        "success": "Purchase order marked as sent"
+      },
       "sendEmail": {
         "button": "Send to vendor",
         "title": "Send purchase order to vendor",

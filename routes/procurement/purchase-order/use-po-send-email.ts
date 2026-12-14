@@ -46,6 +46,7 @@ export interface PoSendEmailResponse {
  * หรือถูกปิด (enabled: false) ตอบ 400 — ทั้งสองกรณีเข้า error toast มาตรฐานผ่าน
  * `<ApiErrorToaster />` (ดู `errorMessage` ด้านล่าง) ชั้นการกันซ้ำจริงคือฝั่ง backend
  * ปุ่มในหน้า UI (`po-header.tsx`) เป็นแค่ชั้นที่สองที่ซ่อนปุ่มไปเลยเมื่อสถานะไม่เข้าเงื่อนไข
+ * หรือผู้ใช้ไม่มีสิทธิ์ `procurement.purchase_order.send` (ไม่มีสิทธิ์ gateway ตอบ 403)
  *
  * ประวัติการส่งไปโผล่ใน activity sheet ของ PO (`components/share/activity-sheet.tsx`)
  * ซึ่งอ่านผ่าน `useActivityLogByRecord` คีย์ `QUERY_KEYS.ACTIVITY_LOGS_BY_RECORD` —
