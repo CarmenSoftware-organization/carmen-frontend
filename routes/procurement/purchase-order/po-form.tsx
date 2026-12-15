@@ -18,6 +18,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   countInvalidItems,
   scrollToFirstInvalidField,
@@ -27,6 +28,7 @@ import { FormPageShell } from "@/components/share/form-page-shell";
 import { PoHeader } from "./po-header";
 import { PoGeneralFields } from "./po-general-fields";
 import { PoItemFields } from "./po-item-fields";
+import { DocBudgetTab } from "../shared/doc-budget-tab";
 import { buildGrnSourceMap, buildPrSourceMap } from "./po-item-cells";
 import { PoFooterAction } from "./po-footer-action";
 import {
@@ -77,6 +79,7 @@ export default function PoForm({ purchaseOrder }: PoFormProps) {
     avatarUrl,
   } = useProfile();
   const [mode, setMode] = useState<FormMode>(purchaseOrder ? "view" : "add");
+  const [tab, setTab] = useState("items");
   const isView = mode === "view";
   const isEditMode = mode === "edit";
 
@@ -164,6 +167,8 @@ export default function PoForm({ purchaseOrder }: PoFormProps) {
     toast.warning(
       count > 0 ? tv("incompleteItems", { count }) : tv("incompleteDocument"),
     );
+    // กด Save ขณะอยู่แท็บ Budgets → ฟอร์มถูกซ่อน ต้องพากลับแท็บรายการก่อนถึงจะเลื่อนไปเจอช่องที่ผิด
+    setTab("items");
     // scroll หา field แรกที่ผิด — retry ข้ามเฟรมจน row ที่ auto-expand mount field เสร็จ
     // (order_qty rollup ระดับ item mark data-invalid ที่ QtyUnitCell ในแถวหลักแล้ว)
     scrollToFirstInvalidField();
@@ -314,31 +319,47 @@ export default function PoForm({ purchaseOrder }: PoFormProps) {
           />
         }
       >
-        <form
-          id="po-form"
-          onSubmit={draftSaveHandler(form, onSubmit)}
-          className="flex flex-col gap-4"
-        >
-          <PoItemFields
-            form={form}
-            prSourcesByDetailId={prSourcesByDetailId}
-            grnSourcesByDetailId={grnSourcesByDetailId}
-            disabled={contentLocked}
-            locationsDisabled={locationsDisabled}
-            role={role}
-            poStatus={purchaseOrder?.po_status}
-            isEditMode={isEditMode}
-            isViewMode={isView}
-            isPending={isPending}
-            onApprove={purchaseOrder ? handleApprovePo : undefined}
-            onReject={
-              purchaseOrder ? () => dialogs.setShowReject(true) : undefined
-            }
-            onClose={purchaseOrder ? handleClosePo : undefined}
-            stageActions={stageActions}
-            hiddenFields={purchaseOrder?.hidden_fields}
-          />
-        </form>
+        <Tabs value={tab} onValueChange={setTab} className="gap-0">
+          {purchaseOrder?.id && (
+            <TabsList variant="line" className="mb-3">
+              <TabsTrigger value="items">{t("tabItems")}</TabsTrigger>
+              <TabsTrigger value="budgets">{t("tabBudgets")}</TabsTrigger>
+            </TabsList>
+          )}
+          {/* ฟอร์มรายการไม่ถอดออกตอนสลับแท็บ — state ของตาราง (แถวที่กาง ตัวกรอง) ต้องอยู่ต่อ
+            · แท็บ Budgets อยู่นอก <form> เพราะในแท็บมีปุ่มและฟอร์มของ dialog ตั้งงบ */}
+          <form
+            hidden={tab !== "items"}
+            id="po-form"
+            onSubmit={draftSaveHandler(form, onSubmit)}
+            className="flex flex-col gap-4"
+          >
+            <PoItemFields
+              form={form}
+              prSourcesByDetailId={prSourcesByDetailId}
+              grnSourcesByDetailId={grnSourcesByDetailId}
+              disabled={contentLocked}
+              locationsDisabled={locationsDisabled}
+              role={role}
+              poStatus={purchaseOrder?.po_status}
+              isEditMode={isEditMode}
+              isViewMode={isView}
+              isPending={isPending}
+              onApprove={purchaseOrder ? handleApprovePo : undefined}
+              onReject={
+                purchaseOrder ? () => dialogs.setShowReject(true) : undefined
+              }
+              onClose={purchaseOrder ? handleClosePo : undefined}
+              stageActions={stageActions}
+              hiddenFields={purchaseOrder?.hidden_fields}
+            />
+          </form>
+          {purchaseOrder?.id && (
+            <TabsContent value="budgets">
+              <DocBudgetTab kind="purchase_order" docId={purchaseOrder.id} />
+            </TabsContent>
+          )}
+        </Tabs>
 
         <DiscardDialog {...discardDialogProps} variant="warning" />
         <DiscardDialog {...navDiscardDialogProps} variant="warning" />

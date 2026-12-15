@@ -27,14 +27,14 @@ import type { BudgetLine } from "@/types/gl-budget";
 import {
   poolKey,
   rowKey,
-  type PrBudget,
-  type PrBudgetRow,
-} from "./use-pr-budget";
+  type DocBudget,
+  type DocBudgetRow,
+} from "./use-doc-budget";
 
 /** บรรทัดงบของก้อนนี้ในงวดของใบ — ปกติมีบรรทัดเดียว มีหลายบรรทัดเมื่องบแยกตาม dimension */
 function poolLines(
   lines: readonly BudgetLine[] | undefined,
-  row: PrBudgetRow | null,
+  row: DocBudgetRow | null,
   periodNo: number | null,
 ): readonly BudgetLine[] {
   if (!lines || !row) return [];
@@ -50,11 +50,11 @@ function poolLines(
 const isSplitByDimension = (lines: readonly BudgetLine[]): boolean =>
   lines.length > 1 || lines.some((l) => l.dimension_key !== "");
 
-function useRefreshPrBudget() {
+function useRefreshDocBudget() {
   const queryClient = useQueryClient();
   return () =>
     queryClient.invalidateQueries({
-      queryKey: [QUERY_KEYS.PURCHASE_REQUEST_BUDGET],
+      queryKey: [QUERY_KEYS.DOC_BUDGET],
     });
 }
 
@@ -73,14 +73,14 @@ function ReadOnly({
   );
 }
 
-interface PrBudgetDialogProps {
+interface DocBudgetDialogProps {
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
-  readonly data: PrBudget;
+  readonly data: DocBudget;
   /** แถวที่จะแก้ · null = Add Budget (ให้เลือกจาก `candidates`) */
-  readonly row: PrBudgetRow | null;
+  readonly row: DocBudgetRow | null;
   /** แถวที่ยังไม่มีงบ หนึ่งแถวต่อก้อนงบ */
-  readonly candidates: readonly PrBudgetRow[];
+  readonly candidates: readonly DocBudgetRow[];
   readonly glBudgetHref?: string;
 }
 
@@ -89,14 +89,14 @@ interface PrBudgetDialogProps {
  * เขียนลงชุดงบ GL ที่ active ผ่าน `PATCH gl-budgets/:id` — ยอด 0 บนบรรทัดที่มีอยู่ = ลบบรรทัด
  * งวดที่ปิดแล้วและบัญชีที่บังคับ dimension ถูก backend ปฏิเสธ ข้อความขึ้นทาง toast กลาง
  */
-export function PrBudgetDialog({
+export function DocBudgetDialog({
   open,
   onOpenChange,
   data,
   row,
   candidates,
   glBudgetHref,
-}: PrBudgetDialogProps) {
+}: DocBudgetDialogProps) {
   const t = useTranslations("procurement.purchaseRequest.budget");
   const tc = useTranslations("common");
   const [pickedKey, setPickedKey] = useState("");
@@ -105,7 +105,7 @@ export function PrBudgetDialog({
 
   const budget = useBudget(open ? (data.budget_id ?? undefined) : undefined);
   const update = useUpdateBudget();
-  const refresh = useRefreshPrBudget();
+  const refresh = useRefreshDocBudget();
   const lines = useMemo(
     () => poolLines(budget.data?.lines, target, data.period_no),
     [budget.data?.lines, target, data.period_no],
@@ -185,7 +185,7 @@ export function PrBudgetDialog({
           <FieldGroup className="gap-3">
             {!row && (
               <Field>
-                <FieldLabel htmlFor="pr-budget-row" className="text-xs">
+                <FieldLabel htmlFor="doc-budget-row" className="text-xs">
                   {t("dialog.row")}
                 </FieldLabel>
                 <Select
@@ -193,7 +193,7 @@ export function PrBudgetDialog({
                   onValueChange={setPickedKey}
                   disabled={isPending}
                 >
-                  <SelectTrigger id="pr-budget-row" className="h-8 w-full">
+                  <SelectTrigger id="doc-budget-row" className="h-8 w-full">
                     <SelectValue placeholder={t("dialog.rowPlaceholder")} />
                   </SelectTrigger>
                   <SelectContent>
@@ -249,11 +249,11 @@ export function PrBudgetDialog({
               </p>
             ) : (
               <Field>
-                <FieldLabel htmlFor="pr-budget-amount" className="text-xs">
+                <FieldLabel htmlFor="doc-budget-amount" className="text-xs">
                   {t("dialog.amount")}
                 </FieldLabel>
                 <InputAmount
-                  id="pr-budget-amount"
+                  id="doc-budget-amount"
                   className="h-8 text-right"
                   value={amount}
                   onValueChange={setAmount}
@@ -284,19 +284,19 @@ export function PrBudgetDialog({
 }
 
 /** ลบงบของงวดนี้ออกจากก้อนของแถว (ทุกแถวที่ใช้ก้อนเดียวกันจะกลายเป็น No Budget) */
-export function PrBudgetRemoveDialog({
+export function DocBudgetRemoveDialog({
   row,
   onClose,
   data,
 }: {
-  readonly row: PrBudgetRow | null;
+  readonly row: DocBudgetRow | null;
   readonly onClose: () => void;
-  readonly data: PrBudget;
+  readonly data: DocBudget;
 }) {
   const t = useTranslations("procurement.purchaseRequest.budget");
   const budget = useBudget(row ? (data.budget_id ?? undefined) : undefined);
   const update = useUpdateBudget();
-  const refresh = useRefreshPrBudget();
+  const refresh = useRefreshDocBudget();
   const lines = poolLines(budget.data?.lines, row, data.period_no);
   const isSplit = isSplitByDimension(lines);
 

@@ -3,7 +3,7 @@ import { renderHook } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { ApiError, ERROR_CODES } from "@/lib/api-error";
-import { usePrBudget } from "./use-pr-budget";
+import { useDocBudget, type BudgetDocKind } from "./use-doc-budget";
 
 const get = vi.fn();
 vi.mock("@/lib/http-client", () => ({
@@ -13,15 +13,15 @@ vi.mock("@/hooks/use-bu-code", () => ({ useBuCode: () => "T02" }));
 
 const ok = (data: unknown) => ({ ok: true, json: async () => ({ data }) });
 
-function run() {
+function run(kind: BudgetDocKind = "purchase_request") {
   const client = new QueryClient();
   const wrapper = ({ children }: { readonly children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
-  return renderHook(() => usePrBudget("pr-1"), { wrapper });
+  return renderHook(() => useDocBudget(kind, "doc-1"), { wrapper });
 }
 
-describe("usePrBudget", () => {
+describe("useDocBudget", () => {
   beforeEach(() => {
     get.mockReset();
     vi.useFakeTimers();
@@ -52,5 +52,19 @@ describe("usePrBudget", () => {
     await vi.advanceTimersByTimeAsync(10000);
     expect(get).toHaveBeenCalledTimes(1);
     expect(result.current.isError).toBe(true);
+  });
+
+  it.each([
+    ["purchase_request", "/api/proxy/api/T02/purchase-requests/doc-1/budget"],
+    ["purchase_order", "/api/proxy/api/T02/purchase-orders/doc-1/budget"],
+    [
+      "good_received_note",
+      "/api/proxy/api/T02/good-received-notes/doc-1/budget",
+    ],
+  ] as const)("%s reads its own budget endpoint", async (kind, url) => {
+    get.mockResolvedValue(ok({ rows: [] }));
+    run(kind);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(get).toHaveBeenCalledWith(url);
   });
 });
