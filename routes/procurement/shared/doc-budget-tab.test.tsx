@@ -6,17 +6,17 @@ import { MemoryRouter } from "react-router";
 import userEvent from "@testing-library/user-event";
 import en from "@/messages/en.json";
 import th from "@/messages/th.json";
-import { PrBudgetTab } from "./pr-budget-tab";
-import type { PrBudget, PrBudgetRow } from "./use-pr-budget";
+import { DocBudgetTab } from "./doc-budget-tab";
+import type { BudgetDocKind, DocBudget, DocBudgetRow } from "./use-doc-budget";
 import type { BudgetLine } from "@/types/gl-budget";
 
-const state: { data?: PrBudget; isLoading: boolean; isError: boolean } = {
+const state: { data?: DocBudget; isLoading: boolean; isError: boolean } = {
   isLoading: false,
   isError: false,
 };
-vi.mock("./use-pr-budget", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./use-pr-budget")>()),
-  usePrBudget: () => state,
+vi.mock("./use-doc-budget", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./use-doc-budget")>()),
+  useDocBudget: () => state,
 }));
 const perms = { all: true, canWrite: true };
 vi.mock("@/hooks/use-can", () => ({
@@ -40,7 +40,7 @@ vi.mock("@/hooks/use-number-formatter", () => ({
     n.toLocaleString("en-US", { minimumFractionDigits: 2 }),
 }));
 
-const row = (over: Partial<PrBudgetRow>): PrBudgetRow => ({
+const row = (over: Partial<DocBudgetRow>): DocBudgetRow => ({
   location_id: "loc-1",
   location_name: "Front Office",
   account_code: "5100",
@@ -71,7 +71,7 @@ const line = (over: Partial<BudgetLine>): BudgetLine => ({
   ...over,
 });
 
-const budget = (over: Partial<PrBudget>): PrBudget => ({
+const budget = (over: Partial<DocBudget>): DocBudget => ({
   fiscal_year: 2026,
   period_no: 12,
   period_start: "2026-12-01",
@@ -92,13 +92,17 @@ const budget = (over: Partial<PrBudget>): PrBudget => ({
   ...over,
 });
 
-function show(data: PrBudget | undefined, messages: typeof en = en) {
+function show(
+  data: DocBudget | undefined,
+  messages: typeof en = en,
+  kind: BudgetDocKind = "purchase_request",
+) {
   state.data = data;
   return render(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter>
         <IntlProvider locale="en" messages={messages}>
-          <PrBudgetTab prId="pr-1" />
+          <DocBudgetTab kind={kind} docId="doc-1" />
         </IntlProvider>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -494,5 +498,61 @@ describe("PR Budgets tab", () => {
     show(budget({ rows: [row({})] }), th as unknown as typeof en);
     expect(screen.getByText("การใช้งบประมาณ")).toBeInTheDocument();
     expect(screen.getByText("อยู่ในงบ")).toBeInTheDocument();
+  });
+
+  // PO / GRN ใช้ตารางเดียวกัน — ต่างแค่ข้อความที่พูดถึงตัวเอกสาร
+  it.each([
+    [
+      "purchase_order",
+      "Current PO Amount",
+      "Total Order",
+      "Total budget allocation for this purchase order",
+    ],
+    [
+      "good_received_note",
+      "Current GRN Amount",
+      "Total Received",
+      "Total budget allocation for this goods receipt",
+    ],
+  ] as const)(
+    "%s: names its own document in the column, the summary and the empty table",
+    (kind, column, total, summary) => {
+      show(
+        budget({
+          rows: [row({})],
+          summary: {
+            total_request: 1000,
+            unbudgeted_request: 0,
+            total_available: 0,
+            remaining: 0,
+            status: "no_budget",
+          },
+        }),
+        en,
+        kind,
+      );
+      expect(
+        screen.getByRole("columnheader", { name: new RegExp(column) }),
+      ).toBeInTheDocument();
+      expect(screen.queryByText("Current PR Amount")).not.toBeInTheDocument();
+      expect(screen.getByText(total)).toBeInTheDocument();
+      expect(screen.getByText(new RegExp(summary))).toBeInTheDocument();
+    },
+  );
+
+  it("thai: a goods receipt reads as a receipt, not a request", () => {
+    show(budget({ rows: [row({})] }), th as typeof en, "good_received_note");
+    expect(
+      screen.getByRole("columnheader", { name: /ยอด GRN ใบนี้/ }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("คงเหลือหลังรับ")).toBeInTheDocument();
+    expect(screen.queryByText("ยอด PR ใบนี้")).not.toBeInTheDocument();
+  });
+
+  it("an order with no lines says so about the order", () => {
+    show(budget({ rows: [] }), en, "purchase_order");
+    expect(
+      screen.getByText("This order has no lines to check."),
+    ).toBeInTheDocument();
   });
 });

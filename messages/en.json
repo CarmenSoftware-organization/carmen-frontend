@@ -7122,6 +7122,26 @@
         },
         "title": "Budget Allocation",
         "subtitle": "Manage budget allocation for purchase requests",
+        "po": {
+          "subtitle": "Budget allocation for this purchase order",
+          "currentPr": "Current PO Amount",
+          "noGlYear": "No GL period covers this order's date.",
+          "empty": "This order has no lines to check.",
+          "summaryLabel": "Total budget allocation for this purchase order:",
+          "totalRequest": "Total Order",
+          "remaining": "Remaining",
+          "unbudgetedNote": "{amount} of this order is on rows with no budget and is not part of Remaining."
+        },
+        "grn": {
+          "subtitle": "Budget allocation for this goods receipt",
+          "currentPr": "Current GRN Amount",
+          "noGlYear": "No GL period covers this receipt's date.",
+          "empty": "This receipt has no lines to check.",
+          "summaryLabel": "Total budget allocation for this goods receipt:",
+          "totalRequest": "Total Received",
+          "remaining": "Remaining",
+          "unbudgetedNote": "{amount} of this receipt is on rows with no budget and is not part of Remaining."
+        },
         "searchPlaceholder": "Search budgets...",
         "filter": "Filter",
         "addBudget": "Add Budget",
@@ -7339,6 +7359,8 @@
     },
     "purchaseOrder": {
       "entity": "Purchase Order",
+      "tabItems": "Items",
+      "tabBudgets": "Budgets",
       "tabWorkflowHistory": "Workflow History",
       "noWorkflowHistory": "No workflow history",
       "title": "Purchase Order",
@@ -7634,6 +7656,7 @@
       "tabPayment": "Payment",
       "tabExtraCost": "Extra Cost",
       "tabJournal": "Journal Voucher",
+      "tabBudgets": "Budgets",
       "jvNoNumber": "Journal voucher",
       "jvApInvoice": "AP invoice",
       "jvAccount": "Account",

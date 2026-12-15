@@ -247,6 +247,8 @@ export const API_ENDPOINTS = {
     `/api/proxy/api/config/${buCode}/gl-account-groups`,
   GOODS_RECEIVE_NOTE_STOCK_MOVEMENTS: (buCode: string, grnId: string) =>
     `/api/proxy/api/${buCode}/good-received-notes/${grnId}/stock-movements`,
+  GOODS_RECEIVE_NOTE_BUDGET: (buCode: string, grnId: string) =>
+    `/api/proxy/api/${buCode}/good-received-notes/${grnId}/budget`,
   GOODS_RECEIVE_NOTE_BY_VENDOR: (buCode: string, vendorId: string) =>
     `/api/proxy/api/${buCode}/good-received-notes/vendor/${vendorId}`,
   GOODS_RECEIVE_NOTE_OCR_MATCH: (buCode: string) =>
@@ -570,6 +572,8 @@ export const API_ENDPOINTS = {
     `/api/proxy/api/${buCode}/purchase-requests/${prId}/previous-stages`,
   PURCHASE_REQUEST_BUDGET: (buCode: string, prId: string) =>
     `/api/proxy/api/${buCode}/purchase-requests/${prId}/budget`,
+  PURCHASE_ORDER_BUDGET: (buCode: string, poId: string) =>
+    `/api/proxy/api/${buCode}/purchase-orders/${poId}/budget`,
   PURCHASE_REQUEST_BATCH: (buCode: string) =>
     `/api/proxy/api/${buCode}/purchase-requests/batch`,
   PURCHASE_REQUEST_SWIPE_APPROVE: (buCode: string) =>

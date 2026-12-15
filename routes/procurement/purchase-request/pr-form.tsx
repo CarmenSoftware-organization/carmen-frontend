@@ -9,7 +9,7 @@ import {
 } from "@/lib/form-helpers";
 import { FormPageShell } from "@/components/share/form-page-shell";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { PrBudgetTab } from "./pr-budget-tab";
+import { DocBudgetTab } from "../shared/doc-budget-tab";
 import { WorkflowHistoryTimeline } from "@/components/share/workflow-history-timeline";
 import { PR_WORKFLOW_ACTION_CONFIG } from "@/constant/purchase-request";
 import {
@@ -381,7 +381,10 @@ export function PurchaseRequestForm({
           </form>
           {purchaseRequest?.id && (
             <TabsContent value="budgets">
-              <PrBudgetTab prId={purchaseRequest.id} />
+              <DocBudgetTab
+                kind="purchase_request"
+                docId={purchaseRequest.id}
+              />
             </TabsContent>
           )}
           {purchaseRequest?.id && (

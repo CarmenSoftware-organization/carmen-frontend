@@ -13,6 +13,7 @@ import { GrnExtraCostFields } from "./grn-extra-cost-fields";
 import { GrnStockTable } from "./grn-stock-table";
 import { GrnJournalTab } from "./grn-journal-tab";
 import { GrnApPostBanner } from "./grn-ap-post-banner";
+import { DocBudgetTab } from "../shared/doc-budget-tab";
 import {
   createGrnSchema,
   GRN_INVOICE_NO_MAX,
@@ -53,6 +54,7 @@ export function GrnForm({ goodsReceiveNote }: GrnFormProps) {
   const tv = useTranslations("validation");
   const tfl = useTranslations("field");
   const [mode, setMode] = useState<FormMode>(goodsReceiveNote ? "view" : "add");
+  const [tab, setTab] = useState("general");
   const isView = mode === "view";
 
   const isCommitted = goodsReceiveNote?.doc_status === "committed";
@@ -180,6 +182,8 @@ export function GrnForm({ goodsReceiveNote }: GrnFormProps) {
     toast.warning(
       count > 0 ? tv("incompleteItems", { count }) : tv("incompleteDocument"),
     );
+    // แท็บ Budgets อยู่นอกฟอร์ม (ฟอร์มถูกซ่อน) → พากลับแท็บรายการก่อนถึงจะเลื่อนไปเจอช่องที่ผิด
+    setTab((current) => (current === "budgets" ? "general" : current));
     scrollToFirstInvalidField();
   };
 
@@ -320,16 +324,12 @@ export function GrnForm({ goodsReceiveNote }: GrnFormProps) {
           />
         }
       >
-        <form
-          id="grn-form"
-          onSubmit={draftSaveHandler(form, actions.onSubmit)}
-          className="space-y-3"
-        >
+        <div className="space-y-3">
           {goodsReceiveNote && (
             <GrnApPostBanner goodsReceiveNote={goodsReceiveNote} />
           )}
-          <Tabs defaultValue="general">
-            {/* มือถือ 4 แท็บกว้างเกินกล่อง (~370 > 334px) → เลื่อนแนวนอนในแถบแทนล้นจอ ·
+          <Tabs value={tab} onValueChange={setTab}>
+            {/* มือถือแท็บทั้งแถว (4–5 แท็บ) กว้างเกินกล่อง → เลื่อนแนวนอนในแถบแทนล้นจอ ·
               pb-1.5 เผื่อเส้นใต้แท็บที่เลือก (after:bottom-[-5px]) ไม่ให้ overflow ตัดทิ้ง */}
             <div className="-mb-1.5 overflow-x-auto overflow-y-hidden pb-1.5">
               <TabsList variant="line" className="w-max justify-start">
@@ -350,44 +350,63 @@ export function GrnForm({ goodsReceiveNote }: GrnFormProps) {
                 {goodsReceiveNote && (
                   <TabsTrigger value="journal">{t("tabJournal")}</TabsTrigger>
                 )}
+                {goodsReceiveNote && (
+                  <TabsTrigger value="budgets">{t("tabBudgets")}</TabsTrigger>
+                )}
               </TabsList>
             </div>
-            <TabsContent value="general">
-              <AiQtyContext.Provider
-                value={wizardData?.ocr?.aiQtyByRow ?? null}
-              >
-                <GrnItemTable
+            {/* แท็บ Budgets อยู่นอก <form> เพราะในแท็บมีปุ่มและฟอร์มของ dialog ตั้งงบ
+              (submit ของ dialog bubble ตาม React tree มาถึงฟอร์มใบรับได้) */}
+            <form
+              hidden={tab === "budgets"}
+              id="grn-form"
+              onSubmit={draftSaveHandler(form, actions.onSubmit)}
+            >
+              <TabsContent value="general">
+                <AiQtyContext.Provider
+                  value={wizardData?.ocr?.aiQtyByRow ?? null}
+                >
+                  <GrnItemTable
+                    form={form}
+                    disabled={isDisabled || isCommitted}
+                    lockedLines={lockedLines}
+                  />
+                </AiQtyContext.Provider>
+              </TabsContent>
+              <TabsContent value="extra-cost">
+                {hasStockLock && !isView && !isCommitted && (
+                  <p className="text-muted-foreground pt-2 text-xs">
+                    {t("extraCostStockLocked")}
+                  </p>
+                )}
+                <GrnExtraCostFields
                   form={form}
-                  disabled={isDisabled || isCommitted}
-                  lockedLines={lockedLines}
+                  disabled={isDisabled || isCommitted || hasStockLock}
+                  readOnly={isView || isCommitted || hasStockLock}
                 />
-              </AiQtyContext.Provider>
-            </TabsContent>
-            <TabsContent value="extra-cost">
-              {hasStockLock && !isView && !isCommitted && (
-                <p className="text-muted-foreground pt-2 text-xs">
-                  {t("extraCostStockLocked")}
-                </p>
+              </TabsContent>
+              <TabsContent value="stock">
+                <GrnStockTable
+                  grnId={goodsReceiveNote?.id}
+                  docStatus={goodsReceiveNote?.doc_status}
+                />
+              </TabsContent>
+              {goodsReceiveNote && (
+                <TabsContent value="journal">
+                  <GrnJournalTab goodsReceiveNote={goodsReceiveNote} />
+                </TabsContent>
               )}
-              <GrnExtraCostFields
-                form={form}
-                disabled={isDisabled || isCommitted || hasStockLock}
-                readOnly={isView || isCommitted || hasStockLock}
-              />
-            </TabsContent>
-            <TabsContent value="stock">
-              <GrnStockTable
-                grnId={goodsReceiveNote?.id}
-                docStatus={goodsReceiveNote?.doc_status}
-              />
-            </TabsContent>
+            </form>
             {goodsReceiveNote && (
-              <TabsContent value="journal">
-                <GrnJournalTab goodsReceiveNote={goodsReceiveNote} />
+              <TabsContent value="budgets">
+                <DocBudgetTab
+                  kind="good_received_note"
+                  docId={goodsReceiveNote.id}
+                />
               </TabsContent>
             )}
           </Tabs>
-        </form>
+        </div>
 
         <DiscardDialog {...actions.discardDialogProps} variant="warning" />
         <DiscardDialog {...actions.navDiscardDialogProps} variant="warning" />
