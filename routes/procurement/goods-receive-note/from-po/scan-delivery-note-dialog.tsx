@@ -15,8 +15,16 @@ import { cn } from "@/lib/utils";
 import { GRN_OCR_ERROR_CODES, type OcrMatchResponse } from "./grn-ocr.types";
 import { useGrnOcrMatch } from "./use-grn-ocr-match";
 
-const ACCEPT = "image/jpeg,image/png,application/pdf";
-const ACCEPTED_TYPES = new Set(ACCEPT.split(","));
+const ACCEPTED_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/heic",
+  "image/heif",
+  "application/pdf",
+]);
+/** HEIC มักมาโดยไม่มี mimetype (`file.type === ""`) จึงต้องรับด้วยนามสกุล — backend แปลงเป็น JPG */
+const HEIC_NAME = /\.(heic|heif)$/i;
+const ACCEPT = [...ACCEPTED_TYPES, ".heic", ".heif"].join(",");
 const MAX_BYTES = 10 * 1024 * 1024;
 
 type ScanError =
@@ -102,7 +110,7 @@ export function ScanDeliveryNoteDialog({
 
   const pick = (next: File | undefined) => {
     if (!next || scanning) return;
-    if (!ACCEPTED_TYPES.has(next.type)) {
+    if (!ACCEPTED_TYPES.has(next.type) && !HEIC_NAME.test(next.name)) {
       setFile(null);
       setError("invalidType");
       return;
