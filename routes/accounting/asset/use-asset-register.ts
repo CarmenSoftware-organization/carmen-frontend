@@ -8,7 +8,12 @@ import { fetchAllPages } from "@/lib/fetch-all-pages";
 import { ApiError } from "@/lib/api-error";
 import { buildUrl } from "@/lib/build-query-string";
 import { httpClient } from "@/lib/http-client";
-import type { AssetDepreciationMethod } from "@/types/accounting-master";
+import type {
+  AssetCategoryLeg,
+  AssetCategoryLegKey,
+  AssetDepreciationMethod,
+} from "@/types/accounting-master";
+import type { DimensionPayload } from "@/types/gl-dimension";
 import type { PaginatedResponse, ParamsDto } from "@/types/params";
 
 /** สถานะใบ Register — ชุดเดียวกับ AP/AR (`enum_asset_register_status`) */
@@ -65,15 +70,35 @@ export interface AssetRegisterRow {
   total_amount: Amount;
   base_total_amount: Amount;
   source_doc_ref?: string | null;
+  /** วันที่ได้มา (ISO) — ฐานของวันสิ้นอายุ */
+  acquire_date?: string | null;
+  /** อายุเป็นปีเต็มจากหมวด — null = ไม่ใช่ปีเต็มหรือไม่คิดค่าเสื่อม */
+  useful_life_years?: number | null;
+  holder_name?: string | null;
+  /** snapshot รหัส/ชื่อของ Asset Location / Asset Department ตอนบันทึก */
+  department_code?: string | null;
+  department_name?: string | null;
+  location_code?: string | null;
+  location_name?: string | null;
 }
 
 export interface AssetRegisterDocument extends AssetRegisterRow {
   created_by_id?: string | null;
   doc_version?: number | null;
   description?: string | null;
+  /** @deprecated ฝั่ง backend ยังส่งมาเพื่อความเข้ากันได้ — FE ใช้ `useful_life_years` */
   useful_life_months?: number | null;
   depreciation_method: AssetDepreciationMethod;
-  depreciation_start_date?: string | null;
+  /** ธงคิดค่าเสื่อมของหมวด — ถ้า backend ไม่ส่ง FE ใช้ `depreciation_method !== "none"` */
+  calc_depre?: boolean;
+  invoice_date?: string | null;
+  invoice_no?: string | null;
+  vendor_name?: string | null;
+  barcode?: string | null;
+  specification?: string | null;
+  asset_location_id?: string | null;
+  asset_department_id?: string | null;
+  legs?: Record<AssetCategoryLegKey, AssetCategoryLeg>;
   currency_id: string;
   exchange_rate: Amount;
   base_currency_id: string;
@@ -82,12 +107,6 @@ export interface AssetRegisterDocument extends AssetRegisterRow {
   salvage_value: Amount;
   opening_accum_dep: Amount;
   opening_as_of_date?: string | null;
-  department_id?: string | null;
-  department_code?: string | null;
-  department_name?: string | null;
-  location_id?: string | null;
-  location_code?: string | null;
-  location_name?: string | null;
   gl_jv_id?: string | null;
   gl_jv_no?: string | null;
   posted_at?: string | null;
@@ -108,7 +127,8 @@ export interface AssetRegisterDocument extends AssetRegisterRow {
 
 /**
  * body ของ create / update — `undefined` = คงค่าเดิม · `null` = ล้างค่า / ให้ backend คิดค่าเริ่มต้น
- * (`salvage_value: null` = ใช้ salvage_rate ของหมวด · `exchange_rate: null` = เรตล่าสุดของสกุลเงิน)
+ * (`exchange_rate: null` = เรตล่าสุดของสกุลเงิน) · อายุ ซาก วิธีและวันเริ่มคิดค่าเสื่อมไม่รับจากผู้เรียก
+ * backend คัดลอกจากหมวดเสมอ · `legs` ที่ส่งจะแทนที่ทั้งขานั้น
  */
 export interface AssetRegisterPayload {
   doc_version?: number;
@@ -120,17 +140,24 @@ export interface AssetRegisterPayload {
   source_doc_ref?: string | null;
   asset_category_id: string;
   quantity: number;
-  useful_life_months?: number | null;
-  depreciation_method?: AssetDepreciationMethod;
-  depreciation_start_date?: string | null;
+  acquire_date: string;
+  invoice_date?: string | null;
+  invoice_no?: string | null;
+  vendor_name?: string | null;
+  holder_name?: string | null;
+  barcode?: string | null;
+  specification?: string | null;
+  asset_location_id: string;
+  asset_department_id: string;
+  legs?: Record<
+    AssetCategoryLegKey,
+    { cost_center_id: string | null; dimensions: DimensionPayload[] }
+  >;
   currency_id?: string | null;
   exchange_rate?: number | null;
   unit_cost: number;
-  salvage_value?: number | null;
   opening_accum_dep?: number | null;
   opening_as_of_date?: string | null;
-  department_id?: string | null;
-  location_id?: string | null;
 }
 
 async function readRegister(url: string) {

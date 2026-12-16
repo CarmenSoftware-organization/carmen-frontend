@@ -2034,8 +2034,6 @@
       "category": "Asset Category",
       "categoryPlaceholder": "Select a category",
       "noCategories": "No asset category yet. Add one in Config > Asset Categories first.",
-      "department": "Department",
-      "location": "Location",
       "registerType": "Register Type",
       "types": {
         "normal": "New acquisition",
@@ -2054,18 +2052,7 @@
       "baseUnitCost": "Unit Cost (base)",
       "totalCost": "Total Cost",
       "acquisitionCost": "Acquisition Cost",
-      "method": "Depreciation Method",
-      "methods": {
-        "straight_line": "Straight line",
-        "declining_balance": "Declining balance",
-        "none": "No depreciation"
-      },
-      "usefulLife": "Useful Life (months)",
-      "lifeText": "{months} months ({years} y {rest} m)",
-      "depreciationStart": "Depreciation Start",
-      "depreciationStartHint": "Blank = from the register date.",
       "salvageValue": "Salvage Value per Unit ({currency})",
-      "salvageDefaultHint": "Default from the category: {rate}% of the unit cost.",
       "openingAsOf": "Brought Forward As Of",
       "openingAccumDep": "Accumulated Depreciation per Unit ({currency})",
       "openingAccumHint": "Brought forward from the previous system. At most {max} (unit cost less salvage).",
@@ -2074,6 +2061,7 @@
       "sections": {
         "document": "Register",
         "cost": "Cost and Depreciation",
+        "legs": "Accounting",
         "units": "Units (Asset No.)"
       },
       "journal": "Journal (GL)",
@@ -2096,13 +2084,14 @@
         "quantityInvalid": "Quantity must be a whole number from 1 to 9,999.",
         "unitCostInvalid": "Unit cost must be greater than 0.",
         "rateInvalid": "Exchange rate must be greater than 0.",
-        "lifeRequired": "Enter a useful life in whole months for a depreciable asset.",
         "salvageInvalid": "Salvage value must be between 0 and the unit cost in base currency.",
-        "depreciationBeforeDocDate": "Depreciation cannot start before the register date.",
         "openingDateRequired": "Enter the brought-forward date for an opening balance.",
         "openingAccumInvalid": "Accumulated depreciation must be between 0 and the unit cost less salvage.",
         "openingAccumOnNone": "An asset without depreciation cannot carry accumulated depreciation.",
-        "depreciationAfterOpening": "With depreciation brought forward, depreciation must start on or before the brought-forward date."
+        "locationRequired": "Select the asset location.",
+        "departmentRequired": "Select the asset department.",
+        "acquireDateRequired": "Enter the acquire date.",
+        "acquireAfterDocDate": "The acquire date cannot be after the register date."
       },
       "loadError": "Unable to load asset registers.",
       "notFound": "Asset register not found",
@@ -2146,7 +2135,32 @@
       "sendBackStagesError": "Could not load the earlier stages. Try again.",
       "sendBackNoStages": "There is no earlier stage to send back to.",
       "sendBackNote": "Note (optional)",
-      "rejectReason": "Reason for rejecting"
+      "rejectReason": "Reason for rejecting",
+      "acquireDate": "Acquire Date",
+      "invoiceDate": "Invoice Date",
+      "invoiceNo": "Invoice No.",
+      "vendor": "Vendor",
+      "holder": "Holder",
+      "barcode": "Barcode",
+      "specification": "Specification",
+      "assetLocation": "Asset Location",
+      "assetDepartment": "Asset Department",
+      "calcDepre": "Calc Depreciation",
+      "lifeYears": "Useful Life (years)",
+      "fromCategoryHint": "Useful life, salvage and the depreciation flag are copied from the category. Change them in the category.",
+      "lifeNotWholeYears": "Life not whole years — fix in category",
+      "legsHint": "Accounts come from the category. Cost center and dimensions start from the category (Dep Expense from the Asset Department) and can be changed for this register.",
+      "legs": {
+        "asset_cost": "Asset Cost",
+        "accum_dep": "Accumulated Depreciation",
+        "dep_expense": "Depreciation Expense"
+      },
+      "legAccount": "Account",
+      "legCostCenter": "Cost Center",
+      "legDimensions": "Dimensions",
+      "overwriteCcConfirm": "Replace the Depreciation Expense cost center?",
+      "overwriteCcHint": "You changed the cost center of this leg. The selected Asset Department has its own cost center. Replace yours with it?",
+      "expired": "Expired"
     }
   },
   "dashboardWidget": {
