@@ -3,13 +3,14 @@ title: "เอกสารเทียบ FRD ทรัพย์สิน: ฉ�
 author: Thammanoon
 date: 2026-12-16
 branch: feature/asset-frd-gap-analysis
-cost: { minutes: 17, tokens: 154167 }
+cost: { minutes: 18, tokens: 168489 }
 id: l-15b77766
 scope: repo
 status: active
 src: agent
 touches:
   - docs/superpowers/specs/2026-12-14-asset-frd-gap-analysis.md
+  - routes/accounting/asset/asset-register-model.ts
 ---
 
 ## Decided
@@ -21,6 +22,7 @@ touches:
 2026-12-16 ผู้ใช้ตัดสินวิธีคิดค่าเสื่อม (ตอบข้อค้างใน FRD ทรัพย์สิน)
 - คิดอัตรารายวัน แต่ลงบัญชีรวมเป็นรายเดือน: ค่าเสื่อมของงวด = อัตรารายวัน × จำนวนวันของงวด เดือนแรกนับจากวันเริ่มคิด — Depreciation Run ยังลงรายงวด GL เหมือนเดิม
 - ขายกลางเดือน: ค่าเสื่อมสะสม ณ วันขาย = ค่าเสื่อมสะสมต้นเดือน + อัตรารายวัน × จำนวนวันตั้งแต่ต้นเดือนถึงวันขาย (ผู้ใช้พูดว่า "NBV ต้นเดือน + ค่าเสื่อม" แต่หมายถึงค่าเสื่อมสะสม; NBV ณ วันขาย = NBV ต้นเดือน − ส่วนนั้น)
+2026-12-16 ผู้ใช้สั่งเปลี่ยนอายุทรัพย์สินจากเดือนเป็นปี (ตาม FRD) จำนวนเต็มเท่านั้น ทั้งที่หมวดและใบ Register อัตราค่าเสื่อมรายวัน = (ทุน − ซาก) ÷ (ปี × 365) ต่อจากการตัดสินค่าเสื่อมรายวันรวมรายเดือน ตอนนี้บันทึกเป็นการตัดสินใจในเอกสารเท่านั้น ยังไม่แก้โค้ด
 
 ## Watch out
 - Doc ไม่บอกว่าใครแก้ dropdown และไม่มีคอมเมนต์ ยังไม่ชัดว่า "ตาม FRD" เป็นการตัดสินใจจริงหรือร่าง ถ้าเป็นการตัดสินใจ learning เดิม "ให้ปรับ FRD เข้าโครงที่มีอยู่" ต้องถูกแทน
@@ -41,8 +43,16 @@ In the code:
 
 - backend apps/micro-business/src/asset/asset-depreciation/asset-depreciation.logic.ts `monthAmount`, `chargeMonths`, `chargeForRun`
 - doc docs/superpowers/specs/2026-12-14-asset-frd-gap-analysis.md แถว "วิธีคิดค่าเสื่อม" · Claude Doc rev 32
+- ข้อมูลเดิมเก็บ `useful_life_months` (หมวด ใบ Register และ `tb_asset`) ต้อง migrate; ค่าที่ไม่ลงตัวปี (เช่น 30 เดือน) และยอดยกมาจาก Carmen4 ยังไม่ตัดสินวิธีแปลง
+- ยังค้าง: วันที่ 29 ก.พ. คิดค่าเสื่อมไหม, ใบ Register แก้อายุทับหมวดได้ไหม
+
+- schema `useful_life_months` ใน tb_asset_category / tb_asset_register / tb_asset
+- FE routes/accounting/asset/asset-register-model.ts `lifeParts` (แสดงปี+เดือนอยู่แล้ว), routes/config/asset-category/
+- doc แถว "อายุใช้งาน" · Claude Doc rev 37
 
 ## Tried and ruled out
 - เปลี่ยนทุกอย่างเป็นล็อตตาม FRD (ชิ้นมี serial = ล็อตจำนวน 1): ต้องรื้อ posting, depreciation run, void และข้อมูลที่มีอยู่ โดยไม่ได้อะไรเพิ่มจากการแยกตามหมวด
 - คงแตกรายชิ้นอย่างเดียว: ใช้กับของจำนวนมากไม่ได้ในทางปฏิบัติ
 - คงแบบปัจจุบัน (เต็มเดือนเท่ากันทุกเดือน ไม่ pro-rata): ขายกลางเดือนแล้วได้ NBV ไม่ตรงวันขาย
+- ปีมีทศนิยม (เช่น 2.5 ปี): ผู้ใช้เลือกจำนวนเต็มตาม FRD
+- คงเก็บเป็นเดือนแล้วให้ UI แสดงเป็นปี (ข้อเสนอเดิม): ผู้ใช้เปลี่ยนเป็นเก็บเป็นปีจริง
