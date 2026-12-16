@@ -18,7 +18,7 @@ import { Input } from "@/components/ui/input";
 import { SelectContent, SelectItem } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { isoToDateInput } from "@/lib/date-utils";
-import { assetCategoryCrud } from "../../config/asset-category/use-asset-category";
+import { assetCategoryLookupCrud } from "@/hooks/use-asset-master";
 import {
   PRE_REGISTER_NAME_MAX,
   canRegister,
@@ -58,7 +58,7 @@ export function AssetPreRegisterRegisterDialog({
   const t = useTranslations("accounting.assetPreRegister");
   const tc = useTranslations("common");
   const register = useRegisterAssetPreRegister();
-  const categories = assetCategoryCrud.useListAll();
+  const categories = assetCategoryLookupCrud.useListAll();
   const [mode, setMode] = useState<AssetPreRegisterMode>("single");
   const [count, setCount] = useState(2);
   const [nextKey, setNextKey] = useState(1);

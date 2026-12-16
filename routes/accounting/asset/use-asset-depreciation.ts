@@ -5,6 +5,7 @@ import { useApiMutation } from "@/hooks/use-api-mutation";
 import { ApiError } from "@/lib/api-error";
 import { buildUrl } from "@/lib/build-query-string";
 import { httpClient } from "@/lib/http-client";
+import { ASSET_QUERY_KEYS } from "@/routes/accounting/asset/asset-query-keys";
 import type { PaginatedResponse, ParamsDto } from "@/types/params";
 import type { AssetUnitStatus } from "./use-asset-register";
 
@@ -15,7 +16,7 @@ export type DepreciationRunStatus = (typeof DEPRECIATION_RUN_STATUS)[number];
 /** สถานะงวดของโมดูลสินทรัพย์ที่ backend คืนใน preview */
 export type DepreciationPeriodState = "open" | "gl_closed" | "module_closed";
 
-const QUERY_KEY = "asset-depreciation";
+const QUERY_KEY = ASSET_QUERY_KEYS.depreciation;
 
 /** หัวรอบ — ยอดเป็นสกุลเงินฐาน */
 export interface DepreciationRun {
@@ -183,7 +184,12 @@ export function usePostDepreciation() {
   >({
     mutationFn: (body, bu) =>
       httpClient.post(API_ENDPOINTS.ASSET_DEPRECIATION(bu), body),
-    invalidateKeys: [QUERY_KEY, "asset-register"],
+    invalidateKeys: [
+      QUERY_KEY,
+      ASSET_QUERY_KEYS.register,
+      ASSET_QUERY_KEYS.group,
+      ASSET_QUERY_KEYS.disposal,
+    ],
     errorMessage: "Unable to post depreciation",
     meta: { preferServerMessage: true },
   });
@@ -196,7 +202,12 @@ export function useVoidDepreciation() {
         `${API_ENDPOINTS.ASSET_DEPRECIATION(bu)}/${encodeURIComponent(id)}/void`,
         body,
       ),
-    invalidateKeys: [QUERY_KEY, "asset-register"],
+    invalidateKeys: [
+      QUERY_KEY,
+      ASSET_QUERY_KEYS.register,
+      ASSET_QUERY_KEYS.group,
+      ASSET_QUERY_KEYS.disposal,
+    ],
     errorMessage: "Unable to void depreciation run",
     meta: { preferServerMessage: true },
   });

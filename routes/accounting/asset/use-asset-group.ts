@@ -5,13 +5,14 @@ import { useApiMutation } from "@/hooks/use-api-mutation";
 import { ApiError } from "@/lib/api-error";
 import { buildUrl } from "@/lib/build-query-string";
 import { httpClient } from "@/lib/http-client";
+import { ASSET_QUERY_KEYS } from "@/routes/accounting/asset/asset-query-keys";
 import type { PaginatedResponse, ParamsDto } from "@/types/params";
 import type { AssetUnitStatus } from "./use-asset-register";
 
 export const ASSET_GROUP_STATUS = ["active", "inactive"] as const;
 export type AssetGroupStatus = (typeof ASSET_GROUP_STATUS)[number];
 
-const QUERY_KEY = "asset-group";
+const QUERY_KEY = ASSET_QUERY_KEYS.group;
 
 export interface AssetGroupRef {
   id: string;

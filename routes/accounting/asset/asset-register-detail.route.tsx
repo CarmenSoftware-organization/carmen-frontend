@@ -51,7 +51,7 @@ import type {
   AssetCategoryMaster,
   AssetDepartmentMaster,
 } from "@/types/accounting-master";
-import { assetCategoryCrud } from "../../config/asset-category/use-asset-category";
+import { assetCategoryLookupCrud } from "@/hooks/use-asset-master";
 import { SendBackFields } from "../shared/send-back-fields";
 import {
   ASSET_REGISTER_PATH,
@@ -101,7 +101,7 @@ function RegisterDetail({ id }: { readonly id: string }) {
   const t = useTranslations("accounting.assetRegister");
   const { defaultCurrencyCode } = useProfile();
   const currencies = useCurrencyAll();
-  const categories = assetCategoryCrud.useListAll();
+  const categories = assetCategoryLookupCrud.useListAll();
   const isNew = id === "new";
   const doc = useAssetRegisterDocument(isNew ? undefined : id);
   if (isNew) {

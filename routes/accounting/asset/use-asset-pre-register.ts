@@ -5,6 +5,7 @@ import { useBuCode } from "@/hooks/use-bu-code";
 import { ApiError } from "@/lib/api-error";
 import { buildUrl } from "@/lib/build-query-string";
 import { httpClient } from "@/lib/http-client";
+import { ASSET_QUERY_KEYS } from "@/routes/accounting/asset/asset-query-keys";
 import type { PaginatedResponse, ParamsDto } from "@/types/params";
 import type { AssetRegisterStatus } from "./use-asset-register";
 
@@ -24,7 +25,7 @@ export type AssetPreRegisterStatus = (typeof ASSET_PRE_REGISTER_STATUS)[number];
 /** ตรงกับ `items` ที่ backend รับต่อครั้ง (1..50) */
 export const ASSET_PRE_REGISTER_MAX_ITEMS = 50;
 
-const QUERY_KEY = "asset-pre-register";
+const QUERY_KEY = ASSET_QUERY_KEYS.preRegister;
 
 type Amount = number | string;
 
@@ -145,7 +146,7 @@ export function useRegisterAssetPreRegister() {
         `${API_ENDPOINTS.ASSET_PRE_REGISTER(bu)}/${encodeURIComponent(id)}/register`,
         body,
       ),
-    invalidateKeys: [QUERY_KEY],
+    invalidateKeys: [QUERY_KEY, ASSET_QUERY_KEYS.register],
     errorMessage: "Unable to register asset pre-register line",
   });
 }
@@ -164,7 +165,7 @@ export function useAssetPreRegisterAction() {
         `${API_ENDPOINTS.ASSET_PRE_REGISTER(bu)}/${encodeURIComponent(id)}/${action}`,
         action === "void" ? { reason } : {},
       ),
-    invalidateKeys: [QUERY_KEY, "asset-register"],
+    invalidateKeys: [QUERY_KEY, ASSET_QUERY_KEYS.register],
     errorMessage: "Unable to update asset pre-register line",
   });
 }

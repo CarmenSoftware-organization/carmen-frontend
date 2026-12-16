@@ -8,6 +8,7 @@ import { fetchAllPages } from "@/lib/fetch-all-pages";
 import { ApiError } from "@/lib/api-error";
 import { buildUrl } from "@/lib/build-query-string";
 import { httpClient } from "@/lib/http-client";
+import { ASSET_QUERY_KEYS } from "@/routes/accounting/asset/asset-query-keys";
 import type {
   AssetCategoryLeg,
   AssetCategoryLegKey,
@@ -41,7 +42,7 @@ export type AssetRegisterWorkflowAction = "approve" | "reject" | "sendback";
 /** เงินจาก backend มาเป็น number (zod coerce) — รับ string ไว้ด้วยกันเผื่อ proxy */
 type Amount = number | string;
 
-const QUERY_KEY = "asset-register";
+const QUERY_KEY = ASSET_QUERY_KEYS.register;
 
 /** ชิ้นสินทรัพย์ (Asset No.) — ว่างจนกว่าใบจะ post */
 export interface AssetRegisterUnit {
@@ -261,7 +262,11 @@ export function useDeleteAssetRegister() {
       httpClient.delete(
         `${API_ENDPOINTS.ASSET_REGISTER_LIST(bu)}/${encodeURIComponent(id)}`,
       ),
-    invalidateKeys: [QUERY_KEY],
+    invalidateKeys: [
+      QUERY_KEY,
+      ASSET_QUERY_KEYS.preRegister,
+      ASSET_QUERY_KEYS.group,
+    ],
     errorMessage: "Unable to delete asset register",
     meta: { preferServerMessage: true },
   });
@@ -373,7 +378,11 @@ export function useAssetRegisterAction() {
         `${API_ENDPOINTS.ASSET_REGISTER_LIST(bu)}/${encodeURIComponent(id)}/${action}`,
         body,
       ),
-    invalidateKeys: [QUERY_KEY],
+    invalidateKeys: [
+      QUERY_KEY,
+      ASSET_QUERY_KEYS.preRegister,
+      ASSET_QUERY_KEYS.group,
+    ],
     errorMessage: "Unable to update asset register status",
     meta: { preferServerMessage: true },
   });

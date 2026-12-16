@@ -3042,6 +3042,7 @@
       "ASSET_PRE_REGISTER_INVALID": "The request is not valid. Check the dates, and that the quantities add up to the line quantity.",
       "ASSET_PRE_REGISTER_STATUS_CONFLICT": "This line has changed status. Refresh the list and try again.",
       "ASSET_PRE_REGISTER_VOID_BLOCKED": "A register created from this line is already posted, so the line cannot be voided.",
+      "ASSET_PRE_REGISTER_UNVOID_BLOCKED": "A register created from this line is still live, so the line cannot be restored.",
       "ASSET_GROUP_NOT_FOUND": "This asset group no longer exists.",
       "ASSET_GROUP_INVALID": "The group request is not valid. Check the name, category, location and department.",
       "ASSET_GROUP_MEMBER_NOT_FOUND": "One of these units no longer exists, or is not a member of this group. Refresh and try again.",

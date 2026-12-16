@@ -6,6 +6,7 @@ import { useApiMutation } from "@/hooks/use-api-mutation";
 import { ApiError } from "@/lib/api-error";
 import { buildUrl } from "@/lib/build-query-string";
 import { httpClient } from "@/lib/http-client";
+import { ASSET_QUERY_KEYS } from "@/routes/accounting/asset/asset-query-keys";
 import type { PaginatedResponse, ParamsDto } from "@/types/params";
 import type {
   AssetRegisterStatus,
@@ -22,7 +23,7 @@ export type AssetDisposalStatus = AssetRegisterStatus;
 /** เงินจาก backend มาเป็น number (zod coerce) — รับ string ไว้ด้วยกันเผื่อ proxy */
 type Amount = number | string;
 
-const QUERY_KEY = "asset-disposal";
+const QUERY_KEY = ASSET_QUERY_KEYS.disposal;
 
 /** ใบจำหน่าย — response เดียวกันทั้ง list และ get (get เพิ่ม `allowed_actions`) */
 export interface AssetDisposalDocument {
@@ -195,7 +196,11 @@ export function useCreateAssetDisposal() {
   return useApiMutation<AssetDisposalPayload, { data: { id: string } }>({
     mutationFn: (body, bu) =>
       httpClient.post(API_ENDPOINTS.ASSET_DISPOSAL(bu), body),
-    invalidateKeys: [QUERY_KEY],
+    invalidateKeys: [
+      QUERY_KEY,
+      ASSET_QUERY_KEYS.register,
+      ASSET_QUERY_KEYS.group,
+    ],
     errorMessage: "Unable to create asset disposal",
     meta: { preferServerMessage: true },
   });
@@ -220,7 +225,11 @@ export function useDeleteAssetDisposal() {
       httpClient.delete(
         `${API_ENDPOINTS.ASSET_DISPOSAL(bu)}/${encodeURIComponent(id)}`,
       ),
-    invalidateKeys: [QUERY_KEY],
+    invalidateKeys: [
+      QUERY_KEY,
+      ASSET_QUERY_KEYS.register,
+      ASSET_QUERY_KEYS.group,
+    ],
     errorMessage: "Unable to delete asset disposal",
     meta: { preferServerMessage: true },
   });
@@ -243,7 +252,11 @@ export function useAssetDisposalAction() {
         `${API_ENDPOINTS.ASSET_DISPOSAL(bu)}/${encodeURIComponent(id)}/${action}`,
         body,
       ),
-    invalidateKeys: [QUERY_KEY],
+    invalidateKeys: [
+      QUERY_KEY,
+      ASSET_QUERY_KEYS.register,
+      ASSET_QUERY_KEYS.group,
+    ],
     errorMessage: "Unable to update asset disposal status",
     meta: { preferServerMessage: true },
   });
