@@ -27,7 +27,7 @@ flow ตาม FRD: ซื้อ/รับของ (AP Invoice หรือ GRN
 | Disposal | มีเมนู เลขรัน FD และ workflow type แต่ route ชี้ไปหน้าเอกสาร mock ตัวกลาง ไม่มีตาราง/service ฝั่ง backend |
 | Pre-Register, Group, Transfer, Count, พิมพ์ QR | ไม่มีทั้ง FE และ BE |
 
-คอลัมน์ "ข้อเสนอ" ด้านล่างเป็นความเห็นฝั่งพัฒนา ยังไม่ใช่ข้อสรุป ตรงกับ dropdown ในฉบับแชร์ (Claude Doc rev 83, 2026-12-16)
+คอลัมน์ "ข้อเสนอ" ด้านล่างเป็นความเห็นฝั่งพัฒนา ยังไม่ใช่ข้อสรุป ตรงกับ dropdown ในฉบับแชร์ (Claude Doc rev 84, 2026-12-16)
 
 ## 1. โครงหลักที่กระทบทุกโมดูล
 
@@ -54,7 +54,7 @@ FRD นับ 1 แถวเป็น 1 ทรัพย์สิน แต่ร
 | ซาก | 1 บาทต่อชิ้น คงที่ | `salvage_rate` % + `salvage_value` ต่อชิ้น | ตามโครงเรา | |
 | วิธีคิดค่าเสื่อม | เส้นตรงอย่างเดียว รายวัน (÷ อายุ × 365) | เส้นตรง / declining balance / none รายงวด GL | เพิ่ม/ทำใหม่ | คิดอัตรารายวัน แต่ลงบัญชีรวมเป็นรายเดือน เส้นตรงเท่านั้น ตัด declining balance ออกจากระบบ · อัตรารายวัน = (NBV สิ้นเดือนก่อนหน้า − ซาก) ÷ วันคงเหลือของอายุ คิดใหม่ทุกเดือน · ค่าเสื่อมของงวด = อัตรารายวัน × จำนวนวันของงวด (เดือนแรกนับจาก Acquire Date และใช้ NBV = ทุน) · วันคงเหลือนับตามปฏิทินจริงถึงวันครบอายุ (Acquire Date + จำนวนปี) · ขายกลางเดือน: ค่าเสื่อมสะสม ณ วันขาย = ค่าเสื่อมสะสมต้นเดือน + อัตรารายวัน × จำนวนวันตั้งแต่ต้นเดือนถึงวันก่อนวันขาย (วันขายไม่นับเป็นวันที่มีค่าเสื่อม) ค่าเสื่อมส่วนนี้ลงใน JV ของใบ Disposal และ Depreciation Run ของเดือนนั้นข้ามชิ้นที่จำหน่ายแล้ว · ห้ามบันทึก Disposal ลงวันที่ในเดือนที่ Depreciation Run ลงบัญชีแล้ว ต้องล้าง Run เดือนนั้นก่อน บันทึก Disposal แล้วค่อยลงบัญชี Run ใหม่ จึงไม่มีค่าเสื่อมหลังวันจำหน่ายให้กลับรายการ · ปัจจุบันคิดเต็มเดือนเท่ากันทุกเดือน ไม่ pro-rata ต้องแก้ Depreciation Run |
 | คิดค่าเสื่อมหรือไม่ | ธง `calc_depre` | `depreciation_method = none` | ตามโครงเรา | |
-| บัญชี 3 ตัว | เก็บที่ทรัพย์สิน แต่ละขามี Cost Center + Dimension ของตัวเอง | อ่านจากหมวด dimension ชุดเดียวต่อใบ | เพิ่ม/ทำใหม่ | รหัสบัญชีทั้ง 3 ขา (Asset Cost, Accumulated Depreciation, Depreciation Expense) สืบทอดจาก Asset Category แบบ read-only · Cost Center และ Dimension กำหนดแยกอิสระต่อขา เช่น Asset Cost กับ Accum. Depre ลง CC GEN ส่วน Depreciation Expense ลง CC ของแผนกเจ้าของ (601 Engineering, 503 IT) · ตั้งที่ระดับใบ Register ทุกชิ้นในใบใช้ค่าเดียวกัน · JV ค่าเสื่อมต้องแยกบรรทัดตาม CC/Dimension |
+| บัญชี 3 ตัว | เก็บที่ทรัพย์สิน แต่ละขามี Cost Center + Dimension ของตัวเอง | อ่านจากหมวด dimension ชุดเดียวต่อใบ | เพิ่ม/ทำใหม่ | รหัสบัญชีทั้ง 3 ขา (Asset Cost, Accumulated Depreciation, Depreciation Expense) สืบทอดจาก Asset Category แบบ read-only · Cost Center และ Dimension กำหนดแยกอิสระต่อขา เช่น Asset Cost กับ Accum. Depre ลง CC GEN ส่วน Depreciation Expense ลง CC ของแผนกเจ้าของ (601 Engineering, 503 IT) · ตั้งที่ระดับใบ Register ทุกชิ้นในใบใช้ค่าเดียวกัน · JV ค่าเสื่อมต้องแยกบรรทัดตาม CC/Dimension · Register แล้วลง JV ด้วย (ขา Asset Cost ใช้ CC/Dimension ของขานั้น) |
 | ค่าเสื่อมสะสมยกมา | ฟิลด์บนทรัพย์สิน | `register_type = opening` + `opening_accum_dep` | ตามโครงเรา | |
 | วันที่ | Invoice Date / Input Date / Acquire Date | `doc_date`, `depreciation_start_date` | เพิ่ม/ทำใหม่ | Input Date = วันบันทึกเข้าระบบ (`doc_date`) · Acquire Date = วันได้มา และเป็นวันเริ่มคิดค่าเสื่อมรายวัน (รวม `depreciation_start_date` เข้าไป) · เงื่อนไข Acquire ≤ Input · Invoice Date เก็บเป็นข้อมูลอ้างอิง ไม่มีผลกับการคำนวณ |
 | ฟิลด์เพิ่มเติม | holder, barcode, vendor, invoice_no, photo, specification, remark หลายแถว | ไม่มี | เพิ่ม/ทำใหม่ | |
@@ -117,7 +117,6 @@ Transfer ตัดสินแนวทางแล้ว (แถว "โอน�
 
 คำถามถึงผู้เขียน FRD:
 
-- [ ] Register แล้วต้องลง JV ด้วยหรือไม่
 - [ ] Pre-Register: สถานะ AP/GRN แบบไหนนับว่าดึงได้ ลงทะเบียนบางส่วนได้หรือไม่ และจำนวนต้องเป็นจำนวนเต็มหรือไม่
 - [ ] ของชิ้นเล็กมูลค่าต่ำ (ช้อน จาน แก้ว ผ้า) ควรเป็นทรัพย์สินถาวร หรือเป็น Operating Equipment ที่ตั้งค่าใช้จ่าย/ตัดจ่ายแบบ base stock และควรมีเกณฑ์มูลค่าขั้นต่ำที่หมวดหรือไม่
 - [ ] ทรัพย์สินแบบ lot: จำหน่ายบางส่วนตัดทุนและค่าเสื่อมสะสมตามสัดส่วนตรง ๆ และเศษจากการปัดไปลงที่ใด
