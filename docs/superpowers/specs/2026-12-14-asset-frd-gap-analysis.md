@@ -27,7 +27,7 @@ flow ตาม FRD: ซื้อ/รับของ (AP Invoice หรือ GRN
 | Disposal | มีเมนู เลขรัน FD และ workflow type แต่ route ชี้ไปหน้าเอกสาร mock ตัวกลาง ไม่มีตาราง/service ฝั่ง backend |
 | Pre-Register, Group, Transfer, Count, พิมพ์ QR | ไม่มีทั้ง FE และ BE |
 
-คอลัมน์ "ข้อเสนอ" ด้านล่างเป็นความเห็นฝั่งพัฒนา ยังไม่ใช่ข้อสรุป ตรงกับ dropdown ในฉบับแชร์ (Claude Doc rev 96, 2026-12-16)
+คอลัมน์ "ข้อเสนอ" ด้านล่างเป็นความเห็นฝั่งพัฒนา ยังไม่ใช่ข้อสรุป ตรงกับ dropdown ในฉบับแชร์ (Claude Doc rev 97, 2026-12-16)
 
 ## 1. โครงหลักที่กระทบทุกโมดูล
 
@@ -116,4 +116,7 @@ Asset Group ไม่ใช่ Asset Category: เป็นการจับท
 
 Transfer ตัดสินแนวทางแล้ว (แถว "โอนย้าย" ในตาราง Register) ส่วน Asset Counting ถูกอ้างในแท็บของ Register แต่ยังไม่มี FRD ของตัวเอง
 
-คำถามถึงผู้เขียน FRD: ตอบครบทุกข้อแล้ว คำตอบอยู่ในหมายเหตุของตารางแต่ละหัวข้อ
+คำถามถึงผู้เขียน FRD: ข้อเดิมตอบครบแล้ว คำตอบอยู่ในหมายเหตุของตารางแต่ละหัวข้อ เหลือ 2 ข้อใหม่จากการแยก Asset Location / Asset Department
+
+- [ ] Asset Department ผูกกับ Cost Center หรือไม่: ตอนนี้ CC ของแต่ละขาบัญชีตั้งอิสระที่ใบ Register ถ้า Asset Department มี CC ประจำ ระบบเติม CC ของขา Depreciation Expense ให้อัตโนมัติได้ (เช่น แผนก 503 IT ใช้ CC 503) และผู้ใช้ยังแก้ทับได้หรือไม่
+- [ ] ใบ Register เดิมที่ชี้ Department และ Location ของระบบ: ย้ายมาใช้ Asset Location / Asset Department อัตโนมัติ (สร้าง master ใหม่จากค่าที่ใช้อยู่) หรือให้ผู้ใช้ตั้งค่าใหม่เอง
