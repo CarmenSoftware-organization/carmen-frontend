@@ -2329,7 +2329,7 @@
       "draftNumberHint": "Temporary code. The final asset code is assigned on submit.",
       "docDate": "Register Date",
       "name": "Asset Name",
-      "description": "Description",
+      "description": "Remark",
       "sourceDoc": "Source Doc.",
       "category": "Asset Category",
       "categoryPlaceholder": "Select a category",
@@ -2346,6 +2346,9 @@
         "void": "Void"
       },
       "quantity": "Quantity",
+      "unit": "Unit",
+      "calcMethod": "Calculation Method",
+      "calcMethodDaily": "Straight-line (daily)",
       "currency": "Currency",
       "exchangeRate": "Exchange Rate",
       "unitCost": "Unit Cost",
@@ -2358,6 +2361,19 @@
       "openingAccumHint": "Brought forward from the previous system. At most {max} (unit cost less salvage).",
       "openingHint": "Opening balance: no journal is posted; the cost is already in the GL opening balance.",
       "normalHint": "On posting: Dr asset account of the category / Cr asset clearing account.",
+      "tabs": {
+        "register": "Register",
+        "units": "Units",
+        "depreciation": "Depreciation",
+        "disposal": "Disposal",
+        "transfer": "Transfer",
+        "group": "Group"
+      },
+      "summary": {
+        "remainQty": "Remain Qty",
+        "nbv": "NBV",
+        "lastTransfer": "Last transfer"
+      },
       "sections": {
         "document": "Register",
         "cost": "Cost and Depreciation",
@@ -2492,7 +2508,58 @@
       "legDimensions": "Dimensions",
       "overwriteCcConfirm": "Replace the Depreciation Expense cost center?",
       "overwriteCcHint": "You changed the cost center of this leg. The selected Asset Department has its own cost center. Replace yours with it?",
-      "expired": "Expired"
+      "expired": "Expired",
+      "group": {
+        "group": "Group",
+        "empty": "No units."
+      },
+      "depre": "Depre?",
+      "depreYes": "Yes",
+      "depreNo": "No",
+      "locationDepartment": "Location / Department",
+      "noGroup": "No group",
+      "allGroups": "All groups",
+      "kpiLabel": "Register totals",
+      "kpiScope": "Totals cover every posted register matching the filters, not just this page. Cost, accumulated depreciation and NBV count units that are not disposed.",
+      "kpi": {
+        "active": "Active assets",
+        "expired": "{count} fully depreciated",
+        "cost": "Total cost ({currency})",
+        "accumDep": "Accumulated depreciation ({currency})",
+        "nbv": "NBV ({currency})"
+      },
+      "loading": "Loading...",
+      "previous": "Previous",
+      "next": "Next",
+      "pageOf": "Page {page} of {pages}",
+      "depreciation": {
+        "period": "Period",
+        "amount": "Depreciation",
+        "accumBefore": "Accum. before",
+        "accumAfter": "Accum. after",
+        "run": "Run",
+        "openRun": "Open run",
+        "empty": "No depreciation has been posted for this register yet.",
+        "runStatuses": {
+          "posted": "Posted",
+          "void": "Void"
+        }
+      },
+      "disposal": {
+        "docNo": "Disposal No.",
+        "date": "Date",
+        "type": "Type",
+        "quantity": "Qty",
+        "salePrice": "Sale price",
+        "gainLoss": "Gain / loss",
+        "empty": "No disposals for this register."
+      },
+      "serial": {
+        "header": "Serial No.",
+        "label": "Serial No. of {assetNo}",
+        "save": "Save serial no.",
+        "saved": "Serial No. saved"
+      }
     }
   },
   "dashboardWidget": {
@@ -7576,7 +7643,6 @@
       "noItems": "No items added yet",
       "noItemsDesc": "Start by adding items to this purchase request.",
       "removeItem": "Remove Item",
-      "tabItems": "Items",
       "tabWorkflowHistory": "Workflow History",
       "descPlaceholder": "Enter description...",
       "sectionNotes": "Notes",

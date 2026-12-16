@@ -2329,7 +2329,7 @@
       "draftNumberHint": "รหัสชั่วคราว รหัสสินทรัพย์จริงจะออกเมื่อกดส่ง",
       "docDate": "วันที่ทะเบียน",
       "name": "ชื่อสินทรัพย์",
-      "description": "รายละเอียด",
+      "description": "หมายเหตุ",
       "sourceDoc": "เอกสารอ้างอิง",
       "category": "หมวดสินทรัพย์",
       "categoryPlaceholder": "เลือกหมวด",
@@ -2346,6 +2346,9 @@
         "void": "ยกเลิก"
       },
       "quantity": "จำนวน",
+      "unit": "หน่วยนับ",
+      "calcMethod": "วิธีคิดค่าเสื่อม",
+      "calcMethodDaily": "เส้นตรง (รายวัน)",
       "currency": "สกุลเงิน",
       "exchangeRate": "อัตราแลกเปลี่ยน",
       "unitCost": "ราคาทุนต่อหน่วย",
@@ -2358,6 +2361,19 @@
       "openingAccumHint": "ยอดจากระบบเดิม ไม่เกิน {max} (ราคาทุนหักซาก)",
       "openingHint": "ยอดยกมา: ไม่ลงรายการบัญชี เพราะราคาทุนอยู่ในยอดยกมาของ GL แล้ว",
       "normalHint": "เมื่อลงบัญชี: Dr บัญชีสินทรัพย์ของหมวด / Cr บัญชีพักซื้อสินทรัพย์",
+      "tabs": {
+        "register": "ทะเบียน",
+        "units": "รายการชิ้น",
+        "depreciation": "ค่าเสื่อม",
+        "disposal": "จำหน่าย",
+        "transfer": "โอนย้าย",
+        "group": "กลุ่ม"
+      },
+      "summary": {
+        "remainQty": "จำนวนคงเหลือ",
+        "nbv": "มูลค่าตามบัญชี",
+        "lastTransfer": "โอนล่าสุด"
+      },
       "sections": {
         "document": "ทะเบียน",
         "cost": "ราคาทุนและค่าเสื่อม",
@@ -2492,7 +2508,58 @@
       "legDimensions": "Dimension",
       "overwriteCcConfirm": "เปลี่ยน Cost Center ของค่าใช้จ่ายค่าเสื่อม?",
       "overwriteCcHint": "คุณแก้ Cost Center ของขานี้ไว้แล้ว แต่แผนกที่เลือกมี Cost Center ของตัวเอง ต้องการใช้ของแผนกแทนหรือไม่",
-      "expired": "หมดอายุ"
+      "expired": "หมดอายุ",
+      "group": {
+        "group": "กลุ่ม",
+        "empty": "ไม่มีชิ้น"
+      },
+      "depre": "คิดค่าเสื่อม?",
+      "depreYes": "คิด",
+      "depreNo": "ไม่คิด",
+      "locationDepartment": "สถานที่ / แผนก",
+      "noGroup": "ไม่สังกัดกลุ่ม",
+      "allGroups": "ทุกกลุ่ม",
+      "kpiLabel": "ยอดรวมทะเบียน",
+      "kpiScope": "ยอดรวมนับทุกใบที่ลงบัญชีแล้วและตรงตัวกรอง ไม่ใช่เฉพาะหน้านี้ ราคาทุน ค่าเสื่อมสะสม และ NBV นับเฉพาะชิ้นที่ยังไม่จำหน่าย",
+      "kpi": {
+        "active": "ทรัพย์สินที่ใช้งาน",
+        "expired": "ครบอายุ {count}",
+        "cost": "ทุนรวม ({currency})",
+        "accumDep": "ค่าเสื่อมสะสม ({currency})",
+        "nbv": "NBV ({currency})"
+      },
+      "loading": "กำลังโหลด...",
+      "previous": "ก่อนหน้า",
+      "next": "ถัดไป",
+      "pageOf": "หน้า {page} จาก {pages}",
+      "depreciation": {
+        "period": "งวด",
+        "amount": "ค่าเสื่อม",
+        "accumBefore": "สะสมก่อน",
+        "accumAfter": "สะสมหลัง",
+        "run": "รอบคิดค่าเสื่อม",
+        "openRun": "เปิดรอบ",
+        "empty": "ใบนี้ยังไม่มีค่าเสื่อมที่ลงบัญชี",
+        "runStatuses": {
+          "posted": "ลงบัญชีแล้ว",
+          "void": "ยกเลิก"
+        }
+      },
+      "disposal": {
+        "docNo": "เลขที่จำหน่าย",
+        "date": "วันที่",
+        "type": "ชนิด",
+        "quantity": "จำนวน",
+        "salePrice": "ราคาขาย",
+        "gainLoss": "กำไร / ขาดทุน",
+        "empty": "ใบนี้ยังไม่มีรายการจำหน่าย"
+      },
+      "serial": {
+        "header": "Serial No.",
+        "label": "Serial No. ของ {assetNo}",
+        "save": "บันทึก Serial No.",
+        "saved": "บันทึก Serial No. แล้ว"
+      }
     }
   },
   "dashboardWidget": {
@@ -7576,7 +7643,6 @@
       "noItems": "ยังไม่มีรายการ",
       "noItemsDesc": "เริ่มต้นโดยเพิ่มรายการในใบขอซื้อ",
       "removeItem": "ลบรายการ",
-      "tabItems": "รายการ",
       "tabWorkflowHistory": "ประวัติเวิร์กโฟลว์",
       "descPlaceholder": "กรอกคำอธิบาย...",
       "sectionNotes": "หมายเหตุ",
