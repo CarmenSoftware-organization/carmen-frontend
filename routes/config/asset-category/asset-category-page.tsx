@@ -77,7 +77,10 @@ export default function AssetCategoryPage() {
   >();
   const [deleting, setDeleting] = useState<AssetCategoryMaster | null>(null);
 
-  const rows = listQuery.data?.data ?? [];
+  // **ต้อง memo** — โหลด list ไม่สำเร็จ `data` เป็น undefined แล้ว `?? []` เปล่า ๆ
+  // ได้ array ใหม่ทุก render useReactTable จะ reset หน้า → setState → render วนไม่จบ
+  // (วัดได้ CPU 2.8 วิในทุก 3 วิ) หน้านี้ "use no memo" คอมไพเลอร์ไม่ช่วย
+  const rows = useMemo(() => listQuery.data?.data ?? [], [listQuery.data]);
 
   const columns = useMemo<ColumnDef<AssetCategoryMaster>[]>(
     () => [
