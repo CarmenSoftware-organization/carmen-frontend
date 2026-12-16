@@ -43,8 +43,9 @@ function useQrImages(values: readonly string[]) {
       ),
     ).then(
       (pairs) => {
-        if (live)
-          setImages((prev) => ({ ...prev, ...Object.fromEntries(pairs) }));
+        if (!live) return;
+        setImages((prev) => ({ ...prev, ...Object.fromEntries(pairs) }));
+        setFailedKey(null);
       },
       () => {
         if (live) setFailedKey(key);
