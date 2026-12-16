@@ -65,6 +65,8 @@ export interface AssetRegisterRow {
   asset_category_code?: string;
   asset_category_name?: string;
   quantity: number;
+  /** unit = หนึ่งชิ้นหนึ่ง Asset No. · lot = ล็อตเดียวถือจำนวน (ตัดจำหน่ายบางส่วนได้) */
+  asset_category_tracking_mode?: "unit" | "lot";
   currency_code: string;
   base_currency_code: string;
   total_amount: Amount;
@@ -181,11 +183,14 @@ async function fetchAssetRegisters(
   return body;
 }
 
-export function useAssetRegisters(params: ParamsDto) {
+export function useAssetRegisters(
+  params: ParamsDto,
+  options?: { readonly enabled?: boolean },
+) {
   const bu = useBuCode();
   return useQuery({
     queryKey: [QUERY_KEY, bu, "list", params],
-    enabled: !!bu,
+    enabled: !!bu && (options?.enabled ?? true),
     queryFn: () => fetchAssetRegisters(bu!, params),
   });
 }

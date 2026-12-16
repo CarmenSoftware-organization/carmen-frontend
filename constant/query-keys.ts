@@ -171,6 +171,7 @@ export const QUERY_KEYS = {
   AR_INVOICE_PREVIOUS_STAGES: "ar-invoice-previous-stages",
   AR_RECEIPT_PREVIOUS_STAGES: "ar-receipt-previous-stages",
   ASSET_REGISTER_PREVIOUS_STAGES: "asset-register-previous-stages",
+  ASSET_DISPOSAL_PREVIOUS_STAGES: "asset-disposal-previous-stages",
   STORE_REQUISITION_PREVIOUS_STAGES: "store-requisition-previous-stages",
   STORE_REQUISITION_STOCK_MOVEMENTS: "store-requisition-stock-movements",
   STORE_REQUISITION_WORKFLOW_STAGES: "store-requisition-workflow-stages",

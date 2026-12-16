@@ -1226,12 +1226,12 @@ export const router = createBrowserRouter([
               {
                 path: "disposal",
                 lazy: () =>
-                  import("./accounting/documents/accounting-document-list.route"),
+                  import("./accounting/asset/asset-disposal-list.route"),
               },
               {
                 path: "disposal/:id",
                 lazy: () =>
-                  import("./accounting/documents/accounting-document-detail.route"),
+                  import("./accounting/asset/asset-disposal-detail.route"),
               },
             ],
           },
