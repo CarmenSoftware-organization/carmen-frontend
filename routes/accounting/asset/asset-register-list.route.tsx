@@ -184,7 +184,7 @@ export function Component() {
       ...staticFields,
       {
         key: "group",
-        labelKey: "accounting.assetRegister.group",
+        labelKey: "accounting.assetRegister.group.group",
         control: "custom",
         toClause: (value) => `asset_group_id|string:${value}`,
         valueText: (value) =>
@@ -345,7 +345,7 @@ export function Component() {
           );
         },
       },
-      text("group", t("group"), groupText),
+      text("group", t("group.group"), groupText),
       text("holder", t("holder"), (row) => row.holder_name ?? ""),
       {
         ...column("register_type", t("registerType")),
@@ -422,7 +422,7 @@ export function Component() {
             value: (row) => place(row.department_code, row.department_name),
           },
           {
-            header: t("group"),
+            header: t("group.group"),
             value: (row) => (row.groups ?? []).map((g) => g.code).join(", "),
           },
           { header: t("depre"), value: (row) => depreText(row) },
@@ -573,7 +573,7 @@ export function Component() {
                       <ListCardRow label={t("locationDepartment")}>
                         {locationDepartment(row) || "—"}
                       </ListCardRow>
-                      <ListCardRow label={t("group")}>
+                      <ListCardRow label={t("group.group")}>
                         {groupText(row) || "—"}
                       </ListCardRow>
                       <ListCardRow label={t("depre")}>
