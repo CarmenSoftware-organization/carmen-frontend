@@ -27,18 +27,19 @@ import { useAmountFormatter } from "@/hooks/use-number-formatter";
 import {
   poolKey,
   rowKey,
-  usePrBudget,
-  type PrBudget,
-  type PrBudgetRow,
-  type PrBudgetStatus,
-} from "./use-pr-budget";
-import { PrBudgetDialog, PrBudgetRemoveDialog } from "./pr-budget-dialog";
+  useDocBudget,
+  type BudgetDocKind,
+  type DocBudget,
+  type DocBudgetRow,
+  type DocBudgetStatus,
+} from "./use-doc-budget";
+import { DocBudgetDialog, DocBudgetRemoveDialog } from "./doc-budget-dialog";
 
 // หัวคอลัมน์ตัดบรรทัดได้เหมือน design ("Hard / Commitment") — ตารางจึงพอดีกล่องที่ 1366 โดยไม่ต้องเลื่อน
 const TH = "px-3 py-2 text-xs font-medium align-middle";
 const TD = "px-3 py-2.5 text-sm align-middle";
 const GL_BUDGET_PATH = "/general-ledger/budget";
-const STATUSES: readonly PrBudgetStatus[] = [
+const STATUSES: readonly DocBudgetStatus[] = [
   "over",
   "within",
   "no_budget",
@@ -46,7 +47,7 @@ const STATUSES: readonly PrBudgetStatus[] = [
 ];
 
 const STATUS_VARIANT: Record<
-  PrBudgetStatus,
+  DocBudgetStatus,
   "destructive" | "success-light" | "invert-light" | "warning-light"
 > = {
   over: "destructive",
@@ -68,7 +69,34 @@ interface Sort {
   readonly desc: boolean;
 }
 
-function StatusBadge({ status }: { readonly status: PrBudgetStatus }) {
+/**
+ * ข้อความที่พูดถึงตัวเอกสาร (หัวคอลัมน์ยอดของใบนี้, สรุป, ข้อความว่าง) — PR ใช้ key เดิม,
+ * PO / GRN มีชุดของตัวเองใต้ `po.` / `grn.` ส่วนข้อความอื่นใช้ร่วมกัน
+ */
+const DOC_TEXT_PREFIX: Record<BudgetDocKind, string> = {
+  purchase_request: "",
+  purchase_order: "po.",
+  good_received_note: "grn.",
+};
+
+type DocTextKey =
+  | "subtitle"
+  | "currentPr"
+  | "noGlYear"
+  | "empty"
+  | "summaryLabel"
+  | "totalRequest"
+  | "remaining"
+  | "unbudgetedNote";
+
+type DocText = (key: DocTextKey, values?: Record<string, string>) => string;
+
+function useDocText(kind: BudgetDocKind): DocText {
+  const t = useTranslations("procurement.purchaseRequest.budget");
+  return (key, values) => t(`${DOC_TEXT_PREFIX[kind]}${key}`, values);
+}
+
+function StatusBadge({ status }: { readonly status: DocBudgetStatus }) {
   const t = useTranslations("procurement.purchaseRequest.budget");
   return (
     <Badge variant={STATUS_VARIANT[status]} size="lg">
@@ -82,13 +110,13 @@ function Money({ value }: { readonly value: number | null }) {
   return <>{value === null ? "—" : format(value)}</>;
 }
 
-const locationText = (row: PrBudgetRow): string => row.location_name ?? "";
+const locationText = (row: DocBudgetRow): string => row.location_name ?? "";
 
 /**
  * Budget Category = บัญชี GL + cost center ที่ location × สินค้านั้นลงบัญชี บรรทัดเดียว:
  * "รหัสบัญชี ชื่อบัญชี · cost center" (ส่วนที่ไม่มีค่าถูกข้าม · หาบัญชีไม่ได้ = ว่าง)
  */
-const categoryText = (row: PrBudgetRow): string => {
+const categoryText = (row: DocBudgetRow): string => {
   const account = [row.account_code, row.account_name]
     .filter(Boolean)
     .join(" ");
@@ -97,7 +125,7 @@ const categoryText = (row: PrBudgetRow): string => {
   return costCenter ? `${account} · ${costCenter}` : account;
 };
 
-function sortValue(row: PrBudgetRow, key: SortKey): string | number | null {
+function sortValue(row: DocBudgetRow, key: SortKey): string | number | null {
   if (key === "location") return locationText(row).toLowerCase();
   if (key === "category") return categoryText(row).toLowerCase();
   if (key === "status") return STATUSES.indexOf(row.status);
@@ -106,9 +134,9 @@ function sortValue(row: PrBudgetRow, key: SortKey): string | number | null {
 
 /** เรียงแถวตามคอลัมน์ · ค่าว่าง (ไม่มีงบ) อยู่ท้ายเสมอไม่ว่าทิศไหน */
 function sortRows(
-  rows: readonly PrBudgetRow[],
+  rows: readonly DocBudgetRow[],
   sort: Sort | null,
-): readonly PrBudgetRow[] {
+): readonly DocBudgetRow[] {
   if (!sort) return rows;
   const dir = sort.desc ? -1 : 1;
   return [...rows].sort((a, b) => {
@@ -121,7 +149,7 @@ function sortRows(
   });
 }
 
-function matches(row: PrBudgetRow, search: string, statuses: string): boolean {
+function matches(row: DocBudgetRow, search: string, statuses: string): boolean {
   if (statuses && !statuses.split(",").includes(row.status)) return false;
   const q = search.trim().toLowerCase();
   if (!q) return true;
@@ -170,8 +198,8 @@ function SortHeader({
 }
 
 interface RowActions {
-  readonly onEdit: (row: PrBudgetRow) => void;
-  readonly onRemove: (row: PrBudgetRow) => void;
+  readonly onEdit: (row: DocBudgetRow) => void;
+  readonly onRemove: (row: DocBudgetRow) => void;
 }
 
 function BudgetRow({
@@ -179,7 +207,7 @@ function BudgetRow({
   hasActionsColumn,
   actions,
 }: {
-  readonly row: PrBudgetRow;
+  readonly row: DocBudgetRow;
   readonly hasActionsColumn: boolean;
   /** ไม่มี = ไม่มีชุดงบ active ให้เขียน: ช่อง Actions ว่าง */
   readonly actions?: RowActions;
@@ -272,22 +300,31 @@ function SummaryFigure({
 }
 
 /**
- * แท็บ Budgets ของใบขอซื้อ (design "Budget Allocation") — งบมาจากชุดงบ GL ที่ active ของปี
- * แถว = Location × Budget Category (ชื่อบัญชี GL ที่ location นั้นลงบัญชี) · ทุกยอดนับในงวด GL ของวันที่ใบขอซื้อ
+ * แท็บ Budgets ของ PR / PO / GRN (design "Budget Allocation") — งบมาจากชุดงบ GL ที่ active ของปี
+ * แถว = Location × Budget Category (ชื่อบัญชี GL ที่ location นั้นลงบัญชี) · ทุกยอดนับในงวด GL ของวันที่เอกสาร
  * Soft = PR ที่ส่งอนุมัติแล้วจนกว่าจะถูกหยิบไปทำ PO + PO ที่ยังไม่รับของ · Hard = AP ที่ posted หักด้วย credit note
+ * ยอดของใบนี้ = ทั้งใบ และ backend ไม่นับใบนี้ซ้ำใน Soft / Hard (PO: ไม่อยู่ใน Soft (PO), AP จากการรับของของใบนี้ไม่อยู่ใน Hard ·
+ * GRN: AP ของใบนี้ไม่อยู่ใน Hard และก่อน commit จำนวนของใบนี้ถูกหักออกจาก Soft (PO))
  * Add Budget และเมนู ⋯ แก้งบของงวดนั้นได้ในแท็บ (เขียนลง GL Budget) จึงมีเฉพาะผู้ที่แก้ GL Budget ได้ —
  * การเพิ่มบรรทัดลงชุดที่มีอยู่เป็น PATCH ฝั่ง backend จึงใช้สิทธิ์ update ทั้ง Add / Edit / Remove
  */
-export function PrBudgetTab({ prId }: { readonly prId: string }) {
+export function DocBudgetTab({
+  kind,
+  docId,
+}: {
+  readonly kind: BudgetDocKind;
+  readonly docId: string;
+}) {
   const t = useTranslations("procurement.purchaseRequest.budget");
   const { can, canWrite } = useCan();
-  const { data, isLoading, isError } = usePrBudget(prId);
+  const { data, isLoading, isError } = useDocBudget(kind, docId);
 
   if (isLoading) return <Skeleton className="h-40 w-full" />;
   if (isError || !data)
     return <p className="text-destructive py-6 text-sm">{t("loadError")}</p>;
   return (
-    <PrBudgetView
+    <DocBudgetView
+      kind={kind}
       data={data}
       glBudgetHref={
         can(PERMISSIONS.accounting.gl_budget.view) ? GL_BUDGET_PATH : undefined
@@ -299,19 +336,22 @@ export function PrBudgetTab({ prId }: { readonly prId: string }) {
 
 type Editing =
   | { readonly mode: "add" }
-  | { readonly mode: "edit" | "remove"; readonly row: PrBudgetRow };
+  | { readonly mode: "edit" | "remove"; readonly row: DocBudgetRow };
 
 /** ตัววาดของแท็บ — แยกจากการโหลดข้อมูลและการเช็คสิทธิ์ */
-export function PrBudgetView({
+export function DocBudgetView({
+  kind,
   data,
   glBudgetHref,
   canEditBudget = false,
 }: {
-  readonly data: PrBudget;
+  readonly kind: BudgetDocKind;
+  readonly data: DocBudget;
   readonly glBudgetHref?: string;
   readonly canEditBudget?: boolean;
 }) {
   const t = useTranslations("procurement.purchaseRequest.budget");
+  const td = useDocText(kind);
   const [search, setSearch] = useState("");
   const [statuses, setStatuses] = useState("");
   const [sort, setSort] = useState<Sort | null>(null);
@@ -349,8 +389,8 @@ export function PrBudgetView({
   const actions: RowActions | undefined =
     canEditBudget && hasBudgetSet
       ? {
-          onEdit: (row: PrBudgetRow) => setEditing({ mode: "edit", row }),
-          onRemove: (row: PrBudgetRow) => setEditing({ mode: "remove", row }),
+          onEdit: (row: DocBudgetRow) => setEditing({ mode: "edit", row }),
+          onRemove: (row: DocBudgetRow) => setEditing({ mode: "remove", row }),
         }
       : undefined;
 
@@ -359,7 +399,7 @@ export function PrBudgetView({
       <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div>
           <h2 className="text-base font-semibold">{t("title")}</h2>
-          <p className="text-muted-foreground text-sm">{t("subtitle")}</p>
+          <p className="text-muted-foreground text-sm">{td("subtitle")}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <SearchInput
@@ -431,7 +471,7 @@ export function PrBudgetView({
                 {...head}
               />
               <SortHeader
-                label={t("currentPr")}
+                label={td("currentPr")}
                 sortKey="current_amount"
                 align="right"
                 {...head}
@@ -467,7 +507,7 @@ export function PrBudgetView({
                   colSpan={columns}
                   className="text-muted-foreground px-3 py-8 text-center text-sm"
                 >
-                  {data.rows.length === 0 ? t("empty") : t("noMatch")}
+                  {data.rows.length === 0 ? td("empty") : t("noMatch")}
                 </td>
               </tr>
             ) : (
@@ -485,10 +525,10 @@ export function PrBudgetView({
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 rounded-lg border px-4 py-3">
-        <p className="text-muted-foreground text-sm">{t("summaryLabel")}</p>
+        <p className="text-muted-foreground text-sm">{td("summaryLabel")}</p>
         <div className="flex flex-wrap items-end gap-x-8 gap-y-3">
           <SummaryFigure
-            label={t("totalRequest")}
+            label={td("totalRequest")}
             value={data.summary.total_request}
           />
           <SummaryFigure
@@ -496,7 +536,7 @@ export function PrBudgetView({
             value={data.summary.total_available}
           />
           <SummaryFigure
-            label={t("remaining")}
+            label={td("remaining")}
             value={data.summary.remaining}
           />
           <div>
@@ -508,7 +548,7 @@ export function PrBudgetView({
         </div>
       </div>
       <p className="text-muted-foreground text-xs">
-        {budgetSource(t, data)}
+        {budgetSource(t, td, data)}
         {data.fiscal_year !== null && !hasBudgetSet && glBudgetHref && (
           <>
             {" "}
@@ -520,14 +560,17 @@ export function PrBudgetView({
         {data.summary.unbudgeted_request > 0 && (
           <>
             {" "}
-            <UnbudgetedNote value={data.summary.unbudgeted_request} />
+            <UnbudgetedNote
+              kind={kind}
+              value={data.summary.unbudgeted_request}
+            />
           </>
         )}
       </p>
 
       {canEditBudget && hasBudgetSet && (
         <>
-          <PrBudgetDialog
+          <DocBudgetDialog
             open={editing?.mode === "add" || editing?.mode === "edit"}
             onOpenChange={(open) => {
               if (!open) setEditing(null);
@@ -537,7 +580,7 @@ export function PrBudgetView({
             candidates={candidates}
             glBudgetHref={glBudgetHref}
           />
-          <PrBudgetRemoveDialog
+          <DocBudgetRemoveDialog
             row={editing?.mode === "remove" ? editing.row : null}
             onClose={() => setEditing(null)}
             data={data}
@@ -548,19 +591,26 @@ export function PrBudgetView({
   );
 }
 
-function UnbudgetedNote({ value }: { readonly value: number }) {
-  const t = useTranslations("procurement.purchaseRequest.budget");
+function UnbudgetedNote({
+  kind,
+  value,
+}: {
+  readonly kind: BudgetDocKind;
+  readonly value: number;
+}) {
+  const td = useDocText(kind);
   const format = useAmountFormatter();
-  return <>{t("unbudgetedNote", { amount: format(value) })}</>;
+  return <>{td("unbudgetedNote", { amount: format(value) })}</>;
 }
 
 /** บรรทัดใต้ตาราง: ยอดในตารางเป็นของงวดไหน เทียบกับชุดงบไหน หรือไม่มีงบเพราะอะไร */
 function budgetSource(
   t: ReturnType<typeof useTranslations>,
-  data: PrBudget,
+  td: DocText,
+  data: DocBudget,
 ): string {
   if (data.fiscal_year === null || data.period_no === null)
-    return t("noGlYear");
+    return td("noGlYear");
   const period = {
     period: data.period_no,
     year: data.fiscal_year,

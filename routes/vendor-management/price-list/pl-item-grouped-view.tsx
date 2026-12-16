@@ -47,6 +47,9 @@ export function PLItemGroupedView({
               {tfl("total")}{" "}
               <span className="text-micro font-normal">({tc("incVat")})</span>
             </Th>
+            {/* Preferred ลำดับเดียวกับตารางโหมดแก้ไข (ต่อจาก Total) — เดิมเป็นมงกุฎเล็กในช่อง MOQ
+                ที่ไม่มีหัวคอลัมน์บอก คนดูไม่รู้ว่าแถวไหน preferred */}
+            <Th className="w-24 text-center">{tfl("preferred")}</Th>
             {/* ไม่มี Note = คอลัมน์ว่างรับที่เหลือแทน ไม่งั้นตัวเลขกระจายเต็มจอ */}
             {showNote ? (
               <Th className="min-w-40 text-left">{tfl("note")}</Th>
@@ -96,12 +99,6 @@ export function PLItemGroupedView({
                   {/* MOQ tier + lead time (ราคาย้ายไปเป็นคอลัมน์ Price/Total) */}
                   <Td className={cn("align-middle", tierClass)}>
                     <span className="flex items-center gap-1.5 text-xs whitespace-nowrap tabular-nums">
-                      {tier.is_preferred && (
-                        <Crown
-                          className="text-warning-ink size-3 shrink-0"
-                          aria-label="preferred"
-                        />
-                      )}
                       <span className="text-foreground font-medium">
                         {Number(tier.moq_qty) || 0}+ {tier.unit_name ?? "—"}
                       </span>
@@ -160,6 +157,17 @@ export function PLItemGroupedView({
                     )}
                   >
                     {total.toFixed(2)}
+                  </Td>
+                  {/* มงกุฎ + "—" แบบเดียวกับ PreferredCell โหมดดู */}
+                  <Td className={cn("text-center align-middle", tierClass)}>
+                    {tier.is_preferred ? (
+                      <Crown
+                        className="text-warning-ink mx-auto size-3.5"
+                        aria-label={tfl("preferred")}
+                      />
+                    ) : (
+                      <span className="text-muted-foreground/50">—</span>
+                    )}
                   </Td>
                   {showNote ? (
                     <Td

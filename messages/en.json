@@ -4532,6 +4532,20 @@
           "workflowAssetDisposal": "Approval steps before an asset is disposed of.",
           "notificationTemplate": "Wording of the notifications these workflows send."
         }
+      },
+      "handover": {
+        "title": "Someone has to take these approvals over",
+        "description": "{name} is the only approver on {count} workflow stage(s). Removing them leaves those stages with nobody able to act, and any document waiting there stops moving with no error shown to anyone. Pick who takes over each one.",
+        "waiting": "{count} waiting",
+        "pickReplacement": "Choose who takes over",
+        "confirm": "Hand over",
+        "applying": "Handing over…",
+        "success": "Approvals handed over",
+        "lastAssigneeTitle": "This is the last approver on the stage",
+        "lastAssigneeDescription": "{name} is the only person assigned to this stage. Removing them with nobody in their place cannot be saved, so pick who takes over first.",
+        "replaceAndRemove": "Replace and remove",
+        "removeAllTitle": "This leaves the stage with no approver",
+        "removeAllDescription": "Removing these {count} people leaves this stage with nobody assigned, which cannot be saved. Pick who takes over first."
       }
     },
     "runningCode": {
@@ -7108,6 +7122,26 @@
         },
         "title": "Budget Allocation",
         "subtitle": "Manage budget allocation for purchase requests",
+        "po": {
+          "subtitle": "Budget allocation for this purchase order",
+          "currentPr": "Current PO Amount",
+          "noGlYear": "No GL period covers this order's date.",
+          "empty": "This order has no lines to check.",
+          "summaryLabel": "Total budget allocation for this purchase order:",
+          "totalRequest": "Total Order",
+          "remaining": "Remaining",
+          "unbudgetedNote": "{amount} of this order is on rows with no budget and is not part of Remaining."
+        },
+        "grn": {
+          "subtitle": "Budget allocation for this goods receipt",
+          "currentPr": "Current GRN Amount",
+          "noGlYear": "No GL period covers this receipt's date.",
+          "empty": "This receipt has no lines to check.",
+          "summaryLabel": "Total budget allocation for this goods receipt:",
+          "totalRequest": "Total Received",
+          "remaining": "Remaining",
+          "unbudgetedNote": "{amount} of this receipt is on rows with no budget and is not part of Remaining."
+        },
         "searchPlaceholder": "Search budgets...",
         "filter": "Filter",
         "addBudget": "Add Budget",
@@ -7325,6 +7359,8 @@
     },
     "purchaseOrder": {
       "entity": "Purchase Order",
+      "tabItems": "Items",
+      "tabBudgets": "Budgets",
       "tabWorkflowHistory": "Workflow History",
       "noWorkflowHistory": "No workflow history",
       "title": "Purchase Order",
@@ -7473,6 +7509,12 @@
       "sentBack": "Purchase order sent back",
       "closed": "Purchase order closed",
       "deleteProductLine": "Remove this product and all its locations",
+      "markSent": {
+        "button": "Mark as sent",
+        "title": "Mark purchase order as sent?",
+        "desc": "Use this when {poNo} reached the vendor without email — printed, faxed or by phone. The status changes to Sent/Printed.",
+        "success": "Purchase order marked as sent"
+      },
       "sendEmail": {
         "button": "Send to vendor",
         "title": "Send purchase order to vendor",
@@ -7614,6 +7656,7 @@
       "tabPayment": "Payment",
       "tabExtraCost": "Extra Cost",
       "tabJournal": "Journal Voucher",
+      "tabBudgets": "Budgets",
       "jvNoNumber": "Journal voucher",
       "jvApInvoice": "AP invoice",
       "jvAccount": "Account",
@@ -7752,12 +7795,12 @@
       "wizardScanTitle": "Scan Delivery Note",
       "wizardScanDesc": "Upload a photo or PDF of the delivery note and AI will fill in the received quantities.",
       "scanDropTitle": "Drop the file here or tap to choose",
-      "scanDropHint": "JPG, PNG or PDF, up to 10 MB",
+      "scanDropHint": "JPG, PNG, HEIC or PDF, up to 10 MB",
       "scanChangeFile": "Choose another file",
       "scanButton": "Scan",
       "scanCancel": "Cancel scan",
       "scanReading": "Reading the delivery note… {seconds} s",
-      "scanFileInvalidType": "Only JPG, PNG or PDF files are supported.",
+      "scanFileInvalidType": "Only JPG, PNG, HEIC or PDF files are supported.",
       "scanFileTooLarge": "The file is larger than 10 MB.",
       "scanErrorNotConfigured": "Scanning is not enabled yet. Enter the received quantities manually.",
       "scanErrorUnreadable": "The document could not be read. Choose another file or enter the quantities manually.",
