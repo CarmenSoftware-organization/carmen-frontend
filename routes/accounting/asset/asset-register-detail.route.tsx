@@ -352,10 +352,7 @@ function RegisterForm({
     const category = categories.find((row) => row.id === id);
     if (category) setForm((previous) => applyCategory(previous, category));
   }
-  function changeDepartment(
-    id: string | null,
-    item?: AssetDepartmentMaster,
-  ) {
+  function changeDepartment(id: string | null, item?: AssetDepartmentMaster) {
     const result = applyDepartment(
       form,
       id
@@ -1031,11 +1028,7 @@ function RegisterForm({
               value={form.categoryId ? tc(form.calcDepre ? "yes" : "no") : null}
             />
             {form.calcDepre && (
-              <Cell
-                label={t("lifeYears")}
-                readonly
-                value={form.lifeYears}
-              />
+              <Cell label={t("lifeYears")} readonly value={form.lifeYears} />
             )}
             <Cell
               label={t("salvageValue", { currency: baseCurrency })}
@@ -1091,10 +1084,7 @@ function RegisterForm({
             </p>
           )}
         </CompactSection>
-        <CompactSection
-          title={t("sections.legs")}
-          description={t("legsHint")}
-        >
+        <CompactSection title={t("sections.legs")} description={t("legsHint")}>
           <div className="@container grid gap-3">
             {visibleLegs.map((key) => {
               const account = accountRef(key);
