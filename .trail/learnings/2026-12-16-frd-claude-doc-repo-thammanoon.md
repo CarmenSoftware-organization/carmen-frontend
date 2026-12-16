@@ -3,7 +3,7 @@ title: "เอกสารเทียบ FRD ทรัพย์สิน: ฉ�
 author: Thammanoon
 date: 2026-12-16
 branch: feature/asset-frd-gap-analysis
-cost: { minutes: 22, tokens: 203041 }
+cost: { minutes: 23, tokens: 213403 }
 id: l-15b77766
 scope: repo
 status: active
@@ -36,6 +36,9 @@ touches:
 - อายุเก็บเป็นเดือนแบบที่โค้ดทำอยู่ (`useful_life_months`) ไม่บังคับลงตัวปี UI กรอก/แสดงเป็นปี + เดือนได้
 - วันครบอายุ = Acquire Date + จำนวนเดือน ใช้เป็นปลายทางของ "วันคงเหลือ" ในสูตรค่าเสื่อมรายวัน
 - ไม่ต้อง migrate ข้อมูลเดิม และอายุอย่าง 30 เดือนใช้ได้ตรง ๆ
+2026-12-16 ผู้ใช้สั่ง "ให้ใช้ได้แค่ ปี ไม่ต้องใช้เดือนแล้ว" — คำตัดสินสุดท้ายของเรื่องอายุใน session นี้ (ก่อนหน้านี้กลับไปกลับมา: ปีจำนวนเต็ม → เดือนได้ → ปีอย่างเดียว) ถ้าเจอส่วนก่อนหน้าใน learning นี้ที่บอกว่าเก็บเป็นเดือน ให้ถือส่วนนี้แทน
+- อายุเก็บเป็นปีจำนวนเต็มอย่างเดียว ทั้งที่หมวดและใบ Register แทน `useful_life_months`
+- วันครบอายุ = Acquire Date + จำนวนปี ใช้เป็นปลายทางของ "วันคงเหลือ" ในสูตรค่าเสื่อมรายวัน
 
 ## Watch out
 - Doc ไม่บอกว่าใครแก้ dropdown และไม่มีคอมเมนต์ ยังไม่ชัดว่า "ตาม FRD" เป็นการตัดสินใจจริงหรือร่าง ถ้าเป็นการตัดสินใจ learning เดิม "ให้ปรับ FRD เข้าโครงที่มีอยู่" ต้องถูกแทน
@@ -78,6 +81,10 @@ In the code:
 
 - FE routes/accounting/asset/asset-register-model.ts `lifeParts`; BE schema `useful_life_months`
 - doc แถว "อายุใช้งาน" · Claude Doc rev 46
+- ต้อง migrate ข้อมูลเดิมที่เก็บเป็นเดือน; ค่าที่ไม่ลงตัวปี (เช่น 30 เดือน) และยอดยกมาจาก Carmen4 ยังไม่ตัดสินวิธีแปลง
+
+- schema `useful_life_months` ใน tb_asset_category / tb_asset_register / tb_asset; FE `lifeParts`
+- doc แถว "อายุใช้งาน" · Claude Doc rev 50
 
 ## Tried and ruled out
 - เปลี่ยนทุกอย่างเป็นล็อตตาม FRD (ชิ้นมี serial = ล็อตจำนวน 1): ต้องรื้อ posting, depreciation run, void และข้อมูลที่มีอยู่ โดยไม่ได้อะไรเพิ่มจากการแยกตามหมวด
