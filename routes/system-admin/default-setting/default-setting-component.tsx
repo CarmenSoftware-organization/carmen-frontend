@@ -349,16 +349,28 @@ export default function DefaultSettingComponent() {
                       description={entry.descKey ? t(entry.descKey) : undefined}
                       yesLabel={t("yes")}
                       noLabel={t("no")}
+                      emptyIsDefault={!!entry.emptyLabelKey}
                       options={
                         entry.options
-                          ? resolveConfigOptions(
-                              entry.options,
-                              data.calculation_method,
-                              entry.item.value,
-                            ).map((o) => ({
-                              value: o.value,
-                              label: t(o.labelKey),
-                            }))
+                          ? [
+                              // "" = ยังไม่ตั้งค่า — เติม option ว่างไว้หัวรายการให้เลือกกลับได้
+                              ...(entry.emptyLabelKey
+                                ? [
+                                    {
+                                      value: CONFIG_ENUM_EMPTY,
+                                      label: t(entry.emptyLabelKey),
+                                    },
+                                  ]
+                                : []),
+                              ...resolveConfigOptions(
+                                entry.options,
+                                data.calculation_method,
+                                entry.item.value,
+                              ).map((o) => ({
+                                value: o.value,
+                                label: t(o.labelKey),
+                              })),
+                            ]
                           : undefined
                       }
                     />
