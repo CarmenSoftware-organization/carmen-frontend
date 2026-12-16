@@ -1,5 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from "react";
-import { Ban, Check, Copy, Send, Undo2, X } from "lucide-react";
+import { ArrowRightLeft, Ban, Check, Copy, Send, Undo2, X } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useTranslations } from "use-intl";
 import { toast } from "sonner";
@@ -36,6 +36,7 @@ import { SummaryFooterBar } from "@/components/ui/summary-bar";
 import { Textarea } from "@/components/ui/textarea";
 import { useGlPeriods } from "@/hooks/use-accounting-master";
 import { useBuCode } from "@/hooks/use-bu-code";
+import { PERMISSIONS } from "@/constant/permissions";
 import { useCan } from "@/hooks/use-can";
 import { useCurrencyAll } from "@/hooks/use-currency";
 import { useCostCenterById } from "@/hooks/use-cost-center";
@@ -69,12 +70,15 @@ import {
   type AssetRegisterForm,
 } from "./asset-register-model";
 import { AssetRegisterCopyDialog } from "./asset-register-copy-dialog";
+import { AssetRegisterHistory } from "./asset-register-history";
+import { AssetRegisterTransferDialog } from "./asset-register-transfer-dialog";
 import { AssetRegisterUnits } from "./asset-register-units";
 import {
   ASSET_REGISTER_TYPES,
   useAssetRegisterAction,
   useAssetRegisterDocument,
   useAssetRegisterPreviousStages,
+  useAssetRegisterTransfers,
   useCreateAssetRegister,
   useDeleteAssetRegister,
   useUpdateAssetRegister,
@@ -236,6 +240,7 @@ function RegisterForm({
   >(null);
   const [voidOpen, setVoidOpen] = useState(false);
   const [copyOpen, setCopyOpen] = useState(false);
+  const [transferOpen, setTransferOpen] = useState(false);
   const [workflowDialog, setWorkflowDialog] = useState<
     "approve" | "sendback" | "reject" | null
   >(null);
@@ -281,6 +286,22 @@ function RegisterForm({
   const canSubmit = actions.includes("submit");
   useClaimFormPrimary(canSubmit);
   const canVoid = actions.includes("void");
+  // โอนย้ายเฉพาะใบ posted ในโหมดดู · backend ตรวจ posted + สิทธิ์ซ้ำ
+  const canTransfer =
+    !isNew &&
+    !editing &&
+    canWrite &&
+    !!document &&
+    form.status === "posted" &&
+    can(PERMISSIONS.accounting.asset.transfer);
+  const transfersQuery = useAssetRegisterTransfers(
+    form.status === "posted" || form.status === "void"
+      ? document?.id
+      : undefined,
+  );
+  // backend ส่ง last_transfer_date มากับใบ · ถ้ายังไม่ส่ง ใช้รายการโอนล่าสุด (ใหม่สุดก่อน)
+  const lastTransferDate =
+    document?.last_transfer_date ?? transfersQuery.data?.[0]?.transfer_date;
   const canDelete = actions.includes("delete");
   const inReview = form.status === "in_review";
   const showCreatorHint =
@@ -612,6 +633,19 @@ function RegisterForm({
             <ToolbarLabel>{t("copy")}</ToolbarLabel>
           </Button>
         )}
+        {canTransfer && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={busy}
+            onClick={() => setTransferOpen(true)}
+            title={t("transfer")}
+          >
+            <ArrowRightLeft />
+            <ToolbarLabel>{t("transfer")}</ToolbarLabel>
+          </Button>
+        )}
         {canVoid && (
           <Button
             type="button"
@@ -768,6 +802,13 @@ function RegisterForm({
                 hideClear
               />
             </Cell>
+            {readonly && lastTransferDate && (
+              <Cell
+                label={t("lastTransferDate")}
+                readonly
+                value={dates(lastTransferDate)}
+              />
+            )}
             <Cell
               label={t("invoiceDate")}
               readonly={readonly}
@@ -1157,6 +1198,11 @@ function RegisterForm({
             )}
           </CompactSection>
         )}
+        {document && showUnits && (
+          <CompactSection title={t("sections.history")} frameless>
+            <AssetRegisterHistory id={document.id} />
+          </CompactSection>
+        )}
         <div className="mt-5" />
         <SummaryFooterBar
           hasRecord
@@ -1228,6 +1274,20 @@ function RegisterForm({
           source={{
             id: document.id,
             code: form.code,
+            locationId: document.asset_location_id ?? null,
+            departmentId: document.asset_department_id ?? null,
+            holderName: document.holder_name ?? "",
+          }}
+        />
+      )}
+      {document && transferOpen && (
+        <AssetRegisterTransferDialog
+          open={transferOpen}
+          onOpenChange={setTransferOpen}
+          source={{
+            id: document.id,
+            code: form.code,
+            docVersion: document.doc_version ?? undefined,
             locationId: document.asset_location_id ?? null,
             departmentId: document.asset_department_id ?? null,
             holderName: document.holder_name ?? "",

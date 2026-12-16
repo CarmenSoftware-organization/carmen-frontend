@@ -1113,7 +1113,11 @@
       "deleteDraftOnly": "Only a draft journal voucher can be deleted"
     },
     "accountsPayable": {
-      "master": {"payment": "Payment Type", "form": "WHT Form", "service": "WHT Service Type"},
+      "master": {
+        "payment": "Payment Type",
+        "form": "WHT Form",
+        "service": "WHT Service Type"
+      },
       "invoice": {
         "title": "AP Invoice Directory",
         "desc": "Supplier invoices, debit and credit notes, and what is still owed.",
@@ -1485,7 +1489,11 @@
         "paymentAmount": "Payment amount",
         "postingSide": "Debit / Credit",
         "whtCondition": "Condition",
-        "whtConditions": {"withholding": "1: Withholding tax", "paid_permanently": "2: Paid permanently", "paid_once": "3: Paid once"},
+        "whtConditions": {
+          "withholding": "1: Withholding tax",
+          "paid_permanently": "2: Paid permanently",
+          "paid_once": "3: Paid once"
+        },
         "paymentType": "Payment Type",
         "whtServiceType": "WHT Service Type",
         "docNo": "Doc No.",
@@ -2062,7 +2070,8 @@
         "document": "Register",
         "cost": "Cost and Depreciation",
         "legs": "Accounting",
-        "units": "Units (Asset No.)"
+        "units": "Units (Asset No.)",
+        "history": "History"
       },
       "journal": "Journal (GL)",
       "voidJournal": "Void journal",
@@ -2120,6 +2129,20 @@
       "submitConfirm": "Submit this register?",
       "submitHint": "The register gets its asset code and goes for approval. On final approval the units are created and the acquisition journal is posted.",
       "submitOpeningHint": "The register gets its asset code and goes for approval. On final approval the units are created with their brought-forward depreciation. No journal is posted.",
+      "transfer": "Transfer",
+      "transferTitle": "Transfer {number}",
+      "transferHint": "Moves the whole register and all its units to a new Asset Location and Department. Cost center and dimensions do not change.",
+      "transferDate": "Transfer date",
+      "transferReason": "Reason",
+      "transferBy": "By",
+      "transferConfirm": "Transfer",
+      "transferred": "Asset register transferred",
+      "lastTransferDate": "Last transfer date",
+      "history": {
+        "transfer": "Transfers",
+        "empty": "No transfers yet.",
+        "loadFailed": "Unable to load the history."
+      },
       "copy": "Copy",
       "copyTitle": "Copy {number}",
       "copyHint": "Each row creates a new draft with the same category, amounts, cost centers and dimensions. Choose the location, department and holder for each copy. Status, journal, workflow and attachments are not copied.",

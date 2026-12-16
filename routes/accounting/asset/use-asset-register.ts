@@ -75,6 +75,8 @@ export interface AssetRegisterRow {
   /** อายุเป็นปีเต็มจากหมวด — null = ไม่ใช่ปีเต็มหรือไม่คิดค่าเสื่อม */
   useful_life_years?: number | null;
   holder_name?: string | null;
+  /** วันที่โอนย้ายล่าสุด (ISO) — null/ไม่มี = ยังไม่เคยโอน */
+  last_transfer_date?: string | null;
   /** snapshot รหัส/ชื่อของ Asset Location / Asset Department ตอนบันทึก */
   department_code?: string | null;
   department_name?: string | null;
@@ -282,6 +284,69 @@ export function useCopyAssetRegister() {
       ),
     invalidateKeys: [QUERY_KEY],
     errorMessage: "Unable to copy asset register",
+    meta: { preferServerMessage: true },
+  });
+}
+
+/** ข้อมูลย่อ Asset Location / Department ในประวัติการโอน */
+export interface AssetTransferMasterRef {
+  id: string;
+  code: string;
+  name: string;
+}
+
+/** หนึ่งรายการโอนย้ายของใบ Register — ต้นทางเป็น null ได้เมื่อใบไม่เคยมีค่าเดิม */
+export interface AssetRegisterTransfer {
+  id: string;
+  asset_register_id: string;
+  transfer_date: string;
+  from_asset_location: AssetTransferMasterRef | null;
+  to_asset_location: AssetTransferMasterRef;
+  from_asset_department: AssetTransferMasterRef | null;
+  to_asset_department: AssetTransferMasterRef;
+  from_holder_name: string | null;
+  to_holder_name: string | null;
+  reason: string;
+  created_at?: string | null;
+  created_by_id?: string | null;
+}
+
+/** body การโอน — ทั้งใบ (ทุกชิ้น) ย้ายไปที่ใหม่ที่เดียว · CC/dimension ไม่เปลี่ยน */
+export interface AssetRegisterTransferPayload {
+  transfer_date: string;
+  asset_location_id: string;
+  asset_department_id: string;
+  holder_name?: string | null;
+  reason: string;
+  doc_version?: number;
+}
+
+export function useAssetRegisterTransfers(id: string | undefined) {
+  const bu = useBuCode();
+  return useQuery({
+    queryKey: [QUERY_KEY, bu, "transfers", id],
+    enabled: !!bu && !!id,
+    queryFn: async (): Promise<AssetRegisterTransfer[]> => {
+      const body = await readRegister(
+        `${API_ENDPOINTS.ASSET_REGISTER_LIST(bu!)}/${encodeURIComponent(id!)}/transfers`,
+      );
+      if (!Array.isArray(body.data))
+        throw new Error("Invalid asset register transfers response");
+      return body.data;
+    },
+  });
+}
+
+export function useTransferAssetRegister() {
+  return useApiMutation<AssetRegisterTransferPayload & { id: string }>({
+    mutationFn: ({ id, ...body }, bu) =>
+      httpClient.post(
+        `${API_ENDPOINTS.ASSET_REGISTER_LIST(bu)}/${encodeURIComponent(id)}/transfer`,
+        body,
+      ),
+    // key ร่วมของโมดูล — ใบ (document) และประวัติโอน (transfers) รีเฟรชพร้อมกัน
+    invalidateKeys: [QUERY_KEY],
+    errorMessage: "Unable to transfer asset register",
     meta: { preferServerMessage: true },
   });
 }
