@@ -103,6 +103,7 @@ function headerButtons() {
 }
 
 const SEND = en.procurement.purchaseOrder.sendEmail.button;
+const MARK_SENT = en.procurement.purchaseOrder.markSent.button;
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -134,13 +135,14 @@ describe("PoHeader — characterization", () => {
     expect(h.onShowDelete).toHaveBeenCalledTimes(1);
   });
 
-  it("[view, approved + canClose] Edit · Delete · Close · Send · Actions", async () => {
+  it("[view, approved + canClose] Edit · Delete · Close · Send · Mark sent · Actions", async () => {
     const h = renderHeader("view", APPROVED, { canClose: true });
     expect(headerButtons()).toEqual([
       en.common.edit,
       en.common.delete,
       en.common.close,
       SEND,
+      MARK_SENT,
       ...VIEW_ACTIONS,
     ]);
     await userEvent.click(
