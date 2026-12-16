@@ -3,7 +3,7 @@ title: "เอกสารเทียบ FRD ทรัพย์สิน: ฉ�
 author: Thammanoon
 date: 2026-12-16
 branch: feature/asset-frd-gap-analysis
-cost: { minutes: 8, tokens: 113113 }
+cost: { minutes: 17, tokens: 154167 }
 id: l-15b77766
 scope: repo
 status: active
@@ -18,6 +18,9 @@ touches:
 - unit: post ใบ Register แล้วแตกเป็นทรัพย์สินทีละชิ้นแบบที่ทำอยู่ ใช้กับของที่มี serial/QR/ผู้ถือครอง เช่น คอมพิวเตอร์ รถ แอร์
 - lot: post แล้วได้ทรัพย์สิน 1 แถวที่มี quantity + remain_qty ค่าเสื่อมคิดทั้งล็อต จำหน่ายบางส่วนตัดทุนและค่าเสื่อมสะสมตามสัดส่วน ใช้กับของจำนวนมากที่แยกตัวไม่ได้ เช่น ช้อน จาน แก้ว ผ้า
 เหตุผล: ช้อน 1000 คันแตกเป็น 1000 แถว DB รับได้ แต่ list/หน้า Run เต็มไปด้วยแถวหน้าตาเดียวกัน จำหน่าย 37 คันต้องติ๊กทีละแถว ติด QR หรือนับทีละคันไม่ได้ และ void ใบไม่ได้ทันทีที่มีชิ้นเดียวขยับ
+2026-12-16 ผู้ใช้ตัดสินวิธีคิดค่าเสื่อม (ตอบข้อค้างใน FRD ทรัพย์สิน)
+- คิดอัตรารายวัน แต่ลงบัญชีรวมเป็นรายเดือน: ค่าเสื่อมของงวด = อัตรารายวัน × จำนวนวันของงวด เดือนแรกนับจากวันเริ่มคิด — Depreciation Run ยังลงรายงวด GL เหมือนเดิม
+- ขายกลางเดือน: ค่าเสื่อมสะสม ณ วันขาย = ค่าเสื่อมสะสมต้นเดือน + อัตรารายวัน × จำนวนวันตั้งแต่ต้นเดือนถึงวันขาย (ผู้ใช้พูดว่า "NBV ต้นเดือน + ค่าเสื่อม" แต่หมายถึงค่าเสื่อมสะสม; NBV ณ วันขาย = NBV ต้นเดือน − ส่วนนั้น)
 
 ## Watch out
 - Doc ไม่บอกว่าใครแก้ dropdown และไม่มีคอมเมนต์ ยังไม่ชัดว่า "ตาม FRD" เป็นการตัดสินใจจริงหรือร่าง ถ้าเป็นการตัดสินใจ learning เดิม "ให้ปรับ FRD เข้าโครงที่มีอยู่" ต้องถูกแทน
@@ -33,7 +36,13 @@ In the code:
 - backend: apps/micro-business/src/asset/asset-register/asset-register.posting.ts `createUnits`, asset.running-code.ts `buildAssetNos`, asset-register.logic.ts `MAX_REGISTER_QUANTITY`
 - schema: packages/prisma-shared-schema-tenant/prisma/schema.prisma `tb_asset_category`, `tb_asset`
 - doc: docs/superpowers/specs/2026-12-14-asset-frd-gap-analysis.md แถว "หน่วยของทรัพย์สิน" · Claude Doc rev 25
+- ยังไม่ได้แก้โค้ด: `monthAmount` คิด (ทุน − ซาก) / อายุเดือน เต็มเดือน และ `chargeMonths` นับเต็มเดือนจากเดือนของวันเริ่ม
+- ข้อค้าง: แปลงอายุเดือนเป็นวันแบบไหน + ปีอธิกสุรทิน, วันขายนับด้วยไหม, ใช้กับ declining balance ไหม, ค่าเสื่อมส่วนกลางเดือนลงใน JV ใบ Disposal หรือ Run ของเดือนนั้น
+
+- backend apps/micro-business/src/asset/asset-depreciation/asset-depreciation.logic.ts `monthAmount`, `chargeMonths`, `chargeForRun`
+- doc docs/superpowers/specs/2026-12-14-asset-frd-gap-analysis.md แถว "วิธีคิดค่าเสื่อม" · Claude Doc rev 32
 
 ## Tried and ruled out
 - เปลี่ยนทุกอย่างเป็นล็อตตาม FRD (ชิ้นมี serial = ล็อตจำนวน 1): ต้องรื้อ posting, depreciation run, void และข้อมูลที่มีอยู่ โดยไม่ได้อะไรเพิ่มจากการแยกตามหมวด
 - คงแตกรายชิ้นอย่างเดียว: ใช้กับของจำนวนมากไม่ได้ในทางปฏิบัติ
+- คงแบบปัจจุบัน (เต็มเดือนเท่ากันทุกเดือน ไม่ pro-rata): ขายกลางเดือนแล้วได้ NBV ไม่ตรงวันขาย
