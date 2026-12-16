@@ -17,6 +17,7 @@ const source = {
       requested_qty: 10,
       // วันส่งของใบเดิมเป็นอดีต — ต้องไม่ถูกลอกมา
       delivery_date: "2026-01-02T00:00:00.000Z",
+      currency: { id: "cur-thb", code: "THB" },
     },
     { product_id: "prd-2", product_name: "SF Fiber", requested_qty: 1 },
   ],
@@ -30,6 +31,7 @@ const template = {
       product_id: "prd-1",
       product_name: "Oseki Sake 1.8L",
       requested_qty: 10,
+      currency: { id: "cur-usd", code: "USD" },
     },
   ],
 } as unknown as PurchaseRequestTemplate;
@@ -50,6 +52,17 @@ describe("getDuplicateValues", () => {
     expect(values.items).toHaveLength(2);
     expectTomorrow(values.items);
   });
+
+  // ตัวกรองสกุลเงินของตารางรายการใช้ code เป็นป้าย — ได้แค่ id มา = โชว์ UUID
+  it("ลอกรหัสสกุลเงินมาพร้อม id", () => {
+    const values = getDuplicateValues(source);
+
+    expect(values.items[0]).toMatchObject({
+      currency_id: "cur-thb",
+      currency_code: "THB",
+    });
+    expect(values.items[1].currency_code).toBeNull();
+  });
 });
 
 describe("getDefaultValues จากเทมเพลต", () => {
@@ -58,5 +71,14 @@ describe("getDefaultValues จากเทมเพลต", () => {
 
     expect(values.items).toHaveLength(1);
     expectTomorrow(values.items);
+  });
+
+  it("ลอกรหัสสกุลเงินมาพร้อม id เหมือนกัน", () => {
+    const values = getDefaultValues(undefined, template);
+
+    expect(values.items[0]).toMatchObject({
+      currency_id: "cur-usd",
+      currency_code: "USD",
+    });
   });
 });

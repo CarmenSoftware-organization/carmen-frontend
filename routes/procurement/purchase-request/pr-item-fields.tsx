@@ -173,10 +173,15 @@ export function PrItemFields({
     // ต้องการวันเดียวกัน · แถวแรกของใบยังไม่มีอะไรให้ตาม ใช้พรุ่งนี้เหมือนเดิม
     const carriedDeliveryDate = prev?.delivery_date || tomorrow.toISOString();
 
+    // สกุลเงินต้องมาครบทั้ง id และ code — ตัวกรองสกุลเงินกับช่องยอดอ่าน code
+    // ใส่แค่ id = ตัวกรองโชว์ UUID แทนชื่อสกุล (เจอที่ T02)
+    const baseCurrency = defaultBu?.config?.default_currency;
     prependItem(
       {
         ...PR_ITEM,
         currency_id: defaultBu?.config?.default_currency_id ?? null,
+        currency_code: baseCurrency?.code ?? null,
+        currency_decimal_places: baseCurrency?.decimal_places ?? 2,
         delivery_date: carriedDeliveryDate,
         ...carriedLocation,
       },

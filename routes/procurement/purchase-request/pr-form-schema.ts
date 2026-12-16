@@ -495,7 +495,8 @@ function freshItem(d: FreshItemSource): PrFormValues["items"][number] {
     approved_unit_id: null,
     approved_unit_name: "",
     currency_id: d.currency?.id ?? null,
-    currency_code: null,
+    // code มากับ id เสมอ — ตัวกรองสกุลเงินของตารางรายการใช้ code เป็นป้าย
+    currency_code: d.currency?.code ?? null,
     currency_decimal_places: 2,
     exchange_rate: 1,
     delivery_point_id: d.delivery_point?.id ?? null,
