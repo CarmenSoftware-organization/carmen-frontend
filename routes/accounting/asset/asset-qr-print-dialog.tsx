@@ -22,31 +22,39 @@ interface QrLabel {
   readonly location: string;
 }
 
-/** สร้าง QR ฝั่ง client (data URL) — ไม่เรียกเครือข่าย */
+/**
+ * สร้าง QR ฝั่ง client (data URL) — ไม่เรียกเครือข่าย · แคชต่อ asset_no (เลือกเพิ่มจึงสร้างเฉพาะใบใหม่)
+ * `failed` = ชุดที่เลือกอยู่ตอนนี้สร้างไม่สำเร็จ · ผลที่มาช้าหลังเลือกใหม่/ปิด dialog จะถูกทิ้ง
+ */
 function useQrImages(values: readonly string[]) {
   const [images, setImages] = useState<Record<string, string>>({});
+  const [failedKey, setFailedKey] = useState<string | null>(null);
   const key = values.join("\n");
   useEffect(() => {
     let live = true;
+    const todo = key.split("\n").filter(Boolean);
     void Promise.all(
-      key
-        .split("\n")
-        .filter(Boolean)
-        .map(
-          async (value) =>
-            [
-              value,
-              await QRCode.toDataURL(value, { margin: 1, width: 256 }),
-            ] as const,
-        ),
-    ).then((pairs) => {
-      if (live) setImages(Object.fromEntries(pairs));
-    });
+      todo.map(
+        async (value) =>
+          [
+            value,
+            await QRCode.toDataURL(value, { margin: 1, width: 256 }),
+          ] as const,
+      ),
+    ).then(
+      (pairs) => {
+        if (live)
+          setImages((prev) => ({ ...prev, ...Object.fromEntries(pairs) }));
+      },
+      () => {
+        if (live) setFailedKey(key);
+      },
+    );
     return () => {
       live = false;
     };
   }, [key]);
-  return images;
+  return { images, failed: failedKey === key };
 }
 
 /** ป้ายหนึ่งใบ — พื้นขาว/ตัวหนังสือดำเสมอ ทั้งบนจอ dark mode และบนกระดาษ */
@@ -128,7 +136,9 @@ function QrPrintBody({
         })),
     [units, picked, registerName, locationLabel],
   );
-  const images = useQrImages(labels.map((l) => l.assetNo));
+  const { images, failed } = useQrImages(labels.map((l) => l.assetNo));
+  const ready =
+    labels.length > 0 && !failed && labels.every((l) => !!images[l.assetNo]);
   const allPicked = picked.size === units.length;
   const toggle = (id: string, on: boolean) =>
     setPicked((prev) => {
@@ -170,6 +180,11 @@ function QrPrintBody({
               </li>
             ))}
           </ul>
+          {failed && (
+            <p role="alert" className="text-destructive text-xs">
+              {t("qr.error")}
+            </p>
+          )}
           <div className="bg-muted/40 flex flex-wrap gap-3 rounded-md border p-3">
             {labels.map((l) => (
               <QrLabelCard key={l.id} label={l} src={images[l.assetNo]} />
@@ -180,7 +195,7 @@ function QrPrintBody({
           <Button variant="outline" onClick={onClose}>
             {t("qr.close")}
           </Button>
-          <Button disabled={labels.length === 0} onClick={() => window.print()}>
+          <Button disabled={!ready} onClick={() => window.print()}>
             <Printer />
             {t("qr.print", { count: labels.length })}
           </Button>

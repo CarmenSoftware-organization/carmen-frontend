@@ -2383,7 +2383,8 @@
         "selectAll": "Select all ({count})",
         "open": "Print QR",
         "print": "Print ({count})",
-        "close": "Close"
+        "close": "Close",
+        "error": "Could not generate the QR codes. Close the dialog and try again."
       },
       "noUnits": "No units. Units are created when the register is posted.",
       "unitsVoidHint": "The register was voided, so its units were retired.",
