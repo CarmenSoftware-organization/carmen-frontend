@@ -154,11 +154,14 @@ export function applyCategory(
     categoryId: category.id,
     categoryLabel: label(category.code, category.name),
     categorySalvageRate: Number(category.salvage_rate ?? 0),
-    method: category.depreciation_method,
+    method:
+      category.depreciation_method ??
+      (category.calc_depre ? "straight_line" : "none"),
     usefulLifeMonths:
-      category.depreciation_method === "none"
+      !category.calc_depre || category.depreciation_method === "none"
         ? null
-        : (category.useful_life_months ?? null),
+        : (category.useful_life_months ??
+          (category.useful_life_years ? category.useful_life_years * 12 : null)),
     salvageValue: null,
   };
 }
