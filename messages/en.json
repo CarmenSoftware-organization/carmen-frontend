@@ -1991,6 +1991,8 @@
       "postHint": "{count} assets, {total} {currency}. One journal is posted on the last day of the period and the asset balances move. You can void it while the asset period is open.",
       "posted": "Depreciation posted {journal}",
       "openRun": "Open run",
+      "skipped": "{count} assets skipped: useful life is not a whole number of years. Fix it on the asset category, then run again.",
+      "skippedLink": "Open asset category",
       "blockers": {
         "periodGlClosed": "The GL period is closed.",
         "periodModuleClosed": "The asset period is closed.",

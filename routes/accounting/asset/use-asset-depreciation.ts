@@ -62,6 +62,13 @@ export interface DepreciationRunDetail extends DepreciationRun {
   lines: DepreciationLine[];
 }
 
+/** ชิ้นที่รอบข้าม — อายุใช้งานไม่เป็นปีเต็ม (แก้ที่หมวด) */
+export interface DepreciationSkipped {
+  asset_id: string;
+  asset_no: string;
+  reason: "invalid_life";
+}
+
 export interface DepreciationCategoryTotal {
   asset_category_id: string;
   category_code: string;
@@ -87,6 +94,7 @@ export interface DepreciationPreview {
   missing_account_categories: readonly string[];
   asset_count: number;
   total_amount: number;
+  skipped?: DepreciationSkipped[];
   category_totals: DepreciationCategoryTotal[];
   lines: DepreciationLine[];
 }

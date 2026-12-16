@@ -240,6 +240,7 @@ function PreviewBody({
   const t = useTranslations("accounting.assetDepreciation");
   const money = useAmountFormatter();
   const run = preview.existing_run ?? preview.later_run;
+  const skipped = preview.skipped ?? [];
   return (
     <>
       {blocker && (
@@ -259,6 +260,20 @@ function PreviewBody({
               {t("openRun")}
             </Link>
           )}
+        </p>
+      )}
+      {skipped.length > 0 && (
+        <p role="status" className="text-warning-ink mb-3 text-xs">
+          {t("skipped", { count: skipped.length })}{" "}
+          <span className="text-muted-foreground break-all">
+            {skipped.map((s) => s.asset_no).join(", ")}
+          </span>{" "}
+          <Link
+            className="text-primary hover:underline"
+            to="/config/asset-category"
+          >
+            {t("skippedLink")}
+          </Link>
         </p>
       )}
       {preview.category_totals.length > 0 && (
