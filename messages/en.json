@@ -2361,7 +2361,10 @@
       "tabs": {
         "register": "Register",
         "units": "Units",
-        "transfer": "Transfer"
+        "depreciation": "Depreciation",
+        "disposal": "Disposal",
+        "transfer": "Transfer",
+        "group": "Group"
       },
       "summary": {
         "remainQty": "Remain Qty",
@@ -2503,7 +2506,10 @@
       "overwriteCcConfirm": "Replace the Depreciation Expense cost center?",
       "overwriteCcHint": "You changed the cost center of this leg. The selected Asset Department has its own cost center. Replace yours with it?",
       "expired": "Expired",
-      "group": "Group",
+      "group": {
+        "group": "Group",
+        "empty": "No units."
+      },
       "depre": "Depre?",
       "depreYes": "Yes",
       "depreNo": "No",
@@ -2518,6 +2524,38 @@
         "cost": "Total cost ({currency})",
         "accumDep": "Accumulated depreciation ({currency})",
         "nbv": "NBV ({currency})"
+      },
+      "loading": "Loading...",
+      "previous": "Previous",
+      "next": "Next",
+      "pageOf": "Page {page} of {pages}",
+      "depreciation": {
+        "period": "Period",
+        "amount": "Depreciation",
+        "accumBefore": "Accum. before",
+        "accumAfter": "Accum. after",
+        "run": "Run",
+        "openRun": "Open run",
+        "empty": "No depreciation has been posted for this register yet.",
+        "runStatuses": {
+          "posted": "Posted",
+          "void": "Void"
+        }
+      },
+      "disposal": {
+        "docNo": "Disposal No.",
+        "date": "Date",
+        "type": "Type",
+        "quantity": "Qty",
+        "salePrice": "Sale price",
+        "gainLoss": "Gain / loss",
+        "empty": "No disposals for this register."
+      },
+      "serial": {
+        "header": "Serial No.",
+        "label": "Serial No. of {assetNo}",
+        "save": "Save serial no.",
+        "saved": "Serial No. saved"
       }
     }
   },

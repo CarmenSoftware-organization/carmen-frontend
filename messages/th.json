@@ -2361,7 +2361,10 @@
       "tabs": {
         "register": "ทะเบียน",
         "units": "รายการชิ้น",
-        "transfer": "โอนย้าย"
+        "depreciation": "ค่าเสื่อม",
+        "disposal": "จำหน่าย",
+        "transfer": "โอนย้าย",
+        "group": "กลุ่ม"
       },
       "summary": {
         "remainQty": "จำนวนคงเหลือ",
@@ -2503,7 +2506,10 @@
       "overwriteCcConfirm": "เปลี่ยน Cost Center ของค่าใช้จ่ายค่าเสื่อม?",
       "overwriteCcHint": "คุณแก้ Cost Center ของขานี้ไว้แล้ว แต่แผนกที่เลือกมี Cost Center ของตัวเอง ต้องการใช้ของแผนกแทนหรือไม่",
       "expired": "หมดอายุ",
-      "group": "กลุ่ม",
+      "group": {
+        "group": "กลุ่ม",
+        "empty": "ไม่มีชิ้น"
+      },
       "depre": "คิดค่าเสื่อม?",
       "depreYes": "คิด",
       "depreNo": "ไม่คิด",
@@ -2518,6 +2524,38 @@
         "cost": "ทุนรวม ({currency})",
         "accumDep": "ค่าเสื่อมสะสม ({currency})",
         "nbv": "NBV ({currency})"
+      },
+      "loading": "กำลังโหลด...",
+      "previous": "ก่อนหน้า",
+      "next": "ถัดไป",
+      "pageOf": "หน้า {page} จาก {pages}",
+      "depreciation": {
+        "period": "งวด",
+        "amount": "ค่าเสื่อม",
+        "accumBefore": "สะสมก่อน",
+        "accumAfter": "สะสมหลัง",
+        "run": "รอบคิดค่าเสื่อม",
+        "openRun": "เปิดรอบ",
+        "empty": "ใบนี้ยังไม่มีค่าเสื่อมที่ลงบัญชี",
+        "runStatuses": {
+          "posted": "ลงบัญชีแล้ว",
+          "void": "ยกเลิก"
+        }
+      },
+      "disposal": {
+        "docNo": "เลขที่จำหน่าย",
+        "date": "วันที่",
+        "type": "ชนิด",
+        "quantity": "จำนวน",
+        "salePrice": "ราคาขาย",
+        "gainLoss": "กำไร / ขาดทุน",
+        "empty": "ใบนี้ยังไม่มีรายการจำหน่าย"
+      },
+      "serial": {
+        "header": "Serial No.",
+        "label": "Serial No. ของ {assetNo}",
+        "save": "บันทึก Serial No.",
+        "saved": "บันทึก Serial No. แล้ว"
       }
     }
   },

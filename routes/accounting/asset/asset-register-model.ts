@@ -25,7 +25,14 @@ export const MAX_REGISTER_QUANTITY = 9999;
  * แท็บของหน้า detail เก็บใน `?tab=` — เพิ่มแท็บใหม่ (depreciation / disposal / group)
  * โดยต่อท้ายอาร์เรย์นี้ แล้วใส่ id ใน `POSTED_ONLY_TABS` ถ้าเห็นเฉพาะใบ posted/void
  */
-export const ASSET_REGISTER_TABS = ["register", "units", "transfer"] as const;
+export const ASSET_REGISTER_TABS = [
+  "register",
+  "units",
+  "depreciation",
+  "disposal",
+  "transfer",
+  "group",
+] as const;
 export type AssetRegisterTab = (typeof ASSET_REGISTER_TABS)[number];
 export const DEFAULT_ASSET_REGISTER_TAB: AssetRegisterTab = "register";
 

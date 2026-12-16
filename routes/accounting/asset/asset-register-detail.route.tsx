@@ -77,6 +77,9 @@ import {
 import { AssetRegisterCopyDialog } from "./asset-register-copy-dialog";
 import { AssetRegisterHistory } from "./asset-register-history";
 import { AssetRegisterTransferDialog } from "./asset-register-transfer-dialog";
+import { AssetRegisterDepreciationTab } from "./asset-register-depreciation-tab";
+import { AssetRegisterDisposalTab } from "./asset-register-disposal-tab";
+import { AssetRegisterGroupTab } from "./asset-register-group-tab";
 import { AssetRegisterUnits } from "./asset-register-units";
 import {
   ASSET_REGISTER_TYPES,
@@ -1305,8 +1308,41 @@ function RegisterForm({
                     registerName={form.name}
                     locationLabel={form.assetLocationLabel}
                     canPrintQr={can(PERMISSIONS.accounting.asset.view)}
+                    registerId={document?.id ?? ""}
+                    canEditSerial={
+                      !!document &&
+                      form.status === "posted" &&
+                      can(PERMISSIONS.accounting.asset.update)
+                    }
                   />
                 )}
+              </CompactSection>
+            </TabsContent>
+          )}
+          {document && showUnits && (
+            <TabsContent value="depreciation">
+              <CompactSection first title={t("tabs.depreciation")} frameless>
+                <AssetRegisterDepreciationTab
+                  id={document.id}
+                  active={activeTab === "depreciation"}
+                />
+              </CompactSection>
+            </TabsContent>
+          )}
+          {document && showUnits && (
+            <TabsContent value="disposal">
+              <CompactSection first title={t("tabs.disposal")} frameless>
+                <AssetRegisterDisposalTab
+                  id={document.id}
+                  active={activeTab === "disposal"}
+                />
+              </CompactSection>
+            </TabsContent>
+          )}
+          {document && showUnits && (
+            <TabsContent value="group">
+              <CompactSection first title={t("tabs.group")} frameless>
+                <AssetRegisterGroupTab units={units} />
               </CompactSection>
             </TabsContent>
           )}

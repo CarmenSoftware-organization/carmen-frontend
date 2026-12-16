@@ -54,6 +54,14 @@ export interface AssetRegisterUnit {
   accum_dep: Amount;
   /** จำนวนคงเหลือของชิ้น (ล็อตลดลงเมื่อจำหน่ายบางส่วน) */
   remain_qty?: number | string | null;
+  serial_no?: string | null;
+  asset_group?: AssetUnitGroup | null;
+}
+
+export interface AssetUnitGroup {
+  id: string;
+  code: string;
+  name: string;
 }
 
 /** แถวในรายการ — response เดียวกับหน้า detail แต่ไม่มี units */
@@ -432,5 +440,103 @@ export function useAssetRegisterPreviousStages(
       }));
     },
     enabled: !!bu && !!id && enabled,
+  });
+}
+
+/** ความยาวสูงสุดของ Serial No. — ตรงกับ backend */
+export const ASSET_SERIAL_MAX_LENGTH = 50;
+
+/** หนึ่งแถวค่าเสื่อมของใบ — สกุลฐาน, `period_code` = "YYYY-NN" */
+export interface AssetRegisterDepreciationLine {
+  id: string;
+  period_code: string;
+  run_id: string;
+  run_status: "posted" | "void";
+  asset_id: string;
+  asset_no: string;
+  amount: number;
+  accum_dep_before: number;
+  accum_dep_after: number;
+}
+
+export interface AssetRegisterDepreciationPage {
+  data: AssetRegisterDepreciationLine[];
+  paginate: { total: number; page: number; perpage: number; pages: number };
+}
+
+/** โหลดเฉพาะตอนแท็บ active (`enabled`) */
+export function useAssetRegisterDepreciationLines(
+  id: string | undefined,
+  page: number,
+  perpage: number,
+  enabled: boolean,
+) {
+  const bu = useBuCode();
+  return useQuery({
+    queryKey: [QUERY_KEY, bu, "depreciation-lines", id, page, perpage],
+    enabled: !!bu && !!id && enabled,
+    queryFn: async (): Promise<AssetRegisterDepreciationPage> => {
+      const body = await readRegister(
+        buildUrl(
+          `${API_ENDPOINTS.ASSET_REGISTER_LIST(bu!)}/${encodeURIComponent(id!)}/depreciation-lines`,
+          { page, perpage },
+        ),
+      );
+      if (!Array.isArray(body.data) || typeof body.paginate?.total !== "number")
+        throw new Error("Invalid asset register depreciation response");
+      return body;
+    },
+  });
+}
+
+/** ใบจำหน่ายที่เกี่ยวกับใบนี้ — ไม่แบ่งหน้า */
+export interface AssetRegisterDisposal {
+  id: string;
+  doc_no: string;
+  disposal_date: string;
+  disposal_type: "sale" | "write_off";
+  asset_id: string;
+  asset_no: string;
+  quantity: number;
+  sale_price: number;
+  gain_loss: number;
+  doc_status: AssetRegisterStatus;
+}
+
+export function useAssetRegisterDisposals(
+  id: string | undefined,
+  enabled: boolean,
+) {
+  const bu = useBuCode();
+  return useQuery({
+    queryKey: [QUERY_KEY, bu, "disposals", id],
+    enabled: !!bu && !!id && enabled,
+    queryFn: async (): Promise<AssetRegisterDisposal[]> => {
+      const body = await readRegister(
+        `${API_ENDPOINTS.ASSET_REGISTER_LIST(bu!)}/${encodeURIComponent(id!)}/disposals`,
+      );
+      if (!Array.isArray(body.data))
+        throw new Error("Invalid asset register disposals response");
+      return body.data;
+    },
+  });
+}
+
+/** แก้ Serial No. ของชิ้นเดียว — `null`/ว่าง = ล้างค่า · ใช้ได้กับใบ posted เท่านั้น (void → IMMUTABLE) */
+export function useUpdateAssetUnitSerial() {
+  return useApiMutation<{
+    registerId: string;
+    assetId: string;
+    serial_no: string | null;
+  }>({
+    mutationFn: ({ registerId, assetId, serial_no }, bu) =>
+      httpClient.patch(
+        `${API_ENDPOINTS.ASSET_REGISTER_LIST(bu)}/${encodeURIComponent(registerId)}/units/${encodeURIComponent(assetId)}`,
+        { serial_no },
+      ),
+    // key ร่วมของโมดูล — document (units[]) รีเฟรชหลังบันทึก
+    invalidateKeys: [QUERY_KEY],
+    errorMessage: "Unable to update serial number",
+    meta: { preferServerMessage: true },
   });
 }
