@@ -28,6 +28,7 @@ import { useConfigTable } from "@/components/ui/data-grid/use-config-table";
 import { ErrorState } from "@/components/ui/error-state";
 import { StatusChip } from "@/components/ui/status-chip";
 import { LIST_PAGE_KEYS } from "@/constant/list-page-keys";
+import { PERMISSIONS } from "@/constant/permissions";
 import { useCan } from "@/hooks/use-can";
 import { useDataGridState } from "@/hooks/use-data-grid-state";
 import { useListFilters } from "@/hooks/use-list-filters";
@@ -107,7 +108,8 @@ export function Component() {
   const t = useTranslations("accounting.assetDisposal");
   const tc = useTranslations("common");
   const navigate = useNavigate();
-  const { canWrite } = useCan();
+  const { canWrite, can } = useCan();
+  const canCreate = canWrite && can(PERMISSIONS.accounting.asset.create);
   const mobile = useIsMobile();
   const { dateFormat, defaultCurrencyCode } = useProfile();
   const money = useAmountFormatter();
@@ -229,11 +231,11 @@ export function Component() {
       actions={
         <DocumentListActions
           onAdd={() => {
-            if (canWrite)
+            if (canCreate)
               navigate(`${ASSET_DISPOSAL_PATH}/new`, listReturnState());
           }}
           addLabel={t("newDisposal")}
-          addDisabled={!canWrite}
+          addDisabled={!canCreate}
           hideExportPrint
         />
       }

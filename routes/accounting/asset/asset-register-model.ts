@@ -233,7 +233,9 @@ export function applyCategory(
     categoryId: category.id,
     categoryLabel: label(category.code, category.name),
     calcDepre: category.calc_depre,
-    lifeYears: category.calc_depre ? (category.useful_life_years ?? null) : null,
+    lifeYears: category.calc_depre
+      ? (category.useful_life_years ?? null)
+      : null,
     salvageValue: num(category.salvage_value),
     openingAccumDep: category.calc_depre ? form.openingAccumDep : 0,
     legs: defaultLegs(form, category, form.assetDepartmentCostCenterId),
@@ -343,7 +345,8 @@ export function registerViolation(
   if (!form.openingAsOfDate) return "openingDateRequired";
   if (form.openingAccumDep < 0 || form.openingAccumDep > amounts.depreciable)
     return "openingAccumInvalid";
-  if (!form.calcDepre && form.openingAccumDep !== 0) return "openingAccumOnNone";
+  if (!form.calcDepre && form.openingAccumDep !== 0)
+    return "openingAccumOnNone";
   return null;
 }
 
@@ -425,13 +428,14 @@ export function assetRegisterActions(doc: {
   return [];
 }
 
-/** ตัด action ที่ gateway จะปฏิเสธ: submit ต้อง `accounting.asset.view`, void ต้อง `accounting.asset.void` */
+/** ตัด action ที่ gateway จะปฏิเสธ: submit ต้อง `accounting.asset.create`, delete ต้อง `accounting.asset.delete`, void ต้อง `accounting.asset.void` */
 export function assetRegisterActionsAllowed(
   actions: readonly AssetRegisterUiAction[],
   can: (permission: Permission) => boolean,
 ): AssetRegisterUiAction[] {
   return actions.filter((action) => {
-    if (action === "submit") return can(PERMISSIONS.accounting.asset.view);
+    if (action === "submit") return can(PERMISSIONS.accounting.asset.create);
+    if (action === "delete") return can(PERMISSIONS.accounting.asset.delete);
     if (action === "void") return can(PERMISSIONS.accounting.asset.void);
     return true;
   });
