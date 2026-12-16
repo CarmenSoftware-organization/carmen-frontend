@@ -59,7 +59,15 @@ export function OnHandDialog({ open, onOpenChange, productId, atDate }: Props) {
     atDate || undefined,
   );
 
-  const rows: OnHandLocationRow[] = data?.locations ?? [];
+  // **ต้อง memo** — ตอนกดปิด query ถูกปิด `data` กลายเป็น undefined ขณะ dialog
+  // ยังเล่น animation ปิดอยู่ `?? []` เปล่า ๆ ได้ array ใหม่ทุก render แล้ว
+  // useReactTable สั่ง reset หน้า → setState → render → array ใหม่อีก วนไม่จบ
+  // animation ปิดไม่เคยจบ หน้าค้าง CPU เต็ม (React Compiler ไม่ช่วย — มันข้าม
+  // คอมโพเนนต์ที่เรียก useReactTable)
+  const rows = useMemo<OnHandLocationRow[]>(
+    () => data?.locations ?? [],
+    [data],
+  );
   const totalQty = Number(data?.total_on_hand ?? 0);
   const summaryUnit = data?.inventory_unit_name ?? "";
 

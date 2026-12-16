@@ -48,7 +48,9 @@ export function OnOrderDialog({ open, onOpenChange, productId }: Props) {
 
   const { data, isLoading } = useProductOnOrder(open ? productId : undefined);
 
-  const rows: OnOrderRow[] = data?.orders ?? [];
+  // **ต้อง memo** — เหตุผลเดียวกับ OnHandDialog: ตอนปิด `data` เป็น undefined
+  // `?? []` เปล่า ๆ ทำให้ useReactTable วน render ไม่จบ หน้าค้าง
+  const rows = useMemo<OnOrderRow[]>(() => data?.orders ?? [], [data]);
   const totalQty = Number(data?.total_on_order ?? 0);
   const summaryUnit = data?.inventory_unit_name ?? "";
 
