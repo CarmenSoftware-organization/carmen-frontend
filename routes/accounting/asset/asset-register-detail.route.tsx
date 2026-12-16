@@ -1103,7 +1103,10 @@ function RegisterForm({
                   <LookupUnit
                     value={form.unitId}
                     defaultLabel={form.unitLabel}
-                    onValueChange={(id) => set("unitId", id)}
+                    onValueChange={(id) => {
+                      set("unitId", id);
+                      if (!id) set("unitLabel", "");
+                    }}
                     onItemChange={(item) => set("unitLabel", lookupLabel(item))}
                   />
                 </Cell>
