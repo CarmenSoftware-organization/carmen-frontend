@@ -8,12 +8,17 @@ import {
 import { safeNavigationHref } from "@/lib/utils";
 import type { ReportFormatRaw, ReportHistory } from "@/types/report-history";
 import { indexColumn } from "@/components/ui/data-grid/columns";
+import { useProfile } from "@/hooks/use-profile";
+import { formatDate } from "@/lib/date-utils";
 
 export function useHistoryTable(): ColumnDef<ReportHistory>[] {
   const t = useTranslations("reportHistory");
+  const { dateTimeFormat } = useProfile();
 
   // ชื่อรายงานรับความกว้างที่เหลือ ที่เหลือคงที่ — แบ่งตามสัดส่วนเดิม Format/Rows ยืดถึง 484px ที่ 4K
-  // tablet budget 662px: # 48 + ชื่อ 180 (ขั้นต่ำของ grow) + ประเภท 140 + รูปแบบ 80 + สถานะ 130 + แถว 80 = 658
+  // tablet budget: # 48 + ชื่อ 180 (ขั้นต่ำของ grow) + วันที่ 170 + ประเภท 140 + รูปแบบ 80 + สถานะ 130 + แถว 80 = 828
+  // วันที่ 170: "2026-11-30 11:57:13" กว้าง 126px + padding 24 = 150 เผื่อรูปแบบ hh:mm:ss AM
+  // เกิน 662px ของ tablet แล้ว — ตารางเลื่อนแนวนอนได้ใน DataGridScrollArea
   return [
     indexColumn<ReportHistory>(),
     {
@@ -40,6 +45,16 @@ export function useHistoryTable(): ColumnDef<ReportHistory>[] {
       },
       size: 180,
       meta: { grow: true },
+    },
+    {
+      accessorKey: "created_at",
+      header: t("createdAt"),
+      cell: ({ getValue }) => (
+        <span className="text-xs whitespace-nowrap tabular-nums">
+          {formatDate(getValue<string | undefined>(), dateTimeFormat) || "-"}
+        </span>
+      ),
+      size: 170,
     },
     {
       accessorKey: "report_type",

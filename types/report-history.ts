@@ -28,4 +28,6 @@ export interface ReportHistory {
   file_size?: number;
   row_count?: number;
   error_message?: string;
+  /** RFC3339 — เวลาที่สั่งรันรายงาน (micro-report `created_at`) */
+  created_at?: string;
 }

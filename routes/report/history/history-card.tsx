@@ -13,6 +13,8 @@ import type {
   ReportStatus,
 } from "@/types/report-history";
 import { ListCardRowNo } from "@/components/share/list-card";
+import { useProfile } from "@/hooks/use-profile";
+import { formatDate } from "@/lib/date-utils";
 
 interface HistoryCardProps {
   /** เลขลำดับแถว (`rowNumber()`) */
@@ -30,6 +32,8 @@ const STATUS_COLOR: Record<ReportStatus, string> = {
 
 export default function HistoryCard({ item, rowNo }: HistoryCardProps) {
   const t = useTranslations("reportHistory");
+  const { dateTimeFormat } = useProfile();
+  const createdAt = formatDate(item.created_at, dateTimeFormat);
 
   const statusKey = normalizeJobStatus(item.status);
   const accent = statusKey
@@ -116,6 +120,14 @@ export default function HistoryCard({ item, rowNo }: HistoryCardProps) {
             </span>
             <span>{formatLabel}</span>
           </div>
+          {createdAt && (
+            <time
+              dateTime={item.created_at}
+              className="text-muted-foreground text-micro mt-0.5 block tabular-nums"
+            >
+              {createdAt}
+            </time>
+          )}
         </div>
       </div>
 
