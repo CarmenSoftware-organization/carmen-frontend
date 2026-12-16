@@ -3,7 +3,7 @@ title: "เอกสารเทียบ FRD ทรัพย์สิน: ฉ�
 author: Thammanoon
 date: 2026-12-16
 branch: feature/asset-frd-gap-analysis
-cost: { minutes: 26, tokens: 228758 }
+cost: { minutes: 27, tokens: 231931 }
 id: l-15b77766
 scope: repo
 status: active
@@ -11,6 +11,7 @@ src: agent
 touches:
   - docs/superpowers/specs/2026-12-14-asset-frd-gap-analysis.md
   - routes/accounting/asset/asset-register-model.ts
+  - routes/accounting/asset/asset-register-detail.route.tsx
 ---
 
 ## Decided
@@ -41,6 +42,7 @@ touches:
 - วันครบอายุ = Acquire Date + จำนวนปี ใช้เป็นปลายทางของ "วันคงเหลือ" ในสูตรค่าเสื่อมรายวัน
 2026-12-16 ผู้ใช้ตัดสิน: ทรัพย์สินที่อายุเป็นเดือนไม่ลงตัวปี (เช่น 30 เดือน) ในข้อมูลเดิมหรือยอดยกมาจาก Carmen4 ถือว่าเป็น error ต้องปรับให้อยู่ในรูปปีเท่านั้น ระบบไม่ปัดหรือแปลงให้เอง ค่าที่หาร 12 ลงตัวแปลงเป็นปีได้ตรง ๆ
 2026-12-16 ผู้ใช้ตัดสิน: รหัสบัญชี 3 ขา (Asset Cost, Accumulated Depreciation, Depreciation Expense) สืบทอดจาก Asset Category แบบ read-only แก้ที่ทรัพย์สินไม่ได้ ส่วน Cost Center และ Dimension ตั้งแยกอิสระในแต่ละขา เช่น Asset Cost กับ Accum. Depre ลง CC GEN ส่วน Depreciation Expense ลง CC ของแผนกเจ้าของ (601 Engineering, 503 IT)
+2026-12-16 ผู้ใช้กำหนด Asset Transfer: ปุ่ม Transfer แยกเฉพาะ (ไม่ใช่แก้ฟิลด์ในฟอร์มตรง ๆ) บันทึกประวัติการเปลี่ยน Department, Location และ Holder (ผู้ถือครอง) พร้อมเหตุผลการโอนย้าย และอัปเดต Last Transfer Date บนแถบสรุปส่วนหัวทันที จุดประสงค์คือค้นหาและตรวจนับได้ว่าพนักงานคนใดถือครองชิ้นใด
 
 ## Watch out
 - Doc ไม่บอกว่าใครแก้ dropdown และไม่มีคอมเมนต์ ยังไม่ชัดว่า "ตาม FRD" เป็นการตัดสินใจจริงหรือร่าง ถ้าเป็นการตัดสินใจ learning เดิม "ให้ปรับ FRD เข้าโครงที่มีอยู่" ต้องถูกแทน
@@ -96,6 +98,12 @@ In the code:
 
 - backend asset-depreciation.logic.ts `buildDepreciationJvLines`, asset-register.posting.ts `buildRegisterJvLines`; schema tb_asset_category (asset_account_id, accum_dep_account_id, dep_expense_account_id)
 - doc แถว "บัญชี 3 ตัว" · Claude Doc rev 64
+- ตอนนี้ยังไม่มีช่อง Holder และไม่มีตารางประวัติโอนย้าย
+- ขัดกับคำตัดสินก่อนหน้า (CC/Dimension ต่อขาตั้งระดับใบ Register ทุกชิ้นเหมือนกัน) ถ้า Transfer ทำทีละชิ้น — ยังไม่ตัดสิน เป็นคำถามค้างใน Doc
+- ยังค้าง: CC ขา expense เปลี่ยนตามแผนกใหม่ไหม, ต้องผ่าน workflow ไหม, Holder มาจากผู้ใช้ในระบบหรือพิมพ์เอง
+
+- FE หน้าทรัพย์สิน routes/accounting/asset/asset-register-detail.route.tsx (`RegisterForm`) — ปุ่ม Transfer และแถบสรุปส่วนหัวจะอยู่ที่นี่
+- doc docs/superpowers/specs/2026-12-14-asset-frd-gap-analysis.md แถว "โอนย้าย (Transfer)" · Claude Doc rev 69
 
 ## Tried and ruled out
 - เปลี่ยนทุกอย่างเป็นล็อตตาม FRD (ชิ้นมี serial = ล็อตจำนวน 1): ต้องรื้อ posting, depreciation run, void และข้อมูลที่มีอยู่ โดยไม่ได้อะไรเพิ่มจากการแยกตามหมวด
