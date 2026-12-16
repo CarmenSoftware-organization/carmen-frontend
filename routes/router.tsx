@@ -1204,6 +1204,11 @@ export const router = createBrowserRouter([
                   import("./accounting/dashboard/accounting-dashboard.route"),
               },
               {
+                path: "pre-register",
+                lazy: () =>
+                  import("./accounting/asset/asset-pre-register-list.route"),
+              },
+              {
                 path: "register",
                 lazy: () =>
                   import("./accounting/asset/asset-register-list.route"),

@@ -360,6 +360,13 @@ const accountingModuleSections: ModuleDto[] = [
         icon: LayoutDashboard,
       },
       {
+        name: "assetPreRegister",
+        path: "/asset/pre-register",
+        permission: PERMISSIONS.accounting.asset_pre_register.view,
+        licenseFeature: "accounting.asset",
+        icon: ClipboardList,
+      },
+      {
         name: "assetRegister",
         path: "/asset/register",
         licenseFeature: "accounting.asset",
