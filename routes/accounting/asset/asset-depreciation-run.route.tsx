@@ -103,6 +103,11 @@ function NewRun() {
             t("posted", { journal: response?.data?.gl_jv_no ?? "" }),
           );
           setConfirming(false);
+          const skippedCount = response?.data?.skipped?.length ?? 0;
+          if (skippedCount > 0)
+            toast.warning(t("skipped", { count: skippedCount }), {
+              duration: 10000,
+            });
           if (response?.data?.id)
             navigate(`${ASSET_DEPRECIATION_PATH}/${response.data.id}`, {
               replace: true,

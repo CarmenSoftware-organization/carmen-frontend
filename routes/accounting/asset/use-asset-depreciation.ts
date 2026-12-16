@@ -41,6 +41,12 @@ export interface DepreciationRun {
   note?: string | null;
 }
 
+export interface DepreciationCostCenter {
+  id: string;
+  code: string;
+  name: string;
+}
+
 /** ค่าเสื่อมของชิ้นหนึ่ง — ใช้ทั้งใน preview และในรอบที่ post แล้ว */
 export interface DepreciationLine {
   asset_id: string;
@@ -56,6 +62,10 @@ export interface DepreciationLine {
   /** preview เท่านั้น: จำนวนเดือนที่คิด มากกว่า 1 = คิดย้อนเดือนที่ตกหล่น */
   months?: number;
   status_after: AssetUnitStatus;
+  /** CC ของขา Dep Expense (Department > Register > หมวด) */
+  expense_cost_center?: DepreciationCostCenter | null;
+  /** CC ของขา Accum. Dep */
+  accum_cost_center?: DepreciationCostCenter | null;
 }
 
 export interface DepreciationRunDetail extends DepreciationRun {
@@ -163,7 +173,13 @@ export function useDepreciationPreview(glPeriodId?: string) {
 export function usePostDepreciation() {
   return useApiMutation<
     { gl_period_id: string; note?: string | null },
-    { data: { id: string; gl_jv_no: string | null } }
+    {
+      data: {
+        id: string;
+        gl_jv_no: string | null;
+        skipped?: DepreciationSkipped[];
+      };
+    }
   >({
     mutationFn: (body, bu) =>
       httpClient.post(API_ENDPOINTS.ASSET_DEPRECIATION(bu), body),
