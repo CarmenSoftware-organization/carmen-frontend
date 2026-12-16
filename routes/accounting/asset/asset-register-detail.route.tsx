@@ -38,6 +38,7 @@ import { useGlPeriods } from "@/hooks/use-accounting-master";
 import { useBuCode } from "@/hooks/use-bu-code";
 import { useCan } from "@/hooks/use-can";
 import { useCurrencyAll } from "@/hooks/use-currency";
+import { useCostCenterById } from "@/hooks/use-cost-center";
 import { useGlDimensions } from "@/hooks/use-gl-dimensions";
 import { useAmountFormatter } from "@/hooks/use-number-formatter";
 import { useProfile } from "@/hooks/use-profile";
@@ -178,6 +179,28 @@ function Cell({
       {children}
       {hint && <p className="text-muted-foreground text-xs">{hint}</p>}
     </Field>
+  );
+}
+
+/** CC ของหนึ่งขาในโหมดดู — ใช้ชื่อที่ response แนบมา ถ้าไม่ตรงกับค่าในฟอร์มค่อยดึงตาม id */
+function CostCenterText({
+  label,
+  id,
+  known,
+}: {
+  readonly label: string;
+  readonly id: string | null;
+  readonly known?: { id: string; code: string; name: string } | null;
+}) {
+  const match = known && known.id === id ? known : null;
+  const fetched = useCostCenterById(id && !match ? id : undefined);
+  const item = match ?? fetched.data;
+  return (
+    <Cell
+      label={label}
+      readonly
+      value={item ? `${item.code} – ${item.name}` : null}
+    />
   );
 }
 
@@ -1078,16 +1101,27 @@ function RegisterForm({
                         : null
                     }
                   />
-                  <Field className="min-w-0 @md:col-span-2">
-                    <FieldLabel>{t("legCostCenter")}</FieldLabel>
-                    <LookupCostCenter
-                      value={form.legs[key].costCenterId}
-                      allowDeselect
-                      modal
-                      disabled={readonly}
-                      onValueChange={(id) => patchLeg(key, { costCenterId: id })}
-                    />
-                  </Field>
+                  {readonly ? (
+                    <div className="min-w-0 @md:col-span-2">
+                      <CostCenterText
+                        label={t("legCostCenter")}
+                        id={form.legs[key].costCenterId}
+                        known={document?.legs?.[key]?.cost_center}
+                      />
+                    </div>
+                  ) : (
+                    <Field className="min-w-0 @md:col-span-2">
+                      <FieldLabel>{t("legCostCenter")}</FieldLabel>
+                      <LookupCostCenter
+                        value={form.legs[key].costCenterId}
+                        allowDeselect
+                        modal
+                        onValueChange={(id) =>
+                          patchLeg(key, { costCenterId: id })
+                        }
+                      />
+                    </Field>
+                  )}
                   {dimensions.length > 0 && (
                     <Field className="min-w-0 @md:col-span-3">
                       <FieldLabel>{t("legDimensions")}</FieldLabel>
