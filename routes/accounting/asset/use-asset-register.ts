@@ -260,6 +260,32 @@ export function useDeleteAssetRegister() {
   });
 }
 
+/** แถวปลายทางของการ Copy — หนึ่งแถว = ฉบับร่างใหม่หนึ่งใบ (backend รับ 1–50 แถว) */
+export interface AssetRegisterCopyRow {
+  asset_location_id: string;
+  asset_department_id: string;
+  holder_name?: string | null;
+}
+
+/** จำนวนใบสูงสุดต่อการ Copy หนึ่งครั้ง — ตรงกับ backend */
+export const ASSET_REGISTER_MAX_COPIES = 50;
+
+export function useCopyAssetRegister() {
+  return useApiMutation<
+    { id: string; copies: AssetRegisterCopyRow[] },
+    { data: { id: string; code: string }[] }
+  >({
+    mutationFn: ({ id, copies }, bu) =>
+      httpClient.post(
+        `${API_ENDPOINTS.ASSET_REGISTER_LIST(bu)}/${encodeURIComponent(id)}/copy`,
+        { copies },
+      ),
+    invalidateKeys: [QUERY_KEY],
+    errorMessage: "Unable to copy asset register",
+    meta: { preferServerMessage: true },
+  });
+}
+
 export type AssetRegisterAction =
   "submit" | "void" | "approve" | "review" | "reject";
 

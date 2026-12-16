@@ -1,5 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from "react";
-import { Ban, Check, Send, Undo2, X } from "lucide-react";
+import { Ban, Check, Copy, Send, Undo2, X } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useTranslations } from "use-intl";
 import { toast } from "sonner";
@@ -68,6 +68,7 @@ import {
   toAssetRegisterPayload,
   type AssetRegisterForm,
 } from "./asset-register-model";
+import { AssetRegisterCopyDialog } from "./asset-register-copy-dialog";
 import { AssetRegisterUnits } from "./asset-register-units";
 import {
   ASSET_REGISTER_TYPES,
@@ -234,6 +235,7 @@ function RegisterForm({
     "delete" | "submit" | "cancel" | null
   >(null);
   const [voidOpen, setVoidOpen] = useState(false);
+  const [copyOpen, setCopyOpen] = useState(false);
   const [workflowDialog, setWorkflowDialog] = useState<
     "approve" | "sendback" | "reject" | null
   >(null);
@@ -350,10 +352,7 @@ function RegisterForm({
     const category = categories.find((row) => row.id === id);
     if (category) setForm((previous) => applyCategory(previous, category));
   }
-  function changeDepartment(
-    id: string | null,
-    item?: AssetDepartmentMaster,
-  ) {
+  function changeDepartment(id: string | null, item?: AssetDepartmentMaster) {
     const result = applyDepartment(
       form,
       id
@@ -599,6 +598,19 @@ function RegisterForm({
           <span className="text-muted-foreground text-xs">
             {t("creatorCannotApproveHint")}
           </span>
+        )}
+        {!isNew && !editing && canWrite && document && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={busy}
+            onClick={() => setCopyOpen(true)}
+            title={t("copy")}
+          >
+            <Copy />
+            <ToolbarLabel>{t("copy")}</ToolbarLabel>
+          </Button>
         )}
         {canVoid && (
           <Button
@@ -1016,11 +1028,7 @@ function RegisterForm({
               value={form.categoryId ? tc(form.calcDepre ? "yes" : "no") : null}
             />
             {form.calcDepre && (
-              <Cell
-                label={t("lifeYears")}
-                readonly
-                value={form.lifeYears}
-              />
+              <Cell label={t("lifeYears")} readonly value={form.lifeYears} />
             )}
             <Cell
               label={t("salvageValue", { currency: baseCurrency })}
@@ -1076,10 +1084,7 @@ function RegisterForm({
             </p>
           )}
         </CompactSection>
-        <CompactSection
-          title={t("sections.legs")}
-          description={t("legsHint")}
-        >
+        <CompactSection title={t("sections.legs")} description={t("legsHint")}>
           <div className="@container grid gap-3">
             {visibleLegs.map((key) => {
               const account = accountRef(key);
@@ -1216,6 +1221,19 @@ function RegisterForm({
         description={t("overwriteCcHint")}
         onConfirm={confirmOverwriteCc}
       />
+      {document && (
+        <AssetRegisterCopyDialog
+          open={copyOpen}
+          onOpenChange={setCopyOpen}
+          source={{
+            id: document.id,
+            code: form.code,
+            locationId: document.asset_location_id ?? null,
+            departmentId: document.asset_department_id ?? null,
+            holderName: document.holder_name ?? "",
+          }}
+        />
+      )}
       <Dialog
         open={voidOpen}
         onOpenChange={(open) => {
