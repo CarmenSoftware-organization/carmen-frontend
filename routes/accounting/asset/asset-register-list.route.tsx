@@ -29,6 +29,7 @@ import { useConfigTable } from "@/components/ui/data-grid/use-config-table";
 import { ErrorState } from "@/components/ui/error-state";
 import { StatusChip } from "@/components/ui/status-chip";
 import { LIST_PAGE_KEYS } from "@/constant/list-page-keys";
+import { PERMISSIONS } from "@/constant/permissions";
 import { useCan } from "@/hooks/use-can";
 import { useDataGridState } from "@/hooks/use-data-grid-state";
 import { useListFilters } from "@/hooks/use-list-filters";
@@ -87,7 +88,8 @@ export function Component() {
   const exportErrorToast = useExportErrorToast();
   const { exportRegisters, isExporting } = useExportAssetRegisters();
   const navigate = useNavigate();
-  const { canWrite } = useCan();
+  const { canWrite, can } = useCan();
+  const canCreate = canWrite && can(PERMISSIONS.accounting.asset.create);
   const mobile = useIsMobile();
   const { dateFormat } = useProfile();
   const money = useAmountFormatter();
@@ -280,11 +282,11 @@ export function Component() {
       actions={
         <DocumentListActions
           onAdd={() => {
-            if (canWrite)
+            if (canCreate)
               navigate(`${ASSET_REGISTER_PATH}/new`, listReturnState());
           }}
           addLabel={t("newRegister")}
-          addDisabled={!canWrite}
+          addDisabled={!canCreate}
           onExport={() => void handleExport()}
           isExporting={isExporting}
         />
@@ -357,8 +359,7 @@ export function Component() {
                         {place(row.location_code, row.location_name) || "—"}
                       </ListCardRow>
                       <ListCardRow label={t("assetDepartment")}>
-                        {place(row.department_code, row.department_name) ||
-                          "—"}
+                        {place(row.department_code, row.department_name) || "—"}
                       </ListCardRow>
                       <ListCardRow label={t("holder")}>
                         {row.holder_name || "—"}

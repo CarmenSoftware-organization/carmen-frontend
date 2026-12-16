@@ -253,7 +253,15 @@ function RegisterForm({
   const sendingBack = workflowDialog === "sendback";
   const stagesQuery = useAssetRegisterPreviousStages(document?.id, sendingBack);
   const isDraft = form.status === "draft";
-  const readonly = !editing || !canWrite;
+  // บันทึกใบใหม่ต้อง create · แก้ใบเดิมต้อง update (gateway ปฏิเสธถ้าขาด)
+  const canSave =
+    canWrite &&
+    can(
+      isNew
+        ? PERMISSIONS.accounting.asset.create
+        : PERMISSIONS.accounting.asset.update,
+    );
+  const readonly = !editing || !canSave;
   const opening = form.registerType === "opening";
   const busy =
     create.isPending ||
@@ -416,7 +424,7 @@ function RegisterForm({
   }
   function save(event: FormEvent) {
     event.preventDefault();
-    if (!canWrite || !editing || busy) return;
+    if (!canSave || !editing || busy) return;
     const invalid = registerViolation(form);
     if (invalid) {
       setError(t(`errors.${invalid}`));
@@ -566,7 +574,11 @@ function RegisterForm({
         }
         onCancel={() => (dirty ? setConfirmation("cancel") : cancel())}
         onEdit={
-          !editing && isDraft && !isNew && canWrite
+          !editing &&
+          isDraft &&
+          !isNew &&
+          canWrite &&
+          can(PERMISSIONS.accounting.asset.update)
             ? () => setEditing(true)
             : undefined
         }
@@ -620,19 +632,23 @@ function RegisterForm({
             {t("creatorCannotApproveHint")}
           </span>
         )}
-        {!isNew && !editing && canWrite && document && (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={busy}
-            onClick={() => setCopyOpen(true)}
-            title={t("copy")}
-          >
-            <Copy />
-            <ToolbarLabel>{t("copy")}</ToolbarLabel>
-          </Button>
-        )}
+        {!isNew &&
+          !editing &&
+          canWrite &&
+          can(PERMISSIONS.accounting.asset.create) &&
+          document && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={busy}
+              onClick={() => setCopyOpen(true)}
+              title={t("copy")}
+            >
+              <Copy />
+              <ToolbarLabel>{t("copy")}</ToolbarLabel>
+            </Button>
+          )}
         {canTransfer && (
           <Button
             type="button"

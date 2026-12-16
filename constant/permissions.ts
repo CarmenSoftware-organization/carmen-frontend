@@ -234,10 +234,14 @@ export const PERMISSIONS = {
       view: "accounting.ar.view",
       void: "accounting.ar.void",
     },
-    // gateway asset-register: submit needs view, void needs void, transfer needs transfer (resource `accounting.asset`)
+    // gateway asset-register / asset-disposal (resource `accounting.asset`): create + copy + submit need create, update needs update,
+    // delete needs delete, disposal preview needs view, void needs void, transfer needs transfer; approve/review/reject are workflow-gated
     // gateway asset-depreciation: reads need view, post needs post, void needs void
     asset: {
       view: "accounting.asset.view",
+      create: "accounting.asset.create",
+      update: "accounting.asset.update",
+      delete: "accounting.asset.delete",
       post: "accounting.asset.post",
       void: "accounting.asset.void",
       transfer: "accounting.asset.transfer",

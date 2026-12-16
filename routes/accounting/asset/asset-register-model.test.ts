@@ -346,7 +346,8 @@ describe("assetRegisterActions", () => {
   });
 
   it("drops submit and void without the gateway permissions", () => {
-    const can = (permission: string) => permission === "accounting.asset.view";
+    const can = (permission: string) =>
+      permission === "accounting.asset.create";
     expect(
       assetRegisterActionsAllowed(["submit", "void", "approve"], can),
     ).toEqual(["submit", "approve"]);

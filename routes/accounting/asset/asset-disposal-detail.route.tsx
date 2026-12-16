@@ -33,6 +33,7 @@ import { SummaryFooterBar } from "@/components/ui/summary-bar";
 import { Textarea } from "@/components/ui/textarea";
 import { useGlPeriods } from "@/hooks/use-accounting-master";
 import { useBuCode } from "@/hooks/use-bu-code";
+import { PERMISSIONS } from "@/constant/permissions";
 import { useCan } from "@/hooks/use-can";
 import { useChartOfAccountById } from "@/hooks/use-chart-of-account";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
@@ -292,7 +293,15 @@ function DisposalForm({
   const stagesQuery = useAssetDisposalPreviousStages(document?.id, sendingBack);
   const isDraft = form.status === "draft";
   const inReview = form.status === "in_review";
-  const readonly = !editing || !canWrite;
+  // บันทึกใบใหม่ต้อง create · แก้ใบเดิมต้อง update (gateway ปฏิเสธถ้าขาด)
+  const canSave =
+    canWrite &&
+    can(
+      isNew
+        ? PERMISSIONS.accounting.asset.create
+        : PERMISSIONS.accounting.asset.update,
+    );
+  const readonly = !editing || !canSave;
   const sale = form.type === "sale";
   const lot = form.trackingMode === "lot";
   const busy =
@@ -374,7 +383,7 @@ function DisposalForm({
 
   function save(event: FormEvent) {
     event.preventDefault();
-    if (!canWrite || !editing || busy) return;
+    if (!canSave || !editing || busy) return;
     const invalid = disposalViolation(form);
     if (invalid) {
       setError(
@@ -534,7 +543,11 @@ function DisposalForm({
         }
         onCancel={() => (dirty ? setConfirmation("cancel") : cancel())}
         onEdit={
-          !editing && isDraft && !isNew && canWrite
+          !editing &&
+          isDraft &&
+          !isNew &&
+          canWrite &&
+          can(PERMISSIONS.accounting.asset.update)
             ? () => setEditing(true)
             : undefined
         }
