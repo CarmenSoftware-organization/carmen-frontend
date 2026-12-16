@@ -39,11 +39,20 @@ import { useAmountFormatter } from "@/hooks/use-number-formatter";
 import { useProfile } from "@/hooks/use-profile";
 import { useExportErrorToast } from "@/hooks/use-export-error-toast";
 import { Badge } from "@/components/ui/badge";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { cn } from "@/lib/utils";
 import { formatDate, isoToDateInput } from "@/lib/date-utils";
 import { rowNumber } from "@/lib/row-number";
 import type { FilterFieldDef } from "@/types/list-filter";
 import type { ColumnDef } from "@tanstack/react-table";
 import { ASSET_REGISTER_PATH, isAssetExpired } from "./asset-register-model";
+import { useAssetGroups } from "./use-asset-group";
 import {
   ASSET_REGISTER_STATUS,
   ASSET_REGISTER_TYPES,
@@ -52,7 +61,11 @@ import {
   type AssetRegisterRow,
 } from "./use-asset-register";
 
-const fields: FilterFieldDef[] = [
+/** ค่าใน URL ของตัวกรอง Group = id กลุ่ม หรือ "none" (ไม่สังกัดกลุ่ม) */
+const NO_GROUP = "none";
+const ALL_GROUPS = "__all__";
+
+const staticFields: FilterFieldDef[] = [
   {
     key: "date",
     labelKey: "accounting.assetRegister.docDate",
@@ -81,6 +94,65 @@ const fields: FilterFieldDef[] = [
   },
 ];
 
+function Kpi({
+  label,
+  value,
+  hint,
+}: {
+  readonly label: string;
+  readonly value: string;
+  readonly hint?: string;
+}) {
+  return (
+    <div className="bg-card min-w-0 rounded-xl border px-3 py-2 shadow-sm">
+      <div className="text-muted-foreground truncate text-xs">{label}</div>
+      <div className={cn("truncate text-base font-semibold tabular-nums")}>
+        {value}
+      </div>
+      {hint && (
+        <div className="text-warning-ink truncate text-xs tabular-nums">
+          {hint}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** ตัวกรอง Group แบบเลือกค่าเดียว — backend รับ id เดียวหรือ "none" */
+function GroupFilter({
+  value,
+  onChange,
+  groups,
+  noGroupLabel,
+  allLabel,
+}: {
+  readonly value: string;
+  readonly onChange: (v: string) => void;
+  readonly groups: readonly { id: string; code: string; name: string }[];
+  readonly noGroupLabel: string;
+  readonly allLabel: string;
+}) {
+  return (
+    <Select
+      value={value || ALL_GROUPS}
+      onValueChange={(v) => onChange(v === ALL_GROUPS ? "" : v)}
+    >
+      <SelectTrigger className="w-full">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value={ALL_GROUPS}>{allLabel}</SelectItem>
+        <SelectItem value={NO_GROUP}>{noGroupLabel}</SelectItem>
+        {groups.map((g) => (
+          <SelectItem key={g.id} value={g.id}>
+            {g.code} · {g.name}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
 export function Component() {
   "use no memo";
   const t = useTranslations("accounting.assetRegister");
@@ -91,15 +163,51 @@ export function Component() {
   const { canWrite, can } = useCan();
   const canCreate = canWrite && can(PERMISSIONS.accounting.asset.create);
   const mobile = useIsMobile();
-  const { dateFormat } = useProfile();
+  const { dateFormat, defaultCurrencyCode } = useProfile();
   const money = useAmountFormatter();
   const [display, setDisplay] = useState<"list" | "grid">("list");
   const [saveView, setSaveView] = useState(false);
   const { params, search, setSearch, tableConfig } = useDataGridState({
     defaultSort: "doc_date:desc",
   });
+  const groupsQuery = useAssetGroups({
+    perpage: 100,
+    sort: "code:asc",
+  });
+  const groupList = useMemo(
+    () => groupsQuery.data?.data ?? [],
+    [groupsQuery.data],
+  );
+  // "use no memo" — fields ต้อง memo เอง (ผูกกับรายการกลุ่มที่โหลดมา)
+  const fields = useMemo<FilterFieldDef[]>(
+    () => [
+      ...staticFields,
+      {
+        key: "group",
+        labelKey: "accounting.assetRegister.group",
+        control: "custom",
+        toClause: (value) => `asset_group_id|string:${value}`,
+        valueText: (value) =>
+          value === NO_GROUP
+            ? t("noGroup")
+            : (groupList.find((g) => g.id === value)?.code ?? ""),
+        render: (value, onChange) => (
+          <GroupFilter
+            value={value}
+            onChange={onChange}
+            groups={groupList}
+            noGroupLabel={t("noGroup")}
+            allLabel={t("allGroups")}
+          />
+        ),
+      },
+    ],
+    [groupList, t],
+  );
   const lf = useListFilters({ pageKey: LIST_PAGE_KEYS.ASSET_REGISTER, fields });
   const query = useAssetRegisters({ ...params, filter: lf.filterParam });
+  const kpi = query.data?.summary;
+  const currency = defaultCurrencyCode;
   // "use no memo" — ต้อง memo เองไม่งั้น columns/data ใหม่ทุก render แล้วตารางค้างตอนเปลี่ยนหน้า
   const rows = useMemo(() => query.data?.data ?? [], [query.data]);
   const total = query.data?.paginate.total ?? 0;
@@ -116,6 +224,31 @@ export function Component() {
       .join(" · ");
   const place = (code?: string | null, name?: string | null) =>
     [code, name].filter(Boolean).join(" · ");
+  const locationDepartment = (row: AssetRegisterRow) =>
+    [
+      place(row.location_code, row.location_name),
+      place(row.department_code, row.department_name),
+    ]
+      .filter(Boolean)
+      .join(" / ");
+  // กลุ่มของชิ้นแรกที่มีกลุ่ม + "+n" ของกลุ่มอื่น
+  const groupText = (row: AssetRegisterRow) => {
+    const groups = row.groups ?? [];
+    if (groups.length === 0) return "";
+    return groups.length > 1
+      ? `${groups[0].code} +${groups.length - 1}`
+      : groups[0].code;
+  };
+  const posted = (row: AssetRegisterRow) => row.doc_status === "posted";
+  // ใบร่าง/รอตรวจ/void ยังไม่มีชิ้น → Depre? และ NBV เป็น "—"
+  const depreText = (row: AssetRegisterRow) =>
+    posted(row) && row.calc_depre !== undefined
+      ? row.calc_depre
+        ? t("depreYes")
+        : t("depreNo")
+      : "";
+  const nbvText = (row: AssetRegisterRow) =>
+    posted(row) && row.nbv != null ? money(row.nbv) : "";
   // วันนี้แบบ date-only ตามเวลาท้องถิ่น เทียบกับวันสิ้นอายุที่คิดบนสตริงวันที่
   const today = useMemo(() => isoToDateInput(new Date().toISOString()), []);
   // ป้าย Expired เฉพาะใบที่ลงบัญชีแล้ว (ใบร่าง/void ยังไม่มีชิ้นให้หมดอายุ)
@@ -184,16 +317,45 @@ export function Component() {
         meta: { headerTitle: t("category") },
         cell: ({ row }) => category(row.original),
       },
-      text("location", t("assetLocation"), (row) =>
-        place(row.location_code, row.location_name),
-      ),
-      text("department", t("assetDepartment"), (row) =>
-        place(row.department_code, row.department_name),
-      ),
+      {
+        id: "location_department",
+        header: t("locationDepartment"),
+        meta: { headerTitle: t("locationDepartment") },
+        cell: ({ row }) => {
+          const loc = place(
+            row.original.location_code,
+            row.original.location_name,
+          );
+          const dep = place(
+            row.original.department_code,
+            row.original.department_name,
+          );
+          return (
+            <span
+              className="block max-w-64 min-w-40"
+              title={locationDepartment(row.original)}
+            >
+              <span className="block truncate">{loc || "—"}</span>
+              {dep && (
+                <span className="text-muted-foreground block truncate text-xs">
+                  {dep}
+                </span>
+              )}
+            </span>
+          );
+        },
+      },
+      text("group", t("group"), groupText),
       text("holder", t("holder"), (row) => row.holder_name ?? ""),
       {
         ...column("register_type", t("registerType")),
         cell: ({ row }) => t(`types.${row.original.register_type}`),
+      },
+      {
+        id: "calc_depre",
+        header: t("depre"),
+        meta: { headerTitle: t("depre") },
+        cell: ({ row }) => depreText(row.original) || "—",
       },
       {
         ...column("quantity", t("quantity")),
@@ -211,6 +373,16 @@ export function Component() {
           cellClassName: "text-right tabular-nums",
         },
         cell: ({ row }) => baseTotal(row.original),
+      },
+      {
+        id: "nbv",
+        header: t("nbv"),
+        meta: {
+          headerTitle: t("nbv"),
+          headerClassName: "text-right",
+          cellClassName: "text-right tabular-nums",
+        },
+        cell: ({ row }) => nbvText(row.original) || "—",
       },
       {
         ...column("doc_status", tc("status")),
@@ -249,6 +421,11 @@ export function Component() {
             header: t("assetDepartment"),
             value: (row) => place(row.department_code, row.department_name),
           },
+          {
+            header: t("group"),
+            value: (row) => (row.groups ?? []).map((g) => g.code).join(", "),
+          },
+          { header: t("depre"), value: (row) => depreText(row) },
           { header: t("holder"), value: (row) => row.holder_name ?? "" },
           {
             header: t("registerType"),
@@ -260,6 +437,10 @@ export function Component() {
           {
             header: t("acquisitionCost"),
             value: (row) => row.base_total_amount,
+          },
+          {
+            header: t("nbv"),
+            value: (row) => (posted(row) && row.nbv != null ? row.nbv : ""),
           },
           {
             header: tc("status"),
@@ -314,6 +495,40 @@ export function Component() {
         />
       }
     >
+      {kpi && (
+        <div
+          role="group"
+          className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4"
+          aria-label={t("kpiLabel")}
+        >
+          <Kpi
+            label={t("kpi.active")}
+            value={String(kpi.active_units)}
+            hint={
+              kpi.fully_depreciated_units > 0
+                ? t("kpi.expired", { count: kpi.fully_depreciated_units })
+                : undefined
+            }
+          />
+          <Kpi
+            label={t("kpi.cost", { currency })}
+            value={money(kpi.total_cost)}
+          />
+          <Kpi
+            label={t("kpi.accumDep", { currency })}
+            value={money(kpi.total_accum_dep)}
+          />
+          <Kpi
+            label={t("kpi.nbv", { currency })}
+            value={money(kpi.total_nbv)}
+          />
+        </div>
+      )}
+      {kpi && (
+        <p className="text-muted-foreground -mt-1 mb-3 text-xs">
+          {t("kpiScope")}
+        </p>
+      )}
       {query.error ? (
         <ErrorState
           error={query.error}
@@ -355,11 +570,14 @@ export function Component() {
                       <ListCardRow label={t("category")}>
                         {category(row)}
                       </ListCardRow>
-                      <ListCardRow label={t("assetLocation")}>
-                        {place(row.location_code, row.location_name) || "—"}
+                      <ListCardRow label={t("locationDepartment")}>
+                        {locationDepartment(row) || "—"}
                       </ListCardRow>
-                      <ListCardRow label={t("assetDepartment")}>
-                        {place(row.department_code, row.department_name) || "—"}
+                      <ListCardRow label={t("group")}>
+                        {groupText(row) || "—"}
+                      </ListCardRow>
+                      <ListCardRow label={t("depre")}>
+                        {depreText(row) || "—"}
                       </ListCardRow>
                       <ListCardRow label={t("holder")}>
                         {row.holder_name || "—"}
@@ -379,6 +597,9 @@ export function Component() {
                       </ListCardRow>
                       <ListCardRow label={t("acquisitionCost")}>
                         {baseTotal(row)}
+                      </ListCardRow>
+                      <ListCardRow label={t("nbv")}>
+                        {nbvText(row) || "—"}
                       </ListCardRow>
                     </ListCard>
                   ))}

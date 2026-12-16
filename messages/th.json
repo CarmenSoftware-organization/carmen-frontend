@@ -2492,7 +2492,23 @@
       "legDimensions": "Dimension",
       "overwriteCcConfirm": "เปลี่ยน Cost Center ของค่าใช้จ่ายค่าเสื่อม?",
       "overwriteCcHint": "คุณแก้ Cost Center ของขานี้ไว้แล้ว แต่แผนกที่เลือกมี Cost Center ของตัวเอง ต้องการใช้ของแผนกแทนหรือไม่",
-      "expired": "หมดอายุ"
+      "expired": "หมดอายุ",
+      "group": "กลุ่ม",
+      "depre": "คิดค่าเสื่อม?",
+      "depreYes": "คิด",
+      "depreNo": "ไม่คิด",
+      "locationDepartment": "สถานที่ / แผนก",
+      "noGroup": "ไม่สังกัดกลุ่ม",
+      "allGroups": "ทุกกลุ่ม",
+      "kpiLabel": "ยอดรวมทะเบียน",
+      "kpiScope": "ยอดรวมนับทุกใบที่ลงบัญชีแล้วและตรงตัวกรอง ไม่ใช่เฉพาะหน้านี้ ราคาทุน ค่าเสื่อมสะสม และ NBV นับเฉพาะชิ้นที่ยังไม่จำหน่าย",
+      "kpi": {
+        "active": "ทรัพย์สินที่ใช้งาน",
+        "expired": "ครบอายุ {count}",
+        "cost": "ทุนรวม ({currency})",
+        "accumDep": "ค่าเสื่อมสะสม ({currency})",
+        "nbv": "NBV ({currency})"
+      }
     }
   },
   "dashboardWidget": {
@@ -7576,7 +7592,6 @@
       "noItems": "ยังไม่มีรายการ",
       "noItemsDesc": "เริ่มต้นโดยเพิ่มรายการในใบขอซื้อ",
       "removeItem": "ลบรายการ",
-      "tabItems": "รายการ",
       "tabWorkflowHistory": "ประวัติเวิร์กโฟลว์",
       "descPlaceholder": "กรอกคำอธิบาย...",
       "sectionNotes": "หมายเหตุ",

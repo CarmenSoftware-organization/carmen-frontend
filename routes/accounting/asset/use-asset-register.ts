@@ -85,6 +85,30 @@ export interface AssetRegisterRow {
   department_name?: string | null;
   location_code?: string | null;
   location_name?: string | null;
+  /** ธงคิดค่าเสื่อมของหมวด (ส่งมากับรายการเสมอ) */
+  calc_depre?: boolean;
+  /** NBV (base) ของชิ้นที่ยังไม่จำหน่าย — null = ใบยังไม่ post หรือ void */
+  nbv?: number | null;
+  /** กลุ่มของชิ้นในใบ ไม่ซ้ำ เรียงตาม unit_no แรกที่มีกลุ่ม */
+  groups?: AssetRegisterGroupRef[];
+}
+
+export interface AssetRegisterGroupRef {
+  id: string;
+  code: string;
+}
+
+/** ยอด KPI ของทุกใบ posted ที่ตรงตัวกรอง (ไม่ใช่เฉพาะหน้าที่เห็น) — สกุลฐาน */
+export interface AssetRegisterSummary {
+  active_units: number;
+  fully_depreciated_units: number;
+  total_cost: number;
+  total_accum_dep: number;
+  total_nbv: number;
+}
+
+export interface AssetRegisterListResponse extends PaginatedResponse<AssetRegisterRow> {
+  summary?: AssetRegisterSummary;
 }
 
 export interface AssetRegisterDocument extends AssetRegisterRow {
@@ -175,7 +199,7 @@ async function readRegister(url: string) {
 async function fetchAssetRegisters(
   bu: string,
   params: ParamsDto,
-): Promise<PaginatedResponse<AssetRegisterRow>> {
+): Promise<AssetRegisterListResponse> {
   const body = await readRegister(
     buildUrl(API_ENDPOINTS.ASSET_REGISTER_LIST(bu), params),
   );
