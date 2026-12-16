@@ -688,8 +688,9 @@ export const API_ENDPOINTS = {
     `/api/proxy/api/${buCode}/wastage-reporting`,
   STORE_REQUISITION: (buCode: string) =>
     `/api/proxy/api/${buCode}/store-requisitions`,
+  // gateway ของ SR ใช้ชื่อนี้ ไม่ใช่ previous-stages แบบ PR — เดิมยิงผิดชื่อได้ 404 ทุกครั้ง
   STORE_REQUISITION_PREVIOUS_STAGES: (buCode: string, srId: string) =>
-    `/api/proxy/api/${buCode}/store-requisitions/${srId}/previous-stages`,
+    `/api/proxy/api/${buCode}/store-requisitions/${srId}/workflow-previous-step-list`,
   STORE_REQUISITION_STOCK_MOVEMENTS: (buCode: string, srId: string) =>
     `/api/proxy/api/${buCode}/store-requisitions/${srId}/stock-movements`,
   STORE_REQUISITION_WORKFLOW_STAGES: (buCode: string) =>

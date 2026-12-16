@@ -2246,6 +2246,8 @@
     "backToHome": "Go to home page"
   },
   "common": {
+    "itemSingular": "item",
+    "itemPlural": "items",
     "slaLeft": "SLA {time} left",
     "slaOverdue": "SLA over {time}",
     "slaDue": "SLA due {at}",

@@ -20,11 +20,29 @@ export interface SrPreviousStage {
   name: string;
 }
 
-export function useSrPreviousStages(srId: string | undefined, enabled = true) {
+/**
+ * รายชื่อ stage ที่ส่งกลับไปได้ของ SR (stage ก่อนหน้าตามโครง workflow)
+ *
+ * คำตอบขึ้นกับ stage ปัจจุบันของเอกสาร จึงต้องมี `currentStage` ใน query key
+ * (เหตุผลเดียวกับ `usePrPreviousStages`) — ไม่งั้นผลที่ cache ไว้ตอนใบอยู่ stage อื่นถูกใช้ต่อ
+ * @param srId - id ของ SR
+ * @param currentStage - `workflow_current_stage` ของ SR
+ * @param enabled - เปิด query หรือไม่
+ */
+export function useSrPreviousStages(
+  srId: string | undefined,
+  currentStage: string | null | undefined,
+  enabled = true,
+) {
   const buCode = useBuCode();
 
   return useQuery<SrPreviousStage[]>({
-    queryKey: [QUERY_KEYS.STORE_REQUISITION_PREVIOUS_STAGES, buCode, srId],
+    queryKey: [
+      QUERY_KEYS.STORE_REQUISITION_PREVIOUS_STAGES,
+      buCode,
+      srId,
+      currentStage ?? "",
+    ],
     queryFn: async () => {
       const res = await httpClient.get(
         API_ENDPOINTS.STORE_REQUISITION_PREVIOUS_STAGES(buCode!, srId!),
