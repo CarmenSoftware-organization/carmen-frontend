@@ -385,6 +385,13 @@ const accountingModuleSections: ModuleDto[] = [
         icon: FileInput,
       },
       {
+        name: "assetGroup",
+        path: "/asset/group",
+        permission: PERMISSIONS.accounting.asset_group.view,
+        licenseFeature: "accounting.asset",
+        icon: Layers,
+      },
+      {
         name: "closePeriod",
         path: "/asset/close-period",
         permission: PERMISSIONS.accounting.config.asset.view,

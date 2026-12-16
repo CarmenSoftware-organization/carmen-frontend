@@ -220,6 +220,7 @@ export const API_ENDPOINTS = {
   ASSET_PRE_REGISTER: (buCode: string) =>
     `/api/proxy/api/${buCode}/asset-pre-register`,
   ASSET_DISPOSAL: (buCode: string) => `/api/proxy/api/${buCode}/asset-disposal`,
+  ASSET_GROUP: (buCode: string) => `/api/proxy/api/${buCode}/asset-group`,
   ASSET_DISPOSAL_PREVIOUS_STAGES: (buCode: string, id: string) =>
     `/api/proxy/api/${buCode}/asset-disposal/${toSafePathSegment(id)}/previous-stages`,
   ASSET_REGISTER_PREVIOUS_STAGES: (buCode: string, id: string) =>

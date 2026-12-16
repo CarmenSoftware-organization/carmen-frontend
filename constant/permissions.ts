@@ -249,6 +249,8 @@ export const PERMISSIONS = {
       create: "accounting.asset.pre_register.create",
       void: "accounting.asset.pre_register.void",
     },
+    // gateway asset-group: reads need view (incl. available-units), update also covers add/remove members
+    asset_group: crud("accounting.asset.group"),
     gl_jv_template: {
       ...crud("accounting.gl.jv_template"),
       generate: "accounting.gl.jv_template.generate",

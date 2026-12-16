@@ -1238,6 +1238,15 @@ export const router = createBrowserRouter([
                 lazy: () =>
                   import("./accounting/asset/asset-disposal-detail.route"),
               },
+              {
+                path: "group",
+                lazy: () => import("./accounting/asset/asset-group-list.route"),
+              },
+              {
+                path: "group/:id",
+                lazy: () =>
+                  import("./accounting/asset/asset-group-detail.route"),
+              },
             ],
           },
           // URL เดิมก่อนแยกบัญชีเป็นสี่โมดูล — คงไว้ให้ลิงก์/บุ๊กมาร์กเก่าไม่ 404
