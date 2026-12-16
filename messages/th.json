@@ -2246,6 +2246,8 @@
     "backToHome": "ไปหน้าแรก"
   },
   "common": {
+    "itemSingular": "รายการ",
+    "itemPlural": "รายการ",
     "slaLeft": "SLA เหลือ {time}",
     "slaOverdue": "SLA เกิน {time}",
     "slaDue": "ครบกำหนด SLA {at}",
