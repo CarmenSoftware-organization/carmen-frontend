@@ -67,10 +67,6 @@ export function AssetRegisterCopyDialog({
 
   function handleOpenChange(next: boolean) {
     if (copy.isPending) return;
-    if (next) {
-      setRows([firstRow(source)]);
-      setNextKey(1);
-    }
     onOpenChange(next);
   }
 
