@@ -1,7 +1,11 @@
+import { useState } from "react";
+import { Printer } from "lucide-react";
 import { useTranslations } from "use-intl";
+import { Button } from "@/components/ui/button";
 import { StatusChip } from "@/components/ui/status-chip";
 import { useAmountFormatter } from "@/hooks/use-number-formatter";
 import { ApDetailGrid } from "../accounts-payable/shared/ap-detail-grid";
+import { AssetQrPrintDialog } from "./asset-qr-print-dialog";
 import type { AssetRegisterUnit } from "./use-asset-register";
 
 const amount = (value: number | string) => Number(value ?? 0);
@@ -13,11 +17,19 @@ const amount = (value: number | string) => Number(value ?? 0);
 export function AssetRegisterUnits({
   units,
   currency,
+  registerName,
+  locationLabel,
+  canPrintQr,
 }: {
   readonly units: readonly AssetRegisterUnit[];
   /** สกุลเงินฐาน — ราคาทุนและค่าเสื่อมของชิ้นเก็บเป็นสกุลฐาน */
   readonly currency: string;
+  /** ชื่อและที่ตั้งระดับใบ ใช้บนป้าย QR (ชิ้นไม่มีของตัวเอง) */
+  readonly registerName: string;
+  readonly locationLabel: string;
+  readonly canPrintQr: boolean;
 }) {
+  const [qrOpen, setQrOpen] = useState(false);
   const t = useTranslations("accounting.assetRegister");
   const money = useAmountFormatter();
   const rows = units.map((unit) => ({
@@ -31,6 +43,21 @@ export function AssetRegisterUnits({
     return <p className="text-muted-foreground text-xs">{t("noUnits")}</p>;
   return (
     <div className="@container/units">
+      {canPrintQr && (
+        <div className="mb-2 flex justify-end">
+          <Button variant="outline" size="sm" onClick={() => setQrOpen(true)}>
+            <Printer />
+            {t("qr.open")}
+          </Button>
+          <AssetQrPrintDialog
+            open={qrOpen}
+            onOpenChange={setQrOpen}
+            units={units}
+            registerName={registerName}
+            locationLabel={locationLabel}
+          />
+        </div>
+      )}
       <div className="hidden @min-[900px]/units:block">
         <ApDetailGrid
           rows={rows}

@@ -2377,6 +2377,14 @@
         "fully_depreciated": "Fully depreciated",
         "disposed": "Disposed"
       },
+      "qr": {
+        "title": "Print QR labels",
+        "description": "Choose the units to print. Each label encodes the Asset No.",
+        "selectAll": "Select all ({count})",
+        "open": "Print QR",
+        "print": "Print ({count})",
+        "close": "Close"
+      },
       "noUnits": "No units. Units are created when the register is posted.",
       "unitsVoidHint": "The register was voided, so its units were retired.",
       "errors": {

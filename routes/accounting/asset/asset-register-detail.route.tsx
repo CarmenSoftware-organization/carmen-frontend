@@ -1194,7 +1194,13 @@ function RegisterForm({
           >
             {/* ใบ void ที่ปลดชิ้นแล้ว: คำอธิบายของ section พอ ไม่ต้องบอกว่า "จะสร้างเมื่อ post" */}
             {(units.length > 0 || form.status === "posted") && (
-              <AssetRegisterUnits units={units} currency={baseCurrency} />
+              <AssetRegisterUnits
+                units={units}
+                currency={baseCurrency}
+                registerName={form.name}
+                locationLabel={form.assetLocationLabel}
+                canPrintQr={can(PERMISSIONS.accounting.asset.view)}
+              />
             )}
           </CompactSection>
         )}
