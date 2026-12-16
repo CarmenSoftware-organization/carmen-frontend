@@ -1,6 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { ArrowRightLeft, Ban, Check, Copy, Send, Undo2, X } from "lucide-react";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { useTranslations } from "use-intl";
 import { toast } from "sonner";
 import { LineDimensionStrip } from "@/components/dimension/line-dimension-strip";
@@ -33,6 +33,7 @@ import { SelectContent, SelectItem } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusChip } from "@/components/ui/status-chip";
 import { SummaryFooterBar } from "@/components/ui/summary-bar";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { useGlPeriods } from "@/hooks/use-accounting-master";
 import { useBuCode } from "@/hooks/use-bu-code";
@@ -62,12 +63,16 @@ import {
   assetPeriodState,
   assetRegisterActions,
   assetRegisterActionsAllowed,
+  availableAssetRegisterTabs,
   newAssetRegister,
   registerAmounts,
   registerFromDocument,
+  registerUnitsSummary,
   registerViolation,
+  resolveAssetRegisterTab,
   toAssetRegisterPayload,
   type AssetRegisterForm,
+  type AssetRegisterTab,
 } from "./asset-register-model";
 import { AssetRegisterCopyDialog } from "./asset-register-copy-dialog";
 import { AssetRegisterHistory } from "./asset-register-history";
@@ -224,6 +229,7 @@ function RegisterForm({
   const tc = useTranslations("common");
   const money = useAmountFormatter();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { dateFormat, defaultCurrencyCode, userId } = useProfile();
   const { canWrite, can } = useCan();
   const currencies = useCurrencyAll();
@@ -547,6 +553,22 @@ function RegisterForm({
 
   const showUnits = form.status === "posted" || form.status === "void";
   const units = document?.units ?? [];
+  const tabs = availableAssetRegisterTabs(form.status);
+  const activeTab = resolveAssetRegisterTab(
+    searchParams.get("tab"),
+    form.status,
+  );
+  // replace: สลับแท็บไม่เพิ่มประวัติ · ฟอร์ม Register mount ค้างไว้ทุกแท็บ จึงไม่เสียค่าที่แก้ค้าง
+  const changeTab = (value: string) =>
+    setSearchParams(
+      (previous) => {
+        const next = new URLSearchParams(previous);
+        next.set("tab", value as AssetRegisterTab);
+        return next;
+      },
+      { replace: true },
+    );
+  const summary = registerUnitsSummary(units);
 
   return (
     <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col gap-4 px-4">
@@ -702,529 +724,600 @@ function RegisterForm({
             {error}
           </p>
         )}
-        <CompactSection title={t("sections.document")} first>
-          <FieldGrid dense={readonly}>
-            <Cell
-              label={t("code")}
-              readonly={readonly || !isDraft}
-              value={form.code || t("autoNumber")}
-              htmlFor="asset-register-code"
-              hint={
-                isDraftDocNo(form.code)
-                  ? t("draftNumberHint")
-                  : readonly
-                    ? null
-                    : t("codeHint")
-              }
-            >
-              <FieldInput
-                id="asset-register-code"
-                value={isDraftDocNo(form.code) ? "" : form.code}
-                maxLength={30}
-                placeholder={t("autoNumber")}
-                onChange={(event) => set("code", event.target.value)}
-              />
-            </Cell>
-            <Cell
-              label={t("registerType")}
-              readonly={readonly}
-              value={t(`types.${form.registerType}`)}
-              htmlFor="asset-register-type"
-            >
-              <FieldSelect
-                id="asset-register-type"
-                value={form.registerType}
-                onValueChange={(value) =>
-                  changeType(value as AssetRegisterType)
-                }
-              >
-                <SelectContent>
-                  {ASSET_REGISTER_TYPES.map((value) => (
-                    <SelectItem key={value} value={value}>
-                      {t(`types.${value}`)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </FieldSelect>
-            </Cell>
-            <Cell
-              label={t("docDate")}
-              readonly={readonly}
-              value={dates(form.docDate)}
-              required
-            >
-              <FieldDatePicker
-                className="w-full"
-                value={form.docDate}
-                onValueChange={(value) => set("docDate", isoToDateInput(value))}
-                hideClear
-              />
-            </Cell>
-            <Cell
-              label={t("name")}
-              readonly={readonly}
-              value={form.name}
-              htmlFor="asset-register-name"
-              required
-              wide
-            >
-              <FieldInput
-                id="asset-register-name"
-                value={form.name}
-                maxLength={255}
-                required
-                onChange={(event) => set("name", event.target.value)}
-              />
-            </Cell>
-            <Cell
-              label={t("category")}
-              readonly={readonly}
-              value={form.categoryLabel}
-              htmlFor="asset-register-category"
-              required
-              hint={
-                !readonly && categoryOptions.length === 0
-                  ? t("noCategories")
-                  : null
-              }
-            >
-              <FieldSelect
-                id="asset-register-category"
-                placeholder={t("categoryPlaceholder")}
-                value={form.categoryId}
-                onValueChange={changeCategory}
-              >
-                <SelectContent>
-                  {categoryOptions.map((row) => (
-                    <SelectItem key={row.id} value={row.id}>
-                      {row.code} · {row.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </FieldSelect>
-            </Cell>
-            <Cell
-              label={t("acquireDate")}
-              readonly={readonly}
-              value={dates(form.acquireDate)}
-              required
-            >
-              <FieldDatePicker
-                className="w-full"
-                value={form.acquireDate}
-                onValueChange={(value) =>
-                  set("acquireDate", isoToDateInput(value))
-                }
-                hideClear
-              />
-            </Cell>
-            {readonly && lastTransferDate && (
-              <Cell
-                label={t("lastTransferDate")}
-                readonly
-                value={dates(lastTransferDate)}
-              />
-            )}
-            <Cell
-              label={t("invoiceDate")}
-              readonly={readonly}
-              value={dates(form.invoiceDate)}
-            >
-              <FieldDatePicker
-                className="w-full"
-                value={form.invoiceDate}
-                onValueChange={(value) =>
-                  set("invoiceDate", isoToDateInput(value))
-                }
-              />
-            </Cell>
-            <Cell
-              label={t("invoiceNo")}
-              readonly={readonly}
-              value={form.invoiceNo}
-              htmlFor="asset-register-invoice-no"
-            >
-              <FieldInput
-                id="asset-register-invoice-no"
-                value={form.invoiceNo}
-                maxLength={50}
-                onChange={(event) => set("invoiceNo", event.target.value)}
-              />
-            </Cell>
-            <Cell
-              label={t("vendor")}
-              readonly={readonly}
-              value={form.vendorName}
-              htmlFor="asset-register-vendor"
-            >
-              <FieldInput
-                id="asset-register-vendor"
-                value={form.vendorName}
-                maxLength={200}
-                onChange={(event) => set("vendorName", event.target.value)}
-              />
-            </Cell>
-            <Cell
-              label={t("holder")}
-              readonly={readonly}
-              value={form.holderName}
-              htmlFor="asset-register-holder"
-            >
-              <FieldInput
-                id="asset-register-holder"
-                value={form.holderName}
-                maxLength={200}
-                onChange={(event) => set("holderName", event.target.value)}
-              />
-            </Cell>
-            <Cell
-              label={t("barcode")}
-              readonly={readonly}
-              value={form.barcode}
-              htmlFor="asset-register-barcode"
-            >
-              <FieldInput
-                id="asset-register-barcode"
-                value={form.barcode}
-                maxLength={50}
-                onChange={(event) => set("barcode", event.target.value)}
-              />
-            </Cell>
-            <Cell
-              label={t("assetLocation")}
-              readonly={readonly}
-              value={form.assetLocationLabel}
-              required
-            >
-              <LookupAssetLocation
-                value={form.assetLocationId || null}
-                defaultLabel={form.assetLocationLabel || undefined}
-                onValueChange={(id, item) =>
-                  setForm((previous) => ({
-                    ...previous,
-                    assetLocationId: id ?? "",
-                    assetLocationLabel: item
-                      ? `${item.code} · ${item.name}`
-                      : "",
-                  }))
-                }
-              />
-            </Cell>
-            <Cell
-              label={t("assetDepartment")}
-              readonly={readonly}
-              value={form.assetDepartmentLabel}
-              required
-            >
-              <LookupAssetDepartment
-                value={form.assetDepartmentId || null}
-                defaultLabel={form.assetDepartmentLabel || undefined}
-                onValueChange={changeDepartment}
-              />
-            </Cell>
-            <Cell
-              label={t("specification")}
-              readonly={readonly}
-              value={form.specification}
-              htmlFor="asset-register-specification"
-              wide
-            >
-              <FieldInput
-                id="asset-register-specification"
-                value={form.specification}
-                maxLength={1000}
-                onChange={(event) => set("specification", event.target.value)}
-              />
-            </Cell>
-            <Cell
-              label={t("sourceDoc")}
-              readonly={readonly}
-              value={form.sourceDocRef}
-              htmlFor="asset-register-source"
-            >
-              <FieldInput
-                id="asset-register-source"
-                value={form.sourceDocRef}
-                maxLength={100}
-                onChange={(event) => set("sourceDocRef", event.target.value)}
-              />
-            </Cell>
-            <Cell
-              label={t("description")}
-              readonly={readonly}
-              value={form.description}
-              htmlFor="asset-register-description"
-              wide
-            >
-              <FieldInput
-                id="asset-register-description"
-                value={form.description}
-                maxLength={255}
-                onChange={(event) => set("description", event.target.value)}
-              />
-            </Cell>
-            {document?.gl_jv_id && (
-              <div className="min-w-0">
-                <div className="text-muted-foreground text-xs">
-                  {t("journal")}
-                </div>
-                <div className="mt-0.5 flex flex-wrap gap-x-3 text-xs font-medium">
-                  <Link
-                    className="text-primary hover:underline"
-                    to={`${JV_PATH}/${document.gl_jv_id}`}
-                  >
-                    {document.gl_jv_no || t("journal")}
-                  </Link>
-                  {document.void_gl_jv_id && (
-                    <Link
-                      className="text-primary hover:underline"
-                      to={`${JV_PATH}/${document.void_gl_jv_id}`}
-                    >
-                      {t("voidJournal")}
-                    </Link>
-                  )}
-                </div>
+        {showUnits && (
+          <dl
+            aria-label={t("summary.nbv")}
+            className="bg-card mb-3 grid grid-cols-3 gap-3 rounded-lg border px-3 py-2 text-xs"
+          >
+            {(
+              [
+                ["remainQty", String(summary.remainQty)],
+                ["nbv", money(summary.nbv)],
+                [
+                  "lastTransfer",
+                  lastTransferDate ? (dates(lastTransferDate) ?? "—") : "—",
+                ],
+              ] as const
+            ).map(([key, value]) => (
+              <div key={key} className="min-w-0">
+                <dt className="text-muted-foreground">
+                  {key === "nbv"
+                    ? `${t("summary.nbv")} (${baseCurrency})`
+                    : t(`summary.${key}`)}
+                </dt>
+                <dd className="font-semibold tabular-nums">{value}</dd>
               </div>
-            )}
-          </FieldGrid>
-        </CompactSection>
-        <CompactSection
-          title={t("sections.cost")}
-          description={opening ? t("openingHint") : t("normalHint")}
+            ))}
+          </dl>
+        )}
+        <Tabs
+          value={activeTab}
+          onValueChange={changeTab}
+          className="min-w-0 flex-1"
         >
-          <FieldGrid dense={readonly}>
-            <Cell
-              label={t("quantity")}
-              readonly={readonly}
-              value={form.quantity}
-              htmlFor="asset-register-quantity"
-              required
-            >
-              <FieldInput
-                id="asset-register-quantity"
-                type="number"
-                min="1"
-                max={MAX_REGISTER_QUANTITY}
-                step="1"
-                value={form.quantity || ""}
-                required
-                className="tabular-nums"
-                onChange={(event) =>
-                  set("quantity", numberValue(event.target.value))
-                }
-              />
-            </Cell>
-            <Cell
-              label={t("currency")}
-              readonly={readonly}
-              value={
-                sameAsBase
-                  ? form.currency
-                  : `${form.currency} | ${form.rate.toFixed(5)}`
-              }
-              htmlFor="asset-register-currency"
-            >
-              <FieldSelect
-                id="asset-register-currency"
-                value={form.currency}
-                onValueChange={changeCurrency}
-              >
-                <SelectContent>
-                  {currencyOptions.map((code) => (
-                    <SelectItem key={code} value={code}>
-                      {code}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </FieldSelect>
-            </Cell>
-            {!readonly && !sameAsBase && (
-              <Cell
-                label={t("exchangeRate")}
-                readonly={false}
-                htmlFor="asset-register-rate"
-                required
-              >
-                <FieldInput
-                  id="asset-register-rate"
-                  type="number"
-                  min="0.00001"
-                  step="0.00001"
-                  value={form.rate || ""}
-                  required
-                  className="tabular-nums"
-                  onChange={(event) =>
-                    set("rate", numberValue(event.target.value))
-                  }
-                />
-              </Cell>
-            )}
-            <Cell
-              label={t("unitCost")}
-              readonly={readonly}
-              value={`${money(form.unitCost)} ${form.currency}`}
-              htmlFor="asset-register-unit-cost"
-              required
-            >
-              <FieldInput
-                id="asset-register-unit-cost"
-                type="number"
-                min="0.01"
-                step="0.01"
-                value={form.unitCost || ""}
-                required
-                className="tabular-nums"
-                onChange={(event) =>
-                  set("unitCost", numberValue(event.target.value))
-                }
-              />
-            </Cell>
-            <Cell
-              label={t("calcDepre")}
-              readonly
-              value={form.categoryId ? tc(form.calcDepre ? "yes" : "no") : null}
-            />
-            {form.calcDepre && (
-              <Cell label={t("lifeYears")} readonly value={form.lifeYears} />
-            )}
-            <Cell
-              label={t("salvageValue", { currency: baseCurrency })}
-              readonly
-              value={form.categoryId ? money(amounts.salvage) : null}
-            />
-            {opening && (
-              <Cell
-                label={t("openingAsOf")}
-                readonly={readonly}
-                value={dates(form.openingAsOfDate)}
-                required
-              >
-                <FieldDatePicker
-                  className="w-full"
-                  value={form.openingAsOfDate}
-                  onValueChange={(value) =>
-                    set("openingAsOfDate", isoToDateInput(value))
-                  }
-                />
-              </Cell>
-            )}
-            {opening && form.calcDepre && (
-              <Cell
-                label={t("openingAccumDep", { currency: baseCurrency })}
-                readonly={readonly}
-                value={money(form.openingAccumDep)}
-                htmlFor="asset-register-opening-accum"
-                hint={t("openingAccumHint", {
-                  max: money(Math.max(amounts.depreciable, 0)),
-                })}
-              >
-                <FieldInput
-                  id="asset-register-opening-accum"
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  value={form.openingAccumDep || ""}
-                  className="tabular-nums"
-                  onChange={(event) =>
-                    set("openingAccumDep", numberValue(event.target.value))
-                  }
-                />
-              </Cell>
-            )}
-          </FieldGrid>
-          <p className="text-muted-foreground mt-2 text-xs">
-            {t("fromCategoryHint")}
-          </p>
-          {lifeNotWholeYears && (
-            <p role="status" className="text-warning-ink mt-1 text-xs">
-              {t("lifeNotWholeYears")}
-            </p>
+          {tabs.length > 1 && (
+            <div className="shrink-0 overflow-x-auto overflow-y-hidden pb-1">
+              <TabsList variant="line">
+                {tabs.map((tab) => (
+                  <TabsTrigger key={tab} value={tab}>
+                    {t(`tabs.${tab}`)}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </div>
           )}
-        </CompactSection>
-        <CompactSection title={t("sections.legs")} description={t("legsHint")}>
-          <div className="@container grid gap-3">
-            {visibleLegs.map((key) => {
-              const account = accountRef(key);
-              const dimensions = dimensionsFor(key);
-              return (
-                <section
-                  key={key}
-                  className="grid gap-3 rounded-md border p-3 @md:grid-cols-3"
+          <TabsContent
+            value="register"
+            forceMount
+            className="data-[state=inactive]:hidden"
+          >
+            <CompactSection title={t("sections.document")} first>
+              <FieldGrid dense={readonly}>
+                <Cell
+                  label={t("code")}
+                  readonly={readonly || !isDraft}
+                  value={form.code || t("autoNumber")}
+                  htmlFor="asset-register-code"
+                  hint={
+                    isDraftDocNo(form.code)
+                      ? t("draftNumberHint")
+                      : readonly
+                        ? null
+                        : t("codeHint")
+                  }
                 >
-                  <h3 className="text-sm font-semibold @md:col-span-3">
-                    {t(`legs.${key}`)}
-                  </h3>
+                  <FieldInput
+                    id="asset-register-code"
+                    value={isDraftDocNo(form.code) ? "" : form.code}
+                    maxLength={30}
+                    placeholder={t("autoNumber")}
+                    onChange={(event) => set("code", event.target.value)}
+                  />
+                </Cell>
+                <Cell
+                  label={t("registerType")}
+                  readonly={readonly}
+                  value={t(`types.${form.registerType}`)}
+                  htmlFor="asset-register-type"
+                >
+                  <FieldSelect
+                    id="asset-register-type"
+                    value={form.registerType}
+                    onValueChange={(value) =>
+                      changeType(value as AssetRegisterType)
+                    }
+                  >
+                    <SelectContent>
+                      {ASSET_REGISTER_TYPES.map((value) => (
+                        <SelectItem key={value} value={value}>
+                          {t(`types.${value}`)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </FieldSelect>
+                </Cell>
+                <Cell
+                  label={t("docDate")}
+                  readonly={readonly}
+                  value={dates(form.docDate)}
+                  required
+                >
+                  <FieldDatePicker
+                    className="w-full"
+                    value={form.docDate}
+                    onValueChange={(value) =>
+                      set("docDate", isoToDateInput(value))
+                    }
+                    hideClear
+                  />
+                </Cell>
+                <Cell
+                  label={t("name")}
+                  readonly={readonly}
+                  value={form.name}
+                  htmlFor="asset-register-name"
+                  required
+                  wide
+                >
+                  <FieldInput
+                    id="asset-register-name"
+                    value={form.name}
+                    maxLength={255}
+                    required
+                    onChange={(event) => set("name", event.target.value)}
+                  />
+                </Cell>
+                <Cell
+                  label={t("category")}
+                  readonly={readonly}
+                  value={form.categoryLabel}
+                  htmlFor="asset-register-category"
+                  required
+                  hint={
+                    !readonly && categoryOptions.length === 0
+                      ? t("noCategories")
+                      : null
+                  }
+                >
+                  <FieldSelect
+                    id="asset-register-category"
+                    placeholder={t("categoryPlaceholder")}
+                    value={form.categoryId}
+                    onValueChange={changeCategory}
+                  >
+                    <SelectContent>
+                      {categoryOptions.map((row) => (
+                        <SelectItem key={row.id} value={row.id}>
+                          {row.code} · {row.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </FieldSelect>
+                </Cell>
+                <Cell
+                  label={t("acquireDate")}
+                  readonly={readonly}
+                  value={dates(form.acquireDate)}
+                  required
+                >
+                  <FieldDatePicker
+                    className="w-full"
+                    value={form.acquireDate}
+                    onValueChange={(value) =>
+                      set("acquireDate", isoToDateInput(value))
+                    }
+                    hideClear
+                  />
+                </Cell>
+                {readonly && lastTransferDate && (
                   <Cell
-                    label={t("legAccount")}
+                    label={t("lastTransferDate")}
                     readonly
-                    value={
-                      account
-                        ? `${account.code} · ${account.description_1}`
-                        : null
+                    value={dates(lastTransferDate)}
+                  />
+                )}
+                <Cell
+                  label={t("invoiceDate")}
+                  readonly={readonly}
+                  value={dates(form.invoiceDate)}
+                >
+                  <FieldDatePicker
+                    className="w-full"
+                    value={form.invoiceDate}
+                    onValueChange={(value) =>
+                      set("invoiceDate", isoToDateInput(value))
                     }
                   />
-                  {readonly ? (
-                    <div className="min-w-0 @md:col-span-2">
-                      <CostCenterText
-                        label={t("legCostCenter")}
-                        id={form.legs[key].costCenterId}
-                        known={document?.legs?.[key]?.cost_center}
-                      />
+                </Cell>
+                <Cell
+                  label={t("invoiceNo")}
+                  readonly={readonly}
+                  value={form.invoiceNo}
+                  htmlFor="asset-register-invoice-no"
+                >
+                  <FieldInput
+                    id="asset-register-invoice-no"
+                    value={form.invoiceNo}
+                    maxLength={50}
+                    onChange={(event) => set("invoiceNo", event.target.value)}
+                  />
+                </Cell>
+                <Cell
+                  label={t("vendor")}
+                  readonly={readonly}
+                  value={form.vendorName}
+                  htmlFor="asset-register-vendor"
+                >
+                  <FieldInput
+                    id="asset-register-vendor"
+                    value={form.vendorName}
+                    maxLength={200}
+                    onChange={(event) => set("vendorName", event.target.value)}
+                  />
+                </Cell>
+                <Cell
+                  label={t("holder")}
+                  readonly={readonly}
+                  value={form.holderName}
+                  htmlFor="asset-register-holder"
+                >
+                  <FieldInput
+                    id="asset-register-holder"
+                    value={form.holderName}
+                    maxLength={200}
+                    onChange={(event) => set("holderName", event.target.value)}
+                  />
+                </Cell>
+                <Cell
+                  label={t("barcode")}
+                  readonly={readonly}
+                  value={form.barcode}
+                  htmlFor="asset-register-barcode"
+                >
+                  <FieldInput
+                    id="asset-register-barcode"
+                    value={form.barcode}
+                    maxLength={50}
+                    onChange={(event) => set("barcode", event.target.value)}
+                  />
+                </Cell>
+                <Cell
+                  label={t("assetLocation")}
+                  readonly={readonly}
+                  value={form.assetLocationLabel}
+                  required
+                >
+                  <LookupAssetLocation
+                    value={form.assetLocationId || null}
+                    defaultLabel={form.assetLocationLabel || undefined}
+                    onValueChange={(id, item) =>
+                      setForm((previous) => ({
+                        ...previous,
+                        assetLocationId: id ?? "",
+                        assetLocationLabel: item
+                          ? `${item.code} · ${item.name}`
+                          : "",
+                      }))
+                    }
+                  />
+                </Cell>
+                <Cell
+                  label={t("assetDepartment")}
+                  readonly={readonly}
+                  value={form.assetDepartmentLabel}
+                  required
+                >
+                  <LookupAssetDepartment
+                    value={form.assetDepartmentId || null}
+                    defaultLabel={form.assetDepartmentLabel || undefined}
+                    onValueChange={changeDepartment}
+                  />
+                </Cell>
+                <Cell
+                  label={t("specification")}
+                  readonly={readonly}
+                  value={form.specification}
+                  htmlFor="asset-register-specification"
+                  wide
+                >
+                  <FieldInput
+                    id="asset-register-specification"
+                    value={form.specification}
+                    maxLength={1000}
+                    onChange={(event) =>
+                      set("specification", event.target.value)
+                    }
+                  />
+                </Cell>
+                <Cell
+                  label={t("sourceDoc")}
+                  readonly={readonly}
+                  value={form.sourceDocRef}
+                  htmlFor="asset-register-source"
+                >
+                  <FieldInput
+                    id="asset-register-source"
+                    value={form.sourceDocRef}
+                    maxLength={100}
+                    onChange={(event) =>
+                      set("sourceDocRef", event.target.value)
+                    }
+                  />
+                </Cell>
+                <Cell
+                  label={t("description")}
+                  readonly={readonly}
+                  value={form.description}
+                  htmlFor="asset-register-description"
+                  wide
+                >
+                  <FieldInput
+                    id="asset-register-description"
+                    value={form.description}
+                    maxLength={255}
+                    onChange={(event) => set("description", event.target.value)}
+                  />
+                </Cell>
+                {document?.gl_jv_id && (
+                  <div className="min-w-0">
+                    <div className="text-muted-foreground text-xs">
+                      {t("journal")}
                     </div>
-                  ) : (
-                    <Field className="min-w-0 @md:col-span-2">
-                      <FieldLabel>{t("legCostCenter")}</FieldLabel>
-                      <LookupCostCenter
-                        value={form.legs[key].costCenterId}
-                        allowDeselect
-                        modal
-                        onValueChange={(id) =>
-                          patchLeg(key, { costCenterId: id })
+                    <div className="mt-0.5 flex flex-wrap gap-x-3 text-xs font-medium">
+                      <Link
+                        className="text-primary hover:underline"
+                        to={`${JV_PATH}/${document.gl_jv_id}`}
+                      >
+                        {document.gl_jv_no || t("journal")}
+                      </Link>
+                      {document.void_gl_jv_id && (
+                        <Link
+                          className="text-primary hover:underline"
+                          to={`${JV_PATH}/${document.void_gl_jv_id}`}
+                        >
+                          {t("voidJournal")}
+                        </Link>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </FieldGrid>
+            </CompactSection>
+            <CompactSection
+              title={t("sections.cost")}
+              description={opening ? t("openingHint") : t("normalHint")}
+            >
+              <FieldGrid dense={readonly}>
+                <Cell
+                  label={t("quantity")}
+                  readonly={readonly}
+                  value={form.quantity}
+                  htmlFor="asset-register-quantity"
+                  required
+                >
+                  <FieldInput
+                    id="asset-register-quantity"
+                    type="number"
+                    min="1"
+                    max={MAX_REGISTER_QUANTITY}
+                    step="1"
+                    value={form.quantity || ""}
+                    required
+                    className="tabular-nums"
+                    onChange={(event) =>
+                      set("quantity", numberValue(event.target.value))
+                    }
+                  />
+                </Cell>
+                <Cell
+                  label={t("currency")}
+                  readonly={readonly}
+                  value={
+                    sameAsBase
+                      ? form.currency
+                      : `${form.currency} | ${form.rate.toFixed(5)}`
+                  }
+                  htmlFor="asset-register-currency"
+                >
+                  <FieldSelect
+                    id="asset-register-currency"
+                    value={form.currency}
+                    onValueChange={changeCurrency}
+                  >
+                    <SelectContent>
+                      {currencyOptions.map((code) => (
+                        <SelectItem key={code} value={code}>
+                          {code}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </FieldSelect>
+                </Cell>
+                {!readonly && !sameAsBase && (
+                  <Cell
+                    label={t("exchangeRate")}
+                    readonly={false}
+                    htmlFor="asset-register-rate"
+                    required
+                  >
+                    <FieldInput
+                      id="asset-register-rate"
+                      type="number"
+                      min="0.00001"
+                      step="0.00001"
+                      value={form.rate || ""}
+                      required
+                      className="tabular-nums"
+                      onChange={(event) =>
+                        set("rate", numberValue(event.target.value))
+                      }
+                    />
+                  </Cell>
+                )}
+                <Cell
+                  label={t("unitCost")}
+                  readonly={readonly}
+                  value={`${money(form.unitCost)} ${form.currency}`}
+                  htmlFor="asset-register-unit-cost"
+                  required
+                >
+                  <FieldInput
+                    id="asset-register-unit-cost"
+                    type="number"
+                    min="0.01"
+                    step="0.01"
+                    value={form.unitCost || ""}
+                    required
+                    className="tabular-nums"
+                    onChange={(event) =>
+                      set("unitCost", numberValue(event.target.value))
+                    }
+                  />
+                </Cell>
+                <Cell
+                  label={t("calcDepre")}
+                  readonly
+                  value={
+                    form.categoryId ? tc(form.calcDepre ? "yes" : "no") : null
+                  }
+                />
+                {form.calcDepre && (
+                  <Cell
+                    label={t("lifeYears")}
+                    readonly
+                    value={form.lifeYears}
+                  />
+                )}
+                <Cell
+                  label={t("salvageValue", { currency: baseCurrency })}
+                  readonly
+                  value={form.categoryId ? money(amounts.salvage) : null}
+                />
+                {opening && (
+                  <Cell
+                    label={t("openingAsOf")}
+                    readonly={readonly}
+                    value={dates(form.openingAsOfDate)}
+                    required
+                  >
+                    <FieldDatePicker
+                      className="w-full"
+                      value={form.openingAsOfDate}
+                      onValueChange={(value) =>
+                        set("openingAsOfDate", isoToDateInput(value))
+                      }
+                    />
+                  </Cell>
+                )}
+                {opening && form.calcDepre && (
+                  <Cell
+                    label={t("openingAccumDep", { currency: baseCurrency })}
+                    readonly={readonly}
+                    value={money(form.openingAccumDep)}
+                    htmlFor="asset-register-opening-accum"
+                    hint={t("openingAccumHint", {
+                      max: money(Math.max(amounts.depreciable, 0)),
+                    })}
+                  >
+                    <FieldInput
+                      id="asset-register-opening-accum"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={form.openingAccumDep || ""}
+                      className="tabular-nums"
+                      onChange={(event) =>
+                        set("openingAccumDep", numberValue(event.target.value))
+                      }
+                    />
+                  </Cell>
+                )}
+              </FieldGrid>
+              <p className="text-muted-foreground mt-2 text-xs">
+                {t("fromCategoryHint")}
+              </p>
+              {lifeNotWholeYears && (
+                <p role="status" className="text-warning-ink mt-1 text-xs">
+                  {t("lifeNotWholeYears")}
+                </p>
+              )}
+            </CompactSection>
+            <CompactSection
+              title={t("sections.legs")}
+              description={t("legsHint")}
+            >
+              <div className="@container grid gap-3">
+                {visibleLegs.map((key) => {
+                  const account = accountRef(key);
+                  const dimensions = dimensionsFor(key);
+                  return (
+                    <section
+                      key={key}
+                      className="grid gap-3 rounded-md border p-3 @md:grid-cols-3"
+                    >
+                      <h3 className="text-sm font-semibold @md:col-span-3">
+                        {t(`legs.${key}`)}
+                      </h3>
+                      <Cell
+                        label={t("legAccount")}
+                        readonly
+                        value={
+                          account
+                            ? `${account.code} · ${account.description_1}`
+                            : null
                         }
                       />
-                    </Field>
-                  )}
-                  {dimensions.length > 0 && (
-                    <Field className="min-w-0 @md:col-span-3">
-                      <FieldLabel>{t("legDimensions")}</FieldLabel>
-                      <LineDimensionStrip
-                        dimensions={dimensions}
-                        value={form.legs[key].dimensions}
-                        onChange={(next) => patchLeg(key, { dimensions: next })}
-                        readOnly={readonly}
-                        rowLabel={t(`legs.${key}`)}
-                      />
-                    </Field>
-                  )}
-                </section>
-              );
-            })}
-          </div>
-        </CompactSection>
-        {showUnits && (
-          <CompactSection
-            title={t("sections.units")}
-            count={units.length}
-            description={form.status === "void" ? t("unitsVoidHint") : null}
-            frameless
-          >
-            {/* ใบ void ที่ปลดชิ้นแล้ว: คำอธิบายของ section พอ ไม่ต้องบอกว่า "จะสร้างเมื่อ post" */}
-            {(units.length > 0 || form.status === "posted") && (
-              <AssetRegisterUnits
-                units={units}
-                currency={baseCurrency}
-                registerName={form.name}
-                locationLabel={form.assetLocationLabel}
-                canPrintQr={can(PERMISSIONS.accounting.asset.view)}
-              />
-            )}
-          </CompactSection>
-        )}
-        {document && showUnits && (
-          <CompactSection title={t("sections.history")} frameless>
-            <AssetRegisterHistory id={document.id} />
-          </CompactSection>
-        )}
+                      {readonly ? (
+                        <div className="min-w-0 @md:col-span-2">
+                          <CostCenterText
+                            label={t("legCostCenter")}
+                            id={form.legs[key].costCenterId}
+                            known={document?.legs?.[key]?.cost_center}
+                          />
+                        </div>
+                      ) : (
+                        <Field className="min-w-0 @md:col-span-2">
+                          <FieldLabel>{t("legCostCenter")}</FieldLabel>
+                          <LookupCostCenter
+                            value={form.legs[key].costCenterId}
+                            allowDeselect
+                            modal
+                            onValueChange={(id) =>
+                              patchLeg(key, { costCenterId: id })
+                            }
+                          />
+                        </Field>
+                      )}
+                      {dimensions.length > 0 && (
+                        <Field className="min-w-0 @md:col-span-3">
+                          <FieldLabel>{t("legDimensions")}</FieldLabel>
+                          <LineDimensionStrip
+                            dimensions={dimensions}
+                            value={form.legs[key].dimensions}
+                            onChange={(next) =>
+                              patchLeg(key, { dimensions: next })
+                            }
+                            readOnly={readonly}
+                            rowLabel={t(`legs.${key}`)}
+                          />
+                        </Field>
+                      )}
+                    </section>
+                  );
+                })}
+              </div>
+            </CompactSection>
+          </TabsContent>
+          {showUnits && (
+            <TabsContent value="units">
+              <CompactSection
+                first
+                title={t("sections.units")}
+                count={units.length}
+                description={form.status === "void" ? t("unitsVoidHint") : null}
+                frameless
+              >
+                {/* ใบ void ที่ปลดชิ้นแล้ว: คำอธิบายของ section พอ ไม่ต้องบอกว่า "จะสร้างเมื่อ post" */}
+                {(units.length > 0 || form.status === "posted") && (
+                  <AssetRegisterUnits
+                    units={units}
+                    currency={baseCurrency}
+                    registerName={form.name}
+                    locationLabel={form.assetLocationLabel}
+                    canPrintQr={can(PERMISSIONS.accounting.asset.view)}
+                  />
+                )}
+              </CompactSection>
+            </TabsContent>
+          )}
+          {document && showUnits && (
+            <TabsContent value="transfer">
+              <CompactSection first title={t("sections.history")} frameless>
+                <AssetRegisterHistory id={document.id} />
+              </CompactSection>
+            </TabsContent>
+          )}
+        </Tabs>
         <div className="mt-5" />
         <SummaryFooterBar
           hasRecord

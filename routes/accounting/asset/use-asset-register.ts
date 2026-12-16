@@ -52,6 +52,8 @@ export interface AssetRegisterUnit {
   status: AssetUnitStatus;
   cost: Amount;
   accum_dep: Amount;
+  /** จำนวนคงเหลือของชิ้น (ล็อตลดลงเมื่อจำหน่ายบางส่วน) */
+  remain_qty?: number | string | null;
 }
 
 /** แถวในรายการ — response เดียวกับหน้า detail แต่ไม่มี units */

@@ -2358,6 +2358,16 @@
       "openingAccumHint": "Brought forward from the previous system. At most {max} (unit cost less salvage).",
       "openingHint": "Opening balance: no journal is posted; the cost is already in the GL opening balance.",
       "normalHint": "On posting: Dr asset account of the category / Cr asset clearing account.",
+      "tabs": {
+        "register": "Register",
+        "units": "Units",
+        "transfer": "Transfer"
+      },
+      "summary": {
+        "remainQty": "Remain Qty",
+        "nbv": "NBV",
+        "lastTransfer": "Last transfer"
+      },
       "sections": {
         "document": "Register",
         "cost": "Cost and Depreciation",

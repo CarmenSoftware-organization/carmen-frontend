@@ -21,6 +21,54 @@ export const ASSET_REGISTER_PATH = "/asset/register";
 /** ตรงกับ `MAX_REGISTER_QUANTITY` ของ backend */
 export const MAX_REGISTER_QUANTITY = 9999;
 
+/**
+ * แท็บของหน้า detail เก็บใน `?tab=` — เพิ่มแท็บใหม่ (depreciation / disposal / group)
+ * โดยต่อท้ายอาร์เรย์นี้ แล้วใส่ id ใน `POSTED_ONLY_TABS` ถ้าเห็นเฉพาะใบ posted/void
+ */
+export const ASSET_REGISTER_TABS = ["register", "units", "transfer"] as const;
+export type AssetRegisterTab = (typeof ASSET_REGISTER_TABS)[number];
+export const DEFAULT_ASSET_REGISTER_TAB: AssetRegisterTab = "register";
+
+/** draft / in_review เห็นแค่ Register · posted / void เห็นครบ */
+export function availableAssetRegisterTabs(
+  status: AssetRegisterStatus,
+): readonly AssetRegisterTab[] {
+  return status === "posted" || status === "void"
+    ? ASSET_REGISTER_TABS
+    : [DEFAULT_ASSET_REGISTER_TAB];
+}
+
+/** ค่า `?tab=` ที่ไม่รู้จักหรือแท็บที่ใบนี้ไม่เห็น → register */
+export function resolveAssetRegisterTab(
+  value: string | null,
+  status: AssetRegisterStatus,
+): AssetRegisterTab {
+  const found = availableAssetRegisterTabs(status).find((tab) => tab === value);
+  return found ?? DEFAULT_ASSET_REGISTER_TAB;
+}
+
+/**
+ * แถบสรุปบนหัวใบ — Remain Qty = ผลรวม remain_qty · NBV = ผลรวม (ทุน − ค่าเสื่อมสะสม) ของชิ้นที่ไม่ disposed
+ * backend ลดทุนและค่าเสื่อมตามสัดส่วนเมื่อจำหน่ายบางส่วนแล้ว จึงห้ามคูณ remain/qty ซ้ำ
+ */
+export function registerUnitsSummary(
+  units: readonly {
+    status: string;
+    cost: number | string;
+    accum_dep: number | string;
+    remain_qty?: number | string | null;
+  }[],
+) {
+  let remainQty = 0;
+  let nbv = 0;
+  for (const unit of units) {
+    remainQty += Number(unit.remain_qty ?? 0);
+    if (unit.status !== "disposed")
+      nbv += Number(unit.cost ?? 0) - Number(unit.accum_dep ?? 0);
+  }
+  return { remainQty, nbv };
+}
+
 export const LEG_KEYS: readonly AssetCategoryLegKey[] = [
   "asset_cost",
   "accum_dep",
