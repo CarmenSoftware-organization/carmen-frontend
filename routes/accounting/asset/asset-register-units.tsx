@@ -66,7 +66,10 @@ function SerialCell({
         className="h-7 min-w-32 text-xs"
         onChange={(event) => setDraft(event.target.value)}
         onKeyDown={(event) => {
-          if (event.key === "Enter" && dirty && !update.isPending) save();
+          if (event.key !== "Enter") return;
+          // อยู่ใน <form> ของใบ Register — กัน Enter ส่งฟอร์มหลัก
+          event.preventDefault();
+          if (dirty && !update.isPending) save();
         }}
       />
       <Button
@@ -192,7 +195,12 @@ export function AssetRegisterUnits({
     <div className="@container/units">
       {canPrintQr && (
         <div className="mb-2 flex justify-end">
-          <Button variant="outline" size="sm" onClick={() => setQrOpen(true)}>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setQrOpen(true)}
+          >
             <Printer />
             {t("qr.open")}
           </Button>

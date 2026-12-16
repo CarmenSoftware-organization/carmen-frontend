@@ -101,6 +101,7 @@ export function AssetRegisterDepreciationTab({
             {t("pageOf", { page, pages })}
           </span>
           <Button
+            type="button"
             variant="outline"
             size="sm"
             disabled={page <= 1 || query.isFetching}
@@ -109,6 +110,7 @@ export function AssetRegisterDepreciationTab({
             {t("previous")}
           </Button>
           <Button
+            type="button"
             variant="outline"
             size="sm"
             disabled={page >= pages || query.isFetching}
