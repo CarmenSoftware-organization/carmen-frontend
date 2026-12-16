@@ -125,6 +125,9 @@ export interface AssetRegisterDocument extends AssetRegisterRow {
   created_by_id?: string | null;
   doc_version?: number | null;
   description?: string | null;
+  unit_id?: string | null;
+  unit_name?: string | null;
+  unit?: { id: string; name: string } | null;
   /** @deprecated ฝั่ง backend ยังส่งมาเพื่อความเข้ากันได้ — FE ใช้ `useful_life_years` */
   useful_life_months?: number | null;
   depreciation_method: AssetDepreciationMethod;
@@ -176,6 +179,8 @@ export interface AssetRegisterPayload {
   doc_date: string;
   name: string;
   description?: string | null;
+  /** หน่วยนับ — `null` = ล้าง · ไม่ส่ง = คงค่าเดิม */
+  unit_id?: string | null;
   source_doc_ref?: string | null;
   asset_category_id: string;
   quantity: number;

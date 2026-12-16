@@ -2329,7 +2329,7 @@
       "draftNumberHint": "Temporary code. The final asset code is assigned on submit.",
       "docDate": "Register Date",
       "name": "Asset Name",
-      "description": "Description",
+      "description": "Remark",
       "sourceDoc": "Source Doc.",
       "category": "Asset Category",
       "categoryPlaceholder": "Select a category",
@@ -2346,6 +2346,9 @@
         "void": "Void"
       },
       "quantity": "Quantity",
+      "unit": "Unit",
+      "calcMethod": "Calculation Method",
+      "calcMethodDaily": "Straight-line (daily)",
       "currency": "Currency",
       "exchangeRate": "Exchange Rate",
       "unitCost": "Unit Cost",

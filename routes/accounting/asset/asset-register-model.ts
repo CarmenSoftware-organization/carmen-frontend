@@ -112,6 +112,9 @@ export interface AssetRegisterForm {
   specification: string;
   name: string;
   description: string;
+  /** หน่วยนับ (ไม่บังคับ) — ว่าง = ไม่ระบุ */
+  unitId: string;
+  unitLabel: string;
   sourceDocRef: string;
   categoryId: string;
   categoryLabel: string;
@@ -164,6 +167,8 @@ export function newAssetRegister(
     specification: "",
     name: "",
     description: "",
+    unitId: "",
+    unitLabel: "",
     sourceDocRef: "",
     categoryId: "",
     categoryLabel: "",
@@ -230,6 +235,8 @@ export function registerFromDocument(
     specification: doc.specification ?? "",
     name: doc.name,
     description: doc.description ?? "",
+    unitId: doc.unit_id ?? "",
+    unitLabel: doc.unit?.name ?? doc.unit_name ?? "",
     sourceDocRef: doc.source_doc_ref ?? "",
     categoryId: doc.asset_category_id,
     categoryLabel: label(doc.asset_category_code, doc.asset_category_name),
@@ -426,6 +433,7 @@ export function toAssetRegisterPayload(
     doc_date: form.docDate,
     name: form.name.trim(),
     description: form.description.trim() || null,
+    unit_id: form.unitId || null,
     source_doc_ref: form.sourceDocRef.trim() || null,
     asset_category_id: form.categoryId,
     quantity: form.quantity,

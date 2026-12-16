@@ -2329,7 +2329,7 @@
       "draftNumberHint": "รหัสชั่วคราว รหัสสินทรัพย์จริงจะออกเมื่อกดส่ง",
       "docDate": "วันที่ทะเบียน",
       "name": "ชื่อสินทรัพย์",
-      "description": "รายละเอียด",
+      "description": "หมายเหตุ",
       "sourceDoc": "เอกสารอ้างอิง",
       "category": "หมวดสินทรัพย์",
       "categoryPlaceholder": "เลือกหมวด",
@@ -2346,6 +2346,9 @@
         "void": "ยกเลิก"
       },
       "quantity": "จำนวน",
+      "unit": "หน่วยนับ",
+      "calcMethod": "วิธีคิดค่าเสื่อม",
+      "calcMethodDaily": "เส้นตรง (รายวัน)",
       "currency": "สกุลเงิน",
       "exchangeRate": "อัตราแลกเปลี่ยน",
       "unitCost": "ราคาทุนต่อหน่วย",

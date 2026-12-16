@@ -7,6 +7,8 @@ import { LineDimensionStrip } from "@/components/dimension/line-dimension-strip"
 import { LookupAssetDepartment } from "@/components/lookup/lookup-asset-department";
 import { LookupAssetLocation } from "@/components/lookup/lookup-asset-location";
 import { LookupCostCenter } from "@/components/lookup/lookup-cost-center";
+import { LookupUnit } from "@/components/lookup/lookup-unit";
+import { lookupLabel } from "@/types/lookup";
 import { CompactSection, FieldGrid } from "@/components/share/compact-section";
 import { FormToolbar, ToolbarLabel } from "@/components/share/form-toolbar";
 import { useClaimFormPrimary } from "@/components/share/form-primary-action";
@@ -1093,13 +1095,22 @@ function RegisterForm({
                   />
                 </Cell>
                 <Cell
+                  label={t("unit")}
+                  readonly={readonly}
+                  value={form.unitLabel || null}
+                  htmlFor="asset-register-unit"
+                >
+                  <LookupUnit
+                    value={form.unitId}
+                    defaultLabel={form.unitLabel}
+                    onValueChange={(id) => set("unitId", id)}
+                    onItemChange={(item) => set("unitLabel", lookupLabel(item))}
+                  />
+                </Cell>
+                <Cell
                   label={t("currency")}
                   readonly={readonly}
-                  value={
-                    sameAsBase
-                      ? form.currency
-                      : `${form.currency} | ${form.rate.toFixed(5)}`
-                  }
+                  value={form.currency}
                   htmlFor="asset-register-currency"
                 >
                   <FieldSelect
@@ -1116,27 +1127,26 @@ function RegisterForm({
                     </SelectContent>
                   </FieldSelect>
                 </Cell>
-                {!readonly && !sameAsBase && (
-                  <Cell
-                    label={t("exchangeRate")}
-                    readonly={false}
-                    htmlFor="asset-register-rate"
+                <Cell
+                  label={t("exchangeRate")}
+                  readonly={readonly || sameAsBase}
+                  value={(sameAsBase ? 1 : form.rate).toFixed(5)}
+                  htmlFor="asset-register-rate"
+                  required
+                >
+                  <FieldInput
+                    id="asset-register-rate"
+                    type="number"
+                    min="0.00001"
+                    step="0.00001"
+                    value={form.rate || ""}
                     required
-                  >
-                    <FieldInput
-                      id="asset-register-rate"
-                      type="number"
-                      min="0.00001"
-                      step="0.00001"
-                      value={form.rate || ""}
-                      required
-                      className="tabular-nums"
-                      onChange={(event) =>
-                        set("rate", numberValue(event.target.value))
-                      }
-                    />
-                  </Cell>
-                )}
+                    className="tabular-nums"
+                    onChange={(event) =>
+                      set("rate", numberValue(event.target.value))
+                    }
+                  />
+                </Cell>
                 <Cell
                   label={t("unitCost")}
                   readonly={readonly}
@@ -1192,28 +1202,48 @@ function RegisterForm({
                     />
                   </Cell>
                 )}
-                {opening && form.calcDepre && (
+                <Cell
+                  label={t("openingAccumDep", { currency: baseCurrency })}
+                  readonly={readonly || !opening || !form.calcDepre}
+                  value={money(form.openingAccumDep)}
+                  htmlFor="asset-register-opening-accum"
+                  hint={
+                    opening && form.calcDepre
+                      ? t("openingAccumHint", {
+                          max: money(Math.max(amounts.depreciable, 0)),
+                        })
+                      : null
+                  }
+                >
+                  <FieldInput
+                    id="asset-register-opening-accum"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={form.openingAccumDep || ""}
+                    className="tabular-nums"
+                    onChange={(event) =>
+                      set("openingAccumDep", numberValue(event.target.value))
+                    }
+                  />
+                </Cell>
+                <Cell
+                  label={t("calcMethod")}
+                  readonly
+                  value={
+                    form.categoryId
+                      ? form.calcDepre
+                        ? t("calcMethodDaily")
+                        : tc("no")
+                      : null
+                  }
+                />
+                {form.status === "posted" && (
                   <Cell
-                    label={t("openingAccumDep", { currency: baseCurrency })}
-                    readonly={readonly}
-                    value={money(form.openingAccumDep)}
-                    htmlFor="asset-register-opening-accum"
-                    hint={t("openingAccumHint", {
-                      max: money(Math.max(amounts.depreciable, 0)),
-                    })}
-                  >
-                    <FieldInput
-                      id="asset-register-opening-accum"
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      value={form.openingAccumDep || ""}
-                      className="tabular-nums"
-                      onChange={(event) =>
-                        set("openingAccumDep", numberValue(event.target.value))
-                      }
-                    />
-                  </Cell>
+                    label={`${t("summary.nbv")} (${baseCurrency})`}
+                    readonly
+                    value={money(summary.nbv)}
+                  />
                 )}
               </FieldGrid>
               <p className="text-muted-foreground mt-2 text-xs">
