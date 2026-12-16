@@ -41,7 +41,7 @@
 
 ## Phase 0 — Schema และ migration ข้อมูลเดิม (BE)
 
-### Task BE-0.1: หมวดทรัพย์สินแบบใหม่
+### Task 1: BE-0.1 — หมวดทรัพย์สินแบบใหม่
 
 **Files:**
 - Modify: `BE:packages/prisma-shared-schema-tenant/prisma/schema.prisma` (`tb_asset_category` ~3304, enum `enum_asset_depreciation_method` ~3030)
@@ -59,7 +59,7 @@
 - [ ] **Step 3:** `bun run db:migrate` (dev) + `bunx prisma generate` แล้ว rebuild dist ของแพ็กเกจ prisma (ไม่ rebuild = micro เห็น type เก่า)
 - [ ] **Step 4:** Commit `feat(asset): หมวดเก็บอายุเป็นปี ซากต่อชิ้น ธงคิดค่าเสื่อม และ CC/Dimension ต่อขา`
 
-### Task BE-0.2: Asset Location / Asset Department master
+### Task 2: BE-0.2 — Asset Location / Asset Department master
 
 **Files:**
 - Modify: `schema.prisma` (model ใหม่ 2 ตัว + FK บน `tb_asset_register`, `tb_asset`)
@@ -74,7 +74,7 @@
 - [ ] **Step 2:** migrate dev + generate + rebuild dist · ตรวจ: `SELECT count(*) FROM tb_asset_register WHERE location_code IS NOT NULL AND asset_location_id IS NULL` = 0
 - [ ] **Step 3:** Commit `feat(asset): master Asset Location และ Asset Department พร้อมย้ายข้อมูลใบเดิม`
 
-### Task BE-0.3: ฟิลด์ใหม่ของใบ Register / ชิ้น / ล็อต
+### Task 3: BE-0.3 — ฟิลด์ใหม่ของใบ Register / ชิ้น / ล็อต
 
 **Files:** `schema.prisma`, migration `<ts>_asset_register_fields`
 
@@ -91,7 +91,7 @@
 
 ## Phase 1 — Asset Category
 
-### Task BE-1.1: Category service/DTO
+### Task 4: BE-1.1 — Category service/DTO
 
 **Files:**
 - Modify: `MB/asset-category/asset-category.service.ts`, `asset-category.logic.ts`, `dto/asset-category.serializer.ts`, `interface/asset-category.interface.ts`
@@ -117,7 +117,7 @@ interface IAssetCategoryPayload {
 - [ ] **Step 3:** serializer micro + gateway ครบทุก field · `bun run check-types` ใน `apps/micro-business` และ `apps/backend-gateway` ผ่าน
 - [ ] **Step 4:** Commit `feat(asset): หมวดรับอายุเป็นปี ซากต่อชิ้น ธงคิดค่าเสื่อม และ CC/Dimension ต่อขา`
 
-### Task FE-1.1: หน้า Asset Category
+### Task 5: FE-1.1 — หน้า Asset Category
 
 **Files:**
 - Modify: `FE:routes/config/asset-category/asset-category-page.tsx`, `use-asset-category.ts`
@@ -130,7 +130,7 @@ interface IAssetCategoryPayload {
 - [ ] **Step 3:** list: คอลัมน์ Life (ปี), Calc Depre, ป้ายเตือน `invalid_life_count > 0` (`text-warning-ink` + ข้อความ "N items have a life that is not whole years")
 - [ ] **Step 4:** `bun run typecheck` + `bun run lint` · ตรวจเบราว์เซอร์ทั้ง light/dark · Commit `feat(asset): หน้า Asset Category อายุเป็นปี ซาก และ CC/Dimension ต่อขา`
 
-### Task BE-1.2 + FE-1.2: Asset Location / Asset Department CRUD
+### Task 6: BE-1.2 + FE-1.2 — Asset Location / Asset Department CRUD
 
 **Files:**
 - Create: `MB/asset-location/*`, `MB/asset-department/*` (copy pattern จาก `MB/asset-category/`)
@@ -148,7 +148,7 @@ interface IAssetCategoryPayload {
 
 ## Phase 2 — เครื่องคิดค่าเสื่อมรายวัน (BE)
 
-### Task BE-2.1: logic รายวัน
+### Task 7: BE-2.1 — logic รายวัน
 
 **Files:**
 - Modify: `MB/asset-depreciation/asset-depreciation.logic.ts` (`IDepreciableUnit`, `chargeMonths`, `monthAmount`, `chargeForRun`)
@@ -174,7 +174,7 @@ function chargeToDate(unit, date: Date): Prisma.Decimal;               // ใช
 - [ ] **Step 1:** implement ตาม Interfaces · เดือนแรก `periodStart = acquire_date` · `calc_depre=false` คืน `null` · ลบ branch `declining_balance`
 - [ ] **Step 2:** check-types · Commit `feat(asset): ค่าเสื่อมเส้นตรงอัตรารายวันตาม NBV สิ้นเดือนก่อนหน้า`
 
-### Task BE-2.2: Run ข้ามชิ้นอายุไม่ลงตัว + JV แยกตาม CC/Dimension
+### Task 8: BE-2.2 — Run ข้ามชิ้นอายุไม่ลงตัว + JV แยกตาม CC/Dimension
 
 **Files:**
 - Modify: `MB/asset-depreciation/asset-depreciation.service.ts`, `asset-depreciation.logic.ts` (`buildDepreciationJvLines`, `ICategoryAccounts`, `IChargedLine`)
@@ -190,7 +190,7 @@ interface ILegPosting { cost_center_id: string | null; dimensions: ISubledgerDim
 - [ ] **Step 1:** service โหลด CC/dimension ต่อขาจากใบ Register, เรียก `chargeForRun`, เก็บรายการ skipped แล้วคิดชิ้นอื่นต่อ
 - [ ] **Step 2:** check-types · ตรวจ curl Run บน dev ด้วยใบที่ CC ต่างกัน 2 ใบ → JV ได้ 2 บรรทัด expense · Commit `feat(asset): Run ข้ามชิ้นอายุไม่ลงตัวปี และแยกบรรทัด JV ตาม CC/Dimension`
 
-### Task FE-2.1: หน้า Depreciation Run
+### Task 9: FE-2.1 — หน้า Depreciation Run
 
 **Files:** `FE:routes/accounting/asset/asset-depreciation-run.route.tsx`, `asset-depreciation-lines.tsx`, `asset-depreciation-model.ts`
 
@@ -201,7 +201,7 @@ interface ILegPosting { cost_center_id: string | null; dimensions: ISubledgerDim
 
 ## Phase 3 — Asset Register
 
-### Task BE-3.1: Register รับฟิลด์ใหม่ + ค่าตั้งต้นจากหมวด
+### Task 10: BE-3.1 — Register รับฟิลด์ใหม่ + ค่าตั้งต้นจากหมวด
 
 **Files:** `MB/asset-register/asset-register.service.ts`, `asset-register.logic.ts` (`mergeUpdate`, `registerViolation`, `computeRegisterAmounts`, `salvageIsDefault` → ลบ), `dto/asset-register.serializer.ts`, `interface/asset-register.interface.ts`, `GW/application/asset-register/*`
 
@@ -212,7 +212,7 @@ interface ILegPosting { cost_center_id: string | null; dimensions: ISubledgerDim
 - [ ] **Step 2:** post (`asset-register.posting.ts` `postInTx`): หมวด `tracking_mode='lot'` → สร้าง `tb_asset` 1 แถว `quantity = remain_qty = register.quantity`, cost/salvage × จำนวน · `unit` → แตกทีละชิ้นแบบเดิม · `buildRegisterJvLines` ใส่ CC/dimension ของขา asset_cost
 - [ ] **Step 3:** check-types · Commit `feat(asset): Register ใช้ Asset Location/Department, วันที่ได้มา, CC/Dimension ต่อขา และโหมดล็อต`
 
-### Task FE-3.1: หน้า Register
+### Task 11: FE-3.1 — หน้า Register
 
 **Files:** `FE:routes/accounting/asset/asset-register-detail.route.tsx` (แทน `LookupDepartment` ~667 / `LookupLocation` ~677), `asset-register-model.ts`, `asset-register-units.tsx`, `asset-register-list.route.tsx`, `use-asset-register.ts`
 
@@ -222,7 +222,7 @@ interface ILegPosting { cost_center_id: string | null; dimensions: ISubledgerDim
 - [ ] **Step 4:** list: ป้าย **Expired** เมื่อ `today >= lifeEndDate` · คอลัมน์ Location/Department/Holder
 - [ ] **Step 5:** typecheck/lint · Commit `feat(asset): หน้า Register ฟิลด์ตาม FRD และ CC/Dimension ต่อขา`
 
-### Task BE-3.2 + FE-3.2: Copy ใบ Register (สูงสุด 50)
+### Task 12: BE-3.2 + FE-3.2 — Copy ใบ Register (สูงสุด 50)
 
 **Files:** `MB/asset-register/asset-register.service.ts` (+ controller/gateway route `POST /api/asset-registers/:id/copy`), FE dialog ใน `asset-register-detail.route.tsx`
 
@@ -235,7 +235,7 @@ interface ILegPosting { cost_center_id: string | null; dimensions: ISubledgerDim
 
 ## Phase 4 — Asset Transfer
 
-### Task BE-4.1: Transfer
+### Task 13: BE-4.1 — Transfer
 
 **Files:**
 - Modify: `schema.prisma` → `tb_asset_transfer { id, asset_register_id, transfer_date Date, from_/to_asset_location_id, from_/to_asset_department_id, from_/to_holder_name, reason String, audit cols }` + migration
@@ -246,7 +246,7 @@ interface ILegPosting { cost_center_id: string | null; dimensions: ISubledgerDim
 
 - [ ] **Step 1:** implement + check-types · Commit `feat(asset): โอนย้ายทั้งใบ Register บันทึกประวัติ`
 
-### Task FE-4.1: ปุ่ม Transfer + แท็บประวัติ
+### Task 14: FE-4.1 — ปุ่ม Transfer + แท็บประวัติ
 
 **Files:** `FE:routes/accounting/asset/asset-register-detail.route.tsx`, Create `asset-register-transfer-dialog.tsx`, `asset-register-history.tsx`
 
@@ -257,7 +257,7 @@ interface ILegPosting { cost_center_id: string | null; dimensions: ISubledgerDim
 
 ## Phase 5 — Asset Disposal
 
-### Task BE-5.1: ตารางและ logic
+### Task 15: BE-5.1 — ตารางและ logic
 
 **Files:**
 - Modify: `schema.prisma` → `tb_asset_disposal` (header: `doc_no` running code `ASSET-DISPOSAL` เดิม, `doc_date`, `disposal_date`, `disposal_type enum(sale|write_off)`, `asset_id`, `quantity`, `sale_amount`, `vat_rate/vat_amount`, `cash_account_id`, `gain_loss_account_id`, `cost_out`, `accum_dep_out`, `depreciation_to_date`, `nbv`, `gain_loss`, `doc_status`, workflow cols, `gl_jv_id/no`, void cols, `tax_reconciliation_id?`) + `tb_asset_disposal_dimension` ถ้าต้องการ
@@ -275,7 +275,7 @@ function runPostedFor(month): boolean                                // มี R
 - [ ] **Step 3:** Tax Reconciliation: ตรวจว่า AR/ภาษีขายมี API รับรายการขายหรือยัง — ถ้ายังไม่มี ให้หยุดแล้วถามผู้ใช้ก่อน (อย่าสร้างระบบภาษีขายเอง)
 - [ ] **Step 4:** check-types · ตรวจ curl: ขายกลางเดือน, เดือนที่ Run posted → 409 · Commit `feat(asset): post/void Asset Disposal พร้อม JV และค่าเสื่อมถึงวันขาย`
 
-### Task FE-5.1: หน้า Disposal
+### Task 16: FE-5.1 — หน้า Disposal
 
 **Files:**
 - Create: `FE:routes/accounting/asset-disposal/asset-disposal-list.route.tsx`, `asset-disposal-detail.route.tsx`, `use-asset-disposal.ts`, `asset-disposal-model.ts`
@@ -288,7 +288,7 @@ function runPostedFor(month): boolean                                // มี R
 
 ## Phase 6 — Pre-Register
 
-### Task BE-6.1: ตาราง + ดึงจาก AP/GRN
+### Task 17: BE-6.1 — ตาราง + ดึงจาก AP/GRN
 
 **Files:**
 - Modify: `schema.prisma` → `tb_asset_pre_register { id, source_module enum(ap_invoice|grn), source_doc_id, source_line_id, source_doc_no, invoice_date, vendor_name, product_name, account_id, quantity Int, unit_cost, total_amount, status enum_asset_pre_register_status(pending|registered|void), void_reason?, audit, @@unique([source_module, source_line_id]) }` + config ต่อ BU (ใน business setting: `asset.pre_register.source`, `asset.pre_register.code_format CAT_DEPT|CAT_ONLY`, `asset.pre_register.asset_accounts: string[]`)
@@ -304,7 +304,7 @@ function runPostedFor(month): boolean                                // มี R
 - [ ] **Step 2:** import/register/void/unvoid + check-types · Commit `feat(asset): ดึงบรรทัดทรัพย์สินจาก AP/GRN ที่ commit แล้ว และลงทะเบียนเป็นใบ Register`
 - [ ] **Step 3:** permission keys `accounting.asset.pre_register.{view,import,create,void}` ผูก license `accounting.asset` — ตรวจคีย์กับ DB (memory `permission-key-audit-against-db`) · Commit
 
-### Task FE-6.1: หน้า Pre-Register
+### Task 18: FE-6.1 — หน้า Pre-Register
 
 **Files:** Create `FE:routes/accounting/asset-pre-register/{asset-pre-register-list.route.tsx, asset-pre-register-register-dialog.tsx, use-asset-pre-register.ts}`; Modify `constant/module-list.ts`, `routes/router.tsx`; ตั้งค่า BU ผ่าน skill `add-business-setting-config`
 
@@ -315,7 +315,7 @@ function runPostedFor(month): boolean                                // มี R
 
 ## Phase 7 — Asset Group
 
-### Task BE-7.1: Group
+### Task 19: BE-7.1 — Group
 
 **Files:** `schema.prisma` → `tb_asset_group { id, code VarChar(20) unique, name, main_asset_category_id, asset_location_id, asset_department_id, status, remark, attachments, audit }` + FK `tb_asset.asset_group_id`; Create `MB/asset-group/*`, `GW/application/asset-group/*`
 
@@ -323,7 +323,7 @@ function runPostedFor(month): boolean                                // มี R
 
 - [ ] **Step 1:** implement + check-types · Commit `feat(asset): Asset Group`
 
-### Task FE-7.1: หน้า Group
+### Task 20: FE-7.1 — หน้า Group
 
 **Files:** Create `FE:routes/accounting/asset-group/{asset-group-list.route.tsx, asset-group-detail.route.tsx, use-asset-group.ts}`; ผูก attachment + activity sheet (skill `activity-sheet`)
 
@@ -333,12 +333,12 @@ function runPostedFor(month): boolean                                // มี R
 
 ## Phase 8 — เก็บกวาด
 
-### Task BE-8.1 + FE-8.1: ลบคอลัมน์เก่า
+### Task 21: BE-8.1 + FE-8.1 — ลบคอลัมน์เก่า
 
 - [ ] **Step 1 (BE):** หลังทุก env migrate และไม่มีแถว `useful_life_years IS NULL` ที่ยังไม่แก้: drop `depreciation_method`, `salvage_rate`, `useful_life_months`, `depreciation_start_date`, enum `enum_asset_depreciation_method` · Commit `refactor(asset): ลบคอลัมน์ค่าเสื่อมแบบเดือนและ declining balance`
 - [ ] **Step 2 (FE):** ลบ type/label ที่เกี่ยว (`METHOD_LABEL` ใน `asset-category-page.tsx`, `formatLife`) · Commit
 
-### Task FE-8.2: พิมพ์ QR
+### Task 22: FE-8.2 — พิมพ์ QR
 
 - [ ] **Step 1:** ปุ่ม Print QR บนใบ Register/list (เลือกหลายชิ้น) → QR ของ `asset_no` + ชื่อ + location · Commit `feat(asset): พิมพ์ QR ทรัพย์สิน`
 
