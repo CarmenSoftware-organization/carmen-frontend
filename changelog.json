@@ -1,7 +1,392 @@
 {
-  "current": "2.10.0",
-  "generated_at": "2026-12-01T03:24:17.645Z",
+  "current": "2.11.0",
+  "generated_at": "2026-12-16T08:42:26.968Z",
   "versions": [
+    {
+      "version": "2.11.0",
+      "build": "2.11.0-build.20261216.97c44a06",
+      "date": "2026-12-16",
+      "commit": "97c44a06",
+      "changes": {
+        "added": [
+          {
+            "scope": "procurement",
+            "summary": "แท็บ Budgets ในหน้า PO และ GRN",
+            "hash": "2746651c",
+            "author": "Khafang",
+            "pr": 822
+          },
+          {
+            "scope": "grn-ocr",
+            "summary": "dialog สแกนใบส่งของรับไฟล์ HEIC",
+            "hash": "bc2ed92a",
+            "author": "Thammanoon Semapru",
+            "pr": 821
+          },
+          {
+            "scope": "workflow",
+            "summary": "ขอคนรับช่วงก่อนที่ stage จะเหลือผู้อนุมัติ 0 คน",
+            "hash": "fa5a5430",
+            "author": "Khafang",
+            "pr": 819
+          },
+          {
+            "scope": "purchase-order",
+            "summary": "ปุ่ม Mark as sent เปลี่ยนสถานะ Approved เป็น Sent/Printed",
+            "hash": "29a42214",
+            "author": "Thammanoon Semapru",
+            "pr": 816
+          },
+          {
+            "scope": "purchase-order",
+            "summary": "ซ่อนปุ่มส่งอีเมล PO เมื่อไม่มีสิทธิ์ procurement.purchase_order.send",
+            "hash": "a4967acf",
+            "author": "Thammanoon Semapru",
+            "pr": 816
+          },
+          {
+            "scope": "purchase-request",
+            "summary": "ช่อง Budget Category ในแท็บ Budgets แสดงรหัสบัญชี ชื่อบัญชี และ cost center",
+            "hash": "53504458",
+            "author": "Khafang",
+            "pr": 813
+          },
+          {
+            "scope": "purchase-request",
+            "summary": "แท็บ Budgets แถวเป็น Location × Budget Category และแก้งบของงวดได้ในแท็บ",
+            "hash": "8426a835",
+            "author": "Khafang",
+            "pr": 811
+          },
+          {
+            "scope": "purchase-request",
+            "summary": "แท็บ Budgets ตรงตาม design Budget Allocation และเพิ่มแท็บ Workflow",
+            "hash": "d2af5aff",
+            "author": "Khafang",
+            "pr": 811
+          },
+          {
+            "scope": "purchase-request",
+            "summary": "budget tab drops Actual, relabels soft and hard commitment",
+            "hash": "af4fe3dc",
+            "author": "Khafang",
+            "pr": 811
+          },
+          {
+            "scope": "grn",
+            "summary": "แท็บ JV บอกสินค้าที่ยังไม่ผูกบัญชี Inventory ให้ไปผูกก่อน",
+            "hash": "1546ec7d",
+            "author": "Khafang",
+            "pr": 806
+          },
+          {
+            "scope": "purchase-request",
+            "summary": "แถบขั้นตอนในหน้าสร้าง PR จากเทมเพลต",
+            "hash": "5e8e5775",
+            "author": "Thammanoon Semapru",
+            "pr": 812
+          },
+          {
+            "scope": "purchase-request",
+            "summary": "ตัวกรอง Workflow ในหน้าเลือกเทมเพลต",
+            "hash": "09d178ac",
+            "author": "Thammanoon Semapru",
+            "pr": 810
+          },
+          {
+            "scope": "purchase-request-template",
+            "summary": "ตัวกรอง Workflow ในหน้ารายการแม่แบบ",
+            "hash": "df79232c",
+            "author": "Thammanoon Semapru",
+            "pr": 809
+          },
+          {
+            "scope": "purchase-request-template",
+            "summary": "แสดงคอลัมน์ Created เป็นค่าเริ่มต้นแทน Created By",
+            "hash": "c6c4aeac",
+            "author": "Thammanoon Semapru",
+            "pr": 809
+          },
+          {
+            "scope": "purchase-request-template",
+            "summary": "คอลัมน์จำนวนรายการ แสดง Updated เป็นค่าเริ่มต้น และเรียงตามแก้ล่าสุด",
+            "hash": "bd5dd3bc",
+            "author": "Thammanoon Semapru",
+            "pr": 809
+          },
+          {
+            "scope": "purchase-request",
+            "summary": "แท็บงบประมาณในหน้าใบขอซื้อ",
+            "hash": "e756c5ad",
+            "author": "Khafang",
+            "pr": 804
+          },
+          {
+            "scope": "grn",
+            "summary": "แจ้งเมื่อ post AP อัตโนมัติไม่สำเร็จ และให้กดลองอีกครั้งจากหน้าใบรับสินค้า",
+            "hash": "0de8550a",
+            "author": "Khafang",
+            "pr": 803
+          },
+          {
+            "scope": "dashboard",
+            "summary": "การ์ดยอดใช้จริงเทียบงบเป็นแถบแนวนอนตาม mock",
+            "hash": "82029850",
+            "author": "Khafang",
+            "pr": 802
+          },
+          {
+            "scope": "dashboard",
+            "summary": "ชื่อ widget ยอดใช้จริงเทียบงบประมาณ (procurement.spend-vs-budget)",
+            "hash": "794fb460",
+            "author": "Khafang",
+            "pr": 801
+          },
+          {
+            "scope": "asset",
+            "summary": "Depreciation Run pages — pick period, preview, post, void (plan D-4)",
+            "hash": "e0a5bc70",
+            "author": "Thammanoon Semapru",
+            "pr": 800
+          },
+          {
+            "scope": "asset",
+            "summary": "asset GL settings + E2E fixes on register detail",
+            "hash": "7722abdc",
+            "author": "Thammanoon Semapru",
+            "pr": 799
+          },
+          {
+            "scope": "asset",
+            "summary": "หน้า Asset Register ใช้ API จริง — list, ฟอร์มร่าง, workflow, รายการชิ้นหลัง post",
+            "hash": "c544e9b9",
+            "author": "Thammanoon Semapru",
+            "pr": 799
+          },
+          {
+            "scope": "asset",
+            "summary": "หน้า Asset Category ใช้ API จริงแทน mock",
+            "hash": "41bd82f9",
+            "author": "Thammanoon Semapru",
+            "pr": 798
+          },
+          {
+            "scope": "report",
+            "summary": "Excel export button for Carmen-format reports",
+            "hash": "dab1d404",
+            "author": "Thammanoon Semapru",
+            "pr": 797
+          },
+          {
+            "scope": "workflow",
+            "summary": "เงื่อนไข routing เลือกยอดตามชนิด Disposal ใช้ NBV ราคาขาย หรือราคาทุน",
+            "hash": "d66c580b",
+            "author": "Thammanoon Semapru",
+            "pr": 795
+          },
+          {
+            "scope": "workflow",
+            "summary": "เพิ่ม workflow ชนิด Asset Register และ Asset Disposal ในหน้าตั้งค่า",
+            "hash": "c603a942",
+            "author": "Thammanoon Semapru",
+            "pr": 795
+          },
+          {
+            "scope": "user",
+            "summary": "ติ๊กหัวคอลัมน์เลือกคลังทุกแถวที่เห็นในหน้าแก้ผู้ใช้",
+            "hash": "c1566eb5",
+            "author": "Thammanoon Semapru",
+            "pr": 794
+          },
+          {
+            "scope": "grn-wizard",
+            "summary": "ปุ่มข้ามหลังเลือกผู้ขาย + ยอดค้างหัวบรรทัดใช้ยอดรวมคลัง",
+            "hash": "48949a5e",
+            "author": "Thammanoon Semapru",
+            "pr": 792
+          },
+          {
+            "scope": "grn-wizard",
+            "summary": "ลำดับใหม่ ผู้ขาย → เลือก PO → รายการรับ (สแกนในหน้า)",
+            "hash": "98dc3ac0",
+            "author": "Thammanoon Semapru",
+            "pr": 792
+          },
+          {
+            "scope": "grn-wizard",
+            "summary": "หน้ารายการรับจัดตามสินค้า มี FOC ส่วนต่าง และเพิ่มบรรทัด PO",
+            "hash": "c6788bae",
+            "author": "Thammanoon Semapru",
+            "pr": 792
+          },
+          {
+            "scope": "grn-wizard",
+            "summary": "ขั้นเลือกใบสั่งซื้อแบบหัวเอกสาร ค้นด้วยเลข PO",
+            "hash": "4be1f75d",
+            "author": "Thammanoon Semapru",
+            "pr": 792
+          },
+          {
+            "scope": "grn-wizard",
+            "summary": "logic หน้ารายการจัดตามสินค้า + เทผลสแกนตาม delivery date",
+            "hash": "79487dd9",
+            "author": "Thammanoon Semapru",
+            "pr": 792
+          },
+          {
+            "scope": "store-requisition",
+            "summary": "แม่แบบใบเบิกสินค้า + เปิดใบเบิกจากแม่แบบ (?template_id=)",
+            "hash": "57021839",
+            "author": "Khafang",
+            "pr": 789
+          },
+          {
+            "scope": "dashboard",
+            "summary": "หน่วย % + เกจเต็ม 100 + ขึ้น \"ไม่มีข้อมูล\" เมื่อไม่มีค่า และชื่อ widget ชุด P2",
+            "hash": "6fa1dd82",
+            "author": "Khafang",
+            "pr": 788
+          },
+          {
+            "scope": "dashboard",
+            "summary": "ชื่อ dataset ใบเบิกที่รอคลังจ่าย + มูลค่าสินค้าคงคลัง และลิงก์เปิดใบเบิก",
+            "hash": "368559ae",
+            "author": "Khafang",
+            "pr": 787
+          }
+        ],
+        "fixed": [
+          {
+            "scope": "pr",
+            "summary": "ตัวกรองสกุลเงินของตารางรายการ PR โชว์ UUID แทนรหัสสกุล",
+            "hash": "483543af",
+            "author": "Khafang",
+            "pr": 826
+          },
+          {
+            "scope": "on-hand",
+            "summary": "ปิดกล่องคงเหลือ/สั่งซื้อแล้วหน้าค้าง CPU เต็ม",
+            "hash": "a292fdf9",
+            "author": "Khafang",
+            "pr": 825
+          },
+          {
+            "scope": "store-requisition",
+            "summary": "กล่องส่งกลับของ SR แสดง stage ก่อนหน้าจริง ไม่ใช่ stage ที่ใบเพิ่งออกมา",
+            "hash": "0c9fd57b",
+            "author": "Khafang",
+            "pr": 824
+          },
+          {
+            "scope": "price-list",
+            "summary": "โหมดดูมีคอลัมน์ Preferred เหมือนโหมดแก้ไข",
+            "hash": "86db194f",
+            "author": "Khafang",
+            "pr": 820
+          },
+          {
+            "scope": "sr",
+            "summary": "ทำซ้ำใบแล้วคลังต้นทาง/ปลายทางขึ้น Select Location",
+            "hash": "25a328b6",
+            "author": "Khafang",
+            "pr": 818
+          },
+          {
+            "scope": "activity",
+            "summary": "action other ใช้ description เป็นหัวข้อแทนคำว่า Other",
+            "hash": "ce804725",
+            "author": "Thammanoon Semapru",
+            "pr": 817
+          },
+          {
+            "scope": "procurement",
+            "summary": "รายชื่อ stage ส่งกลับของ PR/PO ผูก cache กับ stage ปัจจุบัน",
+            "hash": "c6708517",
+            "author": "Khafang",
+            "pr": 815
+          },
+          {
+            "scope": "purchase-request",
+            "summary": "Save ของผู้อนุมัติเก็บคำตัดสินรายบรรทัดเป็นร่าง",
+            "hash": "d6a6ba09",
+            "author": "Khafang",
+            "pr": 814
+          },
+          {
+            "scope": "purchase-request",
+            "summary": "แท็บงบประมาณลองใหม่เองเมื่อโดนตัวจำกัด request ฝั่ง client",
+            "hash": "92f02cd9",
+            "author": "Khafang",
+            "pr": 805
+          },
+          {
+            "scope": "purchase-request",
+            "summary": "ย้ายข้อความใบ้ไปข้างปุ่ม Next ชื่อหัวไม่ตกต่ำกว่าลูกศรย้อนกลับ",
+            "hash": "3ce3f89f",
+            "author": "Thammanoon Semapru",
+            "pr": 812
+          },
+          {
+            "scope": "purchase-request",
+            "summary": "หน้าเลือกเทมเพลตกรอง workflow ที่ backend เรียงตามแก้ล่าสุด และจัดการ์ดเต็มความกว้าง",
+            "hash": "17ef83d4",
+            "author": "Thammanoon Semapru",
+            "pr": 810
+          },
+          {
+            "scope": "purchase-request",
+            "summary": "หน้าเลือกเทมเพลตแสดงเฉพาะเทมเพลตของ workflow ที่ผู้ใช้สร้างได้",
+            "hash": "b94c0ece",
+            "author": "Thammanoon Semapru",
+            "pr": 807
+          },
+          {
+            "scope": "asset",
+            "summary": "ผูกชื่อ dropdown ในฟอร์ม Asset Register และบอกเมื่อยังไม่มีหมวด",
+            "hash": "44c4d223",
+            "author": "Thammanoon Semapru",
+            "pr": 799
+          },
+          {
+            "scope": "grn-wizard",
+            "summary": "ข้อความ error ของสแกนไม่พูดถึง \"ข้ามขั้น\" อีก เพราะสแกนเป็น dialog แล้ว",
+            "hash": "f7d8af7c",
+            "author": "Thammanoon Semapru",
+            "pr": 792
+          },
+          {
+            "scope": "grn-wizard",
+            "summary": "แก้ผลรีวิวทั้งสาขา — ช่องจำนวนพิมพ์ 0/ทศนิยมได้ จัดสรรผลสแกนที่เดียว บรรทัดที่เพิ่มเองไม่ถูกเทซ้ำ เรียง PO และแสดงเหตุผลที่ใช้ไม่ได้",
+            "hash": "045a00dd",
+            "author": "Thammanoon Semapru",
+            "pr": 792
+          },
+          {
+            "scope": "dashboard",
+            "summary": "ป้าย \"ไม่ระบุ (PO ที่ไม่ได้มาจาก PR)\" + มิติประเภทเอกสาร + ชื่อ widget ใหม่ 4 ตัว",
+            "hash": "41582172",
+            "author": "Khafang",
+            "pr": 791
+          },
+          {
+            "scope": "currency",
+            "summary": "สกุลเงินหลักของ BU เปิดดูได้อย่างเดียว ลบไม่ได้",
+            "hash": "47dad94f",
+            "author": "Khafang",
+            "pr": 779
+          }
+        ],
+        "changed": [
+          {
+            "scope": "grn-ocr",
+            "summary": "สแกนใบส่งของเป็น dialog และส่งเฉพาะ PO ที่เลือก",
+            "hash": "9f1436d0",
+            "author": "Thammanoon Semapru",
+            "pr": 792
+          }
+        ]
+      }
+    },
     {
       "version": "2.10.0",
       "build": "2.10.0-build.20261201.17a1d161",

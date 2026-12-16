@@ -4,6 +4,67 @@
 แก้ที่ `changelog.json` หรือแก้ตัว generator (`scripts/changelog.ts`) แล้วรัน
 `bun scripts/changelog-cli.ts` เพื่อ render ใหม่
 
+## [2.11.0] - 2026-12-16
+
+### Added
+- **procurement:** แท็บ Budgets ในหน้า PO และ GRN (#822) — Khafang `2746651c`
+- **grn-ocr:** dialog สแกนใบส่งของรับไฟล์ HEIC (#821) — Thammanoon Semapru `bc2ed92a`
+- **workflow:** ขอคนรับช่วงก่อนที่ stage จะเหลือผู้อนุมัติ 0 คน (#819) — Khafang `fa5a5430`
+- **purchase-order:** ปุ่ม Mark as sent เปลี่ยนสถานะ Approved เป็น Sent/Printed (#816) — Thammanoon Semapru `29a42214`
+- **purchase-order:** ซ่อนปุ่มส่งอีเมล PO เมื่อไม่มีสิทธิ์ procurement.purchase_order.send (#816) — Thammanoon Semapru `a4967acf`
+- **purchase-request:** ช่อง Budget Category ในแท็บ Budgets แสดงรหัสบัญชี ชื่อบัญชี และ cost center (#813) — Khafang `53504458`
+- **purchase-request:** แท็บ Budgets แถวเป็น Location × Budget Category และแก้งบของงวดได้ในแท็บ (#811) — Khafang `8426a835`
+- **purchase-request:** แท็บ Budgets ตรงตาม design Budget Allocation และเพิ่มแท็บ Workflow (#811) — Khafang `d2af5aff`
+- **purchase-request:** budget tab drops Actual, relabels soft and hard commitment (#811) — Khafang `af4fe3dc`
+- **grn:** แท็บ JV บอกสินค้าที่ยังไม่ผูกบัญชี Inventory ให้ไปผูกก่อน (#806) — Khafang `1546ec7d`
+- **purchase-request:** แถบขั้นตอนในหน้าสร้าง PR จากเทมเพลต (#812) — Thammanoon Semapru `5e8e5775`
+- **purchase-request:** ตัวกรอง Workflow ในหน้าเลือกเทมเพลต (#810) — Thammanoon Semapru `09d178ac`
+- **purchase-request-template:** ตัวกรอง Workflow ในหน้ารายการแม่แบบ (#809) — Thammanoon Semapru `df79232c`
+- **purchase-request-template:** แสดงคอลัมน์ Created เป็นค่าเริ่มต้นแทน Created By (#809) — Thammanoon Semapru `c6c4aeac`
+- **purchase-request-template:** คอลัมน์จำนวนรายการ แสดง Updated เป็นค่าเริ่มต้น และเรียงตามแก้ล่าสุด (#809) — Thammanoon Semapru `bd5dd3bc`
+- **purchase-request:** แท็บงบประมาณในหน้าใบขอซื้อ (#804) — Khafang `e756c5ad`
+- **grn:** แจ้งเมื่อ post AP อัตโนมัติไม่สำเร็จ และให้กดลองอีกครั้งจากหน้าใบรับสินค้า (#803) — Khafang `0de8550a`
+- **dashboard:** การ์ดยอดใช้จริงเทียบงบเป็นแถบแนวนอนตาม mock (#802) — Khafang `82029850`
+- **dashboard:** ชื่อ widget ยอดใช้จริงเทียบงบประมาณ (procurement.spend-vs-budget) (#801) — Khafang `794fb460`
+- **asset:** Depreciation Run pages — pick period, preview, post, void (plan D-4) (#800) — Thammanoon Semapru `e0a5bc70`
+- **asset:** asset GL settings + E2E fixes on register detail (#799) — Thammanoon Semapru `7722abdc`
+- **asset:** หน้า Asset Register ใช้ API จริง — list, ฟอร์มร่าง, workflow, รายการชิ้นหลัง post (#799) — Thammanoon Semapru `c544e9b9`
+- **asset:** หน้า Asset Category ใช้ API จริงแทน mock (#798) — Thammanoon Semapru `41bd82f9`
+- **report:** Excel export button for Carmen-format reports (#797) — Thammanoon Semapru `dab1d404`
+- **workflow:** เงื่อนไข routing เลือกยอดตามชนิด Disposal ใช้ NBV ราคาขาย หรือราคาทุน (#795) — Thammanoon Semapru `d66c580b`
+- **workflow:** เพิ่ม workflow ชนิด Asset Register และ Asset Disposal ในหน้าตั้งค่า (#795) — Thammanoon Semapru `c603a942`
+- **user:** ติ๊กหัวคอลัมน์เลือกคลังทุกแถวที่เห็นในหน้าแก้ผู้ใช้ (#794) — Thammanoon Semapru `c1566eb5`
+- **grn-wizard:** ปุ่มข้ามหลังเลือกผู้ขาย + ยอดค้างหัวบรรทัดใช้ยอดรวมคลัง (#792) — Thammanoon Semapru `48949a5e`
+- **grn-wizard:** ลำดับใหม่ ผู้ขาย → เลือก PO → รายการรับ (สแกนในหน้า) (#792) — Thammanoon Semapru `98dc3ac0`
+- **grn-wizard:** หน้ารายการรับจัดตามสินค้า มี FOC ส่วนต่าง และเพิ่มบรรทัด PO (#792) — Thammanoon Semapru `c6788bae`
+- **grn-wizard:** ขั้นเลือกใบสั่งซื้อแบบหัวเอกสาร ค้นด้วยเลข PO (#792) — Thammanoon Semapru `4be1f75d`
+- **grn-wizard:** logic หน้ารายการจัดตามสินค้า + เทผลสแกนตาม delivery date (#792) — Thammanoon Semapru `79487dd9`
+- **store-requisition:** แม่แบบใบเบิกสินค้า + เปิดใบเบิกจากแม่แบบ (?template_id=) (#789) — Khafang `57021839`
+- **dashboard:** หน่วย % + เกจเต็ม 100 + ขึ้น "ไม่มีข้อมูล" เมื่อไม่มีค่า และชื่อ widget ชุด P2 (#788) — Khafang `6fa1dd82`
+- **dashboard:** ชื่อ dataset ใบเบิกที่รอคลังจ่าย + มูลค่าสินค้าคงคลัง และลิงก์เปิดใบเบิก (#787) — Khafang `368559ae`
+
+### Fixed
+- **pr:** ตัวกรองสกุลเงินของตารางรายการ PR โชว์ UUID แทนรหัสสกุล (#826) — Khafang `483543af`
+- **on-hand:** ปิดกล่องคงเหลือ/สั่งซื้อแล้วหน้าค้าง CPU เต็ม (#825) — Khafang `a292fdf9`
+- **store-requisition:** กล่องส่งกลับของ SR แสดง stage ก่อนหน้าจริง ไม่ใช่ stage ที่ใบเพิ่งออกมา (#824) — Khafang `0c9fd57b`
+- **price-list:** โหมดดูมีคอลัมน์ Preferred เหมือนโหมดแก้ไข (#820) — Khafang `86db194f`
+- **sr:** ทำซ้ำใบแล้วคลังต้นทาง/ปลายทางขึ้น Select Location (#818) — Khafang `25a328b6`
+- **activity:** action other ใช้ description เป็นหัวข้อแทนคำว่า Other (#817) — Thammanoon Semapru `ce804725`
+- **procurement:** รายชื่อ stage ส่งกลับของ PR/PO ผูก cache กับ stage ปัจจุบัน (#815) — Khafang `c6708517`
+- **purchase-request:** Save ของผู้อนุมัติเก็บคำตัดสินรายบรรทัดเป็นร่าง (#814) — Khafang `d6a6ba09`
+- **purchase-request:** แท็บงบประมาณลองใหม่เองเมื่อโดนตัวจำกัด request ฝั่ง client (#805) — Khafang `92f02cd9`
+- **purchase-request:** ย้ายข้อความใบ้ไปข้างปุ่ม Next ชื่อหัวไม่ตกต่ำกว่าลูกศรย้อนกลับ (#812) — Thammanoon Semapru `3ce3f89f`
+- **purchase-request:** หน้าเลือกเทมเพลตกรอง workflow ที่ backend เรียงตามแก้ล่าสุด และจัดการ์ดเต็มความกว้าง (#810) — Thammanoon Semapru `17ef83d4`
+- **purchase-request:** หน้าเลือกเทมเพลตแสดงเฉพาะเทมเพลตของ workflow ที่ผู้ใช้สร้างได้ (#807) — Thammanoon Semapru `b94c0ece`
+- **asset:** ผูกชื่อ dropdown ในฟอร์ม Asset Register และบอกเมื่อยังไม่มีหมวด (#799) — Thammanoon Semapru `44c4d223`
+- **grn-wizard:** ข้อความ error ของสแกนไม่พูดถึง "ข้ามขั้น" อีก เพราะสแกนเป็น dialog แล้ว (#792) — Thammanoon Semapru `f7d8af7c`
+- **grn-wizard:** แก้ผลรีวิวทั้งสาขา — ช่องจำนวนพิมพ์ 0/ทศนิยมได้ จัดสรรผลสแกนที่เดียว บรรทัดที่เพิ่มเองไม่ถูกเทซ้ำ เรียง PO และแสดงเหตุผลที่ใช้ไม่ได้ (#792) — Thammanoon Semapru `045a00dd`
+- **dashboard:** ป้าย "ไม่ระบุ (PO ที่ไม่ได้มาจาก PR)" + มิติประเภทเอกสาร + ชื่อ widget ใหม่ 4 ตัว (#791) — Khafang `41582172`
+- **currency:** สกุลเงินหลักของ BU เปิดดูได้อย่างเดียว ลบไม่ได้ (#779) — Khafang `47dad94f`
+
+### Changed
+- **grn-ocr:** สแกนใบส่งของเป็น dialog และส่งเฉพาะ PO ที่เลือก (#792) — Thammanoon Semapru `9f1436d0`
+
 ## [2.10.0] - 2026-12-01
 
 ### Added
