@@ -3,7 +3,7 @@ title: "เอกสารเทียบ FRD ทรัพย์สิน: ฉ�
 author: Thammanoon
 date: 2026-12-16
 branch: feature/asset-frd-gap-analysis
-cost: { minutes: 25, tokens: 222264 }
+cost: { minutes: 26, tokens: 228758 }
 id: l-15b77766
 scope: repo
 status: active
@@ -40,6 +40,7 @@ touches:
 - อายุเก็บเป็นปีจำนวนเต็มอย่างเดียว ทั้งที่หมวดและใบ Register แทน `useful_life_months`
 - วันครบอายุ = Acquire Date + จำนวนปี ใช้เป็นปลายทางของ "วันคงเหลือ" ในสูตรค่าเสื่อมรายวัน
 2026-12-16 ผู้ใช้ตัดสิน: ทรัพย์สินที่อายุเป็นเดือนไม่ลงตัวปี (เช่น 30 เดือน) ในข้อมูลเดิมหรือยอดยกมาจาก Carmen4 ถือว่าเป็น error ต้องปรับให้อยู่ในรูปปีเท่านั้น ระบบไม่ปัดหรือแปลงให้เอง ค่าที่หาร 12 ลงตัวแปลงเป็นปีได้ตรง ๆ
+2026-12-16 ผู้ใช้ตัดสิน: รหัสบัญชี 3 ขา (Asset Cost, Accumulated Depreciation, Depreciation Expense) สืบทอดจาก Asset Category แบบ read-only แก้ที่ทรัพย์สินไม่ได้ ส่วน Cost Center และ Dimension ตั้งแยกอิสระในแต่ละขา เช่น Asset Cost กับ Accum. Depre ลง CC GEN ส่วน Depreciation Expense ลง CC ของแผนกเจ้าของ (601 Engineering, 503 IT)
 
 ## Watch out
 - Doc ไม่บอกว่าใครแก้ dropdown และไม่มีคอมเมนต์ ยังไม่ชัดว่า "ตาม FRD" เป็นการตัดสินใจจริงหรือร่าง ถ้าเป็นการตัดสินใจ learning เดิม "ให้ปรับ FRD เข้าโครงที่มีอยู่" ต้องถูกแทน
@@ -90,6 +91,11 @@ In the code:
 - ต้องนับก่อน migrate ว่าบน dev/UAT/prod มีค่าที่ไม่ลงตัวกี่แถว
 
 - doc แถว "อายุใช้งาน" · Claude Doc rev 52
+- ตอนนี้ใบ Register มี dimension ชุดเดียว (`tb_asset_register_dimension`, `tb_asset_dimension`) และ JV ค่าเสื่อมรวมยอดต่อหมวด (`buildDepreciationJvLines`) — ต้องแยกบรรทัด JV ตาม CC/dimension ของขา expense ด้วย ไม่งั้นแยก CC ไม่ได้
+- ยังไม่ตัดสินว่า CC/dimension ต่อขาตั้งที่ใบ Register (ทุกชิ้นเหมือนกัน) หรือต่อชิ้น และโอนย้ายแผนกต้องเปลี่ยน CC ขา expense ตามไหม
+
+- backend asset-depreciation.logic.ts `buildDepreciationJvLines`, asset-register.posting.ts `buildRegisterJvLines`; schema tb_asset_category (asset_account_id, accum_dep_account_id, dep_expense_account_id)
+- doc แถว "บัญชี 3 ตัว" · Claude Doc rev 64
 
 ## Tried and ruled out
 - เปลี่ยนทุกอย่างเป็นล็อตตาม FRD (ชิ้นมี serial = ล็อตจำนวน 1): ต้องรื้อ posting, depreciation run, void และข้อมูลที่มีอยู่ โดยไม่ได้อะไรเพิ่มจากการแยกตามหมวด
@@ -101,3 +107,5 @@ In the code:
 - อัตราคงที่ (ทุน − ซาก) ÷ (ปี × 365): ผู้ใช้เปลี่ยนเป็นคิดใหม่จาก NBV ทุกเดือน
 - ปีจำนวนเต็มตาม FRD: ยกเลิก เพราะผู้ใช้ต้องการระบุเป็นเดือนได้ (ถ้าอ่านเจอ learning ส่วนก่อนหน้าที่บอกปีจำนวนเต็ม ให้ถือส่วนนี้แทน)
 - ปัดเป็นปีอัตโนมัติ (เช่น 30 → 2 หรือ 3 ปี): ไม่ทำ เพราะเปลี่ยนค่าเสื่อมโดยผู้ใช้ไม่รู้
+- บัญชีเก็บที่ทรัพย์สินแก้ได้ตาม FRD: ไม่เอา บัญชีมาจากหมวดเท่านั้น
+- dimension ชุดเดียวต่อใบแบบปัจจุบัน: ไม่พอ เพราะค่าเสื่อมต้องลงแผนกเจ้าของขณะที่ทุนลง GEN
