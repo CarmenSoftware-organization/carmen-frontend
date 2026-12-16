@@ -234,13 +234,23 @@ export const PERMISSIONS = {
       view: "accounting.ar.view",
       void: "accounting.ar.void",
     },
-    // gateway asset-register: submit needs view, void needs void (resource `accounting.asset`)
+    // gateway asset-register: submit needs view, void needs void, transfer needs transfer (resource `accounting.asset`)
     // gateway asset-depreciation: reads need view, post needs post, void needs void
     asset: {
       view: "accounting.asset.view",
       post: "accounting.asset.post",
       void: "accounting.asset.void",
+      transfer: "accounting.asset.transfer",
     },
+    // gateway asset-pre-register: reads need view, import needs import, register needs create, void/unvoid need void
+    asset_pre_register: {
+      view: "accounting.asset.pre_register.view",
+      import: "accounting.asset.pre_register.import",
+      create: "accounting.asset.pre_register.create",
+      void: "accounting.asset.pre_register.void",
+    },
+    // gateway asset-group: reads need view (incl. available-units), update also covers add/remove members
+    asset_group: crud("accounting.asset.group"),
     gl_jv_template: {
       ...crud("accounting.gl.jv_template"),
       generate: "accounting.gl.jv_template.generate",

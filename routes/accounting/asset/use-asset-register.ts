@@ -8,7 +8,13 @@ import { fetchAllPages } from "@/lib/fetch-all-pages";
 import { ApiError } from "@/lib/api-error";
 import { buildUrl } from "@/lib/build-query-string";
 import { httpClient } from "@/lib/http-client";
-import type { AssetDepreciationMethod } from "@/types/accounting-master";
+import { ASSET_QUERY_KEYS } from "@/routes/accounting/asset/asset-query-keys";
+import type {
+  AssetCategoryLeg,
+  AssetCategoryLegKey,
+  AssetDepreciationMethod,
+} from "@/types/accounting-master";
+import type { DimensionPayload } from "@/types/gl-dimension";
 import type { PaginatedResponse, ParamsDto } from "@/types/params";
 
 /** สถานะใบ Register — ชุดเดียวกับ AP/AR (`enum_asset_register_status`) */
@@ -36,7 +42,7 @@ export type AssetRegisterWorkflowAction = "approve" | "reject" | "sendback";
 /** เงินจาก backend มาเป็น number (zod coerce) — รับ string ไว้ด้วยกันเผื่อ proxy */
 type Amount = number | string;
 
-const QUERY_KEY = "asset-register";
+const QUERY_KEY = ASSET_QUERY_KEYS.register;
 
 /** ชิ้นสินทรัพย์ (Asset No.) — ว่างจนกว่าใบจะ post */
 export interface AssetRegisterUnit {
@@ -60,20 +66,44 @@ export interface AssetRegisterRow {
   asset_category_code?: string;
   asset_category_name?: string;
   quantity: number;
+  /** unit = หนึ่งชิ้นหนึ่ง Asset No. · lot = ล็อตเดียวถือจำนวน (ตัดจำหน่ายบางส่วนได้) */
+  asset_category_tracking_mode?: "unit" | "lot";
   currency_code: string;
   base_currency_code: string;
   total_amount: Amount;
   base_total_amount: Amount;
   source_doc_ref?: string | null;
+  /** วันที่ได้มา (ISO) — ฐานของวันสิ้นอายุ */
+  acquire_date?: string | null;
+  /** อายุเป็นปีเต็มจากหมวด — null = ไม่ใช่ปีเต็มหรือไม่คิดค่าเสื่อม */
+  useful_life_years?: number | null;
+  holder_name?: string | null;
+  /** วันที่โอนย้ายล่าสุด (ISO) — null/ไม่มี = ยังไม่เคยโอน */
+  last_transfer_date?: string | null;
+  /** snapshot รหัส/ชื่อของ Asset Location / Asset Department ตอนบันทึก */
+  department_code?: string | null;
+  department_name?: string | null;
+  location_code?: string | null;
+  location_name?: string | null;
 }
 
 export interface AssetRegisterDocument extends AssetRegisterRow {
   created_by_id?: string | null;
   doc_version?: number | null;
   description?: string | null;
+  /** @deprecated ฝั่ง backend ยังส่งมาเพื่อความเข้ากันได้ — FE ใช้ `useful_life_years` */
   useful_life_months?: number | null;
   depreciation_method: AssetDepreciationMethod;
-  depreciation_start_date?: string | null;
+  /** ธงคิดค่าเสื่อมของหมวด — ถ้า backend ไม่ส่ง FE ใช้ `depreciation_method !== "none"` */
+  calc_depre?: boolean;
+  invoice_date?: string | null;
+  invoice_no?: string | null;
+  vendor_name?: string | null;
+  barcode?: string | null;
+  specification?: string | null;
+  asset_location_id?: string | null;
+  asset_department_id?: string | null;
+  legs?: Record<AssetCategoryLegKey, AssetCategoryLeg>;
   currency_id: string;
   exchange_rate: Amount;
   base_currency_id: string;
@@ -82,12 +112,6 @@ export interface AssetRegisterDocument extends AssetRegisterRow {
   salvage_value: Amount;
   opening_accum_dep: Amount;
   opening_as_of_date?: string | null;
-  department_id?: string | null;
-  department_code?: string | null;
-  department_name?: string | null;
-  location_id?: string | null;
-  location_code?: string | null;
-  location_name?: string | null;
   gl_jv_id?: string | null;
   gl_jv_no?: string | null;
   posted_at?: string | null;
@@ -108,7 +132,8 @@ export interface AssetRegisterDocument extends AssetRegisterRow {
 
 /**
  * body ของ create / update — `undefined` = คงค่าเดิม · `null` = ล้างค่า / ให้ backend คิดค่าเริ่มต้น
- * (`salvage_value: null` = ใช้ salvage_rate ของหมวด · `exchange_rate: null` = เรตล่าสุดของสกุลเงิน)
+ * (`exchange_rate: null` = เรตล่าสุดของสกุลเงิน) · อายุ ซาก วิธีและวันเริ่มคิดค่าเสื่อมไม่รับจากผู้เรียก
+ * backend คัดลอกจากหมวดเสมอ · `legs` ที่ส่งจะแทนที่ทั้งขานั้น
  */
 export interface AssetRegisterPayload {
   doc_version?: number;
@@ -120,17 +145,24 @@ export interface AssetRegisterPayload {
   source_doc_ref?: string | null;
   asset_category_id: string;
   quantity: number;
-  useful_life_months?: number | null;
-  depreciation_method?: AssetDepreciationMethod;
-  depreciation_start_date?: string | null;
+  acquire_date: string;
+  invoice_date?: string | null;
+  invoice_no?: string | null;
+  vendor_name?: string | null;
+  holder_name?: string | null;
+  barcode?: string | null;
+  specification?: string | null;
+  asset_location_id: string;
+  asset_department_id: string;
+  legs?: Record<
+    AssetCategoryLegKey,
+    { cost_center_id: string | null; dimensions: DimensionPayload[] }
+  >;
   currency_id?: string | null;
   exchange_rate?: number | null;
   unit_cost: number;
-  salvage_value?: number | null;
   opening_accum_dep?: number | null;
   opening_as_of_date?: string | null;
-  department_id?: string | null;
-  location_id?: string | null;
 }
 
 async function readRegister(url: string) {
@@ -152,11 +184,14 @@ async function fetchAssetRegisters(
   return body;
 }
 
-export function useAssetRegisters(params: ParamsDto) {
+export function useAssetRegisters(
+  params: ParamsDto,
+  options?: { readonly enabled?: boolean },
+) {
   const bu = useBuCode();
   return useQuery({
     queryKey: [QUERY_KEY, bu, "list", params],
-    enabled: !!bu,
+    enabled: !!bu && (options?.enabled ?? true),
     queryFn: () => fetchAssetRegisters(bu!, params),
   });
 }
@@ -227,8 +262,101 @@ export function useDeleteAssetRegister() {
       httpClient.delete(
         `${API_ENDPOINTS.ASSET_REGISTER_LIST(bu)}/${encodeURIComponent(id)}`,
       ),
-    invalidateKeys: [QUERY_KEY],
+    invalidateKeys: [
+      QUERY_KEY,
+      ASSET_QUERY_KEYS.preRegister,
+      ASSET_QUERY_KEYS.group,
+    ],
     errorMessage: "Unable to delete asset register",
+    meta: { preferServerMessage: true },
+  });
+}
+
+/** แถวปลายทางของการ Copy — หนึ่งแถว = ฉบับร่างใหม่หนึ่งใบ (backend รับ 1–50 แถว) */
+export interface AssetRegisterCopyRow {
+  asset_location_id: string;
+  asset_department_id: string;
+  holder_name?: string | null;
+}
+
+/** จำนวนใบสูงสุดต่อการ Copy หนึ่งครั้ง — ตรงกับ backend */
+export const ASSET_REGISTER_MAX_COPIES = 50;
+
+export function useCopyAssetRegister() {
+  return useApiMutation<
+    { id: string; copies: AssetRegisterCopyRow[] },
+    { data: { id: string; code: string }[] }
+  >({
+    mutationFn: ({ id, copies }, bu) =>
+      httpClient.post(
+        `${API_ENDPOINTS.ASSET_REGISTER_LIST(bu)}/${encodeURIComponent(id)}/copy`,
+        { copies },
+      ),
+    invalidateKeys: [QUERY_KEY],
+    errorMessage: "Unable to copy asset register",
+    meta: { preferServerMessage: true },
+  });
+}
+
+/** ข้อมูลย่อ Asset Location / Department ในประวัติการโอน */
+export interface AssetTransferMasterRef {
+  id: string;
+  code: string;
+  name: string;
+}
+
+/** หนึ่งรายการโอนย้ายของใบ Register — ต้นทางเป็น null ได้เมื่อใบไม่เคยมีค่าเดิม */
+export interface AssetRegisterTransfer {
+  id: string;
+  asset_register_id: string;
+  transfer_date: string;
+  from_asset_location: AssetTransferMasterRef | null;
+  to_asset_location: AssetTransferMasterRef;
+  from_asset_department: AssetTransferMasterRef | null;
+  to_asset_department: AssetTransferMasterRef;
+  from_holder_name: string | null;
+  to_holder_name: string | null;
+  reason: string;
+  created_at?: string | null;
+  created_by_id?: string | null;
+}
+
+/** body การโอน — ทั้งใบ (ทุกชิ้น) ย้ายไปที่ใหม่ที่เดียว · CC/dimension ไม่เปลี่ยน */
+export interface AssetRegisterTransferPayload {
+  transfer_date: string;
+  asset_location_id: string;
+  asset_department_id: string;
+  holder_name?: string | null;
+  reason: string;
+  doc_version?: number;
+}
+
+export function useAssetRegisterTransfers(id: string | undefined) {
+  const bu = useBuCode();
+  return useQuery({
+    queryKey: [QUERY_KEY, bu, "transfers", id],
+    enabled: !!bu && !!id,
+    queryFn: async (): Promise<AssetRegisterTransfer[]> => {
+      const body = await readRegister(
+        `${API_ENDPOINTS.ASSET_REGISTER_LIST(bu!)}/${encodeURIComponent(id!)}/transfers`,
+      );
+      if (!Array.isArray(body.data))
+        throw new Error("Invalid asset register transfers response");
+      return body.data;
+    },
+  });
+}
+
+export function useTransferAssetRegister() {
+  return useApiMutation<AssetRegisterTransferPayload & { id: string }>({
+    mutationFn: ({ id, ...body }, bu) =>
+      httpClient.post(
+        `${API_ENDPOINTS.ASSET_REGISTER_LIST(bu)}/${encodeURIComponent(id)}/transfer`,
+        body,
+      ),
+    // key ร่วมของโมดูล — ใบ (document) และประวัติโอน (transfers) รีเฟรชพร้อมกัน
+    invalidateKeys: [QUERY_KEY],
+    errorMessage: "Unable to transfer asset register",
     meta: { preferServerMessage: true },
   });
 }
@@ -250,7 +378,11 @@ export function useAssetRegisterAction() {
         `${API_ENDPOINTS.ASSET_REGISTER_LIST(bu)}/${encodeURIComponent(id)}/${action}`,
         body,
       ),
-    invalidateKeys: [QUERY_KEY],
+    invalidateKeys: [
+      QUERY_KEY,
+      ASSET_QUERY_KEYS.preRegister,
+      ASSET_QUERY_KEYS.group,
+    ],
     errorMessage: "Unable to update asset register status",
     meta: { preferServerMessage: true },
   });

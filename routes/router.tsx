@@ -175,6 +175,16 @@ export const router = createBrowserRouter([
                   import("./config/asset-category/asset-category.route"),
               },
               {
+                path: "asset-location",
+                lazy: () =>
+                  import("./config/asset-location/asset-location.route"),
+              },
+              {
+                path: "asset-department",
+                lazy: () =>
+                  import("./config/asset-department/asset-department.route"),
+              },
+              {
                 path: "title-master",
                 lazy: () => import("./config/title-master/title-master.route"),
               },
@@ -1194,6 +1204,11 @@ export const router = createBrowserRouter([
                   import("./accounting/dashboard/accounting-dashboard.route"),
               },
               {
+                path: "pre-register",
+                lazy: () =>
+                  import("./accounting/asset/asset-pre-register-list.route"),
+              },
+              {
                 path: "register",
                 lazy: () =>
                   import("./accounting/asset/asset-register-list.route"),
@@ -1216,12 +1231,21 @@ export const router = createBrowserRouter([
               {
                 path: "disposal",
                 lazy: () =>
-                  import("./accounting/documents/accounting-document-list.route"),
+                  import("./accounting/asset/asset-disposal-list.route"),
               },
               {
                 path: "disposal/:id",
                 lazy: () =>
-                  import("./accounting/documents/accounting-document-detail.route"),
+                  import("./accounting/asset/asset-disposal-detail.route"),
+              },
+              {
+                path: "group",
+                lazy: () => import("./accounting/asset/asset-group-list.route"),
+              },
+              {
+                path: "group/:id",
+                lazy: () =>
+                  import("./accounting/asset/asset-group-detail.route"),
               },
             ],
           },

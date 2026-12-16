@@ -17,6 +17,7 @@ import {
 import { SettingField } from "@/components/share/setting-field";
 import { cn } from "@/lib/utils";
 import type { BusinessUnitConfigItem } from "@/types/business-unit";
+import { ConfigAccountListField } from "./config-account-list-field";
 import type { BusinessSettingFormValues } from "./company-profile-form-schema";
 
 type Form = UseFormReturn<BusinessSettingFormValues>;
@@ -397,12 +398,28 @@ export function ConfigField({
   const isBool = item.datatype === "boolean";
   const isEnum = item.datatype === "enum" && options != null;
   const isNumber = item.datatype === "number";
+  const isAccountList = item.datatype === "account-list";
   const name = `config.${index}.value` as FormName;
   const error = form.formState.errors.config?.[index]?.value?.message;
   const displayLabel = label ?? item.label;
 
   let control: React.ReactNode;
-  if (!editing) {
+  if (isAccountList) {
+    control = (
+      <Controller
+        control={form.control}
+        name={name}
+        render={({ field }) => (
+          <ConfigAccountListField
+            id={name}
+            editing={editing}
+            value={typeof field.value === "string" ? field.value : ""}
+            onChange={field.onChange}
+          />
+        )}
+      />
+    );
+  } else if (!editing) {
     let displayValue: string;
     let muted = false;
     if (isBool) {

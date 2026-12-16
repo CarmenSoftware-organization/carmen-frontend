@@ -31,34 +31,43 @@ import {
   FieldSelect,
 } from "@/components/ui/field";
 import { SelectContent, SelectItem } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { LineDimensionStrip } from "@/components/dimension/line-dimension-strip";
+import { LookupCostCenter } from "@/components/lookup/lookup-cost-center";
+import { useGlDimensions } from "@/hooks/use-gl-dimensions";
+import { toDimensionPayload } from "@/lib/dimension-payload";
+import type { DimensionRef } from "@/types/gl-dimension";
 import { StatusSwitch } from "@/components/ui/status-switch";
 import { LookupChartOfAccount } from "@/components/lookup/lookup-chart-of-account";
 import { indexColumn } from "@/components/ui/data-grid/columns";
 import type {
   AssetCategoryAccountRef,
+  AssetCategoryLegKey,
   AssetCategoryMaster,
   AssetCategoryPayload,
-  AssetDepreciationMethod,
+  AssetTrackingMode,
 } from "@/types/accounting-master";
 import { assetCategoryCrud } from "./use-asset-category";
 
 // หมวดสินทรัพย์ต่อ BU มีหลักสิบ — ดึงหน้าเดียว 100 แถว และค้นฝั่ง server
 const LIST_PARAMS = { page: 1, perpage: 100, sort: "code:asc" } as const;
 
-const METHOD_LABEL: Record<AssetDepreciationMethod, string> = {
-  straight_line: "Straight-line",
-  declining_balance: "Declining balance",
-  none: "No depreciation (land)",
+const TRACKING_LABEL: Record<AssetTrackingMode, string> = {
+  unit: "Unit",
+  lot: "Lot",
 };
+
+const LEGS: { key: AssetCategoryLegKey; label: string }[] = [
+  { key: "asset_cost", label: "Asset Cost" },
+  { key: "accum_dep", label: "Accumulated Depreciation" },
+  { key: "dep_expense", label: "Depreciation Expense" },
+];
+
+/** ซากต่อชิ้นตั้งต้น (บาท) ตาม FRD */
+const DEFAULT_SALVAGE = 1;
 
 function accountLabel(ref?: AssetCategoryAccountRef | null): string {
   return ref ? `${ref.code} · ${ref.description_1}` : "—";
-}
-
-function formatLife(months?: number | null): string {
-  if (!months) return "—";
-  const years = months / 12;
-  return Number.isInteger(years) ? `${years} yrs` : `${months} mo`;
 }
 
 export default function AssetCategoryPage() {
@@ -116,16 +125,32 @@ export default function AssetCategoryPage() {
         ),
       },
       {
-        accessorKey: "depreciation_method",
-        header: "Method",
-        cell: ({ row }) => METHOD_LABEL[row.original.depreciation_method],
+        accessorKey: "useful_life_years",
+        header: "Life (yrs)",
+        cell: ({ row }) => {
+          const { calc_depre, useful_life_years, invalid_life_count } =
+            row.original;
+          return (
+            <div className="flex flex-col gap-0.5">
+              <span>
+                {calc_depre && useful_life_years ? useful_life_years : "—"}
+              </span>
+              {(invalid_life_count ?? 0) > 0 && (
+                <span className="text-warning-ink text-xs">
+                  {invalid_life_count} items have a life that is not whole
+                  years
+                </span>
+              )}
+            </div>
+          );
+        },
       },
       {
-        accessorKey: "useful_life_months",
-        header: "Useful Life",
+        accessorKey: "calc_depre",
+        header: "Calc Depre",
         cell: ({ row }) => (
           <Badge data-standard-chip="" variant="outline" size="sm">
-            {formatLife(row.original.useful_life_months)}
+            {row.original.calc_depre ? "Yes" : "No"}
           </Badge>
         ),
       },
@@ -181,8 +206,8 @@ export default function AssetCategoryPage() {
     widths: {
       code: 120,
       name: 180,
-      depreciation_method: 140,
-      useful_life_months: 110,
+      useful_life_years: 200,
+      calc_depre: 110,
       asset_account_id: 180,
       accum_dep_account_id: 180,
       dep_expense_account_id: 180,
@@ -193,7 +218,7 @@ export default function AssetCategoryPage() {
       "dep_expense_account_id",
       "accum_dep_account_id",
       "asset_account_id",
-      "depreciation_method",
+      "calc_depre",
     ],
   });
 
@@ -208,7 +233,7 @@ export default function AssetCategoryPage() {
   return (
     <ListPageShell
       title="Asset Categories"
-      description="Fixed asset categories, default useful life and depreciation method, and the GL accounts asset documents post to"
+      description="Fixed asset categories, default useful life in whole years, salvage per unit, and the GL accounts, cost centers and dimensions asset documents post to"
       toolbar={
         <SearchInput
           defaultValue={search}
@@ -230,7 +255,7 @@ export default function AssetCategoryPage() {
         <span className="text-muted-foreground">
           Each asset category specifies the Asset Cost (BS), Accumulated
           Depreciation (contra-asset BS), and Depreciation Expense (P&L)
-          accounts. Land uses no depreciation and needs only the cost account.
+          accounts. Categories that do not depreciate (e.g. land) need only the cost account.
         </span>
       </div>
       {listQuery.isError && (
@@ -247,8 +272,8 @@ export default function AssetCategoryPage() {
         labels={{
           code: "Category Code",
           name: "Name",
-          depreciation_method: "Method",
-          useful_life_months: "Useful Life",
+          useful_life_years: "Life (yrs)",
+          calc_depre: "Calc Depre",
           asset_account_id: "Asset Cost A/C",
           accum_dep_account_id: "Accum Dep A/C",
           dep_expense_account_id: "Dep Expense A/C",
@@ -306,6 +331,25 @@ export default function AssetCategoryPage() {
   );
 }
 
+interface LegState {
+  costCenterId: string | null;
+  dimensions: DimensionRef[];
+}
+
+type LegsState = Record<AssetCategoryLegKey, LegState>;
+
+function initialLegs(item: AssetCategoryMaster | null): LegsState {
+  const from = (key: AssetCategoryLegKey): LegState => ({
+    costCenterId: item?.legs?.[key]?.cost_center_id ?? null,
+    dimensions: item?.legs?.[key]?.dimensions ?? [],
+  });
+  return {
+    asset_cost: from("asset_cost"),
+    accum_dep: from("accum_dep"),
+    dep_expense: from("dep_expense"),
+  };
+}
+
 function AssetCategoryDialog({
   open,
   readOnly = false,
@@ -324,14 +368,15 @@ function AssetCategoryDialog({
   const [code, setCode] = useState(item?.code ?? "");
   const [name, setName] = useState(item?.name ?? "");
   const [nameLocal, setNameLocal] = useState(item?.name_local ?? "");
-  const [method, setMethod] = useState<AssetDepreciationMethod>(
-    item?.depreciation_method ?? "straight_line",
+  const [calcDepre, setCalcDepre] = useState(item?.calc_depre ?? true);
+  const [lifeYears, setLifeYears] = useState<number | "">(
+    item?.useful_life_years ?? 5,
   );
-  const [lifeMonths, setLifeMonths] = useState<number | "">(
-    item?.useful_life_months ?? 60,
+  const [salvage, setSalvage] = useState<number | "">(
+    Number(item?.salvage_value ?? DEFAULT_SALVAGE),
   );
-  const [salvageRate, setSalvageRate] = useState<number>(
-    item?.salvage_rate ?? 0,
+  const [tracking, setTracking] = useState<AssetTrackingMode>(
+    item?.tracking_mode ?? "unit",
   );
   // picker ใช้ "รหัสบัญชี" เป็น value แต่ API ต้องการ id — เก็บทั้งคู่
   const [assetAcc, setAssetAcc] = useState({
@@ -346,18 +391,48 @@ function AssetCategoryDialog({
     code: item?.tb_dep_expense_account?.code ?? "",
     id: item?.dep_expense_account_id ?? "",
   });
+  const [legs, setLegs] = useState<LegsState>(() => initialLegs(item));
   const [active, setActive] = useState(item?.is_active ?? true);
+  const dimensionsQuery = useGlDimensions();
 
-  const isLand = method === "none";
-  const lifeValid = isLand || (typeof lifeMonths === "number" && lifeMonths > 0);
+  const lifeValid =
+    !calcDepre ||
+    (typeof lifeYears === "number" && Number.isInteger(lifeYears) && lifeYears >= 1);
   const accountsValid =
-    !!assetAcc.id && (isLand || (!!accumDepAcc.id && !!depExpAcc.id));
+    !!assetAcc.id && (!calcDepre || (!!accumDepAcc.id && !!depExpAcc.id));
   const canSave =
-    !!code.trim() && !!name.trim() && lifeValid && accountsValid && !saving;
+    !!code.trim() &&
+    !!name.trim() &&
+    lifeValid &&
+    accountsValid &&
+    typeof salvage === "number" &&
+    !saving;
+
+  const visibleLegs = LEGS.filter((leg) => calcDepre || leg.key === "asset_cost");
+  const accountFor = (key: AssetCategoryLegKey) =>
+    key === "asset_cost" ? assetAcc : key === "accum_dep" ? accumDepAcc : depExpAcc;
+  const setAccountFor = (
+    key: AssetCategoryLegKey,
+    value: { code: string; id: string },
+  ) =>
+    key === "asset_cost"
+      ? setAssetAcc(value)
+      : key === "accum_dep"
+        ? setAccumDepAcc(value)
+        : setDepExpAcc(value);
+  const patchLeg = (key: AssetCategoryLegKey, patch: Partial<LegState>) =>
+    setLegs((prev) => ({ ...prev, [key]: { ...prev[key], ...patch } }));
+  // ซ่อน dimension ที่ปิดใช้งาน เว้นแต่ขานั้นมีค่าบันทึกไว้แล้ว
+  const dimensionsFor = (key: AssetCategoryLegKey) =>
+    (dimensionsQuery.data ?? []).filter(
+      (d) =>
+        d.is_active ||
+        legs[key].dimensions.some((ref) => ref.dimension_id === d.id),
+    );
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="@container max-h-[90dvh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="@container max-h-[90dvh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>
             {readOnly
@@ -367,8 +442,9 @@ function AssetCategoryDialog({
                 : "Add Asset Category"}
           </DialogTitle>
           <DialogDescription>
-            Defaults copied to each Asset Register line, and the GL accounts
-            used for posting. Changes apply to documents created afterwards.
+            Defaults copied to each Asset Register line, and the GL accounts,
+            cost centers and dimensions used for posting. Changes apply to
+            documents created afterwards.
           </DialogDescription>
         </DialogHeader>
         <fieldset
@@ -383,30 +459,10 @@ function AssetCategoryDialog({
               id="ast-code"
               value={code}
               disabled={!!item}
-              maxLength={20}
+              maxLength={10}
               placeholder="e.g. FFE, VEH, BLDG"
               onChange={(e) => setCode(e.target.value.toUpperCase())}
             />
-          </Field>
-          <Field>
-            <FieldLabel required>Depreciation Method</FieldLabel>
-            <FieldSelect
-              value={method}
-              onValueChange={(value) =>
-                setMethod(value as AssetDepreciationMethod)
-              }
-              disabled={readOnly}
-            >
-              <SelectContent>
-                {(Object.keys(METHOD_LABEL) as AssetDepreciationMethod[]).map(
-                  (key) => (
-                    <SelectItem key={key} value={key}>
-                      {METHOD_LABEL[key]}
-                    </SelectItem>
-                  ),
-                )}
-              </SelectContent>
-            </FieldSelect>
           </Field>
           <Field>
             <FieldLabel htmlFor="ast-name" required>
@@ -430,96 +486,137 @@ function AssetCategoryDialog({
               onChange={(e) => setNameLocal(e.target.value)}
             />
           </Field>
-          {!isLand && (
-            <>
-              <Field>
-                <FieldLabel htmlFor="ast-life" required>
-                  Useful Life (Months)
-                </FieldLabel>
-                <FieldInput
-                  id="ast-life"
-                  type="number"
-                  min={1}
-                  step={1}
-                  value={lifeMonths}
-                  onChange={(e) =>
-                    setLifeMonths(
-                      e.target.value === ""
-                        ? ""
-                        : Math.max(0, Math.trunc(Number(e.target.value))),
-                    )
-                  }
-                />
-                {typeof lifeMonths === "number" && lifeMonths > 0 && (
-                  <span className="text-muted-foreground text-xs">
-                    = {(lifeMonths / 12).toFixed(lifeMonths % 12 ? 1 : 0)}{" "}
-                    years
-                  </span>
+          <Field>
+            <FieldLabel>Tracking</FieldLabel>
+            <FieldSelect
+              value={tracking}
+              onValueChange={(value) => setTracking(value as AssetTrackingMode)}
+              disabled={readOnly}
+            >
+              <SelectContent>
+                {(Object.keys(TRACKING_LABEL) as AssetTrackingMode[]).map(
+                  (key) => (
+                    <SelectItem key={key} value={key}>
+                      {TRACKING_LABEL[key]}
+                    </SelectItem>
+                  ),
                 )}
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="ast-salvage">Salvage Value (%)</FieldLabel>
-                <FieldInput
-                  id="ast-salvage"
-                  type="number"
-                  min={0}
-                  max={100}
-                  step={0.01}
-                  value={salvageRate}
-                  onChange={(e) =>
-                    setSalvageRate(
-                      Math.min(100, Math.max(0, Number(e.target.value) || 0)),
-                    )
-                  }
-                />
-              </Field>
-            </>
+              </SelectContent>
+            </FieldSelect>
+          </Field>
+          <div className="flex items-center justify-between gap-3 rounded-md border p-2 @md:col-span-2">
+            <div>
+              <label htmlFor="ast-calc-depre" className="text-sm font-semibold">
+                Calc Depreciation
+              </label>
+              <p className="text-muted-foreground text-xs">
+                Turn off for assets that do not depreciate (e.g. land).
+              </p>
+            </div>
+            <Switch
+              id="ast-calc-depre"
+              checked={calcDepre}
+              onCheckedChange={setCalcDepre}
+              disabled={readOnly}
+            />
+          </div>
+          {calcDepre && (
+            <Field>
+              <FieldLabel htmlFor="ast-life" required>
+                Useful Life (Years)
+              </FieldLabel>
+              <FieldInput
+                id="ast-life"
+                type="number"
+                min={1}
+                step={1}
+                value={lifeYears}
+                onChange={(e) =>
+                  setLifeYears(
+                    e.target.value === ""
+                      ? ""
+                      : Math.max(0, Math.trunc(Number(e.target.value))),
+                  )
+                }
+              />
+            </Field>
           )}
-          <Field className="@md:col-span-2">
-            <FieldLabel required>
-              Asset Cost Account (Balance Sheet Asset)
+          <Field>
+            <FieldLabel htmlFor="ast-salvage" required>
+              Salvage per Unit (Baht)
             </FieldLabel>
-            <LookupChartOfAccount
-              value={assetAcc.code}
-              category="asset"
-              demoFallback={false}
-              readOnly={readOnly}
-              placeholder="Select asset cost account"
-              onValueChange={(value, account) =>
-                setAssetAcc({ code: value, id: account?.id ?? "" })
+            <FieldInput
+              id="ast-salvage"
+              type="number"
+              min={0}
+              step={0.01}
+              value={salvage}
+              onChange={(e) =>
+                setSalvage(
+                  e.target.value === ""
+                    ? ""
+                    : Math.max(0, Number(e.target.value)),
+                )
               }
             />
           </Field>
-          {!isLand && (
-            <>
-              <Field>
-                <FieldLabel required>Accumulated Dep A/C</FieldLabel>
-                <LookupChartOfAccount
-                  value={accumDepAcc.code}
-                  category="asset"
-                  demoFallback={false}
-                  readOnly={readOnly}
-                  placeholder="Select accumulated dep account"
-                  onValueChange={(value, account) =>
-                    setAccumDepAcc({ code: value, id: account?.id ?? "" })
-                  }
-                />
-              </Field>
-              <Field>
-                <FieldLabel required>Dep Expense A/C</FieldLabel>
-                <LookupChartOfAccount
-                  value={depExpAcc.code}
-                  category="expense"
-                  demoFallback={false}
-                  readOnly={readOnly}
-                  placeholder="Select depreciation expense account"
-                  onValueChange={(value, account) =>
-                    setDepExpAcc({ code: value, id: account?.id ?? "" })
-                  }
-                />
-              </Field>
-            </>
-          )}
+          <div className="grid gap-3 @md:col-span-2">
+            {visibleLegs.map((leg) => {
+              const account = accountFor(leg.key);
+              return (
+                <section
+                  key={leg.key}
+                  className="grid gap-3 rounded-md border p-3 @md:grid-cols-2"
+                >
+                  <h3 className="text-sm font-semibold @md:col-span-2">
+                    {leg.label}
+                  </h3>
+                  <Field>
+                    <FieldLabel required>Account</FieldLabel>
+                    <LookupChartOfAccount
+                      value={account.code}
+                      category={leg.key === "dep_expense" ? "expense" : "asset"}
+                      demoFallback={false}
+                      readOnly={readOnly}
+                      placeholder={`Select ${leg.label.toLowerCase()} account`}
+                      onValueChange={(value, acc) =>
+                        setAccountFor(leg.key, {
+                          code: value,
+                          id: acc?.id ?? "",
+                        })
+                      }
+                    />
+                  </Field>
+                  <Field>
+                    <FieldLabel>Cost Center</FieldLabel>
+                    <LookupCostCenter
+                      value={legs[leg.key].costCenterId}
+                      allowDeselect
+                      modal
+                      disabled={readOnly}
+                      onValueChange={(id) =>
+                        patchLeg(leg.key, { costCenterId: id })
+                      }
+                    />
+                  </Field>
+                  {dimensionsFor(leg.key).length > 0 && (
+                    <Field className="@md:col-span-2">
+                      <FieldLabel>Dimensions</FieldLabel>
+                      <LineDimensionStrip
+                        dimensions={dimensionsFor(leg.key)}
+                        value={legs[leg.key].dimensions}
+                        onChange={(next) =>
+                          patchLeg(leg.key, { dimensions: next })
+                        }
+                        readOnly={readOnly}
+                        rowLabel={leg.label}
+                      />
+                    </Field>
+                  )}
+                </section>
+              );
+            })}
+          </div>
           <div className="@md:col-span-2">
             <StatusSwitch
               id="asset-category-active"
@@ -535,21 +632,32 @@ function AssetCategoryDialog({
           {!readOnly && (
             <Button
               disabled={!canSave}
-              onClick={() =>
+              onClick={() => {
+                // ขาที่ส่งแทนที่ทั้งขา — ส่งครบสามขาเสมอ (ขาที่ซ่อนส่งตามค่าที่ถืออยู่)
+                const payloadLeg = (key: AssetCategoryLegKey) => ({
+                  cost_center_id: legs[key].costCenterId,
+                  dimensions: toDimensionPayload(legs[key].dimensions),
+                });
                 onSave({
                   code: code.trim(),
                   name: name.trim(),
                   name_local: nameLocal.trim() || null,
-                  depreciation_method: method,
-                  // ที่ดินไม่คิดค่าเสื่อม — backend ล้างช่องเหล่านี้เองอยู่แล้ว ส่ง null ให้ตรงกัน
-                  useful_life_months: isLand ? null : Number(lifeMonths),
-                  salvage_rate: isLand ? 0 : salvageRate,
+                  useful_life_years: calcDepre ? Number(lifeYears) : null,
+                  calc_depre: calcDepre,
+                  salvage_value: Number(salvage),
+                  tracking_mode: tracking,
                   asset_account_id: assetAcc.id,
-                  accum_dep_account_id: isLand ? null : accumDepAcc.id,
-                  dep_expense_account_id: isLand ? null : depExpAcc.id,
+                  // ไม่คิดค่าเสื่อม — backend ล้างสองบัญชีนี้เอง ส่ง null ให้ตรงกัน
+                  accum_dep_account_id: calcDepre ? accumDepAcc.id : null,
+                  dep_expense_account_id: calcDepre ? depExpAcc.id : null,
+                  legs: {
+                    asset_cost: payloadLeg("asset_cost"),
+                    accum_dep: payloadLeg("accum_dep"),
+                    dep_expense: payloadLeg("dep_expense"),
+                  },
                   is_active: active,
-                })
-              }
+                });
+              }}
             >
               {saving ? "Saving…" : item ? "Save" : "Create"}
             </Button>

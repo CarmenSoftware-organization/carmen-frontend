@@ -2,6 +2,7 @@ import { useTranslations } from "use-intl";
 import { StatusChip } from "@/components/ui/status-chip";
 import { useAmountFormatter } from "@/hooks/use-number-formatter";
 import { ApDetailGrid } from "../accounts-payable/shared/ap-detail-grid";
+import { formatCostCenter } from "./asset-depreciation-model";
 import type { DepreciationLine } from "./use-asset-depreciation";
 
 /**
@@ -48,6 +49,15 @@ export function AssetDepreciationLines({
               header: t("category"),
               cell: ({ row }) => row.original.category_code,
             },
+            {
+              id: "cost_center",
+              header: t("costCenter"),
+              cell: ({ row }) => (
+                <span className="block max-w-48 truncate">
+                  {formatCostCenter(row.original.expense_cost_center)}
+                </span>
+              ),
+            },
             amountColumn("cost", t("cost", { currency })),
             amountColumn("accum_dep_before", t("accumBefore")),
             {
@@ -92,6 +102,9 @@ export function AssetDepreciationLines({
             </div>
             <p className="text-muted-foreground truncate">
               {line.category_code} · {line.name}
+            </p>
+            <p className="text-muted-foreground truncate">
+              {t("costCenter")}: {formatCostCenter(line.expense_cost_center)}
             </p>
             <dl className="grid grid-cols-3 gap-2">
               {(

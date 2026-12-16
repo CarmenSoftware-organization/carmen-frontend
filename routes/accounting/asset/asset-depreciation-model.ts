@@ -4,6 +4,13 @@ import type {
   DepreciationRun,
 } from "./use-asset-depreciation";
 
+/** แสดง CC เป็น "code – name" หรือ "—" เมื่อไม่มี */
+export function formatCostCenter(
+  cc?: { code: string; name: string } | null,
+): string {
+  return cc ? `${cc.code} – ${cc.name}` : "—";
+}
+
 export const ASSET_DEPRECIATION_PATH = "/asset/depreciation";
 
 /** งวดปกติ 1–12 เรียงจากเก่าไปใหม่ — งวด 13 (ปรับปรุง) ไม่มีรอบคิดค่าเสื่อม */

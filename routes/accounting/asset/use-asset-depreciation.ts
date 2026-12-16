@@ -5,6 +5,7 @@ import { useApiMutation } from "@/hooks/use-api-mutation";
 import { ApiError } from "@/lib/api-error";
 import { buildUrl } from "@/lib/build-query-string";
 import { httpClient } from "@/lib/http-client";
+import { ASSET_QUERY_KEYS } from "@/routes/accounting/asset/asset-query-keys";
 import type { PaginatedResponse, ParamsDto } from "@/types/params";
 import type { AssetUnitStatus } from "./use-asset-register";
 
@@ -15,7 +16,7 @@ export type DepreciationRunStatus = (typeof DEPRECIATION_RUN_STATUS)[number];
 /** สถานะงวดของโมดูลสินทรัพย์ที่ backend คืนใน preview */
 export type DepreciationPeriodState = "open" | "gl_closed" | "module_closed";
 
-const QUERY_KEY = "asset-depreciation";
+const QUERY_KEY = ASSET_QUERY_KEYS.depreciation;
 
 /** หัวรอบ — ยอดเป็นสกุลเงินฐาน */
 export interface DepreciationRun {
@@ -41,6 +42,12 @@ export interface DepreciationRun {
   note?: string | null;
 }
 
+export interface DepreciationCostCenter {
+  id: string;
+  code: string;
+  name: string;
+}
+
 /** ค่าเสื่อมของชิ้นหนึ่ง — ใช้ทั้งใน preview และในรอบที่ post แล้ว */
 export interface DepreciationLine {
   asset_id: string;
@@ -56,10 +63,21 @@ export interface DepreciationLine {
   /** preview เท่านั้น: จำนวนเดือนที่คิด มากกว่า 1 = คิดย้อนเดือนที่ตกหล่น */
   months?: number;
   status_after: AssetUnitStatus;
+  /** CC ของขา Dep Expense (Department > Register > หมวด) */
+  expense_cost_center?: DepreciationCostCenter | null;
+  /** CC ของขา Accum. Dep */
+  accum_cost_center?: DepreciationCostCenter | null;
 }
 
 export interface DepreciationRunDetail extends DepreciationRun {
   lines: DepreciationLine[];
+}
+
+/** ชิ้นที่รอบข้าม — อายุใช้งานไม่เป็นปีเต็ม (แก้ที่หมวด) */
+export interface DepreciationSkipped {
+  asset_id: string;
+  asset_no: string;
+  reason: "invalid_life";
 }
 
 export interface DepreciationCategoryTotal {
@@ -87,6 +105,7 @@ export interface DepreciationPreview {
   missing_account_categories: readonly string[];
   asset_count: number;
   total_amount: number;
+  skipped?: DepreciationSkipped[];
   category_totals: DepreciationCategoryTotal[];
   lines: DepreciationLine[];
 }
@@ -155,11 +174,22 @@ export function useDepreciationPreview(glPeriodId?: string) {
 export function usePostDepreciation() {
   return useApiMutation<
     { gl_period_id: string; note?: string | null },
-    { data: { id: string; gl_jv_no: string | null } }
+    {
+      data: {
+        id: string;
+        gl_jv_no: string | null;
+        skipped?: DepreciationSkipped[];
+      };
+    }
   >({
     mutationFn: (body, bu) =>
       httpClient.post(API_ENDPOINTS.ASSET_DEPRECIATION(bu), body),
-    invalidateKeys: [QUERY_KEY, "asset-register"],
+    invalidateKeys: [
+      QUERY_KEY,
+      ASSET_QUERY_KEYS.register,
+      ASSET_QUERY_KEYS.group,
+      ASSET_QUERY_KEYS.disposal,
+    ],
     errorMessage: "Unable to post depreciation",
     meta: { preferServerMessage: true },
   });
@@ -172,7 +202,12 @@ export function useVoidDepreciation() {
         `${API_ENDPOINTS.ASSET_DEPRECIATION(bu)}/${encodeURIComponent(id)}/void`,
         body,
       ),
-    invalidateKeys: [QUERY_KEY, "asset-register"],
+    invalidateKeys: [
+      QUERY_KEY,
+      ASSET_QUERY_KEYS.register,
+      ASSET_QUERY_KEYS.group,
+      ASSET_QUERY_KEYS.disposal,
+    ],
     errorMessage: "Unable to void depreciation run",
     meta: { preferServerMessage: true },
   });

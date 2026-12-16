@@ -360,6 +360,13 @@ const accountingModuleSections: ModuleDto[] = [
         icon: LayoutDashboard,
       },
       {
+        name: "assetPreRegister",
+        path: "/asset/pre-register",
+        permission: PERMISSIONS.accounting.asset_pre_register.view,
+        licenseFeature: "accounting.asset",
+        icon: ClipboardList,
+      },
+      {
         name: "assetRegister",
         path: "/asset/register",
         licenseFeature: "accounting.asset",
@@ -376,6 +383,13 @@ const accountingModuleSections: ModuleDto[] = [
         path: "/asset/disposal",
         licenseFeature: "accounting.asset",
         icon: FileInput,
+      },
+      {
+        name: "assetGroup",
+        path: "/asset/group",
+        permission: PERMISSIONS.accounting.asset_group.view,
+        licenseFeature: "accounting.asset",
+        icon: Layers,
       },
       {
         name: "closePeriod",
@@ -759,6 +773,18 @@ export const moduleList: ModuleDto[] = [
         path: "/config/asset-category",
         licenseFeature: "accounting.config.asset",
         icon: Building2,
+      },
+      {
+        name: "assetLocation",
+        path: "/config/asset-location",
+        licenseFeature: "accounting.config.asset",
+        icon: MapPin,
+      },
+      {
+        name: "assetDepartment",
+        path: "/config/asset-department",
+        licenseFeature: "accounting.config.asset",
+        icon: Warehouse,
       },
       {
         name: "titleMaster",

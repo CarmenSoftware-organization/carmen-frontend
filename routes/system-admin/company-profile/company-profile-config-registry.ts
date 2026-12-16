@@ -43,6 +43,11 @@ export interface SeededConfigItem {
   max?: number;
   /** สำหรับ datatype "number": หน่วยท้ายค่า เช่น "%" (ไม่แปล) */
   suffix?: string;
+  /**
+   * สำหรับ enum ที่ค่าตั้งต้น "" คือ "ยังไม่ตั้งค่า" (backend ปฏิเสธจนกว่าจะเลือก) —
+   * i18n key ของป้าย option ว่างที่หน้าจอเติมไว้หัวรายการ
+   */
+  emptyLabelKey?: string;
 }
 
 export interface ConfigSection {
@@ -298,8 +303,14 @@ export const CONFIG_SECTIONS: readonly ConfigSection[] = [
         labelKey: "config.assetRegisterNumberFormat",
         descKey: "config.assetRegisterNumberFormatDesc",
         options: [
-          { value: "auto", labelKey: "config.assetRegisterNumberFormatOptions.auto" },
-          { value: "manual", labelKey: "config.assetRegisterNumberFormatOptions.manual" },
+          {
+            value: "auto",
+            labelKey: "config.assetRegisterNumberFormatOptions.auto",
+          },
+          {
+            value: "manual",
+            labelKey: "config.assetRegisterNumberFormatOptions.manual",
+          },
         ],
       },
       {
@@ -315,6 +326,54 @@ export const CONFIG_SECTIONS: readonly ConfigSection[] = [
         defaultValue: "false",
         label: "Allow the creator to approve their own asset disposal",
         labelKey: "config.assetDisposalAllowCreatorApprove",
+      },
+      {
+        // ว่าง = ยังไม่ตั้งค่า → backend ตอบ ASSET_PRE_REGISTER_NOT_CONFIGURED ตอน Import
+        key: "asset.pre_register.source",
+        datatype: "enum",
+        defaultValue: "",
+        label: "Asset pre-register source",
+        labelKey: "config.assetPreRegisterSource",
+        descKey: "config.assetPreRegisterSourceDesc",
+        emptyLabelKey: "config.assetPreRegisterNotSet",
+        options: [
+          {
+            value: "ap_invoice",
+            labelKey: "config.assetPreRegisterSourceOptions.ap_invoice",
+          },
+          {
+            value: "grn",
+            labelKey: "config.assetPreRegisterSourceOptions.grn",
+          },
+        ],
+      },
+      {
+        // backend ยังไม่อ่านค่านี้ตอน Import (ไว้ใช้ตอนออกรหัสสินทรัพย์)
+        key: "asset.pre_register.code_format",
+        datatype: "enum",
+        defaultValue: "CAT_DEPT",
+        label: "Asset code format",
+        labelKey: "config.assetPreRegisterCodeFormat",
+        descKey: "config.assetPreRegisterCodeFormatDesc",
+        options: [
+          {
+            value: "CAT_DEPT",
+            labelKey: "config.assetPreRegisterCodeFormatOptions.CAT_DEPT",
+          },
+          {
+            value: "CAT_ONLY",
+            labelKey: "config.assetPreRegisterCodeFormatOptions.CAT_ONLY",
+          },
+        ],
+      },
+      {
+        // string[] ของ id บัญชี เก็บเป็นสตริง JSON array — ว่าง = ยังไม่เลือก
+        key: "asset.pre_register.asset_accounts",
+        datatype: "account-list",
+        defaultValue: "",
+        label: "Asset pre-register asset accounts",
+        labelKey: "config.assetPreRegisterAccounts",
+        descKey: "config.assetPreRegisterAccountsDesc",
       },
     ],
   },
@@ -336,6 +395,7 @@ export interface ConfigSectionEntry {
   options?: ConfigOption[];
   optionsGroup?: string;
   suffix?: string;
+  emptyLabelKey?: string;
 }
 
 export interface ConfigOtherEntry {
@@ -382,6 +442,7 @@ export function groupConfigForRender(
           options: seeded.options,
           optionsGroup: seeded.optionsGroup,
           suffix: seeded.suffix,
+          emptyLabelKey: seeded.emptyLabelKey,
         });
       }
     }

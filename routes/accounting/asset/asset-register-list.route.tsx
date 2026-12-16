@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { useNavigate } from "react-router";
 import { useTranslations } from "use-intl";
@@ -37,11 +37,12 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { useAmountFormatter } from "@/hooks/use-number-formatter";
 import { useProfile } from "@/hooks/use-profile";
 import { useExportErrorToast } from "@/hooks/use-export-error-toast";
-import { formatDate } from "@/lib/date-utils";
+import { Badge } from "@/components/ui/badge";
+import { formatDate, isoToDateInput } from "@/lib/date-utils";
 import { rowNumber } from "@/lib/row-number";
 import type { FilterFieldDef } from "@/types/list-filter";
 import type { ColumnDef } from "@tanstack/react-table";
-import { ASSET_REGISTER_PATH } from "./asset-register-model";
+import { ASSET_REGISTER_PATH, isAssetExpired } from "./asset-register-model";
 import {
   ASSET_REGISTER_STATUS,
   ASSET_REGISTER_TYPES,
@@ -97,87 +98,130 @@ export function Component() {
   });
   const lf = useListFilters({ pageKey: LIST_PAGE_KEYS.ASSET_REGISTER, fields });
   const query = useAssetRegisters({ ...params, filter: lf.filterParam });
-  const rows = query.data?.data ?? [];
+  // "use no memo" — ต้อง memo เองไม่งั้น columns/data ใหม่ทุก render แล้วตารางค้างตอนเปลี่ยนหน้า
+  const rows = useMemo(() => query.data?.data ?? [], [query.data]);
   const total = query.data?.paginate.total ?? 0;
-  const open = (row: AssetRegisterRow) =>
-    navigate(`${ASSET_REGISTER_PATH}/${row.id}`, listReturnState());
+  const open = useMemo(
+    () => (row: AssetRegisterRow) =>
+      navigate(`${ASSET_REGISTER_PATH}/${row.id}`, listReturnState()),
+    [navigate],
+  );
   const baseTotal = (row: AssetRegisterRow) =>
     `${money(Number(row.base_total_amount ?? 0))} ${row.base_currency_code ?? ""}`.trim();
   const category = (row: AssetRegisterRow) =>
     [row.asset_category_code, row.asset_category_name]
       .filter(Boolean)
       .join(" · ");
-  const column = (
-    id: keyof AssetRegisterRow,
-    label: string,
-  ): ColumnDef<AssetRegisterRow> => ({
-    accessorKey: id,
-    header: ({ column }) => (
-      <DataGridColumnHeader column={column} title={label} />
-    ),
-    meta: { headerTitle: label },
-  });
-  const columns: ColumnDef<AssetRegisterRow>[] = [
-    {
-      ...column("code", t("code")),
-      cell: ({ row }) => (
-        <CellAction onClick={() => open(row.original)}>
-          {row.original.code}
-        </CellAction>
+  const place = (code?: string | null, name?: string | null) =>
+    [code, name].filter(Boolean).join(" · ");
+  // วันนี้แบบ date-only ตามเวลาท้องถิ่น เทียบกับวันสิ้นอายุที่คิดบนสตริงวันที่
+  const today = useMemo(() => isoToDateInput(new Date().toISOString()), []);
+  // ป้าย Expired เฉพาะใบที่ลงบัญชีแล้ว (ใบร่าง/void ยังไม่มีชิ้นให้หมดอายุ)
+  const expired = (row: AssetRegisterRow) =>
+    row.doc_status === "posted" &&
+    isAssetExpired(row.acquire_date, row.useful_life_years, today);
+  const columns = useMemo<ColumnDef<AssetRegisterRow>[]>(() => {
+    const column = (
+      id: keyof AssetRegisterRow,
+      label: string,
+    ): ColumnDef<AssetRegisterRow> => ({
+      accessorKey: id,
+      header: ({ column }) => (
+        <DataGridColumnHeader column={column} title={label} />
       ),
-    },
-    {
-      ...column("doc_date", t("docDate")),
-      cell: ({ row }) => formatDate(row.original.doc_date, dateFormat),
-    },
-    {
-      ...column("name", t("name")),
+      meta: { headerTitle: label },
+    });
+    const text = (
+      id: string,
+      label: string,
+      value: (row: AssetRegisterRow) => string,
+    ): ColumnDef<AssetRegisterRow> => ({
+      id,
+      header: label,
+      meta: { headerTitle: label },
       cell: ({ row }) => (
-        <span
-          className="block max-w-64 min-w-40 truncate"
-          title={row.original.name}
-        >
-          {row.original.name}
+        <span className="block max-w-48 truncate" title={value(row.original)}>
+          {value(row.original) || "—"}
         </span>
       ),
-    },
-    {
-      id: "category",
-      header: t("category"),
-      meta: { headerTitle: t("category") },
-      cell: ({ row }) => category(row.original),
-    },
-    {
-      ...column("register_type", t("registerType")),
-      cell: ({ row }) => t(`types.${row.original.register_type}`),
-    },
-    {
-      ...column("quantity", t("quantity")),
-      meta: {
-        headerTitle: t("quantity"),
-        headerClassName: "text-right",
-        cellClassName: "text-right tabular-nums",
+    });
+    return [
+      {
+        ...column("code", t("code")),
+        cell: ({ row }) => (
+          <CellAction onClick={() => open(row.original)}>
+            {row.original.code}
+          </CellAction>
+        ),
       },
-    },
-    {
-      ...column("base_total_amount", t("acquisitionCost")),
-      meta: {
-        headerTitle: t("acquisitionCost"),
-        headerClassName: "text-right",
-        cellClassName: "text-right tabular-nums",
+      {
+        ...column("doc_date", t("docDate")),
+        cell: ({ row }) => formatDate(row.original.doc_date, dateFormat),
       },
-      cell: ({ row }) => baseTotal(row.original),
-    },
-    {
-      ...column("doc_status", tc("status")),
-      cell: ({ row }) => (
-        <StatusChip
-          status={row.original.doc_status}
-          label={t(`statuses.${row.original.doc_status}`)}
-        />
+      {
+        ...column("name", t("name")),
+        cell: ({ row }) => (
+          <span className="flex items-center gap-2">
+            <span
+              className="block max-w-64 min-w-40 truncate"
+              title={row.original.name}
+            >
+              {row.original.name}
+            </span>
+            {expired(row.original) && (
+              <Badge data-standard-chip="" variant="warning-light" size="sm">
+                {t("expired")}
+              </Badge>
+            )}
+          </span>
+        ),
+      },
+      {
+        id: "category",
+        header: t("category"),
+        meta: { headerTitle: t("category") },
+        cell: ({ row }) => category(row.original),
+      },
+      text("location", t("assetLocation"), (row) =>
+        place(row.location_code, row.location_name),
       ),
-    },
-  ];
+      text("department", t("assetDepartment"), (row) =>
+        place(row.department_code, row.department_name),
+      ),
+      text("holder", t("holder"), (row) => row.holder_name ?? ""),
+      {
+        ...column("register_type", t("registerType")),
+        cell: ({ row }) => t(`types.${row.original.register_type}`),
+      },
+      {
+        ...column("quantity", t("quantity")),
+        meta: {
+          headerTitle: t("quantity"),
+          headerClassName: "text-right",
+          cellClassName: "text-right tabular-nums",
+        },
+      },
+      {
+        ...column("base_total_amount", t("acquisitionCost")),
+        meta: {
+          headerTitle: t("acquisitionCost"),
+          headerClassName: "text-right",
+          cellClassName: "text-right tabular-nums",
+        },
+        cell: ({ row }) => baseTotal(row.original),
+      },
+      {
+        ...column("doc_status", tc("status")),
+        cell: ({ row }) => (
+          <StatusChip
+            status={row.original.doc_status}
+            label={t(`statuses.${row.original.doc_status}`)}
+          />
+        ),
+      },
+    ];
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- helpers ด้านบนเปลี่ยนตาม t/money/today เท่านั้น
+  }, [t, tc, open, dateFormat, money, today]);
   const table = useConfigTable({
     data: rows,
     columns,
@@ -195,6 +239,15 @@ export function Component() {
           { header: t("docDate"), value: (row) => row.doc_date },
           { header: t("name"), value: (row) => row.name },
           { header: t("category"), value: (row) => category(row) },
+          {
+            header: t("assetLocation"),
+            value: (row) => place(row.location_code, row.location_name),
+          },
+          {
+            header: t("assetDepartment"),
+            value: (row) => place(row.department_code, row.department_name),
+          },
+          { header: t("holder"), value: (row) => row.holder_name ?? "" },
           {
             header: t("registerType"),
             value: (row) => t(`types.${row.register_type}`),
@@ -300,6 +353,23 @@ export function Component() {
                       <ListCardRow label={t("category")}>
                         {category(row)}
                       </ListCardRow>
+                      <ListCardRow label={t("assetLocation")}>
+                        {place(row.location_code, row.location_name) || "—"}
+                      </ListCardRow>
+                      <ListCardRow label={t("assetDepartment")}>
+                        {place(row.department_code, row.department_name) ||
+                          "—"}
+                      </ListCardRow>
+                      <ListCardRow label={t("holder")}>
+                        {row.holder_name || "—"}
+                      </ListCardRow>
+                      {expired(row) && (
+                        <ListCardRow label={t("expired")}>
+                          <span className="text-warning-ink">
+                            {t("expired")}
+                          </span>
+                        </ListCardRow>
+                      )}
                       <ListCardRow label={t("docDate")}>
                         {formatDate(row.doc_date, dateFormat)}
                       </ListCardRow>
