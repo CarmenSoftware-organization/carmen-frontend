@@ -175,6 +175,16 @@ export const router = createBrowserRouter([
                   import("./config/asset-category/asset-category.route"),
               },
               {
+                path: "asset-location",
+                lazy: () =>
+                  import("./config/asset-location/asset-location.route"),
+              },
+              {
+                path: "asset-department",
+                lazy: () =>
+                  import("./config/asset-department/asset-department.route"),
+              },
+              {
                 path: "title-master",
                 lazy: () => import("./config/title-master/title-master.route"),
               },

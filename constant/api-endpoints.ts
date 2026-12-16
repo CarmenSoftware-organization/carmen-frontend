@@ -209,6 +209,10 @@ export const API_ENDPOINTS = {
     `/api/proxy/api/config/${buCode}/bank-accounts`,
   ASSET_CATEGORIES: (buCode: string) =>
     `/api/proxy/api/config/${buCode}/asset-categories`,
+  ASSET_LOCATIONS: (buCode: string) =>
+    `/api/proxy/api/config/${buCode}/asset-locations`,
+  ASSET_DEPARTMENTS: (buCode: string) =>
+    `/api/proxy/api/config/${buCode}/asset-departments`,
   ASSET_REGISTER_LIST: (buCode: string) =>
     `/api/proxy/api/${buCode}/asset-register`,
   ASSET_DEPRECIATION: (buCode: string) =>

@@ -761,6 +761,18 @@ export const moduleList: ModuleDto[] = [
         icon: Building2,
       },
       {
+        name: "assetLocation",
+        path: "/config/asset-location",
+        licenseFeature: "accounting.config.asset",
+        icon: MapPin,
+      },
+      {
+        name: "assetDepartment",
+        path: "/config/asset-department",
+        licenseFeature: "accounting.config.asset",
+        icon: Warehouse,
+      },
+      {
         name: "titleMaster",
         path: "/config/title-master",
         licenseFeature: "accounting.config", // master ของงานบัญชี (อ่านจาก accounting-master-mock)

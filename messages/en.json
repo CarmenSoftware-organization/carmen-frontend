@@ -8732,6 +8732,8 @@
     "whtServiceType": "WHT Service Types",
     "whtForm": "WHT Forms",
     "assetCategory": "Asset Categories",
+    "assetLocation": "Asset Locations",
+    "assetDepartment": "Asset Departments",
     "apDeposit": "Deposit",
     "apDebitNote": "Debit Note",
     "apCreditNote": "Credit Note",

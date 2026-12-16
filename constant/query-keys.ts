@@ -3,6 +3,8 @@ export const QUERY_KEYS = {
   WHT_FORMS: "wht-forms",
   WHT_SERVICE_TYPES: "wht-service-types",
   ASSET_CATEGORIES: "asset-categories",
+  ASSET_LOCATIONS: "asset-locations",
+  ASSET_DEPARTMENTS: "asset-departments",
   ACCOUNT_MAPPING: "account-mapping",
   ASK_AI_PROVIDERS: "ask-ai-providers",
   ASK_AI_CONFIG: "ask-ai-config",

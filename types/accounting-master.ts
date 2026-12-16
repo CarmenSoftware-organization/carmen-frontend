@@ -158,6 +158,36 @@ export interface AssetCategoryPayload {
   doc_version?: number;
 }
 
+/** สถานที่สินทรัพย์ — `GET /config/:bu/asset-locations` */
+export interface AssetLocationMaster {
+  id: string;
+  code: string;
+  name: string;
+  name_local?: string | null;
+  is_active: boolean;
+  note?: string | null;
+  doc_version: number;
+}
+
+/** body ของ create/update — `code` ส่งเฉพาะตอนสร้าง */
+export interface AssetLocationPayload {
+  code?: string;
+  name: string;
+  name_local?: string | null;
+  is_active: boolean;
+  note?: string | null;
+}
+
+/** แผนกเจ้าของสินทรัพย์ — `GET /config/:bu/asset-departments` (Cost Center ผูกได้แต่ไม่บังคับ) */
+export interface AssetDepartmentMaster extends AssetLocationMaster {
+  cost_center_id: string | null;
+  cost_center?: { id: string; code: string; name: string } | null;
+}
+
+export interface AssetDepartmentPayload extends AssetLocationPayload {
+  cost_center_id: string | null;
+}
+
 export type AccountingPeriodModule = "ap" | "ar" | "asset";
 
 /** สมุดงวดที่ปิด/เปิดได้ — GL หรือโมดูล */

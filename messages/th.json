@@ -8732,6 +8732,8 @@
     "whtServiceType": "ประเภทบริการหัก ณ ที่จ่าย",
     "whtForm": "แบบฟอร์ม ภ.ง.ด.",
     "assetCategory": "หมวดหมู่สินทรัพย์",
+    "assetLocation": "สถานที่สินทรัพย์",
+    "assetDepartment": "แผนกเจ้าของสินทรัพย์",
     "apDeposit": "เงินมัดจำจ่าย",
     "apDebitNote": "ใบเพิ่มหนี้",
     "apCreditNote": "ใบลดหนี้",
