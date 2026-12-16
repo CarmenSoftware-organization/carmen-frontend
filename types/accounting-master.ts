@@ -116,7 +116,7 @@ export interface AssetCategoryMaster {
   useful_life_years?: number | null;
   calc_depre: boolean;
   /** ซากต่อชิ้น (บาท) */
-  salvage_value: number;
+  salvage_value: number | string;
   tracking_mode: AssetTrackingMode;
   /** จำนวนรายการที่อายุไม่ใช่ปีเต็ม (ข้อมูลเดิม) */
   invalid_life_count?: number;

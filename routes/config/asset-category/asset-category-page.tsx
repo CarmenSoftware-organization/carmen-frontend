@@ -135,7 +135,7 @@ export default function AssetCategoryPage() {
               <span>
                 {calc_depre && useful_life_years ? useful_life_years : "—"}
               </span>
-              {!!invalid_life_count && invalid_life_count > 0 && (
+              {(invalid_life_count ?? 0) > 0 && (
                 <span className="text-warning-ink text-xs">
                   {invalid_life_count} items have a life that is not whole
                   years
@@ -373,7 +373,7 @@ function AssetCategoryDialog({
     item?.useful_life_years ?? 5,
   );
   const [salvage, setSalvage] = useState<number | "">(
-    item?.salvage_value ?? DEFAULT_SALVAGE,
+    Number(item?.salvage_value ?? DEFAULT_SALVAGE),
   );
   const [tracking, setTracking] = useState<AssetTrackingMode>(
     item?.tracking_mode ?? "unit",
