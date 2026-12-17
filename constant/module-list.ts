@@ -561,14 +561,14 @@ export const moduleList: ModuleDto[] = [
         path: "/store-operation/stock-replenishment",
         licenseFeature: "store_operations.stock_replenishment", // app:stock-replenishment
         icon: PackagePlus,
-        permission: PERMISSIONS.inventory_management.stock_in.view,
+        permission: PERMISSIONS.store_operations.stock_replenishment.view,
       },
       {
         name: "wastageReporting",
         path: "/store-operation/wastage-reporting",
         licenseFeature: "store_operations.wastage_reporting", // app:wastage-reporting
         icon: AlertTriangle,
-        permission: PERMISSIONS.inventory_management.stock_out.view,
+        permission: PERMISSIONS.store_operations.wastage_reporting.view,
       },
     ],
   },
