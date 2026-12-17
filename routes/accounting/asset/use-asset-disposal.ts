@@ -359,9 +359,11 @@ export function useExpiredDisposalCandidates(
       const body = await readDisposal(
         `${API_ENDPOINTS.ASSET_DISPOSAL(bu!)}/expired-candidates?${qs.toString()}`,
       );
-      if (!Array.isArray(body.data))
+      // backend ห่อรายการไว้ที่ data.data (service คืน `{ data: [...] }` แล้ว gateway ห่ออีกชั้น)
+      const list = Array.isArray(body.data) ? body.data : body.data?.data;
+      if (!Array.isArray(list))
         throw new Error("Invalid expired asset response");
-      return body.data;
+      return list;
     },
   });
 }
