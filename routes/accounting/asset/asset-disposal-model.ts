@@ -1,6 +1,7 @@
 import { round2 } from "@/lib/currency-utils";
 import { isoToDateInput } from "@/lib/date-utils";
 import type {
+  AssetDisposalAssetFields,
   AssetDisposalDocument,
   AssetDisposalPayload,
   AssetDisposalPreviewPayload,
@@ -198,5 +199,56 @@ export function disposalKpis(rows: readonly AssetDisposalDocument[]) {
     inReview,
     saleProceeds: round2(saleProceeds),
     gainLoss: round2(gainLoss),
+  };
+}
+
+/** ข้อมูลทรัพย์สินบนการ์ด "ทรัพย์สิน" ของใบจำหน่าย — ค่าว่าง = null แล้วให้ช่องแสดง "—" */
+export interface AssetDisposalAssetInfo {
+  assetNo: string;
+  name: string | null;
+  category: string | null;
+  registerId: string | null;
+  registerCode: string | null;
+  location: string | null;
+  department: string | null;
+  holder: string | null;
+  serialNo: string | null;
+  acquireDate: string | null;
+  unit: string | null;
+}
+
+/** "code · name" ตัดส่วนที่ว่าง — ไม่มีทั้งคู่ = null */
+function codeName(code?: string | null, name?: string | null): string | null {
+  const parts = [code, name].filter((part): part is string => Boolean(part));
+  return parts.length ? parts.join(" · ") : null;
+}
+
+/**
+ * อ่านข้อมูลทรัพย์สินจากใบหรือ preview · null เมื่อยังไม่ได้เลือกทรัพย์สิน
+ * หรือแหล่งข้อมูลเป็นของทรัพย์สินชิ้นอื่น (preview ค้างจากชิ้นก่อนหน้า)
+ */
+export function disposalAssetInfo(
+  source:
+    | (AssetDisposalAssetFields & { asset_id: string; asset_no?: string })
+    | null
+    | undefined,
+  assetId: string,
+): AssetDisposalAssetInfo | null {
+  if (!source?.asset_no || !assetId || source.asset_id !== assetId) return null;
+  return {
+    assetNo: source.asset_no,
+    name: source.asset_name || null,
+    category: codeName(source.asset_category_code, source.asset_category_name),
+    registerId: source.asset_register_id ?? null,
+    registerCode: source.asset_register_code ?? null,
+    location: codeName(source.asset_location_code, source.asset_location_name),
+    department: codeName(
+      source.asset_department_code,
+      source.asset_department_name,
+    ),
+    holder: source.asset_holder_name || null,
+    serialNo: source.asset_serial_no || null,
+    acquireDate: source.asset_acquire_date ?? null,
+    unit: source.asset_unit_name || null,
   };
 }

@@ -2149,6 +2149,7 @@
       "voidJournal": "Void journal",
       "sections": {
         "document": "Disposal",
+        "asset": "Asset",
         "accounting": "Proceeds and Accounts",
         "summary": "Disposal Summary",
         "journal": "Journal Preview"
@@ -2244,6 +2245,18 @@
           "accum_dep": "accumulated depreciation",
           "asset_cost": "asset cost"
         }
+      },
+      "assetInfo": {
+        "assetNo": "Asset No.",
+        "register": "Register",
+        "name": "Asset Name",
+        "category": "Category",
+        "location": "Location",
+        "department": "Department",
+        "holder": "Holder",
+        "serialNo": "Serial No.",
+        "acquireDate": "Acquire Date",
+        "unit": "Unit"
       }
     },
     "assetGroup": {

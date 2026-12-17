@@ -50,6 +50,7 @@ import {
   DISPOSAL_PREVIEW_DEBOUNCE_MS,
   MAX_DISPOSAL_QUANTITY,
   amountsFromDocument,
+  disposalAssetInfo,
   disposalFromDocument,
   disposalViolation,
   newAssetDisposal,
@@ -62,6 +63,7 @@ import {
   AssetDisposalAssetPicker,
   type AssetDisposalChoice,
 } from "./asset-disposal-asset-picker";
+import { AssetDisposalAssetInfoSection } from "./asset-disposal-asset-info";
 import { AssetDisposalJournalPreview } from "./asset-disposal-journal-preview";
 import { assetPeriodState } from "./asset-register-model";
 import {
@@ -369,6 +371,10 @@ function DisposalForm({
   ) => setForm((previous) => ({ ...previous, [key]: value }));
   const dates = (value: string) =>
     value ? formatDate(value, dateFormat) : null;
+  // ใบที่บันทึกแล้วอ่านจากใบ · ระหว่างแก้/สร้างใหม่ใช้ preview ของทรัพย์สินที่เลือกอยู่
+  const assetInfo =
+    disposalAssetInfo(preview, form.assetId) ??
+    disposalAssetInfo(document, form.assetId);
   const numberValue = (value: string) => (value === "" ? 0 : Number(value));
   const pick = (choice: AssetDisposalChoice) =>
     setForm((previous) => ({
@@ -786,6 +792,9 @@ function DisposalForm({
             )}
           </FieldGrid>
         </CompactSection>
+        {assetInfo && (
+          <AssetDisposalAssetInfoSection info={assetInfo} formatDate={dates} />
+        )}
         <CompactSection
           title={t("sections.accounting")}
           description={sale ? t("saleHint") : t("writeOffHint")}
