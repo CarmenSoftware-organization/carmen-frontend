@@ -38,8 +38,7 @@ export function usePeriodTabs() {
   ];
 
   const raw = params.get("tab");
-  const active: PeriodTab | undefined =
-    tabs.find((t) => t === raw) ?? tabs[0];
+  const active: PeriodTab | undefined = tabs.find((t) => t === raw) ?? tabs[0];
 
   // React Compiler memoize ให้เอง — ไม่ต้องห่อ useCallback
   const setActive = (tab: PeriodTab) => {

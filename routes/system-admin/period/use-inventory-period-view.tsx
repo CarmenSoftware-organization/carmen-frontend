@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import {
   CalendarPlus,
   Download,
@@ -27,11 +27,12 @@ import EmptyComponent from "@/components/empty-component";
 import { useExportErrorToast } from "@/hooks/use-export-error-toast";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useProfile } from "@/hooks/use-profile";
-import { todayDateInput } from "./inventory-period-phase";
+import { todayDateInput } from "./period-phase";
 import {
-  InventoryPeriodBoard,
-  InventoryPeriodBoardSkeleton,
-} from "./inventory-period-board";
+  inventoryToBoardPeriods,
+  PeriodBoard,
+  PeriodBoardSkeleton,
+} from "./period-board";
 
 /** จำนวนรอบที่เปิดอยู่ที่ปุ่ม "เติมรอบ" จะเติมให้ครบ */
 const GENERATE_TARGET = 12;
@@ -63,7 +64,11 @@ export function useInventoryPeriodView(enabled: boolean): {
   const { data, isLoading, error, refetch } = useInventoryPeriodAll(undefined, {
     enabled,
   });
-  const periods = data ?? [];
+  const periods = useMemo(() => data ?? [], [data]);
+  const boardPeriods = useMemo(
+    () => inventoryToBoardPeriods(periods),
+    [periods],
+  );
 
   const handleExport = async () => {
     try {
@@ -161,7 +166,7 @@ export function useInventoryPeriodView(enabled: boolean): {
   ) : (
     <>
       {isLoading ? (
-        <InventoryPeriodBoardSkeleton />
+        <PeriodBoardSkeleton />
       ) : periods.length === 0 ? (
         // BU ที่ยังไม่มีรอบเลย — ไม่มีปุ่ม "เพิ่ม" ทางเดียวที่จะเริ่มได้คือ "เติมรอบ" ซึ่งซ่อนอยู่ใน
         // เมนู ⋯ จึงยื่นปุ่มนั้นให้ตรง ๆ ไม่งั้นหน้าเปล่าไม่บอกว่าต้องทำอะไรต่อ
@@ -181,8 +186,8 @@ export function useInventoryPeriodView(enabled: boolean): {
           }
         />
       ) : (
-        <InventoryPeriodBoard
-          periods={periods}
+        <PeriodBoard
+          periods={boardPeriods}
           currentPeriodId={currentPeriod?.id}
           today={today}
         />

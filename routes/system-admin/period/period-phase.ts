@@ -1,17 +1,18 @@
 import { isoToDateInput } from "@/lib/date-utils";
-import type { InventoryPeriod } from "@/types/inventory-period";
+import type { BoardPeriod } from "./period-board";
 
 /**
  * ตำแหน่งของรอบบนเส้นเวลา เทียบกับวันนี้
  *
  * `status` จาก backend บอกแค่ lifecycle (open/closed/locked) แต่สิ่งที่ผู้ใช้หน้านี้
  * ต้องเห็นคือรอบที่ **เลยวันสิ้นรอบไปแล้วแต่ยังเปิดอยู่** (ค้างปิด) ซึ่งต้องคิดจากวันที่
+ * - `passed`   — งวดบัญชีของโมดูลที่ GL ปิดแล้ว (ไม่ผ่านการปิดงวดของโมดูลเอง)
  * - `overdue`  — open และ end_at < วันนี้
  * - `active`   — open และวันนี้อยู่ในช่วง start_at..end_at
  * - `upcoming` — open และ start_at > วันนี้
  */
-export type InventoryPeriodPhase =
-  "closed" | "locked" | "overdue" | "active" | "upcoming";
+export type PeriodPhase =
+  "closed" | "locked" | "passed" | "overdue" | "active" | "upcoming";
 
 /**
  * คำนวณ phase ของรอบ เทียบแบบทั้งวันผ่าน `isoToDateInput` (local time) ไม่ใช่
@@ -20,14 +21,15 @@ export type InventoryPeriodPhase =
  * @param period - รอบที่ต้องการ
  * @param today - วันนี้ในรูป `YYYY-MM-DD` (local)
  */
-export function getInventoryPeriodPhase(
-  period: Pick<InventoryPeriod, "status" | "start_at" | "end_at">,
+export function getPeriodPhase(
+  period: Pick<BoardPeriod, "status" | "startAt" | "endAt">,
   today: string,
-): InventoryPeriodPhase {
+): PeriodPhase {
   if (period.status === "closed") return "closed";
   if (period.status === "locked") return "locked";
-  const end = isoToDateInput(period.end_at);
-  const start = isoToDateInput(period.start_at);
+  if (period.status === "passed") return "passed";
+  const end = isoToDateInput(period.endAt);
+  const start = isoToDateInput(period.startAt);
   if (end && end < today) return "overdue";
   if (start && start > today) return "upcoming";
   return "active";
