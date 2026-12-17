@@ -18,6 +18,8 @@ import {
   useStartPeriodCounting,
 } from "./use-period-end";
 import { usePhysicalCountPeriodCurrent } from "@/hooks/use-physical-count-period";
+import { useCan } from "@/hooks/use-can";
+import { PERMISSIONS } from "@/constant/permissions";
 import { ApiError } from "@/lib/api-error";
 import PeHistory from "./pe-history";
 import { PeCloseTrack } from "./pe-close-track";
@@ -43,12 +45,18 @@ export default function PeComponent() {
   const startCounting = useStartPeriodCounting();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [blockers, setBlockers] = useState<StartCountingBlockers | null>(null);
+  const { can } = useCan();
 
   const statusKey = data?.status ?? "open";
 
   // รอบเปิดแล้ว = ปุ่มพาไปหน้า review ตรง ๆ ไม่ต้อง POST ซ้ำและไม่ต้องถามยืนยัน
   const isCounting = countingRound?.status === "counting";
   const reviewPath = "/inventory-management/period-end/review";
+
+  // เริ่มปิดงวด (เปิดรอบตรวจนับ) ต้องมีสิทธิ์ execute — backend ตรวจซ้ำ (403 ถ้าไม่มี)
+  // รอบที่เปิดแล้วปุ่มนี้แค่พาไปหน้า review ไม่ได้สั่งอะไร คนที่ดูหน้านี้ได้จึงยังกดได้
+  const canExecute = can(PERMISSIONS.inventory_management.period_end.execute);
+  const showPrimaryAction = isCounting || canExecute;
 
   const handleStart = () => {
     startCounting.mutate(undefined, {
@@ -141,19 +149,21 @@ export default function PeComponent() {
                 </p>
               )}
             </div>
-            <Button
-              onClick={() =>
-                isCounting ? navigate(reviewPath) : setConfirmOpen(true)
-              }
-              disabled={statusKey !== "open" || startCounting.isPending}
-            >
-              {isCounting ? (
-                <ArrowRight aria-hidden="true" />
-              ) : (
-                <PlayCircle aria-hidden="true" />
-              )}
-              {isCounting ? t("continueCounting") : t("startClose")}
-            </Button>
+            {showPrimaryAction && (
+              <Button
+                onClick={() =>
+                  isCounting ? navigate(reviewPath) : setConfirmOpen(true)
+                }
+                disabled={statusKey !== "open" || startCounting.isPending}
+              >
+                {isCounting ? (
+                  <ArrowRight aria-hidden="true" />
+                ) : (
+                  <PlayCircle aria-hidden="true" />
+                )}
+                {isCounting ? t("continueCounting") : t("startClose")}
+              </Button>
+            )}
           </div>
 
           {/* รางสามขั้นอ่านจาก review — ถ้าโหลดไม่ได้ก็แค่ไม่แสดง ไม่บังปุ่มด้านบน */}

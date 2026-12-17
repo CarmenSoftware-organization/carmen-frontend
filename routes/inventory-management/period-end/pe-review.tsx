@@ -35,6 +35,8 @@ import { formatLocalizedDate } from "@/lib/date-utils";
 import type { PhysicalCountLocation } from "@/types/physical-count";
 import { PeDocumentsDialog } from "./pe-documents-dialog";
 import { PcLocationRow } from "../shared/pc-location-row";
+import { useCan } from "@/hooks/use-can";
+import { PERMISSIONS } from "@/constant/permissions";
 import { useOpenPhysicalCount } from "../shared/use-open-physical-count";
 
 interface ModuleConfig {
@@ -97,6 +99,11 @@ export default function PeReview() {
      ไม่มีเอกสารเลย (count > 0 && ...) งวดที่ไม่มีใบลดหนี้จึงกดปิดไม่ได้ตลอดกาล */
   const canClose = data?.can_close ?? false;
 
+  // ปิดงวดย้อนกลับไม่ได้ ปุ่มจึงแสดงเฉพาะคนที่มีสิทธิ์ execute — backend ตรวจซ้ำ
+  // (403 ถ้าไม่มี) คนที่ไม่มีสิทธิ์ยังเข้าหน้านี้มานับสต๊อกของคลังตัวเองได้ตามเดิม
+  const { can } = useCan();
+  const canExecute = can(PERMISSIONS.inventory_management.period_end.execute);
+
   const isCounting = data?.physical_count_period?.status === "counting";
 
   const handleClose = () => {
@@ -154,16 +161,18 @@ export default function PeReview() {
                 />
                 <span className="hidden sm:inline">{tc("refresh")}</span>
               </Button>
-              <Button
-                variant="destructive"
-                size="sm"
-                onClick={() => setConfirmOpen(true)}
-                disabled={!canClose || closeMutation.isPending}
-                title={!canClose ? t("notReadyToClose") : undefined}
-              >
-                <Lock aria-hidden="true" />
-                {t("closePeriod")}
-              </Button>
+              {canExecute && (
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  onClick={() => setConfirmOpen(true)}
+                  disabled={!canClose || closeMutation.isPending}
+                  title={!canClose ? t("notReadyToClose") : undefined}
+                >
+                  <Lock aria-hidden="true" />
+                  {t("closePeriod")}
+                </Button>
+              )}
             </>
           }
           flush
