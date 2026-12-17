@@ -48,6 +48,7 @@ import {
   ChefHat,
   UtensilsCrossed,
   Layers,
+  ScanLine,
   Group,
   Crosshair,
   BookOpen,
@@ -397,6 +398,13 @@ const accountingModuleSections: ModuleDto[] = [
         permission: PERMISSIONS.accounting.asset_group.view,
         licenseFeature: "accounting.asset",
         icon: Layers,
+      },
+      {
+        name: "assetCounting",
+        path: "/asset/counting",
+        permission: PERMISSIONS.accounting.asset.view,
+        licenseFeature: "accounting.asset",
+        icon: ScanLine,
       },
       {
         name: "closePeriod",

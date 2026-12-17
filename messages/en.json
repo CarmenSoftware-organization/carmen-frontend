@@ -2303,6 +2303,35 @@
         "created": "Created {count, plural, one {# draft disposal} other {# draft disposals}}"
       }
     },
+    "assetCount": {
+      "title": "Asset Counting",
+      "descriptionText": "Physical counts of fixed assets by location, with the matched, wrong-location and not-found results of each count",
+      "newCount": "New Count",
+      "kpiLabel": "Count totals",
+      "kpi": {
+        "total": "Counts",
+        "draft": "Draft",
+        "completed": "Completed",
+        "notFound": "Not found lines"
+      },
+      "kpiScope": "Totals cover every count matching the filters, not just this page. Void counts are excluded from not found lines.",
+      "loadError": "Unable to load asset counts",
+      "docNo": "Count No.",
+      "countDate": "Count Date",
+      "auditCycle": "Audit Cycle",
+      "location": "Asset Location",
+      "lineCount": "Items",
+      "results": "Matched / Wrong location / Not found",
+      "resultsShort": "{matched} matched, {wrong} wrong location, {missing} not found",
+      "matched": "Matched",
+      "wrongLocation": "Wrong location",
+      "notFound": "Not found",
+      "statuses": {
+        "draft": "Draft",
+        "completed": "Completed",
+        "void": "Void"
+      }
+    },
     "assetGroup": {
       "title": "Asset Groups",
       "descriptionText": "Named groupings of asset units, with the cost, accumulated depreciation and net book value of each group",
@@ -9222,6 +9251,7 @@
     "assetPreRegister": "Pre-Register",
     "assetDisposal": "Disposal",
     "assetGroup": "Asset Groups",
+    "assetCounting": "Asset Counting",
     "financialReports": "Financial Reports",
     "entry": "Count entry",
     "review": "Review",
