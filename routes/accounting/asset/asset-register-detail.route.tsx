@@ -1,6 +1,15 @@
 import { PrintDocumentButton } from "@/components/print-document-button";
 import { useState, type FormEvent, type ReactNode } from "react";
-import { ArrowRightLeft, Ban, Check, Copy, Send, Undo2, X } from "lucide-react";
+import {
+  ArrowRightLeft,
+  Ban,
+  Check,
+  Copy,
+  PackageMinus,
+  Send,
+  Undo2,
+  X,
+} from "lucide-react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { useTranslations } from "use-intl";
 import { toast } from "sonner";
@@ -77,6 +86,7 @@ import {
   type AssetRegisterForm,
   type AssetRegisterTab,
 } from "./asset-register-model";
+import { ASSET_DISPOSAL_PATH } from "./asset-disposal-model";
 import { AssetRegisterCopyDialog } from "./asset-register-copy-dialog";
 import { AssetRegisterHistory } from "./asset-register-history";
 import { AssetRegisterPhotos } from "./asset-register-photos";
@@ -315,6 +325,15 @@ function RegisterForm({
     !!document &&
     form.status === "posted" &&
     can(PERMISSIONS.accounting.asset.transfer);
+  // ทางลัดเปิดใบ Disposal ใหม่ที่เลือกใบนี้ไว้ — เฉพาะใบ posted ที่ยังมีชิ้นไม่ถูกจำหน่าย
+  const canDispose =
+    !isNew &&
+    !editing &&
+    canWrite &&
+    !!document &&
+    form.status === "posted" &&
+    can(PERMISSIONS.accounting.asset.create) &&
+    (document.units ?? []).some((unit) => unit.status !== "disposed");
   const transfersQuery = useAssetRegisterTransfers(
     form.status === "posted" || form.status === "void"
       ? document?.id
@@ -700,6 +719,23 @@ function RegisterForm({
           >
             <ArrowRightLeft />
             <ToolbarLabel>{t("transfer")}</ToolbarLabel>
+          </Button>
+        )}
+        {canDispose && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={busy}
+            onClick={() =>
+              navigate(
+                `${ASSET_DISPOSAL_PATH}/new?register=${encodeURIComponent(document.id)}`,
+              )
+            }
+            title={t("dispose")}
+          >
+            <PackageMinus />
+            <ToolbarLabel>{t("dispose")}</ToolbarLabel>
           </Button>
         )}
         {canVoid && (
@@ -1399,7 +1435,14 @@ function RegisterForm({
           {document && showUnits && (
             <TabsContent value="group">
               <CompactSection first title={t("tabs.group")} frameless>
-                <AssetRegisterGroupTab units={units} />
+                <AssetRegisterGroupTab
+                  units={units}
+                  canAssign={
+                    canWrite &&
+                    form.status === "posted" &&
+                    can(PERMISSIONS.accounting.asset_group.update)
+                  }
+                />
               </CompactSection>
             </TabsContent>
           )}

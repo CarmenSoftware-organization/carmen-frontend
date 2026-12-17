@@ -2583,7 +2583,14 @@
       "expired": "หมดอายุ",
       "group": {
         "group": "กลุ่ม",
-        "empty": "ไม่มีชิ้น"
+        "empty": "ไม่มีชิ้น",
+        "assign": "ผูกกลุ่ม",
+        "assignHint": "แสดงเฉพาะชิ้นที่ยังไม่อยู่ในกลุ่มใด ถ้าจะย้ายกลุ่ม ให้ถอดออกจากกลุ่มเดิมก่อน",
+        "pickGroup": "เลือกกลุ่ม",
+        "units": "ชิ้นทรัพย์สิน",
+        "selectAll": "เลือกทั้งหมด",
+        "assignSelected": "ผูก {count} ชิ้น",
+        "assigned": "ผูก {added} ชิ้นเข้ากลุ่ม {group} แล้ว"
       },
       "depre": "คิดค่าเสื่อม?",
       "depreYes": "คิด",
@@ -2632,7 +2639,9 @@
         "save": "บันทึก Serial No.",
         "saved": "บันทึก Serial No. แล้ว"
       },
-      "photoColumn": "รูป"
+      "photoColumn": "รูป",
+      "dispose": "จำหน่าย",
+      "preAsset": "Pre-Asset"
     }
   },
   "dashboardWidget": {

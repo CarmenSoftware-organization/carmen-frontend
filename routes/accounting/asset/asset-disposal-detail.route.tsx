@@ -1,7 +1,7 @@
 import { PrintDocumentButton } from "@/components/print-document-button";
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { Ban, Check, Loader2, Send, Undo2, X } from "lucide-react";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { useTranslations } from "use-intl";
 import { toast } from "sonner";
 import { LookupChartOfAccountById } from "@/components/lookup/lookup-chart-of-account-by-id";
@@ -101,10 +101,16 @@ function DisposalDetail({ id }: { readonly id: string }) {
   const t = useTranslations("accounting.assetDisposal");
   const isNew = id === "new";
   const doc = useAssetDisposalDocument(isNew ? undefined : id);
+  // ทางลัดจากหน้า Register: `?register=<id>` เลือกใบไว้ให้ (picker เลือกชิ้นเองถ้าเหลือชิ้นเดียว)
+  const [searchParams] = useSearchParams();
+  const registerId = searchParams.get("register") ?? "";
   if (isNew)
     return (
       <DisposalForm
-        initial={newAssetDisposal(isoToDateInput(new Date().toISOString()))}
+        initial={{
+          ...newAssetDisposal(isoToDateInput(new Date().toISOString())),
+          registerId,
+        }}
         isNew
         document={undefined}
       />
