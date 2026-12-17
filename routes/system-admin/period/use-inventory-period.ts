@@ -57,7 +57,10 @@ export function useExportInventoryPeriod() {
   const buCode = useBuCode();
   const { exportToXlsx, isExporting } = useXlsxExport();
 
-  const exportInventoryPeriod = async ({ params, columns }: ExportInventoryPeriodArgs) => {
+  const exportInventoryPeriod = async ({
+    params,
+    columns,
+  }: ExportInventoryPeriodArgs) => {
     if (!buCode) throw new Error("Missing buCode");
     return exportToXlsx<InventoryPeriod>({
       fetch: async () => {

@@ -11,11 +11,7 @@ import type { InventoryPeriod } from "@/types/inventory-period";
  * - `upcoming` — open และ start_at > วันนี้
  */
 export type InventoryPeriodPhase =
-  | "closed"
-  | "locked"
-  | "overdue"
-  | "active"
-  | "upcoming";
+  "closed" | "locked" | "overdue" | "active" | "upcoming";
 
 /**
  * คำนวณ phase ของรอบ เทียบแบบทั้งวันผ่าน `isoToDateInput` (local time) ไม่ใช่

@@ -114,6 +114,13 @@ export interface ModuleDto {
    */
   licenseFeature?: string;
   /**
+   * ชุดสิทธิ์สำรอง (license + permission คู่กัน) — leaf เข้าได้เมื่อผ่าน "ชุดหลัก"
+   * (`licenseFeature`/`permission` ด้านบน) **หรือชุดใดชุดหนึ่งในนี้** ใช้เมื่อหน้าเดียวรวม
+   * เนื้อหาของหลาย feature (เช่น Accounting Period มีแท็บ Inventory) · แต่ละชุดต้องผ่าน
+   * ทั้ง license และ permission ของชุดนั้นเอง · ตัดสินที่ `leafAccess()` จุดเดียว
+   */
+  alsoAllow?: { permission: Permission; licenseFeature: string }[];
+  /**
    * เปิดหน้านี้ได้แม้ license feature **หมดอายุ** (อยู่ใน `expired_features`) — ไม่เคยซื้อ
    * ยังล็อกตามปกติ ใช้กับหน้าที่อธิบายสถานะหมดอายุเองได้ (เช่น interface ที่ขึ้นป้ายรายแบรนด์)
    * backend ยังตอบ 403 ให้ทุกการอ่านข้อมูลของ feature นั้น หน้าจึงต้องไม่ยิงเอง
@@ -912,18 +919,17 @@ export const moduleList: ModuleDto[] = [
       },
       {
         name: "accountingPeriod",
-        path: "/system-admin/accounting-period",
+        path: "/system-admin/period",
         licenseFeature: "accounting.config.gl",
         icon: CalendarRange,
         separatorBefore: true,
         permission: PERMISSIONS.accounting.config.gl.view,
-      },
-      {
-        name: "inventoryPeriod",
-        path: "/system-admin/inventory-period",
-        licenseFeature: "system_admin.inventory_period", // app:inventory-periods
-        icon: Calendar,
-        permission: PERMISSIONS.system_admin.inventory_period.view,
+        alsoAllow: [
+          {
+            licenseFeature: "system_admin.inventory_period",
+            permission: PERMISSIONS.system_admin.inventory_period.view,
+          },
+        ],
       },
       {
         name: "workflow",

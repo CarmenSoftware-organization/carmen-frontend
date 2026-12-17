@@ -120,7 +120,7 @@ export function ClosePeriodPanel({
         </EmptyHeader>
         {canGenerateYear && (
           <Link
-            to="/system-admin/accounting-period"
+            to="/system-admin/period"
             className="text-primary text-sm font-semibold underline-offset-2 hover:underline"
           >
             {t("generateFiscalYear")}
@@ -187,7 +187,7 @@ export function ClosePeriodPanel({
               <>
                 {" "}
                 <Link
-                  to="/system-admin/accounting-period"
+                  to="/system-admin/period"
                   className="text-primary font-semibold underline-offset-2 hover:underline"
                 >
                   {t("createNextYear")}

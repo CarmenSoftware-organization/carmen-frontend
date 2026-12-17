@@ -3,6 +3,7 @@ import { Plus } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
+import EmptyComponent from "@/components/empty-component";
 import { ListPageShell } from "@/components/share/list-page-shell";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,25 +23,34 @@ import { API_ENDPOINTS } from "@/constant/api-endpoints";
 import { ApiError } from "@/lib/api-error";
 import { httpClient } from "@/lib/http-client";
 import { ClosePeriodPanel } from "@/components/accounting-period/close-period-panel";
+import { useInventoryPeriodView } from "./use-inventory-period-view";
 import { PeriodYearTable } from "./period-year-table";
 import {
-  useAccountingPeriodTabs,
-  type AccountingPeriodTab,
-} from "./use-accounting-period-tabs";
+  usePeriodTabs,
+  type PeriodTab,
+} from "./use-period-tabs";
 
 const TAB_LABEL_KEY = {
   gl: "tabGl",
   ap: "tabAp",
   ar: "tabAr",
   asset: "tabAsset",
-} as const satisfies Record<AccountingPeriodTab, string>;
+  inventory: "tabInventory",
+} as const satisfies Record<PeriodTab, string>;
 
-export default function AccountingPeriodPage() {
+export default function PeriodPage() {
   const t = useTranslations("systemAdmin.accountingPeriod");
   const buCode = useBuCode();
   const queryClient = useQueryClient();
-  const periodQuery = useGlPeriods();
-  const { tabs, active, setActive } = useAccountingPeriodTabs();
+  const { tabs, active, setActive } = usePeriodTabs();
+  // ผู้ใช้ที่เข้าได้แค่แท็บ Inventory ต้องไม่ยิง GET gl-periods
+  const periodQuery = useGlPeriods({
+    enabled: tabs.some((tab) => tab !== "inventory"),
+  });
+  const inventory = useInventoryPeriodView(active === "inventory");
+  const isInventory = active === "inventory";
+  // ไม่มีแท็บที่เข้าได้เลย → ไม่แสดงปุ่ม/แถบปีงบ/แท็บ
+  const isEmpty = tabs.length === 0;
 
   const [selectedYear, setSelectedYear] = useState<number>(
     new Date().getFullYear(),
@@ -84,49 +94,65 @@ export default function AccountingPeriodPage() {
       title={t("title")}
       description={t("desc")}
       toolbar={
-        <div className="flex items-center gap-2">
-          <span className="text-muted-foreground text-xs font-medium">
-            {t("fiscalYear")}
-          </span>
-          <div className="flex gap-1">
-            {years.map((y) => (
-              <Button
-                key={y}
-                size="sm"
-                variant={selectedYear === y ? "default" : "outline"}
-                className="h-8 font-mono text-xs"
-                onClick={() => setSelectedYear(y)}
-              >
-                {y}
-              </Button>
-            ))}
+        isEmpty || isInventory ? undefined : (
+          <div className="flex items-center gap-2">
+            <span className="text-muted-foreground text-xs font-medium">
+              {t("fiscalYear")}
+            </span>
+            <div className="flex gap-1">
+              {years.map((y) => (
+                <Button
+                  key={y}
+                  size="sm"
+                  variant={selectedYear === y ? "default" : "outline"}
+                  className="h-8 font-mono text-xs"
+                  onClick={() => setSelectedYear(y)}
+                >
+                  {y}
+                </Button>
+              ))}
+            </div>
           </div>
-        </div>
+        )
       }
       actions={
-        <Button size="sm" onClick={() => setGeneratingYear(true)}>
-          <Plus className="size-4" /> {t("generateYear")}
-        </Button>
+        isEmpty ? undefined : isInventory ? (
+          inventory.actions
+        ) : (
+          <Button size="sm" onClick={() => setGeneratingYear(true)}>
+            <Plus className="size-4" /> {t("generateYear")}
+          </Button>
+        )
       }
     >
-      <Tabs
-        value={active}
-        onValueChange={(v) => setActive(v as AccountingPeriodTab)}
-      >
-        <TabsList variant="line">
+      {isEmpty ? (
+        <EmptyComponent />
+      ) : (
+        <Tabs
+          value={active}
+          onValueChange={(v) => setActive(v as PeriodTab)}
+        >
+          <TabsList variant="line">
+            {tabs.map((tab) => (
+              <TabsTrigger key={tab} value={tab}>
+                {t(TAB_LABEL_KEY[tab])}
+              </TabsTrigger>
+            ))}
+          </TabsList>
           {tabs.map((tab) => (
-            <TabsTrigger key={tab} value={tab}>
-              {t(TAB_LABEL_KEY[tab])}
-            </TabsTrigger>
+            <TabsContent key={tab} value={tab} className="flex flex-col gap-4">
+              {tab === "inventory" ? (
+                inventory.body
+              ) : (
+                <>
+                  <ClosePeriodPanel ledger={tab} />
+                  <PeriodYearTable ledger={tab} year={selectedYear} />
+                </>
+              )}
+            </TabsContent>
           ))}
-        </TabsList>
-        {tabs.map((tab) => (
-          <TabsContent key={tab} value={tab} className="flex flex-col gap-4">
-            <ClosePeriodPanel ledger={tab} />
-            <PeriodYearTable ledger={tab} year={selectedYear} />
-          </TabsContent>
-        ))}
-      </Tabs>
+        </Tabs>
+      )}
 
       <Dialog open={generatingYear} onOpenChange={setGeneratingYear}>
         <DialogContent className="@container max-h-[90dvh] overflow-y-auto sm:max-w-md">
