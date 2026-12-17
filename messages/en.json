@@ -2092,8 +2092,11 @@
       "kpiLabel": "Pre-Register summary",
       "kpi": {
         "total": "Lines",
-        "pending": "Pending (this page)",
-        "pendingAmount": "Pending amount ({currency}, this page)"
+        "pending": "Pending",
+        "pendingAmount": "Pending amount ({currency})",
+        "registered": "Registered",
+        "void": "Void",
+        "lastImport": "Last import"
       },
       "loadError": "Unable to load the Pre-Register lines.",
       "registerTitle": "Register asset",
@@ -2161,6 +2164,8 @@
       "saleHint": "Sale price is before VAT. Gain or loss is the sale price less the net book value.",
       "writeOffHint": "Write-off: no sale proceeds and no VAT. The whole net book value is a loss.",
       "saleAmount": "Sale Price (before VAT)",
+      "disposedCost": "Disposed Cost",
+      "taxAmt": "Tax Amt",
       "saleAmountHint": "In base currency.",
       "vatRate": "VAT Rate (%)",
       "vatAmount": "VAT",
@@ -2327,7 +2332,10 @@
       },
       "members": "Members",
       "totalCost": "Total Cost",
+      "totalAccumDep": "Total Accum. Depre.",
       "totalNbv": "Total NBV",
+      "locationDepartment": "Location / Department",
+      "holder": "Holder",
       "sections": {
         "general": "General",
         "summary": "Summary",

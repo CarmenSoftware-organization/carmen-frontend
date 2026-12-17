@@ -2092,8 +2092,11 @@
       "kpiLabel": "สรุป Pre-Register",
       "kpi": {
         "total": "รายการ",
-        "pending": "รอลงทะเบียน (หน้านี้)",
-        "pendingAmount": "มูลค่ารอลงทะเบียน ({currency}, หน้านี้)"
+        "pending": "รอลงทะเบียน",
+        "pendingAmount": "มูลค่ารอลงทะเบียน ({currency})",
+        "registered": "ลงทะเบียนแล้ว",
+        "void": "ยกเลิก",
+        "lastImport": "นำเข้าล่าสุด"
       },
       "loadError": "โหลดรายการ Pre-Register ไม่สำเร็จ",
       "registerTitle": "ลงทะเบียนสินทรัพย์",
@@ -2161,6 +2164,8 @@
       "saleHint": "ราคาขายเป็นยอดก่อน VAT กำไรขาดทุนคือราคาขายหักมูลค่าตามบัญชี",
       "writeOffHint": "ตัดจำหน่าย: ไม่มีรายรับและไม่มี VAT มูลค่าตามบัญชีทั้งก้อนเป็นขาดทุน",
       "saleAmount": "ราคาขาย (ก่อน VAT)",
+      "disposedCost": "ราคาทุนที่จำหน่าย",
+      "taxAmt": "ภาษี",
       "saleAmountHint": "สกุลเงินฐาน",
       "vatRate": "อัตรา VAT (%)",
       "vatAmount": "VAT",
@@ -2327,7 +2332,10 @@
       },
       "members": "สมาชิก",
       "totalCost": "ราคาทุนรวม",
+      "totalAccumDep": "ค่าเสื่อมสะสมรวม",
       "totalNbv": "NBV รวม",
+      "locationDepartment": "สถานที่ / แผนก",
+      "holder": "ผู้ถือครอง",
       "sections": {
         "general": "ข้อมูลทั่วไป",
         "summary": "สรุปยอด",

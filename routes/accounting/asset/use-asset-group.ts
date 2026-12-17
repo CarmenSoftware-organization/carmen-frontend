@@ -41,6 +41,10 @@ export interface AssetGroupMember {
   status: AssetUnitStatus;
   acquisition_date: string;
   disposed_at: string | null;
+  /** ค่าปัจจุบันของชิ้น — ว่างได้ถ้ายังไม่ระบุ */
+  location_name?: string | null;
+  department_name?: string | null;
+  holder_name?: string | null;
   cost: number;
   accum_dep: number;
   nbv: number;
