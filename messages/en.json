@@ -2541,12 +2541,14 @@
         "depreciation": "Depreciation",
         "disposal": "Disposal",
         "transfer": "Transfer",
-        "group": "Group"
+        "group": "Group",
+        "counting": "Counting"
       },
       "summary": {
         "remainQty": "Remain Qty",
         "nbv": "NBV",
-        "lastTransfer": "Last transfer"
+        "lastTransfer": "Last transfer",
+        "lastCountDate": "Last count"
       },
       "sections": {
         "document": "Register",
@@ -2684,6 +2686,15 @@
       "overwriteCcConfirm": "Replace the Depreciation Expense cost center?",
       "overwriteCcHint": "You changed the cost center of this leg. The selected Asset Department has its own cost center. Replace yours with it?",
       "expired": "Expired",
+      "counting": {
+        "docNo": "Count Document No.",
+        "countDate": "Count Date",
+        "auditCycle": "Audit Cycle",
+        "location": "Verified Location",
+        "result": "Result",
+        "note": "Note",
+        "empty": "No completed counts for this asset."
+      },
       "group": {
         "group": "Group",
         "empty": "No units.",

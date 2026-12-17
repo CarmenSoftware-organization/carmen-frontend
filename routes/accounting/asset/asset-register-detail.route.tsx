@@ -93,7 +93,9 @@ import { AssetRegisterPhotos } from "./asset-register-photos";
 import { AssetRegisterTransferDialog } from "./asset-register-transfer-dialog";
 import { AssetRegisterDepreciationTab } from "./asset-register-depreciation-tab";
 import { AssetRegisterDisposalTab } from "./asset-register-disposal-tab";
+import { AssetRegisterCountingTab } from "./asset-register-counting-tab";
 import { AssetRegisterGroupTab } from "./asset-register-group-tab";
+import { useAssetCountsByRegister } from "./use-asset-count";
 import { AssetRegisterUnits } from "./asset-register-units";
 import {
   ASSET_REGISTER_TYPES,
@@ -342,6 +344,11 @@ function RegisterForm({
   // backend ส่ง last_transfer_date มากับใบ · ถ้ายังไม่ส่ง ใช้รายการโอนล่าสุด (ใหม่สุดก่อน)
   const lastTransferDate =
     document?.last_transfer_date ?? transfersQuery.data?.[0]?.transfer_date;
+  const counting = useAssetCountsByRegister(
+    !isNew && form.status !== "draft" && form.status !== "in_review"
+      ? document?.id
+      : undefined,
+  );
   const canDelete = actions.includes("delete");
   const inReview = form.status === "in_review";
   const showCreatorHint =
@@ -781,7 +788,7 @@ function RegisterForm({
         {showUnits && (
           <dl
             aria-label={t("summary.nbv")}
-            className="bg-card mb-3 grid grid-cols-3 gap-3 rounded-lg border px-3 py-2 text-xs"
+            className="bg-card mb-3 grid grid-cols-2 gap-3 rounded-lg border px-3 py-2 text-xs sm:grid-cols-4"
           >
             {(
               [
@@ -790,6 +797,12 @@ function RegisterForm({
                 [
                   "lastTransfer",
                   lastTransferDate ? (dates(lastTransferDate) ?? "—") : "—",
+                ],
+                [
+                  "lastCountDate",
+                  counting.data?.last_count_date
+                    ? (dates(counting.data.last_count_date) ?? "—")
+                    : "—",
                 ],
               ] as const
             ).map(([key, value]) => (
@@ -1442,6 +1455,16 @@ function RegisterForm({
                     form.status === "posted" &&
                     can(PERMISSIONS.accounting.asset_group.update)
                   }
+                />
+              </CompactSection>
+            </TabsContent>
+          )}
+          {document && showUnits && (
+            <TabsContent value="counting">
+              <CompactSection first title={t("tabs.counting")} frameless>
+                <AssetRegisterCountingTab
+                  rows={counting.data?.lines ?? []}
+                  formatDay={dates}
                 />
               </CompactSection>
             </TabsContent>

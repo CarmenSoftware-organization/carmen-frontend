@@ -2541,12 +2541,14 @@
         "depreciation": "ค่าเสื่อม",
         "disposal": "จำหน่าย",
         "transfer": "โอนย้าย",
-        "group": "กลุ่ม"
+        "group": "กลุ่ม",
+        "counting": "การนับ"
       },
       "summary": {
         "remainQty": "จำนวนคงเหลือ",
         "nbv": "มูลค่าตามบัญชี",
-        "lastTransfer": "โอนล่าสุด"
+        "lastTransfer": "โอนล่าสุด",
+        "lastCountDate": "นับล่าสุด"
       },
       "sections": {
         "document": "ทะเบียน",
@@ -2684,6 +2686,15 @@
       "overwriteCcConfirm": "เปลี่ยน Cost Center ของค่าใช้จ่ายค่าเสื่อม?",
       "overwriteCcHint": "คุณแก้ Cost Center ของขานี้ไว้แล้ว แต่แผนกที่เลือกมี Cost Center ของตัวเอง ต้องการใช้ของแผนกแทนหรือไม่",
       "expired": "หมดอายุ",
+      "counting": {
+        "docNo": "เลขที่ใบนับ",
+        "countDate": "วันที่นับ",
+        "auditCycle": "รอบตรวจ",
+        "location": "สถานที่ที่ตรวจพบ",
+        "result": "ผลการนับ",
+        "note": "หมายเหตุ",
+        "empty": "ยังไม่มีใบนับที่ปิดแล้วของทรัพย์สินนี้"
+      },
       "group": {
         "group": "กลุ่ม",
         "empty": "ไม่มีชิ้น",
