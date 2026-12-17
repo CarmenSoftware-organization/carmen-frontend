@@ -5093,6 +5093,7 @@
         "arDebitNote": "ใบเพิ่มหนี้ลูกหนี้",
         "arInvoice": "ใบแจ้งหนี้ลูกหนี้",
         "arReceipt": "ใบเสร็จรับเงิน",
+        "assetCount": "ใบนับทรัพย์สิน",
         "assetDisposal": "ตัดจำหน่ายสินทรัพย์",
         "assetRegister": "ทะเบียนสินทรัพย์",
         "creditNote": "ใบลดหนี้ (ซื้อ)",

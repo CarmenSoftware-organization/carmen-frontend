@@ -5093,6 +5093,7 @@
         "arDebitNote": "AR Debit Note",
         "arInvoice": "AR Invoice",
         "arReceipt": "AR Receipt",
+        "assetCount": "Asset Count",
         "assetDisposal": "Asset Disposal",
         "assetRegister": "Asset Register",
         "creditNote": "Credit Note",

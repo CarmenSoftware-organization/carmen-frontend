@@ -18,6 +18,7 @@ const TYPE_LABEL_KEY: Readonly<Record<string, string>> = {
   "ACCOUNTS-RECEIVABLE-DEBIT-NOTE": "arDebitNote",
   "ACCOUNTS-RECEIVABLE-INVOICE": "arInvoice",
   "ACCOUNTS-RECEIVABLE-RECEIPT": "arReceipt",
+  "ASSET-COUNT": "assetCount",
   "ASSET-DISPOSAL": "assetDisposal",
   "ASSET-REGISTER": "assetRegister",
   "CREDIT-NOTE": "creditNote",
