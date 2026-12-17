@@ -6,7 +6,13 @@ import { useTranslations } from "use-intl";
 import { cn } from "@/lib/utils";
 
 /** คอลัมน์ที่อยู่หัวการ์ด ไม่ใช่ช่องในกริด */
-const HEAD_COLUMNS = new Set(["select", "index", "product_id", "action"]);
+const HEAD_COLUMNS = new Set([
+  "select",
+  "index",
+  "location_id",
+  "product_id",
+  "action",
+]);
 
 function renderCell<T>(cell: Cell<T, unknown> | undefined) {
   return cell
@@ -113,6 +119,17 @@ export function ItemCards<T>({
                   {renderCell(cells.get("index"))}
                 </span>
                 <div className="min-w-0 flex-1">
+                  {/* Location มาก่อน Product — ผู้ใช้ไล่ดูการ์ดตามคลังก่อนแล้วค่อยดูสินค้า */}
+                  {cells.has("location_id") && (
+                    <div className="mb-1.5 min-w-0">
+                      {labelKeys.location_id && (
+                        <div className="text-muted-foreground text-micro mb-0.5">
+                          {tfl(labelKeys.location_id)}
+                        </div>
+                      )}
+                      {renderCell(cells.get("location_id"))}
+                    </div>
+                  )}
                   {renderCell(cells.get("product_id"))}
                 </div>
                 {cells.has("action") && (
@@ -131,15 +148,7 @@ export function ItemCards<T>({
                 {fieldCells.map((cell) => {
                   const labelKey = labelKeys[cell.column.id];
                   return (
-                    <div
-                      key={cell.id}
-                      className={cn(
-                        "min-w-0",
-                        // Location ถือป้ายสถานะ + ชื่อคลังยาว ให้กินเต็มแถวบนจอแคบ
-                        cell.column.id === "location_id" &&
-                          "col-span-2 @md:col-span-1",
-                      )}
-                    >
+                    <div key={cell.id} className="min-w-0">
                       {labelKey && (
                         <dt className="text-muted-foreground text-micro mb-0.5">
                           {tfl(labelKey)}
