@@ -1,6 +1,7 @@
 import { useProfile } from "@/hooks/use-profile";
 import { getRuntimeConfig } from "@/lib/runtime-config";
 import type { ModuleDto } from "@/constant/module-list";
+import type { Permission } from "@/constant/permissions";
 import { useLicenseQuery } from "@/hooks/use-license-query";
 import type { BusinessUnitLicense, BusinessUnitSeat } from "@/types/license";
 
@@ -55,6 +56,70 @@ export function isModuleLocked(
   const feature = licenseFeatureOf(mod);
   if (!feature || isLicensed(feature)) return false;
   return !(mod.viewableWhenExpired && isExpired(feature));
+}
+
+export interface LeafAccessDeps {
+  can: (permission: Permission) => boolean;
+  isLicensed: (featureKey: string) => boolean;
+  isHidden: (featureKey: string) => boolean;
+  isExpired: (featureKey: string) => boolean;
+}
+
+export interface LeafAccess {
+  hidden: boolean;
+  locked: boolean;
+  denied: boolean;
+  /** ชุดหลักล็อกเพราะ feature หมดอายุ — ใช้เลือกข้อความใน RouteGuard */
+  expired: boolean;
+}
+
+/**
+ * สิทธิ์เข้า leaf หนึ่งตัว (hidden / locked / denied) — จุดเดียวที่ `annotate`/`markAll`
+ * ของเมนูกับ `RouteGuard` ใช้ร่วมกัน
+ *
+ * leaf ปกติมีชุดเดียว (license + permission ของตัวเอง) ส่วน leaf ที่ตั้ง `alsoAllow`
+ * เข้าได้ด้วย "ชุดใดชุดหนึ่ง" — แต่ละชุดต้องผ่านทั้ง license และ permission ของชุดนั้นเอง
+ * (ผ่าน license ของชุดหนึ่งแต่ถือ permission ของอีกชุด = ไม่ผ่าน)
+ *
+ * - `hidden` ก็ต่อเมื่อ **ทุกชุด** มี feature ที่ถูกปลดระวาง
+ * - ผลรวม: มีชุดที่ไม่ locked และไม่ denied → เข้าได้ · ไม่งั้นมีชุดที่ไม่ locked
+ *   (แปลว่าติดแค่ permission) → `denied` · ไม่งั้น `locked`
+ * - leaf ที่ไม่มี `alsoAllow` คืนค่าดิบของชุดเดียวเหมือนเดิมทุกประการ (locked กับ denied
+ *   เป็นจริงพร้อมกันได้)
+ */
+export function leafAccess(mod: ModuleDto, deps: LeafAccessDeps): LeafAccess {
+  const { can, isLicensed, isHidden, isExpired } = deps;
+  const feature = licenseFeatureOf(mod);
+  const expired = !!feature && isExpired(feature);
+  const primaryHidden = !!feature && isHidden(feature);
+  const primaryLocked = isModuleLocked(mod, isLicensed, isExpired);
+  const primaryDenied = !!mod.permission && !can(mod.permission);
+
+  if (!mod.alsoAllow || mod.alsoAllow.length === 0) {
+    return {
+      hidden: primaryHidden,
+      locked: primaryLocked,
+      denied: primaryDenied,
+      expired,
+    };
+  }
+
+  const sets = [
+    { locked: primaryLocked, denied: primaryDenied },
+    ...mod.alsoAllow.map((a) => ({
+      locked: !isLicensed(a.licenseFeature),
+      denied: !can(a.permission),
+    })),
+  ];
+  const hidden =
+    primaryHidden && mod.alsoAllow.every((a) => isHidden(a.licenseFeature));
+  if (sets.some((x) => !x.locked && !x.denied)) {
+    return { hidden, locked: false, denied: false, expired };
+  }
+  if (sets.some((x) => !x.locked)) {
+    return { hidden, locked: false, denied: true, expired };
+  }
+  return { hidden, locked: true, denied: false, expired };
 }
 
 export interface LicenseInfo {
