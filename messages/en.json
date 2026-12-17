@@ -2234,7 +2234,17 @@
       "sendBackStagesError": "Could not load the earlier stages. Try again.",
       "sendBackNoStages": "There is no earlier stage to send back to.",
       "sendBackNote": "Note (optional)",
-      "rejectReason": "Reason for rejecting"
+      "rejectReason": "Reason for rejecting",
+      "missingAccount": {
+        "form": "Choose the {account} above before posting this disposal.",
+        "category": "Set the {account} account on the asset category before posting this disposal.",
+        "setting": "Set the output VAT account in Default Setting before posting this disposal.",
+        "name": {
+          "dep_expense": "depreciation expense",
+          "accum_dep": "accumulated depreciation",
+          "asset_cost": "asset cost"
+        }
+      }
     },
     "assetGroup": {
       "title": "Asset Groups",

@@ -2234,7 +2234,17 @@
       "sendBackStagesError": "โหลดขั้นก่อนหน้าไม่สำเร็จ ลองใหม่อีกครั้ง",
       "sendBackNoStages": "ไม่มีขั้นก่อนหน้าให้ส่งกลับ",
       "sendBackNote": "หมายเหตุ (ไม่บังคับ)",
-      "rejectReason": "เหตุผลที่ปฏิเสธ"
+      "rejectReason": "เหตุผลที่ปฏิเสธ",
+      "missingAccount": {
+        "form": "เลือก {account} ด้านบนก่อน post ใบจำหน่ายนี้",
+        "category": "ตั้งบัญชี{account}ที่หมวดทรัพย์สินก่อน post ใบจำหน่ายนี้",
+        "setting": "ตั้งบัญชีภาษีขายใน Default Setting ก่อน post ใบจำหน่ายนี้",
+        "name": {
+          "dep_expense": "ค่าเสื่อมราคา",
+          "accum_dep": "ค่าเสื่อมราคาสะสม",
+          "asset_cost": "ราคาทุนทรัพย์สิน"
+        }
+      }
     },
     "assetGroup": {
       "title": "กลุ่มสินทรัพย์",
