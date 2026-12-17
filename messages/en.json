@@ -2189,7 +2189,8 @@
         "total": "Disposals",
         "inReview": "In review (this page)",
         "saleProceeds": "Sale proceeds, posted ({currency}, this page)",
-        "gainLoss": "Gain / (loss), posted ({currency}, this page)"
+        "gainLoss": "Gain / (loss), posted ({currency}, this page)",
+        "expiredAwaiting": "Expired, awaiting disposal"
       },
       "errors": {
         "assetRequired": "Select the asset to dispose.",
@@ -2265,6 +2266,36 @@
       "attachments": {
         "hint": "Files save as soon as you add or remove them, at any status except void.",
         "saveFirst": "Save the disposal first to attach files."
+      },
+      "batch": {
+        "open": "Batch Disposal",
+        "title": "Batch Disposal of expired assets",
+        "step1Description": "Choose the expiry range, then tick the assets to dispose. Each asset becomes its own draft.",
+        "step2Description": "These values apply to every draft. Each draft disposes the asset's whole remaining quantity.",
+        "expiredFrom": "Expired from",
+        "expiredTo": "Expired to",
+        "applyFilter": "Apply filter",
+        "selectAll": "Select all",
+        "col": {
+          "assetNo": "Asset No.",
+          "name": "Name",
+          "category": "Category",
+          "group": "Group",
+          "expiredDate": "Expired date",
+          "remainQty": "Remain qty",
+          "cost": "Cost",
+          "nbv": "NBV"
+        },
+        "empty": "No expired assets waiting for disposal in this range.",
+        "loadError": "Unable to load expired assets",
+        "selectedSummary": "{count, plural, one {# asset} other {# assets}} selected · cost {cost}",
+        "tooMany": "Pick at most {max} assets per batch.",
+        "next": "Next: disposal details",
+        "back": "Back to selection",
+        "saleAmountPerDocument": "Sale amount per document (excl. VAT)",
+        "remark": "Remark (shared by every draft)",
+        "confirm": "Create {count, plural, one {# draft} other {# drafts}}",
+        "created": "Created {count, plural, one {# draft disposal} other {# draft disposals}}"
       }
     },
     "assetGroup": {

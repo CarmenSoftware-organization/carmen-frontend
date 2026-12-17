@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { RefreshCw } from "lucide-react";
+import { Layers, RefreshCw } from "lucide-react";
 import { useNavigate } from "react-router";
 import { useTranslations } from "use-intl";
 import EmptyComponent from "@/components/empty-component";
@@ -43,9 +43,12 @@ import type { FilterFieldDef } from "@/types/list-filter";
 import type { ColumnDef } from "@tanstack/react-table";
 import { ASSET_REGISTER_STATUS } from "./use-asset-register";
 import { ASSET_DISPOSAL_PATH, disposalKpis } from "./asset-disposal-model";
+import { isoToDateInput } from "@/lib/date-utils";
+import { AssetDisposalBatchDialog } from "./asset-disposal-batch-dialog";
 import {
   ASSET_DISPOSAL_TYPES,
   useAssetDisposals,
+  useExpiredDisposalCandidates,
   type AssetDisposalDocument,
 } from "./use-asset-disposal";
 
@@ -124,6 +127,13 @@ export function Component() {
   const rows = useMemo(() => query.data?.data ?? [], [query.data]);
   const total = query.data?.paginate.total ?? 0;
   const kpis = useMemo(() => disposalKpis(rows), [rows]);
+  const [batchOpen, setBatchOpen] = useState(false);
+  // การ์ด "หมดอายุรอจำหน่าย" = ชิ้นที่หมดอายุไม่เกินวันนี้และยังไม่มีใบค้าง
+  const expiredRange = useMemo(
+    () => ({ to: isoToDateInput(new Date().toISOString()) }),
+    [],
+  );
+  const expired = useExpiredDisposalCandidates(expiredRange);
   const open = useMemo(
     () => (row: AssetDisposalDocument) =>
       navigate(`${ASSET_DISPOSAL_PATH}/${row.id}`, listReturnState()),
@@ -237,6 +247,14 @@ export function Component() {
           addLabel={t("newDisposal")}
           addDisabled={!canCreate}
           hideExportPrint
+          extraActions={
+            canCreate ? (
+              <Button variant="outline" onClick={() => setBatchOpen(true)}>
+                <Layers className="size-4" />
+                {t("batch.open")}
+              </Button>
+            ) : null
+          }
         />
       }
       toolbar={
@@ -265,7 +283,7 @@ export function Component() {
       {query.data && (
         <div
           role="group"
-          className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4"
+          className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5"
           aria-label={t("kpiLabel")}
         >
           <Kpi label={t("kpi.total")} value={String(total)} />
@@ -279,8 +297,13 @@ export function Component() {
             value={money(kpis.gainLoss)}
             tone={gainLossTone(kpis.gainLoss)}
           />
+          <Kpi
+            label={t("kpi.expiredAwaiting")}
+            value={expired.data ? String(expired.data.length) : "–"}
+          />
         </div>
       )}
+      <AssetDisposalBatchDialog open={batchOpen} onOpenChange={setBatchOpen} />
       {query.error ? (
         <ErrorState
           error={query.error}
