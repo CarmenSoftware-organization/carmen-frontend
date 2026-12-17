@@ -14,10 +14,37 @@ import { useProfile } from "@/hooks/use-profile";
 import { formatDate } from "@/lib/date-utils";
 import { cn } from "@/lib/utils";
 import type { InventoryPeriod } from "@/types/inventory-period";
-import {
-  getInventoryPeriodPhase,
-  type InventoryPeriodPhase,
-} from "./inventory-period-phase";
+import { getPeriodPhase, type PeriodPhase } from "./period-phase";
+
+/** สถานะที่กระดานรู้จัก — `passed` = งวดบัญชีที่ GL ปิดไปแล้ว */
+export type BoardPeriodStatus = "open" | "closed" | "locked" | "passed";
+
+/** รูปข้อมูลกลางของกระดาน — แต่ละแหล่ง (สต๊อก/งวดบัญชี) แปลงมาเป็นรูปนี้ก่อนส่งเข้า */
+export interface BoardPeriod {
+  id: string;
+  fiscalYear: number;
+  fiscalMonth: number;
+  code: string;
+  startAt: string;
+  endAt: string;
+  status: BoardPeriodStatus;
+}
+
+/** แปลงรอบสินค้าคงคลังเป็น `BoardPeriod` (code = รหัสรอบ `period`) */
+export function inventoryToBoardPeriods(rows: InventoryPeriod[]): BoardPeriod[] {
+  return rows.map((r) => ({
+    id: r.id,
+    fiscalYear: r.fiscal_year,
+    fiscalMonth: r.fiscal_month,
+    code: r.period,
+    startAt: r.start_at,
+    endAt: r.end_at,
+    status: r.status,
+  }));
+}
+
+const isDone = (p: Pick<BoardPeriod, "status">) =>
+  p.status === "closed" || p.status === "passed";
 
 /**
  * แถบสีบนหัวไทล์ต่อ phase — สี lifecycle มาจาก `--status-*` (badge-status.css) ส่วน
@@ -26,9 +53,10 @@ import {
  * — utility `bg-status-…` ไม่มีจริง ต้องห่อ token ด้วย var() แบบ arbitrary value
  *   (ห้ามเขียนตัวอย่างคลาสเต็มในคอมเมนต์ — Tailwind กวาดไปเป็น candidate แล้ว CSS เตือน)
  */
-const PHASE_BAR: Record<InventoryPeriodPhase, string> = {
+const PHASE_BAR: Record<PeriodPhase, string> = {
   closed: "bg-[var(--status-closed)]",
   locked: "bg-[var(--status-locked)]",
+  passed: "bg-[var(--status-closed)]",
   overdue: "bg-warning",
   active: "bg-[var(--status-open)]",
   upcoming: "bg-[var(--status-open)]/30",
@@ -44,7 +72,7 @@ const TILE_GRID =
 interface YearGroup {
   readonly year: number;
   /** ช่องว่าง = ยังไม่มีรอบเดือนนั้น */
-  readonly months: (InventoryPeriod | undefined)[];
+  readonly months: (BoardPeriod | undefined)[];
   /** fiscal_month ของช่องแรกใน `months` (หลังตัดเดือนว่างหัวปี) */
   readonly firstMonth: number;
   readonly openCount: number;
@@ -54,20 +82,20 @@ interface YearGroup {
 
 interface Props {
   /** รอบ **ทั้งหมด** ของ BU (ไม่แบ่งหน้า) — มีปีละ 12 แถว */
-  readonly periods: InventoryPeriod[];
+  readonly periods: BoardPeriod[];
   readonly currentPeriodId?: string;
   readonly today: string;
 }
 
 /**
- * กระดานรอบสินค้าคงคลัง แทนตารางแบ่งหน้า — รอบมีจำนวนจำกัด (ปีละ 12) และคำถามของหน้านี้คือ
+ * กระดานรอบ (สต๊อกและงวดบัญชีของโมดูล) แทนตารางแบ่งหน้า — รอบมีจำนวนจำกัด (ปีละ 12) และคำถามของหน้านี้คือ
  * "ตอนนี้อยู่รอบไหน เปิดอยู่ถึงเมื่อไร ค้างปิดกี่รอบ" ซึ่งตารางเรียงแถวตอบไม่ได้ในแวบเดียว
  *
  * - จัดกลุ่มตามปีบัญชี เรียงเก่า → ใหม่ แต่ละปีเป็นไทล์ 12 เดือน
  * - ปีที่ปิดครบทุกรอบก่อนช่วงที่เปิดอยู่ พับไว้หลังปุ่มเดียว ช่วงที่เปิดอยู่จึงขึ้นจอแรกเสมอ
  *   ไม่ว่า BU จะใช้งานมากี่ปี
  */
-export function InventoryPeriodBoard({
+export function PeriodBoard({
   periods,
   currentPeriodId,
   today,
@@ -76,27 +104,27 @@ export function InventoryPeriodBoard({
   const [showClosedYears, setShowClosedYears] = useState(false);
 
   const years = useMemo<YearGroup[]>(() => {
-    const byYear = new Map<number, InventoryPeriod[]>();
+    const byYear = new Map<number, BoardPeriod[]>();
     for (const p of periods) {
-      const list = byYear.get(p.fiscal_year) ?? [];
+      const list = byYear.get(p.fiscalYear) ?? [];
       list.push(p);
-      byYear.set(p.fiscal_year, list);
+      byYear.set(p.fiscalYear, list);
     }
     return [...byYear.entries()]
       .sort(([a], [b]) => a - b)
       .map(([year, list]) => {
-        const months: (InventoryPeriod | undefined)[] = Array.from({
+        const months: (BoardPeriod | undefined)[] = Array.from({
           length: 12,
         });
         for (const p of list) {
-          if (p.fiscal_month >= 1 && p.fiscal_month <= 12)
-            months[p.fiscal_month - 1] = p;
+          if (p.fiscalMonth >= 1 && p.fiscalMonth <= 12)
+            months[p.fiscalMonth - 1] = p;
         }
         // ตัดเดือนว่างหัว/ท้ายปีออก (ก่อนเริ่มใช้ระบบ / ยังไม่ถึงคิวสร้าง) — เหลือช่องว่าง
         // เฉพาะรูโหว่กลางปีซึ่งผิดปกติจริงและควรเห็น
         const firstIdx = months.findIndex(Boolean);
         const lastIdx = months.findLastIndex(Boolean);
-        const closedCount = list.filter((p) => p.status === "closed").length;
+        const closedCount = list.filter(isDone).length;
         return {
           year,
           months: months.slice(firstIdx, lastIdx + 1),
@@ -117,12 +145,12 @@ export function InventoryPeriodBoard({
   const openPeriods = useMemo(
     () =>
       periods
-        .filter((p) => p.status !== "closed")
-        .sort((a, b) => a.start_at.localeCompare(b.start_at)),
+        .filter((p) => !isDone(p))
+        .sort((a, b) => a.startAt.localeCompare(b.startAt)),
     [periods],
   );
   const overdueCount = openPeriods.filter(
-    (p) => getInventoryPeriodPhase(p, today) === "overdue",
+    (p) => getPeriodPhase(p, today) === "overdue",
   ).length;
   const first = openPeriods.at(0);
   const last = openPeriods.at(-1);
@@ -136,7 +164,7 @@ export function InventoryPeriodBoard({
           <span className="tabular-nums">{openPeriods.length}</span>
           {first && last ? (
             <span className="text-muted-foreground tabular-nums">
-              {first.period} – {last.period}
+              {first.code} – {last.code}
             </span>
           ) : (
             <span className="text-muted-foreground">{t("noOpenPeriod")}</span>
@@ -216,21 +244,24 @@ function PeriodTile({
   isCurrent,
   today,
 }: {
-  readonly period: InventoryPeriod;
+  readonly period: BoardPeriod;
   readonly isCurrent: boolean;
   readonly today: string;
 }) {
   const t = useTranslations("systemAdmin.inventoryPeriod");
+  const tAcc = useTranslations("systemAdmin.accountingPeriod");
   const locale = useIntlLocale();
   const { dateFormat } = useProfile();
-  const phase = getInventoryPeriodPhase(p, today);
+  const phase = getPeriodPhase(p, today);
   // เดือนบัญชีไม่จำเป็นต้องตรงเดือนปฏิทิน — ชื่อเดือนคิดจาก start_at ของรอบจริง
   const monthLabel = new Intl.DateTimeFormat(locale, {
     month: "long",
     calendar: "gregory",
-  }).format(new Date(p.start_at));
+  }).format(new Date(p.startAt));
   const statusLabel =
-    INVENTORY_PERIOD_STATUS_CONFIG[p.status]?.label ?? p.status;
+    p.status === "passed"
+      ? tAcc("glClosed")
+      : (INVENTORY_PERIOD_STATUS_CONFIG[p.status]?.label ?? p.status);
 
   // บรรทัดล่าง: เฉพาะรอบที่ยังเปิด — ปิด/ล็อกแล้ว ชิปสถานะบอกครบแล้ว
   const phaseNote =
@@ -251,7 +282,7 @@ function PeriodTile({
       className={cn(
         "relative flex h-full flex-col gap-1 overflow-hidden rounded-lg border px-3 pt-3 pb-2.5",
         // ปิดแล้วถอยไปเป็นพื้นหลัง — ลดที่พื้น ไม่ลดความทึบตัวอักษร (ต้องผ่าน AA)
-        p.status === "closed" ? "bg-muted/40" : "bg-card",
+        isDone(p) ? "bg-muted/40" : "bg-card",
         isCurrent && "border-primary ring-primary ring-1",
       )}
     >
@@ -262,17 +293,17 @@ function PeriodTile({
       <p className="flex items-baseline justify-between gap-2">
         <span className="truncate text-sm font-semibold">{monthLabel}</span>
         <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
-          {p.period}
+          {p.code}
         </span>
       </p>
       {/* ตัดบรรทัดได้เฉพาะระหว่างสองวันที่ ไม่หักกลางวันที่ */}
       <p className="text-muted-foreground text-xs tabular-nums">
         <span className="whitespace-nowrap">
-          {formatDate(p.start_at, dateFormat)}
+          {formatDate(p.startAt, dateFormat)}
         </span>{" "}
         –{" "}
         <span className="whitespace-nowrap">
-          {formatDate(p.end_at, dateFormat)}
+          {formatDate(p.endAt, dateFormat)}
         </span>
       </p>
       {/* บรรทัดสถานะ: รอบที่ยังเปิดบอก phase (ค้างปิด/กำลังใช้/ยังไม่ถึง) ซึ่งละเอียดกว่า
@@ -300,7 +331,7 @@ function EmptyTile({ month }: { readonly month: number }) {
 }
 
 /** โครงเดียวกับกระดานจริง (หัวปี + ไทล์) เนื้อหาจะไม่กระโดดตอนข้อมูลมา */
-export function InventoryPeriodBoardSkeleton() {
+export function PeriodBoardSkeleton() {
   return (
     <div className="@container space-y-4">
       <section>
