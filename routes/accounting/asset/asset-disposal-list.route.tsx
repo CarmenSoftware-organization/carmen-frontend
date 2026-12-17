@@ -169,6 +169,7 @@ export function Component() {
       },
       {
         ...column("disposal_date", t("disposalDate")),
+        size: 150,
         cell: ({ row }) => formatDate(row.original.disposal_date, dateFormat),
       },
       {
@@ -186,6 +187,7 @@ export function Component() {
       },
       {
         ...column("disposal_type", t("disposalType")),
+        size: 160,
         cell: ({ row }) => t(`types.${row.original.disposal_type}`),
       },
       {
@@ -195,12 +197,13 @@ export function Component() {
       },
       {
         ...column("cost_out", t("disposedCost")),
+        size: 170,
         meta: right(t("disposedCost")),
         cell: ({ row }) => amount(row.original.cost_out),
       },
       {
         ...column("sale_amount", t("saleAmount")),
-        // หัว "Sale Price (before VAT)" ยาว — กว้าง default 150 ทำไอคอน sort ทับหัว Tax Amt
+        // หัวคอลัมน์ตัวเลขชิดขวา ไอคอน sort อยู่ซ้ายติดคอลัมน์ก่อนหน้า — หัวยาวต้องกว้างพอที่จอ 1366–1512
         size: 220,
         meta: right(t("saleAmount")),
         cell: ({ row }) => amount(row.original.sale_amount),
@@ -213,11 +216,13 @@ export function Component() {
       },
       {
         ...column("nbv", t("nbv")),
+        size: 170,
         meta: right(t("nbv")),
         cell: ({ row }) => amount(row.original.nbv),
       },
       {
         ...column("gain_loss", t("gainLoss")),
+        size: 160,
         meta: right(t("gainLoss")),
         cell: ({ row }) => (
           <span className={gainLossTone(Number(row.original.gain_loss))}>
@@ -227,6 +232,7 @@ export function Component() {
       },
       {
         ...column("doc_status", tc("status")),
+        size: 110,
         cell: ({ row }) => (
           <StatusChip
             status={row.original.doc_status}
@@ -331,6 +337,8 @@ export function Component() {
           isLoading={query.isPending}
           emptyMessage={<EmptyComponent />}
           tableLayout={{ headerSticky: true }}
+          // 11 คอลัมน์ หัวที่ sort ได้ตัดบรรทัดไม่ได้ — ต่ำกว่านี้ให้เลื่อนแนวนอนแทนหัวทับกัน
+          tableClassNames={{ base: "min-w-[1280px]" }}
         >
           <DataGridContainer
             className={

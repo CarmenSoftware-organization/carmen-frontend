@@ -374,10 +374,12 @@ export function Component() {
       column("source_doc_no", t("sourceDocNo")),
       {
         ...column("source_module", t("source")),
+        size: 110,
         cell: ({ row }) => t(`sources.${row.original.source_module}`),
       },
       {
         ...column("invoice_date", t("invoiceDate")),
+        size: 130,
         cell: ({ row }) => formatDate(lineInvoiceDay(row.original), dateFormat),
       },
       column("vendor_name", t("vendor")),
@@ -394,14 +396,21 @@ export function Component() {
           </span>
         ),
       },
-      { ...column("quantity", t("quantity")), meta: right(t("quantity")) },
+      {
+        ...column("quantity", t("quantity")),
+        size: 110,
+        meta: right(t("quantity")),
+      },
       {
         ...column("total_amount", t("totalAmount")),
+        // หัว "Amount (before VAT)" ยาว — กว้าง default 150 ทำหัวทับ Status ที่จอ 1366–1512
+        size: 210,
         meta: right(t("totalAmount")),
         cell: ({ row }) => amount(row.original.total_amount),
       },
       {
         ...column("status", tc("status")),
+        size: 110,
         cell: ({ row }) => (
           <StatusChip
             status={row.original.status}
