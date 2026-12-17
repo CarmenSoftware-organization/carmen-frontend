@@ -54,13 +54,13 @@ import {
   canUnvoidLine,
   canVoidLine,
   lineInvoiceDay,
-  preRegisterKpis,
 } from "./asset-pre-register-model";
 import { AssetPreRegisterRegisterDialog } from "./asset-pre-register-register-dialog";
 import {
   ASSET_PRE_REGISTER_SOURCES,
   ASSET_PRE_REGISTER_STATUS,
   useAssetPreRegisterAction,
+  useAssetPreRegisterKpi,
   useAssetPreRegisterLines,
   useImportAssetPreRegister,
   type AssetPreRegisterLine,
@@ -306,7 +306,7 @@ export function Component() {
   // "use no memo" — ต้อง memo เองไม่งั้น columns/data ใหม่ทุก render แล้วตารางค้างตอนเปลี่ยนหน้า
   const rows = useMemo(() => query.data?.data ?? [], [query.data]);
   const total = query.data?.paginate.total ?? 0;
-  const kpis = useMemo(() => preRegisterKpis(rows), [rows]);
+  const kpi = useAssetPreRegisterKpi().data;
   const permission = PERMISSIONS.accounting.asset_pre_register;
   const mayImport = canWrite && can(permission.import);
   const mayRegister = canWrite && can(permission.create);
@@ -472,14 +472,31 @@ export function Component() {
       {query.data && (
         <div
           role="group"
-          className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-3"
+          className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6"
           aria-label={t("kpiLabel")}
         >
           <Kpi label={t("kpi.total")} value={String(total)} />
-          <Kpi label={t("kpi.pending")} value={String(kpis.pending)} />
+          <Kpi
+            label={t("kpi.pending")}
+            value={kpi ? String(kpi.pending_count) : "–"}
+          />
           <Kpi
             label={t("kpi.pendingAmount", { currency })}
-            value={money(kpis.pendingAmount)}
+            value={kpi ? money(Number(kpi.pending_amount) || 0) : "–"}
+          />
+          <Kpi
+            label={t("kpi.registered")}
+            value={kpi ? String(kpi.registered_count) : "–"}
+          />
+          <Kpi
+            label={t("kpi.void")}
+            value={kpi ? String(kpi.void_count) : "–"}
+          />
+          <Kpi
+            label={t("kpi.lastImport")}
+            value={
+              formatDate(kpi?.last_import_at, `${dateFormat} HH:mm`) || "–"
+            }
           />
         </div>
       )}

@@ -122,6 +122,37 @@ export function useAssetPreRegisterLines(params: ParamsDto) {
   });
 }
 
+/** สรุป Pre-Register ทั้ง BU (ไม่ใช่เฉพาะหน้าที่เห็น) */
+export interface AssetPreRegisterKpi {
+  pending_count: number;
+  pending_amount: Amount;
+  registered_count: number;
+  void_count: number;
+  /** ISO · null เมื่อยังไม่เคย import */
+  last_import_at: string | null;
+}
+
+const isKpi = (value: unknown): value is AssetPreRegisterKpi =>
+  typeof value === "object" && value !== null && "pending_count" in value;
+
+/** KPI ทั้ง BU — key อยู่ใต้ prefix เดียวกับ list จึงรีเฟรชตาม invalidate เดิม */
+export function useAssetPreRegisterKpi() {
+  const bu = useBuCode();
+  return useQuery({
+    queryKey: [QUERY_KEY, bu, "kpi"],
+    enabled: !!bu,
+    queryFn: async (): Promise<AssetPreRegisterKpi> => {
+      const body = await readLines(
+        `${API_ENDPOINTS.ASSET_PRE_REGISTER(bu!)}/kpi`,
+      );
+      // gateway บางครั้งห่อซ้อน data.data
+      const data = isKpi(body.data) ? body.data : body.data?.data;
+      if (!isKpi(data)) throw new Error("Invalid asset pre-register KPI");
+      return data;
+    },
+  });
+}
+
 /** ดึงบรรทัดจาก AP invoice / GRN ที่ commit แล้วในช่วงวันที่ (ตามแหล่งที่ตั้งไว้ใน BU) */
 export function useImportAssetPreRegister() {
   return useApiMutation<

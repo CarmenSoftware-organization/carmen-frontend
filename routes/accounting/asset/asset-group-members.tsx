@@ -96,6 +96,28 @@ export function AssetGroupMembers({
         cell: ({ row }) => refText(row.original.asset_category) || "—",
       },
       {
+        id: "location_department",
+        header: t("locationDepartment"),
+        cell: ({ row }) => {
+          const text = [
+            row.original.location_name,
+            row.original.department_name,
+          ]
+            .filter(Boolean)
+            .join(" · ");
+          return (
+            <span className="block max-w-56 truncate" title={text}>
+              {text || "—"}
+            </span>
+          );
+        },
+      },
+      {
+        id: "holder",
+        header: t("holder"),
+        cell: ({ row }) => row.original.holder_name || "—",
+      },
+      {
         id: "status",
         header: t("unitStatus"),
         cell: ({ row }) => (

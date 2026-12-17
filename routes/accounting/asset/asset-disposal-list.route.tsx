@@ -193,9 +193,19 @@ export function Component() {
         meta: right(t("quantity")),
       },
       {
+        ...column("cost_out", t("disposedCost")),
+        meta: right(t("disposedCost")),
+        cell: ({ row }) => amount(row.original.cost_out),
+      },
+      {
         ...column("sale_amount", t("saleAmount")),
         meta: right(t("saleAmount")),
         cell: ({ row }) => amount(row.original.sale_amount),
+      },
+      {
+        ...column("vat_amount", t("taxAmt")),
+        meta: right(t("taxAmt")),
+        cell: ({ row }) => amount(row.original.vat_amount),
       },
       {
         ...column("nbv", t("nbv")),
@@ -353,8 +363,14 @@ export function Component() {
                       <ListCardRow label={t("quantity")}>
                         {row.quantity}
                       </ListCardRow>
+                      <ListCardRow label={t("disposedCost")}>
+                        {amount(row.cost_out)}
+                      </ListCardRow>
                       <ListCardRow label={t("saleAmount")}>
                         {amount(row.sale_amount)}
+                      </ListCardRow>
+                      <ListCardRow label={t("taxAmt")}>
+                        {amount(row.vat_amount)}
                       </ListCardRow>
                       <ListCardRow label={t("nbv")}>
                         {amount(row.nbv)}

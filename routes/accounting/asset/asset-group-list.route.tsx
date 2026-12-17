@@ -215,6 +215,12 @@ export function Component() {
         cell: ({ row }) => money(row.original.summary.total_cost),
       },
       {
+        id: "total_accum_dep",
+        header: t("totalAccumDep"),
+        meta: right(t("totalAccumDep")),
+        cell: ({ row }) => money(row.original.summary.total_accum_dep),
+      },
+      {
         id: "total_nbv",
         header: t("totalNbv"),
         meta: right(t("totalNbv")),
@@ -351,6 +357,9 @@ export function Component() {
                       </ListCardRow>
                       <ListCardRow label={t("totalCost")}>
                         {money(row.summary.total_cost)}
+                      </ListCardRow>
+                      <ListCardRow label={t("totalAccumDep")}>
+                        {money(row.summary.total_accum_dep)}
                       </ListCardRow>
                       <ListCardRow label={t("totalNbv")}>
                         {money(row.summary.total_nbv)}
