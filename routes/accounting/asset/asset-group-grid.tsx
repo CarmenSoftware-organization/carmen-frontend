@@ -52,6 +52,8 @@ export function AssetGroupGrid<T extends object>({
         rowBorder: true,
         cellBorder: false,
         rowClamp: false,
+        // คอลัมน์ id "select" (ตัวเลือกชิ้นใน Add members) ถูก DataGrid ซ่อนถ้าไม่เปิดตัวนี้
+        checkbox: true,
       }}
     >
       <DataGridContainer border={false} scroll>
