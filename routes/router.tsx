@@ -759,16 +759,24 @@ export const router = createBrowserRouter([
                 lazy: () =>
                   import("./system-admin/accounting-period/accounting-period.route"),
               },
+              // รวมเป็นแท็บ Inventory ในหน้า Accounting Period — กัน bookmark เก่า
+              // (/system-admin/inventory-period และ /system-admin/period) พัง
               {
                 path: "inventory-period",
-                lazy: () =>
-                  import("./system-admin/inventory-period/inventory-period.route"),
+                element: (
+                  <Navigate
+                    to="/system-admin/accounting-period?tab=inventory"
+                    replace
+                  />
+                ),
               },
-              // เดิมหน้านี้อยู่ที่ /system-admin/period — กัน bookmark เก่าพัง
               {
                 path: "period",
                 element: (
-                  <Navigate to="/system-admin/inventory-period" replace />
+                  <Navigate
+                    to="/system-admin/accounting-period?tab=inventory"
+                    replace
+                  />
                 ),
               },
               {

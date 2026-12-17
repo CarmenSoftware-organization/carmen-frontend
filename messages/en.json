@@ -5057,6 +5057,7 @@
       "tabAp": "AP Period",
       "tabAr": "AR Period",
       "tabAsset": "Asset Period",
+      "tabInventory": "Inventory Period",
       "subLedgers": "Sub-ledgers",
       "noPeriodsForYear": "No periods for this year yet",
       "noPeriodsForYearDesc": "Use Generate Fiscal Year to create the periods.",

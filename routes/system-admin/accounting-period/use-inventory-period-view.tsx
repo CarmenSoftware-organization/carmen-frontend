@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
   CalendarPlus,
   Download,
@@ -25,7 +25,6 @@ import { INVENTORY_PERIOD_STATUS_CONFIG } from "@/constant/inventory-period";
 import { ErrorState } from "@/components/ui/error-state";
 import EmptyComponent from "@/components/empty-component";
 import { useExportErrorToast } from "@/hooks/use-export-error-toast";
-import { ListPageShell } from "@/components/share/list-page-shell";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useProfile } from "@/hooks/use-profile";
 import { todayDateInput } from "./inventory-period-phase";
@@ -38,13 +37,19 @@ import {
 const GENERATE_TARGET = 12;
 
 /**
- * หน้ารอบสินค้าคงคลัง — อ่านอย่างเดียว แสดงเป็นกระดานรายปี (ไม่ใช่ตารางแบ่งหน้า)
+ * แท็บงวดสินค้าคงคลังในหน้า Accounting Period — อ่านอย่างเดียว แสดงเป็นกระดานรายปี
  *
  * รอบมีปีละ 12 แถว ดึงทั้งหมดครั้งเดียวแล้ววางให้เห็นครบ ไม่มีช่องค้นหา/ตัวกรอง:
  * ค้นรหัสรอบในทะเบียนที่เรียงตามเดือนอยู่แล้วไม่ช่วยอะไร และตัวกรองสถานะเคยทำให้
  * รอบที่เปิดอยู่ตกไปหน้า 2 ของตาราง
+ *
+ * คืน `actions` (เมนู ⋯) กับ `body` (เนื้อหาแท็บ) แยกกัน เพราะหน้าเจ้าของเป็นคนวางลง
+ * ListPageShell · `enabled` = false เมื่อแท็บนี้ไม่ได้เปิดอยู่ จะไม่ยิง API
  */
-export default function InventoryPeriodComponent() {
+export function useInventoryPeriodView(enabled: boolean): {
+  actions: ReactNode;
+  body: ReactNode;
+} {
   const generateNext = useGenerateNextInventoryPeriod();
   const { exportInventoryPeriod, isExporting } = useExportInventoryPeriod();
   const [generateOpen, setGenerateOpen] = useState(false);
@@ -55,7 +60,9 @@ export default function InventoryPeriodComponent() {
   const exportErrorToast = useExportErrorToast();
   const tt = useTranslations("toast");
 
-  const { data, isLoading, error, refetch } = useInventoryPeriodAll();
+  const { data, isLoading, error, refetch } = useInventoryPeriodAll(undefined, {
+    enabled,
+  });
   const periods = data ?? [];
 
   const handleExport = async () => {
@@ -101,61 +108,58 @@ export default function InventoryPeriodComponent() {
   const openCount = periods.filter((p) => p.status === "open").length;
   const toCreate = Math.max(0, GENERATE_TARGET - openCount);
 
-  if (error) return <ErrorState error={error} onRetry={() => refetch()} />;
-
-  return (
-    <ListPageShell
-      title={t("title")}
-      description={t("desc")}
-      count={data?.length}
-      actions={
-        <div className="flex w-full items-center gap-2 sm:w-auto">
-          {/* ไม่มีปุ่ม "เพิ่ม" — รอบใหม่เกิดจากการปิดงวด วันที่กำหนดโดยระบบ
+  const actions = (
+    <div className="flex w-full items-center gap-2 sm:w-auto">
+      {/* ไม่มีปุ่ม "เพิ่ม" — รอบใหม่เกิดจากการปิดงวด วันที่กำหนดโดยระบบ
               งานที่เหลือ (เติมรอบ/ส่งออก/พิมพ์) อยู่ในเมนูเดียวกันทุกขนาดจอ */}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                size="icon"
-                variant="outline"
-                className="size-11 shrink-0 sm:size-8"
-                aria-label={tc("aria.moreActions")}
-              >
-                <MoreHorizontal aria-hidden="true" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="min-w-60">
-              <DropdownMenuItem
-                disabled={generateNext.isPending || toCreate === 0}
-                onSelect={() => setGenerateOpen(true)}
-              >
-                <CalendarPlus aria-hidden="true" />
-                <span className="flex flex-col">
-                  {t("generateNext")}
-                  {toCreate === 0 && (
-                    <span className="text-muted-foreground text-xs">
-                      {t("generateNothing")}
-                    </span>
-                  )}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            size="icon"
+            variant="outline"
+            className="size-11 shrink-0 sm:size-8"
+            aria-label={tc("aria.moreActions")}
+          >
+            <MoreHorizontal aria-hidden="true" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="min-w-60">
+          <DropdownMenuItem
+            disabled={generateNext.isPending || toCreate === 0}
+            onSelect={() => setGenerateOpen(true)}
+          >
+            <CalendarPlus aria-hidden="true" />
+            <span className="flex flex-col">
+              {t("generateNext")}
+              {toCreate === 0 && (
+                <span className="text-muted-foreground text-xs">
+                  {t("generateNothing")}
                 </span>
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={handleExport} disabled={isExporting}>
-                {isExporting ? (
-                  <Loader2 className="animate-spin" aria-hidden="true" />
-                ) : (
-                  <Download aria-hidden="true" />
-                )}
-                {isExporting ? tc("exporting") : tc("export")}
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => globalThis.print()}>
-                <Printer aria-hidden="true" />
-                {tc("print")}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      }
-    >
+              )}
+            </span>
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onSelect={handleExport} disabled={isExporting}>
+            {isExporting ? (
+              <Loader2 className="animate-spin" aria-hidden="true" />
+            ) : (
+              <Download aria-hidden="true" />
+            )}
+            {isExporting ? tc("exporting") : tc("export")}
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => globalThis.print()}>
+            <Printer aria-hidden="true" />
+            {tc("print")}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+  );
+
+  const body = error ? (
+    <ErrorState error={error} onRetry={() => refetch()} />
+  ) : (
+    <>
       {isLoading ? (
         <InventoryPeriodBoardSkeleton />
       ) : periods.length === 0 ? (
@@ -203,6 +207,8 @@ export default function InventoryPeriodComponent() {
           )
         }
       />
-    </ListPageShell>
+    </>
   );
+
+  return { actions, body };
 }
