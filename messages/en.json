@@ -2402,7 +2402,8 @@
         "cost": "Cost and Depreciation",
         "legs": "Accounting",
         "units": "Units (Asset No.)",
-        "history": "History"
+        "history": "History",
+        "photos": "Photos"
       },
       "journal": "Journal (GL)",
       "voidJournal": "Void journal",
@@ -2582,7 +2583,8 @@
         "label": "Serial No. of {assetNo}",
         "save": "Save serial no.",
         "saved": "Serial No. saved"
-      }
+      },
+      "photoColumn": "Photo"
     }
   },
   "dashboardWidget": {
@@ -9823,5 +9825,20 @@
     "conflict": "The accounts on this line disagree on a dimension, so it cannot be submitted. Ask accounting to fix the account mapping.",
     "ruleLoadError": "Unable to load the dimension rules for this line",
     "retry": "Retry"
+  },
+  "imageGallery": {
+    "hero": "Hero",
+    "moveLeft": "Move left",
+    "moveRight": "Move right",
+    "setPrimary": "Set as hero",
+    "removeImage": "Remove image",
+    "dropHeroPhoto": "Drop hero photo",
+    "imageUploadHint": "JPEG · PNG · WebP · up to {size}",
+    "addImage": "Add image",
+    "maxImages": "Up to {max} images",
+    "imageTypeError": "Only JPEG, PNG or WebP images are allowed",
+    "imageSizeError": "Image is too large (max {size})",
+    "saveFirst": "Save the document first, then add photos.",
+    "empty": "No photos"
   }
 }

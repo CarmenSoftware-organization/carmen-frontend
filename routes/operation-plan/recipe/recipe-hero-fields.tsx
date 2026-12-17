@@ -11,7 +11,7 @@ import { EyeBrow } from "@/components/ui/eye-brow";
 import { formatCurrency } from "@/lib/currency-utils";
 import { useUnitById } from "@/hooks/use-unit";
 import { RecipeNameField } from "./recipe-name-field";
-import { RecipeImageGallery } from "./recipe-image-gallery";
+import { ImageGallery } from "@/components/share/image-gallery";
 import { RecipeDifficultyPips } from "./recipe-difficulty-pips";
 import {
   Select,
@@ -73,7 +73,7 @@ export function RecipeHeroFields({
     <section className="@container">
       <div className="grid gap-4 @2xl:grid-cols-[18rem_minmax(0,1fr)] @4xl:grid-cols-[22rem_minmax(0,1fr)]">
         {/* Image gallery — existing images from GET + pending uploads (desired state) */}
-        <RecipeImageGallery disabled={isDisabled} gallery={gallery} />
+        <ImageGallery disabled={isDisabled} gallery={gallery} />
 
         {/* Identity block */}
         <div className="@container flex min-w-0 flex-col gap-3">
