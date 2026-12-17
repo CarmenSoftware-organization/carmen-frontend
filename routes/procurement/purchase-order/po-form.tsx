@@ -25,6 +25,8 @@ import {
   draftSaveHandler,
 } from "@/lib/form-helpers";
 import { FormPageShell } from "@/components/share/form-page-shell";
+import { useCan } from "@/hooks/use-can";
+import { PERMISSIONS } from "@/constant/permissions";
 import { PoHeader } from "./po-header";
 import { PoGeneralFields } from "./po-general-fields";
 import { PoItemFields } from "./po-item-fields";
@@ -104,7 +106,12 @@ export default function PoForm({ purchaseOrder }: PoFormProps) {
     dialogs;
   const hasHistory = !!purchaseOrder?.workflow_history?.length;
 
+  // ปิดใบต้องมีสิทธิ์ purchase_order.close — backend ตรวจที่ POST …/close ด้วย ไม่มีสิทธิ์ = ไม่เห็นปุ่ม
+  // ทั้งบนหัวใบและในแถบ bulk ของตารางรายการ
+  const { can } = useCan();
+  const canClosePermission = can(PERMISSIONS.procurement.purchase_order.close);
   const canClose =
+    canClosePermission &&
     !!purchaseOrder &&
     (purchaseOrder.po_status === PO_STATUS.APPROVED ||
       purchaseOrder.po_status === PO_STATUS.SENT_OR_PRINT ||
@@ -349,7 +356,9 @@ export default function PoForm({ purchaseOrder }: PoFormProps) {
               onReject={
                 purchaseOrder ? () => dialogs.setShowReject(true) : undefined
               }
-              onClose={purchaseOrder ? handleClosePo : undefined}
+              onClose={
+                purchaseOrder && canClosePermission ? handleClosePo : undefined
+              }
               stageActions={stageActions}
               hiddenFields={purchaseOrder?.hidden_fields}
             />

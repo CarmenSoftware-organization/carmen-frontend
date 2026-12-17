@@ -24,6 +24,8 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusChip } from "@/components/ui/status-chip";
 import { useClosePeriodEnd, usePeriodEndReview } from "./use-period-end";
+import { useCan } from "@/hooks/use-can";
+import { PERMISSIONS } from "@/constant/permissions";
 import type {
   PeriodEndReview,
   ReviewTransactionKey,
@@ -96,6 +98,9 @@ export default function PeReview() {
      is_complete และทุกคลังนับครบ" แต่ backend คืน is_complete เป็น false เมื่อโมดูลนั้น
      ไม่มีเอกสารเลย (count > 0 && ...) งวดที่ไม่มีใบลดหนี้จึงกดปิดไม่ได้ตลอดกาล */
   const canClose = data?.can_close ?? false;
+  // ปิดงวดต้องมีสิทธิ์ period_end.execute — backend ตรวจที่ POST period-ends ไม่มีสิทธิ์ = ไม่เห็นปุ่ม
+  const { can } = useCan();
+  const canExecute = can(PERMISSIONS.inventory_management.period_end.execute);
 
   const isCounting = data?.physical_count_period?.status === "counting";
 
@@ -154,16 +159,18 @@ export default function PeReview() {
                 />
                 <span className="hidden sm:inline">{tc("refresh")}</span>
               </Button>
-              <Button
-                variant="destructive"
-                size="sm"
-                onClick={() => setConfirmOpen(true)}
-                disabled={!canClose || closeMutation.isPending}
-                title={!canClose ? t("notReadyToClose") : undefined}
-              >
-                <Lock aria-hidden="true" />
-                {t("closePeriod")}
-              </Button>
+              {canExecute && (
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  onClick={() => setConfirmOpen(true)}
+                  disabled={!canClose || closeMutation.isPending}
+                  title={!canClose ? t("notReadyToClose") : undefined}
+                >
+                  <Lock aria-hidden="true" />
+                  {t("closePeriod")}
+                </Button>
+              )}
             </>
           }
           flush

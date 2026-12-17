@@ -48,8 +48,10 @@ export function ScDetailPage({ id }: ScDetailPageProps) {
   const { canWrite } = usePosWritable();
   const { canWrite: contractWritable, can } = useCan();
   // Void ไม่ผูกกับการเปิด POS — ปิด POS แล้วยังต้องคืนสต็อกได้
+  // post ลงสต๊อก / void คืนสต๊อก ใช้สิทธิ์ commit / void ของ stock out (backend ตรวจชุดเดียวกัน)
   const canVoid =
-    contractWritable && can(PERMISSIONS.inventory_management.stock_out.delete);
+    contractWritable && can(PERMISSIONS.inventory_management.stock_out.void);
+  const canCommit = can(PERMISSIONS.inventory_management.stock_out.commit);
   const { data: sc, isLoading, error, refetch } = useSalesConsumption(id);
   const [tabRaw] = useURL("tab");
   const [verifyResult, setVerifyResult] = useState<ScVerifyResult | null>(null);
@@ -139,6 +141,7 @@ export function ScDetailPage({ id }: ScDetailPageProps) {
           unresolvedLines={unresolvedLines}
           unresolvedCount={unresolvedCount}
           canPost={canPost}
+          showPost={canCommit}
           onBack={backToList}
           onVerify={onVerify}
           onPost={onPost}

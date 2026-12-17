@@ -16,6 +16,8 @@ interface GrnSummaryFooterProps {
   readonly isView: boolean;
   readonly isCommitted: boolean;
   readonly isVoid: boolean;
+  readonly canCommit: boolean;
+  readonly canVoid: boolean;
   readonly onCommit: () => void;
   readonly onVoid: () => void;
 }
@@ -27,6 +29,8 @@ export function GrnSummaryFooter({
   isView,
   isCommitted,
   isVoid,
+  canCommit,
+  canVoid,
   onCommit,
   onVoid,
 }: GrnSummaryFooterProps) {
@@ -95,6 +99,8 @@ export function GrnSummaryFooter({
         isView={isView}
         isCommitted={isCommitted}
         isVoid={isVoid}
+        canCommit={canCommit}
+        canVoid={canVoid}
         onCommit={onCommit}
         onVoid={onVoid}
       />

@@ -54,6 +54,8 @@ import { AdjItemFields } from "./ia-item-fields";
 import { DocumentInfo } from "./ia-doc-info";
 import { AdjSummaryFooter } from "./ia-summary";
 import { FormPageShell } from "@/components/share/form-page-shell";
+import { useCan } from "@/hooks/use-can";
+import { PERMISSIONS } from "@/constant/permissions";
 import { IaFormHero } from "./ia-form-hero";
 import { Check } from "lucide-react";
 import { stockInCommentCrud, stockOutCommentCrud } from "./use-ia-comments";
@@ -93,6 +95,14 @@ export function InventoryAdjustmentForm({
   const [showCommit, setShowCommit] = useState(false);
   const isPending =
     createAdj.isPending || updateAdj.isPending || commitAdj.isPending;
+  // commit / void ขยับสต๊อก — backend ตรวจสิทธิ์ตามชนิดใบ (stock_in / stock_out) ไม่มีสิทธิ์ = ไม่เห็นปุ่ม
+  const { can } = useCan();
+  const stockPermissions =
+    adjustmentType === "stock-in"
+      ? PERMISSIONS.inventory_management.stock_in
+      : PERMISSIONS.inventory_management.stock_out;
+  const canCommitPermission = can(stockPermissions.commit);
+  const canVoidPermission = can(stockPermissions.void);
   const isDisabled = isView || isPending;
 
   const t = useTranslations("inventoryManagement.inventoryAdjustment");
@@ -482,8 +492,10 @@ export function InventoryAdjustmentForm({
             adjustmentType={adjustmentType}
             formatter={formatter}
             t={t}
-            canVoid={isEdit && !!inventoryAdjustment && !isReadOnly}
-            canCommit={!isView}
+            canVoid={
+              canVoidPermission && isEdit && !!inventoryAdjustment && !isReadOnly
+            }
+            canCommit={canCommitPermission && !isView}
             isPending={isPending}
             voidIsPending={voidAdj.isPending}
             onVoid={() => setShowVoid(true)}

@@ -26,6 +26,8 @@ interface ScDetailHeaderProps {
   /** บรรทัดที่ค้าง + บรรทัดที่แตกสูตรไม่ได้ — ตัวนี้ที่บล็อก verify/post */
   readonly unresolvedCount: number;
   readonly canPost: boolean;
+  /** มีสิทธิ์ stock_out.commit — ไม่มี = ไม่เห็นปุ่ม Post (ยัง verify ได้) */
+  readonly showPost: boolean;
   readonly onBack: () => void;
   readonly onVerify: () => void;
   readonly onPost: () => void;
@@ -102,6 +104,7 @@ export function ScDetailHeader({
   unresolvedLines,
   unresolvedCount,
   canPost,
+  showPost,
   onBack,
   onVerify,
   onPost,
@@ -173,14 +176,16 @@ export function ScDetailHeader({
                     ? t("actions.reverify")
                     : t("actions.verify")}
               </Button>
-              <Button
-                type="button"
-                size="sm"
-                disabled={!canPost || busy}
-                onClick={onPost}
-              >
-                {isPosting ? t("actions.posting") : t("actions.post")}
-              </Button>
+              {showPost && (
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={!canPost || busy}
+                  onClick={onPost}
+                >
+                  {isPosting ? t("actions.posting") : t("actions.post")}
+                </Button>
+              )}
             </>
           )}
           {sc.status === "posted" && canVoid && (

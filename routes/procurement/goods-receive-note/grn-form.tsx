@@ -39,6 +39,8 @@ import {
 import { useProfile } from "@/hooks/use-profile";
 import { useServerFieldErrors } from "@/hooks/use-server-field-errors";
 import { FormPageShell } from "@/components/share/form-page-shell";
+import { useCan } from "@/hooks/use-can";
+import { PERMISSIONS } from "@/constant/permissions";
 import { GrnHeader } from "./grn-header";
 import { resolvePaymentDueDate } from "./grn-due-date";
 import { GrnSummaryFooter } from "./grn-summary-footer";
@@ -59,6 +61,10 @@ export function GrnForm({ goodsReceiveNote }: GrnFormProps) {
 
   const isCommitted = goodsReceiveNote?.doc_status === "committed";
   const isVoid = goodsReceiveNote?.doc_status === "voided";
+  // commit / void ขยับสต๊อก — backend ตรวจสิทธิ์ทั้งสองเส้น ไม่มีสิทธิ์ = ไม่เห็นปุ่ม
+  const { can } = useCan();
+  const canCommit = can(PERMISSIONS.procurement.goods_received_note.commit);
+  const canVoid = can(PERMISSIONS.procurement.goods_received_note.void);
 
   // ใบ saved แก้ได้เหมือนร่าง ยกเว้นบรรทัดที่เอกสารอื่นอ้างอิงแล้ว (lot ถูกตัด / มีใบลดหนี้อ้าง)
   // หลังบ้านบอกมาต่อบรรทัด · มีสักบรรทัดเมื่อไร ค่าใช้จ่ายเพิ่มเติม สกุลเงิน และอัตรา
@@ -319,6 +325,8 @@ export function GrnForm({ goodsReceiveNote }: GrnFormProps) {
             isView={mode === "view"}
             isCommitted={isCommitted}
             isVoid={isVoid}
+            canCommit={canCommit}
+            canVoid={canVoid}
             onCommit={actions.requestCommit}
             onVoid={() => actions.setShowVoid(true)}
           />

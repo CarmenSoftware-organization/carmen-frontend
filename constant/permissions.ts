@@ -84,6 +84,8 @@ export const PERMISSIONS = {
       ...viewOnly("procurement.purchase_order"),
       /** ส่ง PO ถึงผู้ขาย — ส่งอีเมล และ Mark as sent (approved → sent_or_print) */
       send: "procurement.purchase_order.send",
+      /** ปิดใบ (ไม่รอรับส่วนที่เหลือ) และยกเลิกใบ — การตัดสินใจหลังอนุมัติ แยกจาก send */
+      close: "procurement.purchase_order.close",
     },
     goods_received_note: {
       view: "procurement.goods_received_note.view",
@@ -91,6 +93,8 @@ export const PERMISSIONS = {
       update: "procurement.goods_received_note.update",
       delete: "procurement.goods_received_note.delete",
       commit: "procurement.goods_received_note.commit",
+      /** ยกเลิกใบที่ยังไม่ commit — บน BU แบบ average ถอยสต๊อกที่ใบ saved ลงไปแล้วด้วย */
+      void: "procurement.goods_received_note.void",
     },
     credit_note: crud("procurement.credit_note"),
   },
@@ -101,8 +105,17 @@ export const PERMISSIONS = {
       view: "inventory_management.transaction.view",
       create: "inventory_management.transaction.create",
     },
-    stock_in: crud("inventory_management.stock_in"),
-    stock_out: crud("inventory_management.stock_out"),
+    // commit ลงสต๊อก · void ถอยใบที่ commit แล้ว — ขยับสต๊อกจริง จึงแยกจากการแก้ฉบับร่าง
+    stock_in: {
+      ...crud("inventory_management.stock_in"),
+      commit: "inventory_management.stock_in.commit",
+      void: "inventory_management.stock_in.void",
+    },
+    stock_out: {
+      ...crud("inventory_management.stock_out"),
+      commit: "inventory_management.stock_out.commit",
+      void: "inventory_management.stock_out.void",
+    },
     // SR ของจริงอยู่ใน namespace `store_operations` ด้านล่าง — สำเนาที่เคยอยู่ตรงนี้
     // ไม่มีแถวใน tb_permission เลย และไม่มี call site ไหนเรียก
     physical_count: crud("inventory_management.physical_count"),

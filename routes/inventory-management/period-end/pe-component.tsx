@@ -19,6 +19,8 @@ import {
 } from "./use-period-end";
 import { usePhysicalCountPeriodCurrent } from "@/hooks/use-physical-count-period";
 import { ApiError } from "@/lib/api-error";
+import { useCan } from "@/hooks/use-can";
+import { PERMISSIONS } from "@/constant/permissions";
 import PeHistory from "./pe-history";
 import { PeCloseTrack } from "./pe-close-track";
 import { PeStartBlockedDialog } from "./pe-start-blocked-dialog";
@@ -49,6 +51,10 @@ export default function PeComponent() {
   // รอบเปิดแล้ว = ปุ่มพาไปหน้า review ตรง ๆ ไม่ต้อง POST ซ้ำและไม่ต้องถามยืนยัน
   const isCounting = countingRound?.status === "counting";
   const reviewPath = "/inventory-management/period-end/review";
+  // เริ่มรอบปิดงวดต้องมีสิทธิ์ period_end.execute (backend ตรวจที่ POST start-counting)
+  // รอบที่เปิดแล้ว ปุ่มแค่พาไปหน้า review ซึ่งเป็นการอ่าน จึงยังเห็นได้ทุกคน
+  const { can } = useCan();
+  const canExecute = can(PERMISSIONS.inventory_management.period_end.execute);
 
   const handleStart = () => {
     startCounting.mutate(undefined, {
@@ -141,19 +147,21 @@ export default function PeComponent() {
                 </p>
               )}
             </div>
-            <Button
-              onClick={() =>
-                isCounting ? navigate(reviewPath) : setConfirmOpen(true)
-              }
-              disabled={statusKey !== "open" || startCounting.isPending}
-            >
-              {isCounting ? (
-                <ArrowRight aria-hidden="true" />
-              ) : (
-                <PlayCircle aria-hidden="true" />
-              )}
-              {isCounting ? t("continueCounting") : t("startClose")}
-            </Button>
+            {(isCounting || canExecute) && (
+              <Button
+                onClick={() =>
+                  isCounting ? navigate(reviewPath) : setConfirmOpen(true)
+                }
+                disabled={statusKey !== "open" || startCounting.isPending}
+              >
+                {isCounting ? (
+                  <ArrowRight aria-hidden="true" />
+                ) : (
+                  <PlayCircle aria-hidden="true" />
+                )}
+                {isCounting ? t("continueCounting") : t("startClose")}
+              </Button>
+            )}
           </div>
 
           {/* รางสามขั้นอ่านจาก review — ถ้าโหลดไม่ได้ก็แค่ไม่แสดง ไม่บังปุ่มด้านบน */}
