@@ -24,6 +24,7 @@ import { ApiError } from "@/lib/api-error";
 import { httpClient } from "@/lib/http-client";
 import { ClosePeriodPanel } from "@/components/accounting-period/close-period-panel";
 import { useInventoryPeriodView } from "./use-inventory-period-view";
+import { ModulePeriodBoard } from "./module-period-board";
 import { PeriodYearTable } from "./period-year-table";
 import {
   usePeriodTabs,
@@ -94,7 +95,7 @@ export default function PeriodPage() {
       title={t("title")}
       description={t("desc")}
       toolbar={
-        isEmpty || isInventory ? undefined : (
+        isEmpty || active !== "gl" ? undefined : (
           <div className="flex items-center gap-2">
             <span className="text-muted-foreground text-xs font-medium">
               {t("fiscalYear")}
@@ -146,7 +147,11 @@ export default function PeriodPage() {
               ) : (
                 <>
                   <ClosePeriodPanel ledger={tab} />
-                  <PeriodYearTable ledger={tab} year={selectedYear} />
+                  {tab === "gl" ? (
+                    <PeriodYearTable ledger={tab} year={selectedYear} />
+                  ) : (
+                    <ModulePeriodBoard ledger={tab} />
+                  )}
                 </>
               )}
             </TabsContent>

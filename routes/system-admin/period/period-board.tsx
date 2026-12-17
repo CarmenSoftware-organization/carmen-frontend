@@ -309,7 +309,10 @@ function PeriodTile({
       {/* บรรทัดสถานะ: รอบที่ยังเปิดบอก phase (ค้างปิด/กำลังใช้/ยังไม่ถึง) ซึ่งละเอียดกว่า
           ชิป "Open" — ชิปสถานะใช้กับรอบที่ปิด/ล็อกแล้วเท่านั้น */}
       <div className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-1 text-xs">
-        {phaseNote ?? <StatusChip status={p.status} label={statusLabel} />}
+        {phaseNote ?? <StatusChip
+            status={p.status === "passed" ? "closed" : p.status}
+            label={statusLabel}
+          />}
         {isCurrent && (
           <span className="bg-primary/10 text-primary rounded px-1.5 py-0.5 font-medium">
             {t("current")}

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import {
   CalendarPlus,
   Download,
@@ -64,7 +64,11 @@ export function useInventoryPeriodView(enabled: boolean): {
   const { data, isLoading, error, refetch } = useInventoryPeriodAll(undefined, {
     enabled,
   });
-  const periods = data ?? [];
+  const periods = useMemo(() => data ?? [], [data]);
+  const boardPeriods = useMemo(
+    () => inventoryToBoardPeriods(periods),
+    [periods],
+  );
 
   const handleExport = async () => {
     try {
@@ -183,7 +187,7 @@ export function useInventoryPeriodView(enabled: boolean): {
         />
       ) : (
         <PeriodBoard
-          periods={inventoryToBoardPeriods(periods)}
+          periods={boardPeriods}
           currentPeriodId={currentPeriod?.id}
           today={today}
         />
