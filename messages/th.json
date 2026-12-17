@@ -2149,6 +2149,7 @@
       "voidJournal": "รายการบัญชีที่ยกเลิก",
       "sections": {
         "document": "ใบจำหน่าย",
+        "asset": "ทรัพย์สิน",
         "accounting": "รายรับและบัญชี",
         "summary": "สรุปการจำหน่าย",
         "journal": "ตัวอย่างรายการบัญชี"
@@ -2244,6 +2245,18 @@
           "accum_dep": "ค่าเสื่อมราคาสะสม",
           "asset_cost": "ราคาทุนทรัพย์สิน"
         }
+      },
+      "assetInfo": {
+        "assetNo": "เลขที่ทรัพย์สิน",
+        "register": "ใบ Register",
+        "name": "ชื่อทรัพย์สิน",
+        "category": "หมวด",
+        "location": "สถานที่",
+        "department": "แผนก",
+        "holder": "ผู้ถือครอง",
+        "serialNo": "Serial No.",
+        "acquireDate": "วันที่ได้มา",
+        "unit": "หน่วยนับ"
       }
     },
     "assetGroup": {

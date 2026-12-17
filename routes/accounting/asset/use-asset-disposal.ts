@@ -26,7 +26,24 @@ type Amount = number | string;
 const QUERY_KEY = ASSET_QUERY_KEYS.disposal;
 
 /** ใบจำหน่าย — response เดียวกันทั้ง list และ get (get เพิ่ม `allowed_actions`) */
-export interface AssetDisposalDocument {
+/** ข้อมูลทรัพย์สินที่ใบจำหน่ายแสดง — ค่าปัจจุบันของชิ้น (ตามการโอนย้าย) ไม่ใช่ snapshot · backend เก่ายังไม่ส่ง */
+export interface AssetDisposalAssetFields {
+  asset_name?: string;
+  asset_category_code?: string;
+  asset_category_name?: string;
+  asset_register_id?: string | null;
+  asset_register_code?: string | null;
+  asset_unit_name?: string | null;
+  asset_serial_no?: string | null;
+  asset_acquire_date?: string | null;
+  asset_holder_name?: string | null;
+  asset_location_code?: string | null;
+  asset_location_name?: string | null;
+  asset_department_code?: string | null;
+  asset_department_name?: string | null;
+}
+
+export interface AssetDisposalDocument extends AssetDisposalAssetFields {
   id: string;
   doc_version?: number | null;
   created_by_id?: string | null;
@@ -102,7 +119,7 @@ export interface AssetDisposalPreviewLine {
   description: string | null;
 }
 
-export interface AssetDisposalPreview {
+export interface AssetDisposalPreview extends AssetDisposalAssetFields {
   asset_id: string;
   asset_no: string;
   quantity: number;
