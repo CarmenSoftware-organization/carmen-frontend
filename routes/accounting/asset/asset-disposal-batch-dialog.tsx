@@ -68,7 +68,7 @@ export function AssetDisposalBatchDialog({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-4xl">
+      <DialogContent className="sm:max-w-5xl">
         {/* mount ใหม่ทุกครั้งที่เปิด = เริ่มขั้น 1 ด้วยค่าว่างเสมอ */}
         {open && <BatchBody onDone={() => onOpenChange(false)} />}
       </DialogContent>
@@ -267,15 +267,15 @@ function BatchBody({ onDone }: { readonly onDone: () => void }) {
                           <td className="px-2 py-1.5 whitespace-nowrap">
                             {r.asset_no}
                           </td>
-                          <td className="max-w-48 truncate px-2 py-1.5">
+                          <td className="max-w-40 truncate px-2 py-1.5">
                             {r.name}
                           </td>
-                          <td className="max-w-40 truncate px-2 py-1.5">
+                          <td className="max-w-32 truncate px-2 py-1.5">
                             {[r.category_code, r.category_name]
                               .filter(Boolean)
                               .join(" · ")}
                           </td>
-                          <td className="max-w-32 truncate px-2 py-1.5">
+                          <td className="max-w-28 truncate px-2 py-1.5">
                             {r.asset_group_name ?? ""}
                           </td>
                           <td className="px-2 py-1.5 whitespace-nowrap">
