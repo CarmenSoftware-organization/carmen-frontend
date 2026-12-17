@@ -5045,7 +5045,7 @@
       }
     },
     "accountingPeriod": {
-      "title": "Accounting Period",
+      "title": "Period",
       "desc": "Fiscal periods per ledger. GL closes a period only after the licensed sub-ledgers (AP, AR, Asset) have closed theirs.",
       "fiscalYear": "Fiscal Year",
       "generateYear": "Generate Fiscal Year",
@@ -9162,7 +9162,7 @@
     "chartOfAccountMapping": "Chart of Accounts Mapping",
     "jvPrefix": "Journal Voucher Prefixes",
     "bankAccount": "Bank Accounts",
-    "accountingPeriod": "Accounting Period",
+    "accountingPeriod": "Period",
     "paymentType": "Payment Types",
     "whtServiceType": "WHT Service Types",
     "whtForm": "WHT Forms",

@@ -5045,7 +5045,7 @@
       }
     },
     "accountingPeriod": {
-      "title": "งวดบัญชี",
+      "title": "งวด",
       "desc": "งวดบัญชีแยกตามสมุดบัญชี GL ปิดงวดได้หลังจากบัญชีย่อยที่มี license (AP, AR, สินทรัพย์) ปิดงวดนั้นแล้ว",
       "fiscalYear": "ปีบัญชี",
       "generateYear": "สร้างปีบัญชี",
@@ -9162,7 +9162,7 @@
     "chartOfAccountMapping": "การผูกบัญชี",
     "jvPrefix": "คำนำหน้าใบสำคัญรายวัน",
     "bankAccount": "บัญชีธนาคาร",
-    "accountingPeriod": "งวดบัญชี",
+    "accountingPeriod": "งวด",
     "paymentType": "ประเภทการชำระเงิน",
     "whtServiceType": "ประเภทบริการหัก ณ ที่จ่าย",
     "whtForm": "แบบฟอร์ม ภ.ง.ด.",
