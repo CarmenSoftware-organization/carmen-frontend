@@ -9,6 +9,8 @@ import { PO_STATUS, PO_TYPE } from "@/types/purchase-order";
 import type { FormMode } from "@/types/form";
 import { STAGE_ROLE } from "@/types/stage-role";
 import { useProfile } from "@/hooks/use-profile";
+import { useCan } from "@/hooks/use-can";
+import { PERMISSIONS } from "@/constant/permissions";
 import { DeleteDialog } from "@/components/ui/delete-dialog";
 import { DiscardDialog } from "@/components/ui/discard-dialog";
 import {
@@ -104,8 +106,12 @@ export default function PoForm({ purchaseOrder }: PoFormProps) {
     dialogs;
   const hasHistory = !!purchaseOrder?.workflow_history?.length;
 
+  // ปิด PO ต้องมีสิทธิ์ procurement.purchase_order.close (backend ตรวจซ้ำ — 403 ถ้าไม่มี)
+  const { can } = useCan();
+  const hasClosePermission = can(PERMISSIONS.procurement.purchase_order.close);
   const canClose =
     !!purchaseOrder &&
+    hasClosePermission &&
     (purchaseOrder.po_status === PO_STATUS.APPROVED ||
       purchaseOrder.po_status === PO_STATUS.SENT_OR_PRINT ||
       purchaseOrder.po_status === PO_STATUS.PARTIAL);
@@ -349,7 +355,9 @@ export default function PoForm({ purchaseOrder }: PoFormProps) {
               onReject={
                 purchaseOrder ? () => dialogs.setShowReject(true) : undefined
               }
-              onClose={purchaseOrder ? handleClosePo : undefined}
+              onClose={
+                purchaseOrder && hasClosePermission ? handleClosePo : undefined
+              }
               stageActions={stageActions}
               hiddenFields={purchaseOrder?.hidden_fields}
             />

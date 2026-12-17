@@ -84,6 +84,8 @@ export const PERMISSIONS = {
       ...viewOnly("procurement.purchase_order"),
       /** ส่ง PO ถึงผู้ขาย — ส่งอีเมล และ Mark as sent (approved → sent_or_print) */
       send: "procurement.purchase_order.send",
+      /** ปิด PO (รับไม่ครบแต่ไม่รอแล้ว) — ปุ่ม Close ทั้งที่หัวใบและที่รายการ */
+      close: "procurement.purchase_order.close",
     },
     goods_received_note: {
       view: "procurement.goods_received_note.view",
