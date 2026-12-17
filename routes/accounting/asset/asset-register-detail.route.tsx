@@ -1,3 +1,4 @@
+import { PrintDocumentButton } from "@/components/print-document-button";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { ArrowRightLeft, Ban, Check, Copy, Send, Undo2, X } from "lucide-react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
@@ -621,6 +622,12 @@ function RegisterForm({
         deleteIsPending={remove.isPending}
         submitLabel={tc("saveDraft")}
       >
+        {!editing && !isNew && document && (
+          <PrintDocumentButton
+            documentType="ASSET_REGISTER"
+            documentId={document.id}
+          />
+        )}
         {actions.includes("approve") && (
           <Button
             type="button"

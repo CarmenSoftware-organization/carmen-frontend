@@ -214,6 +214,9 @@ describe("Print Form config registry", () => {
       ["RFP", "config.printFormRfp"],
       ["EOP", "config.printFormEop"],
       ["RECIPE", "config.printFormRecipe"],
+      ["ASSET_REGISTER", "config.printFormAssetRegister"],
+      ["ASSET_DISPOSAL", "config.printFormAssetDisposal"],
+      ["ASSET_GROUP", "config.printFormAssetGroup"],
     ]);
   });
 

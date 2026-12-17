@@ -1,3 +1,4 @@
+import { PrintDocumentButton } from "@/components/print-document-button";
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { Ban, Check, Loader2, Send, Undo2, X } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router";
@@ -565,6 +566,12 @@ function DisposalForm({
         deleteIsPending={remove.isPending}
         submitLabel={tc("saveDraft")}
       >
+        {!editing && !isNew && document && (
+          <PrintDocumentButton
+            documentType="ASSET_DISPOSAL"
+            documentId={document.id}
+          />
+        )}
         {actions.includes("approve") && (
           <Button
             type="button"
