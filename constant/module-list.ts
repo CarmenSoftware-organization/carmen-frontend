@@ -919,7 +919,7 @@ export const moduleList: ModuleDto[] = [
       },
       {
         name: "accountingPeriod",
-        path: "/system-admin/accounting-period",
+        path: "/system-admin/period",
         licenseFeature: "accounting.config.gl",
         icon: CalendarRange,
         separatorBefore: true,

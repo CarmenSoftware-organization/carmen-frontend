@@ -152,9 +152,7 @@ export const router = createBrowserRouter([
               },
               {
                 path: "gl-period",
-                element: (
-                  <Navigate to="/system-admin/accounting-period" replace />
-                ),
+                element: <Navigate to="/system-admin/period" replace />,
               },
               {
                 path: "payment-type",
@@ -755,28 +753,23 @@ export const router = createBrowserRouter([
                   import("./system-admin/notification-template/notification-template-edit.route"),
               },
               {
-                path: "accounting-period",
-                lazy: () =>
-                  import("./system-admin/accounting-period/accounting-period.route"),
+                path: "period",
+                lazy: () => import("./system-admin/period/period.route"),
               },
-              // รวมเป็นแท็บ Inventory ในหน้า Accounting Period — กัน bookmark เก่า
-              // (/system-admin/inventory-period และ /system-admin/period) พัง
+              // หน้าเดิมชื่อ Accounting Period — ย้ายไป /system-admin/period แล้ว
+              // คง ?tab= ไว้ให้ bookmark ที่ชี้แท็บ GL/AP/AR/Asset ยังเปิดแท็บเดิม
+              {
+                path: "accounting-period",
+                loader: ({ request }) =>
+                  redirect(
+                    `/system-admin/period${new URL(request.url).search}`,
+                  ),
+              },
+              // หน้า Inventory Period เดิมรวมเป็นแท็บ Inventory ในหน้า Period — กัน bookmark เก่าพัง
               {
                 path: "inventory-period",
                 element: (
-                  <Navigate
-                    to="/system-admin/accounting-period?tab=inventory"
-                    replace
-                  />
-                ),
-              },
-              {
-                path: "period",
-                element: (
-                  <Navigate
-                    to="/system-admin/accounting-period?tab=inventory"
-                    replace
-                  />
+                  <Navigate to="/system-admin/period?tab=inventory" replace />
                 ),
               },
               {

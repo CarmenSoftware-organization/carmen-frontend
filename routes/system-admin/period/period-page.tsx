@@ -26,9 +26,9 @@ import { ClosePeriodPanel } from "@/components/accounting-period/close-period-pa
 import { useInventoryPeriodView } from "./use-inventory-period-view";
 import { PeriodYearTable } from "./period-year-table";
 import {
-  useAccountingPeriodTabs,
-  type AccountingPeriodTab,
-} from "./use-accounting-period-tabs";
+  usePeriodTabs,
+  type PeriodTab,
+} from "./use-period-tabs";
 
 const TAB_LABEL_KEY = {
   gl: "tabGl",
@@ -36,13 +36,13 @@ const TAB_LABEL_KEY = {
   ar: "tabAr",
   asset: "tabAsset",
   inventory: "tabInventory",
-} as const satisfies Record<AccountingPeriodTab, string>;
+} as const satisfies Record<PeriodTab, string>;
 
-export default function AccountingPeriodPage() {
+export default function PeriodPage() {
   const t = useTranslations("systemAdmin.accountingPeriod");
   const buCode = useBuCode();
   const queryClient = useQueryClient();
-  const { tabs, active, setActive } = useAccountingPeriodTabs();
+  const { tabs, active, setActive } = usePeriodTabs();
   // ผู้ใช้ที่เข้าได้แค่แท็บ Inventory ต้องไม่ยิง GET gl-periods
   const periodQuery = useGlPeriods({
     enabled: tabs.some((tab) => tab !== "inventory"),
@@ -130,7 +130,7 @@ export default function AccountingPeriodPage() {
       ) : (
         <Tabs
           value={active}
-          onValueChange={(v) => setActive(v as AccountingPeriodTab)}
+          onValueChange={(v) => setActive(v as PeriodTab)}
         >
           <TabsList variant="line">
             {tabs.map((tab) => (
