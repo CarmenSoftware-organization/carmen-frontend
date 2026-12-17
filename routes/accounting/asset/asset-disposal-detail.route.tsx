@@ -945,6 +945,9 @@ function DisposalForm({
             <AssetDisposalJournalPreview
               lines={preview?.lines ?? null}
               linesError={preview?.lines_error ?? null}
+              linesErrorAccount={
+                preview?.lines_error_params?.account_key?.toString() ?? null
+              }
               hasPreview={!!preview && !previewError}
             />
           </CompactSection>

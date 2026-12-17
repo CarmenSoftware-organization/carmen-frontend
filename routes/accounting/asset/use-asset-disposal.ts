@@ -123,6 +123,10 @@ export interface AssetDisposalPreview {
   gain_loss: Amount;
   lines: AssetDisposalPreviewLine[] | null;
   lines_error: string | null;
+  /** รหัส catalog ของ `lines_error` — backend เก่ายังไม่ส่ง */
+  lines_error_code?: string | null;
+  /** `account_key` บอกว่าบัญชีไหนขาด (dep_expense · accum_dep · asset_cost · cash · gain_loss · output_vat) */
+  lines_error_params?: Record<string, string | number> | null;
 }
 
 async function readDisposal(url: string) {
