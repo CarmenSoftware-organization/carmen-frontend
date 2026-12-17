@@ -176,6 +176,9 @@ export const CONFIG_SECTIONS: readonly ConfigSection[] = [
         // ปุ่ม Print หน้าสูตร — ตัวเลือกคือ template กลุ่ม Recipe ใน platform เหมือนแถวอื่น
         // (เดิมเป็น dropdown แนวกระดาษ/เนื้อหาของตัวเอง — เลิกแล้ว ทำเป็น template แยกแทน)
         ["RECIPE", "Recipe - Recipe Card", "config.printFormRecipe"],
+        ["ASSET_REGISTER", "Asset Register", "config.printFormAssetRegister"],
+        ["ASSET_DISPOSAL", "Asset Disposal", "config.printFormAssetDisposal"],
+        ["ASSET_GROUP", "Asset Group Summary", "config.printFormAssetGroup"],
       ] as [PrintDocumentType, string, string][]
     ).map(([type, label, labelKey]) => ({
       key: printFormConfigKey(type),

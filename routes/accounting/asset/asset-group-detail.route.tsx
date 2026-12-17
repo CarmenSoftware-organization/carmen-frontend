@@ -1,3 +1,4 @@
+import { PrintDocumentButton } from "@/components/print-document-button";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Loader2 } from "lucide-react";
 import { useNavigate, useParams } from "react-router";
@@ -294,7 +295,14 @@ function GroupForm({
             : undefined
         }
         deleteIsPending={remove.isPending}
-      />
+      >
+        {!editing && !isNew && document && (
+          <PrintDocumentButton
+            documentType="ASSET_GROUP"
+            documentId={document.id}
+          />
+        )}
+      </FormToolbar>
       <form
         id={FORM_ID}
         onSubmit={(event) => void save(event)}

@@ -23,6 +23,9 @@ export const PRINT_FORM_DOCUMENT_TYPES: readonly PrintDocumentType[] = [
   "EOP",
   // ปุ่ม Print ในหน้าสูตร — template กลุ่ม "Recipe" ที่ admin สร้างใน platform
   "RECIPE",
+  "ASSET_REGISTER",
+  "ASSET_DISPOSAL",
+  "ASSET_GROUP",
 ] as const;
 
 export function printFormConfigKey(type: PrintDocumentType): string {
