@@ -350,7 +350,7 @@ function AddMembersDialog({
         if (!next && !add.isPending) onClose();
       }}
     >
-      <DialogContent className="max-w-5xl">
+      <DialogContent className="sm:max-w-5xl">
         <DialogHeader>
           <DialogTitle>{t("addMembers")}</DialogTitle>
           <DialogDescription>{t("addMembersHint")}</DialogDescription>
