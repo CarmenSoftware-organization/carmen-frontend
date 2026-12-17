@@ -523,11 +523,7 @@ function DisposalForm({
   return (
     <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col gap-4 px-4">
       <FormToolbar
-        title={
-          form.docNo && !isDraftDocNo(form.docNo)
-            ? form.docNo
-            : t("newDisposal")
-        }
+        title={form.docNo || t("newDisposal")}
         mode={editing ? (isNew ? "add" : "edit") : "view"}
         formId={FORM_ID}
         isPending={create.isPending || update.isPending}
