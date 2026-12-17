@@ -75,7 +75,7 @@ export function InvoiceHeader({
   const due = editable ? computedDue : (dueDate ?? computedDue);
 
   return (
-    <div className={DOC_HEADER_CARD}>
+    <div className={`${DOC_HEADER_CARD} space-y-3`}>
       <div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-12">
         <Field className="lg:col-span-2">
           <FieldLabel>{ui("docNo")}</FieldLabel>

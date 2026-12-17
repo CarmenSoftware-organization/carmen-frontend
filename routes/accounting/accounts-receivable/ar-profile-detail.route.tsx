@@ -10,7 +10,7 @@ import { toast } from "sonner";
 import { Paperclip, Power } from "lucide-react";
 import { FormPageShell } from "@/components/share/form-page-shell";
 import { FormToolbar, ToolbarLabel } from "@/components/share/form-toolbar";
-import { CompactSection, FieldGrid } from "@/components/share/compact-section";
+import { CompactSection } from "@/components/share/compact-section";
 import {
   Field,
   FieldInput,
@@ -381,12 +381,13 @@ function ProfileDetail({
                     "@5xl/ar-profile:col-span-2",
                   )}
                 </div>
-                <div className="mt-3 grid gap-x-4 gap-y-3 @md/ar-profile:grid-cols-3 @5xl/ar-profile:grid-cols-6">
+                <div className="mt-3 grid gap-x-4 gap-y-3 @md/ar-profile:grid-cols-2 @3xl/ar-profile:grid-cols-3 @5xl/ar-profile:grid-cols-6">
                   <Field>
                     <FieldLabel required={editing}>
                       {t("registerDate")}
                     </FieldLabel>
                     <DatePicker
+                      className="w-full"
                       value={draft.registerDate}
                       onValueChange={(v) =>
                         set("registerDate", isoToDateInput(v))
@@ -400,12 +401,12 @@ function ProfileDetail({
                     "note",
                     false,
                     { maxLength: 500 },
-                    "@md/ar-profile:col-span-2 @5xl/ar-profile:col-span-5",
+                    "@3xl/ar-profile:col-span-2 @5xl/ar-profile:col-span-5",
                   )}
                 </div>
               </CompactSection>
               <CompactSection title={t("financial")} first>
-                <FieldGrid>
+                <div className="grid gap-x-4 gap-y-3 @md/ar-profile:grid-cols-2 @3xl/ar-profile:grid-cols-3 @5xl/ar-profile:grid-cols-6">
                   {select("paymentType", ["BANK", "CHQ", "CASH", "CC"], (v) =>
                     t(`payment${v}`),
                   )}
@@ -471,17 +472,22 @@ function ProfileDetail({
                       />
                     )}
                   </Field>
-                </FieldGrid>
+                </div>
               </CompactSection>
               <CompactSection title={t("taxEntity")} first>
-                <FieldGrid>
+                <div className="grid gap-x-4 gap-y-3 @md/ar-profile:grid-cols-2 @3xl/ar-profile:grid-cols-3 @5xl/ar-profile:grid-cols-6">
                   {select("entityType", ["corporate", "individual"], (v) =>
                     t(v),
                   )}
                   {draft.entityType === "corporate" ? (
-                    field("registeredName", true, { maxLength: 255 })
+                    field(
+                      "registeredName",
+                      true,
+                      { maxLength: 255 },
+                      "@5xl/ar-profile:col-span-2",
+                    )
                   ) : (
-                    <Field>
+                    <Field className="@5xl/ar-profile:col-span-2">
                       <FieldLabel>{t("registeredName")}</FieldLabel>
                       <FieldPlainText>
                         {[draft.title, draft.firstName, draft.lastName]
@@ -490,7 +496,7 @@ function ProfileDetail({
                       </FieldPlainText>
                     </Field>
                   )}
-                  <Field>
+                  <Field className="@5xl/ar-profile:col-span-2">
                     <FieldLabel htmlFor="arp-taxId" required={editing}>
                       {t(
                         draft.entityType === "individual"
@@ -506,6 +512,7 @@ function ProfileDetail({
                         required
                         pattern="[0-9]{13}"
                         maxLength={13}
+                        hideCounter
                         inputMode="numeric"
                         disabled={disabled}
                       />
@@ -516,21 +523,26 @@ function ProfileDetail({
                   {field("branch", true, {
                     pattern: "[0-9]{5}",
                     maxLength: 5,
+                    hideCounter: true,
                     inputMode: "numeric",
                   })}
-                </FieldGrid>
-                <div className="mt-3">
-                  <FieldGrid>
-                    {field("addressLine1", true, { maxLength: 255 })}
-                    {field("subDistrict", true, { maxLength: 100 })}
-                    {field("district", true, { maxLength: 100 })}
-                    {field("province", true, { maxLength: 100 })}
-                    {field("postalCode", true, {
-                      maxLength: 5,
-                      pattern: "[0-9]{5}",
-                      inputMode: "numeric",
-                    })}
-                  </FieldGrid>
+                </div>
+                <div className="mt-3 grid gap-x-4 gap-y-3 @md/ar-profile:grid-cols-2 @3xl/ar-profile:grid-cols-3 @5xl/ar-profile:grid-cols-6">
+                  {field(
+                    "addressLine1",
+                    true,
+                    { maxLength: 255 },
+                    "@5xl/ar-profile:col-span-2",
+                  )}
+                  {field("subDistrict", true, { maxLength: 100 })}
+                  {field("district", true, { maxLength: 100 })}
+                  {field("province", true, { maxLength: 100 })}
+                  {field("postalCode", true, {
+                    maxLength: 5,
+                    hideCounter: true,
+                    pattern: "[0-9]{5}",
+                    inputMode: "numeric",
+                  })}
                 </div>
               </CompactSection>
               <div className="grid gap-4 @3xl/ar-profile:grid-cols-2">
@@ -551,7 +563,7 @@ function ProfileDetail({
                         {t("sameAsTax")}
                       </FieldLabel>
                     </div>
-                    <div className="grid gap-3 @md:grid-cols-2">
+                    <div className="grid gap-x-4 gap-y-3 @md:grid-cols-2">
                       {field(`${kind}Contact`, false, { maxLength: 150 })}
                       {field(`${kind}Email`, kind === "billing", {
                         type: "email",

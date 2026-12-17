@@ -454,28 +454,30 @@ export function ArInvoiceDraftForm({
           </Field>
         </div>
         <div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-12">
-          <Field className="lg:col-span-3">
-            <label className="flex items-center gap-2 text-xs font-semibold">
+          <Field className="lg:col-span-2">
+            <FieldLabel htmlFor="ar-invoice-tax-toggle">
               <Checkbox
+                id="ar-invoice-tax-toggle"
                 checked={taxInvoice}
                 onCheckedChange={(value) => setTaxInvoice(value === true)}
                 disabled={disabled}
               />
               {t("taxInvoiceEnabled")}
-            </label>
+            </FieldLabel>
             <FieldPlainText>
               {document?.tax_invoice?.tax_invoice_no || t("taxNumberOnSubmit")}
             </FieldPlainText>
           </Field>
           <Field className="lg:col-span-2">
-            <label className="flex items-center gap-2 text-xs font-semibold">
+            <FieldLabel htmlFor="ar-invoice-wht-toggle">
               <Checkbox
+                id="ar-invoice-wht-toggle"
                 checked={whtEnabled}
                 onCheckedChange={(value) => setWhtEnabled(value === true)}
                 disabled={disabled}
               />
               {t("whtAmount")}
-            </label>
+            </FieldLabel>
             <FieldInput
               aria-label={t("whtAmount")}
               type="number"
