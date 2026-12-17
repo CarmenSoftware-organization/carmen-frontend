@@ -2583,7 +2583,14 @@
       "expired": "Expired",
       "group": {
         "group": "Group",
-        "empty": "No units."
+        "empty": "No units.",
+        "assign": "Assign to group",
+        "assignHint": "Only units not in a group are listed. To move a unit to another group, remove it from its current group first.",
+        "pickGroup": "Select a group",
+        "units": "Units",
+        "selectAll": "Select all",
+        "assignSelected": "Assign {count, plural, one {# unit} other {# units}}",
+        "assigned": "Assigned {added, plural, one {# unit} other {# units}} to {group}"
       },
       "depre": "Depre?",
       "depreYes": "Yes",
@@ -2632,7 +2639,9 @@
         "save": "Save serial no.",
         "saved": "Serial No. saved"
       },
-      "photoColumn": "Photo"
+      "photoColumn": "Photo",
+      "dispose": "Disposal",
+      "preAsset": "Pre-Asset"
     }
   },
   "dashboardWidget": {

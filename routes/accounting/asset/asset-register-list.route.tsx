@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ImageIcon, RefreshCw } from "lucide-react";
+import { ClipboardList, ImageIcon, RefreshCw } from "lucide-react";
 import { useNavigate } from "react-router";
 import { useTranslations } from "use-intl";
 import { toast } from "sonner";
@@ -51,6 +51,7 @@ import { formatDate, isoToDateInput } from "@/lib/date-utils";
 import { rowNumber } from "@/lib/row-number";
 import type { FilterFieldDef } from "@/types/list-filter";
 import type { ColumnDef } from "@tanstack/react-table";
+import { ASSET_PRE_REGISTER_PATH } from "./asset-pre-register-model";
 import { ASSET_REGISTER_PATH, isAssetExpired } from "./asset-register-model";
 import { useAssetGroups } from "./use-asset-group";
 import {
@@ -493,6 +494,17 @@ export function Component() {
             if (canCreate)
               navigate(`${ASSET_REGISTER_PATH}/new`, listReturnState());
           }}
+          extraActions={
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => navigate(ASSET_PRE_REGISTER_PATH)}
+            >
+              <ClipboardList />
+              {t("preAsset")}
+            </Button>
+          }
           addLabel={t("newRegister")}
           addDisabled={!canCreate}
           onExport={() => void handleExport()}
