@@ -4,7 +4,6 @@ import {
   BellRing,
   Building2,
   Cable,
-  Calendar,
   Folder,
   Gauge,
   Mail,
@@ -22,7 +21,6 @@ export type { LucideIcon };
 export type VisualKey =
   | "roles"
   | "assign"
-  | "inventoryPeriod"
   | "workflows"
   | "docs"
   | "userActivity"
@@ -96,12 +94,6 @@ export const CHAPTERS: readonly ChapterDef[] = [
   {
     key: "process",
     modules: [
-      {
-        key: "inventoryPeriod",
-        visualKey: "inventoryPeriod",
-        href: "/system-admin/inventory-period",
-        icon: Calendar,
-      },
       {
         key: "workflows",
         visualKey: "workflows",

@@ -4338,10 +4338,6 @@
           "name": "Users",
           "one": "Who can sign in, which property they work at, and the role they hold."
         },
-        "inventoryPeriod": {
-          "name": "Inventory Period",
-          "one": "Inventory periods — open one to post into, close it when the month is done."
-        },
         "workflows": {
           "name": "Workflows",
           "one": "Who approves what, and in which order, before a document can go through."
@@ -9105,7 +9101,6 @@
     "interface": "Interfaces",
     "emailProfile": "Email Profiles",
     "emailTemplate": "Email Messages",
-    "inventoryPeriod": "Inventory Period",
     "runningCode": "Running Code",
     "userActivity": "User Activity",
     "activityLog": "Activity Monitor",

@@ -932,13 +932,6 @@ export const moduleList: ModuleDto[] = [
         ],
       },
       {
-        name: "inventoryPeriod",
-        path: "/system-admin/inventory-period",
-        licenseFeature: "system_admin.inventory_period", // app:inventory-periods
-        icon: Calendar,
-        permission: PERMISSIONS.system_admin.inventory_period.view,
-      },
-      {
         name: "workflow",
         path: "/system-admin/workflow",
         licenseFeature: "system_admin.workflow", // config:workflows

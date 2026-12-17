@@ -12,8 +12,6 @@ export function ModuleVisual({ visualKey }: { readonly visualKey: VisualKey }) {
       return <RolesViz />;
     case "assign":
       return <AssignViz />;
-    case "inventoryPeriod":
-      return <InventoryPeriodViz />;
     case "workflows":
       return <WorkflowsViz />;
     case "docs":
@@ -91,89 +89,6 @@ function RolesViz() {
             ))}
           </div>
         ))}
-      </div>
-    </div>
-  );
-}
-
-function InventoryPeriodViz() {
-  const months = [
-    "Jan",
-    "Feb",
-    "Mar",
-    "Apr",
-    "May",
-    "Jun",
-    "Jul",
-    "Aug",
-    "Sep",
-    "Oct",
-    "Nov",
-    "Dec",
-  ];
-  const status: ReadonlyArray<"c" | "o" | "f"> = [
-    "c",
-    "c",
-    "c",
-    "c",
-    "o",
-    "o",
-    "f",
-    "f",
-    "f",
-    "f",
-    "f",
-    "f",
-  ];
-  return (
-    <div className={VIZ_WRAP}>
-      <div className="bg-card border-border rounded-sm border p-2">
-        <div className="text-muted-foreground text-micro-eyebrow mb-1.5 font-semibold tracking-wider uppercase">
-          Months
-        </div>
-        <div className="grid grid-cols-12 gap-0.5">
-          {months.map((m, i) => {
-            const s = status[i];
-            const style =
-              s === "c"
-                ? {
-                    background: "var(--border-subtle)",
-                    color: "var(--muted-foreground)",
-                  }
-                : s === "o"
-                  ? {
-                      background: ACCENT,
-                      color: "var(--primary-foreground)",
-                    }
-                  : {
-                      background: "transparent",
-                      color: "var(--muted-foreground)",
-                      border: "1px dashed var(--border)",
-                    };
-            return (
-              <div
-                key={m}
-                className="text-micro-floor rounded-[1px] py-1 text-center font-semibold"
-                style={style}
-              >
-                {m}
-              </div>
-            );
-          })}
-        </div>
-        <div className="text-muted-foreground text-micro-floor mt-1.5 flex gap-2">
-          <span className="inline-flex items-center gap-1">
-            <span
-              className="inline-block size-2 rounded-[1px]"
-              style={{ background: ACCENT }}
-            />
-            Open
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <span className="bg-border-subtle inline-block size-2 rounded-[1px]" />
-            Closed
-          </span>
-        </div>
       </div>
     </div>
   );
