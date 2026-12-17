@@ -190,6 +190,7 @@ export function Component() {
       },
       {
         ...column("quantity", t("quantity")),
+        size: 110,
         meta: right(t("quantity")),
       },
       {
@@ -199,11 +200,14 @@ export function Component() {
       },
       {
         ...column("sale_amount", t("saleAmount")),
+        // หัว "Sale Price (before VAT)" ยาว — กว้าง default 150 ทำไอคอน sort ทับหัว Tax Amt
+        size: 220,
         meta: right(t("saleAmount")),
         cell: ({ row }) => amount(row.original.sale_amount),
       },
       {
         ...column("vat_amount", t("taxAmt")),
+        size: 120,
         meta: right(t("taxAmt")),
         cell: ({ row }) => amount(row.original.vat_amount),
       },
