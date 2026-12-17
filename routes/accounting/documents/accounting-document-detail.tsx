@@ -42,6 +42,7 @@ import { useTranslations } from "use-intl";
 import { useQueries } from "@tanstack/react-query";
 import { toast } from "sonner";
 import type { FormMode } from "@/types/form";
+import { DOC_HEADER_CARD } from "@/components/loader/doc-page-skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -1735,7 +1736,7 @@ export default function AccountingDocumentDetail() {
         <Card
           className={
             usesVoucherDetailPattern
-              ? "gap-3 border-0 bg-transparent py-0 shadow-none"
+              ? DOC_HEADER_CARD
               : "gap-3 py-4"
           }
         >

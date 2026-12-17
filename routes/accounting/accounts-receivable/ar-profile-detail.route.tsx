@@ -321,20 +321,27 @@ function ProfileDetail({
             </Field>
           </div>
         )}
-        <Tabs value={tab} onValueChange={setTab}>
-          <TabsList variant="line">
-            <TabsTrigger value="information">{t("information")}</TabsTrigger>
-            <TabsTrigger value="contract" disabled={!customer || editing}>
-              {t("contract")}
-            </TabsTrigger>
-          </TabsList>
+        <Tabs
+          value={tab}
+          onValueChange={setTab}
+          className="flex min-h-0 min-w-0 flex-col"
+        >
+          <div className="shrink-0 overflow-x-auto overflow-y-hidden border-b">
+            <TabsList variant="line" className="w-max min-w-full justify-start">
+              <TabsTrigger value="information">{t("information")}</TabsTrigger>
+              <TabsTrigger value="contract" disabled={!customer || editing}>
+                {t("contract")}
+              </TabsTrigger>
+            </TabsList>
+          </div>
           <TabsContent
             value="information"
             forceMount
             hidden={tab !== "information"}
+            className="mt-3 min-w-0"
           >
             <form id="ar-profile-form" onSubmit={save} className="space-y-4">
-              <CompactSection title={t("general")} first frameless>
+              <CompactSection title={t("general")} first>
                 <div className="grid gap-x-4 gap-y-3 @md/ar-profile:grid-cols-2 @3xl/ar-profile:grid-cols-3 @5xl/ar-profile:grid-cols-6">
                   {field("code", true, {
                     maxLength: 15,
@@ -397,7 +404,7 @@ function ProfileDetail({
                   )}
                 </div>
               </CompactSection>
-              <CompactSection title={t("financial")} first frameless>
+              <CompactSection title={t("financial")} first>
                 <FieldGrid>
                   {select("paymentType", ["BANK", "CHQ", "CASH", "CC"], (v) =>
                     t(`payment${v}`),
@@ -466,7 +473,7 @@ function ProfileDetail({
                   </Field>
                 </FieldGrid>
               </CompactSection>
-              <CompactSection title={t("taxEntity")} first frameless>
+              <CompactSection title={t("taxEntity")} first>
                 <FieldGrid>
                   {select("entityType", ["corporate", "individual"], (v) =>
                     t(v),
@@ -532,7 +539,6 @@ function ProfileDetail({
                     key={kind}
                     title={t(`${kind}Address`)}
                     first
-                    frameless
                   >
                     <div className="mb-3 flex items-center gap-2">
                       <Checkbox
@@ -588,7 +594,7 @@ function ProfileDetail({
               </div>
             </form>
           </TabsContent>
-          <TabsContent value="contract">
+          <TabsContent value="contract" className="mt-3 min-w-0">
             {customer && <ContractList customer={customer} embedded />}
           </TabsContent>
         </Tabs>

@@ -264,10 +264,10 @@ function PaymentAllocationOptions({
               </span>
             </header>
             {showDetails && (
-              <div className="overflow-x-auto">
+              <div className="bg-card overflow-x-auto">
                 <table className="w-full min-w-[32rem] text-left">
-                  <thead>
-                    <tr className="border-b">
+                  <thead className="bg-muted sticky top-0 z-10 border-b">
+                    <tr>
                       <th className={TH}>{t("line")}</th>
                       <th className={TH}>{t("description")}</th>
                       <th className={`${TH} text-right`}>{t("unpaid")}</th>
@@ -411,10 +411,10 @@ function ReadOnlyGroup({
           <Total values={rows.map((r) => r.applied_amount)} />
         </span>
       </header>
-      <div className="overflow-x-auto">
+      <div className="bg-card overflow-x-auto">
         <table className="w-full min-w-[54rem] text-left">
-          <thead>
-            <tr className="border-b">
+          <thead className="bg-muted sticky top-0 z-10 border-b">
+            <tr>
               <th className={TH}>{t("line")}</th>
               <th className={TH}>{t("description")}</th>
               <th className={`${TH} text-right`}>{t("payAmount")}</th>

@@ -74,10 +74,10 @@ export function PaymentExpensesSection({
         {rows.length === 0 ? (
           <p className="text-muted-foreground text-xs">{t("empty")}</p>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="bg-card overflow-x-auto rounded-lg border">
             <table className="w-full min-w-[44rem] text-left">
-              <thead>
-                <tr className="border-b">
+              <thead className="bg-muted sticky top-0 z-10 border-b">
+                <tr>
                   <th className={TH}>{t("account")}</th>
                   <th className={TH}>{t("costCenter")}</th>
                   <th className={TH}>{t("description")}</th>

@@ -201,14 +201,14 @@ function WorksheetTable({
     readOnly && !(readOnlyKeys ?? []).includes(key);
 
   return (
-    <div className="overflow-x-auto rounded-md border">
+    <div className="bg-card overflow-x-auto rounded-lg border">
       <table
         ref={tableRef}
         className="w-full min-w-[32rem] border-collapse"
         aria-label={`${t("worksheetLabel")} — ${label}`}
       >
         <thead>
-          <tr className="bg-muted/40 text-muted-foreground border-b text-left">
+          <tr className="bg-muted sticky top-0 z-10 text-muted-foreground border-b text-left">
             <th scope="col" className="w-20 px-3 py-2 align-bottom font-medium">
               {t("period")}
             </th>

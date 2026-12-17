@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router";
 import { useTranslations } from "use-intl";
 import { toast } from "sonner";
 import { Ban, Check, Send, Undo2, X } from "lucide-react";
+import { DOC_HEADER_CARD } from "@/components/loader/doc-page-skeleton";
 import { FormToolbar, ToolbarLabel } from "@/components/share/form-toolbar";
 import { Field, FieldLabel, FieldPlainText } from "@/components/ui/field";
 import {
@@ -351,7 +352,7 @@ function InvoiceView({
     [t("memo"), row.description],
   ];
   return (
-    <div className="@container flex min-h-0 min-w-0 flex-1 flex-col gap-3">
+    <div className="@container flex min-h-0 flex-auto shrink-0 flex-col gap-4 lg:flex-1 lg:shrink">
       <FormToolbar
         title={row.doc_no}
         mode="view"
@@ -431,11 +432,17 @@ function InvoiceView({
           </Button>
         )}
       </FormToolbar>
-      <div className="grid min-w-0 gap-x-4 gap-y-3 border-b pb-3 @md:grid-cols-2 @3xl:grid-cols-4 @5xl:grid-cols-6">
+      <div className={`${DOC_HEADER_CARD} grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-12`}>
         {fields.map(([label, value]) => (
           <Field
             key={label}
-            className={label === t("memo") ? "@md:col-span-2" : ""}
+            className={
+              label === t("customer")
+                ? "sm:col-span-2 lg:col-span-4"
+                : label === t("memo")
+                  ? "sm:col-span-2 lg:col-span-4"
+                  : "lg:col-span-2"
+            }
           >
             <FieldLabel>{label}</FieldLabel>
             <FieldPlainText className="wrap-anywhere">
@@ -444,9 +451,12 @@ function InvoiceView({
           </Field>
         ))}
       </div>
-      <Tabs defaultValue="items" className="min-w-0 flex-1">
-        <div className="shrink-0 overflow-x-auto overflow-y-hidden pb-1">
-          <TabsList variant="line">
+      <Tabs
+        defaultValue="items"
+        className="flex min-h-0 min-w-0 flex-auto shrink-0 flex-col lg:flex-1 lg:shrink"
+      >
+        <div className="shrink-0 overflow-x-auto overflow-y-hidden border-b">
+          <TabsList variant="line" className="w-max min-w-full justify-start">
             {(
               ["items", "tax", "references", "receipt", "journal"] as const
             ).map((tab) => (
@@ -460,12 +470,18 @@ function InvoiceView({
             ))}
           </TabsList>
         </div>
-        <TabsContent value="items">
+        <TabsContent
+          value="items"
+          className="mt-3 min-h-0 min-w-0 flex-auto overflow-visible lg:flex-1 lg:overflow-auto"
+        >
           <ArInvoiceLines
             lines={(row.tb_ar_invoice_detail ?? []).map(draftLineFromRecord)}
           />
         </TabsContent>
-        <TabsContent value="tax">
+        <TabsContent
+          value="tax"
+          className="mt-3 min-h-0 min-w-0 flex-auto overflow-visible lg:flex-1 lg:overflow-auto"
+        >
           <InvoiceTaxEntityFields
             value={supplement?.taxEntity ?? invoiceTaxEntity(row)}
           />
@@ -482,7 +498,10 @@ function InvoiceView({
             />
           </div>
         </TabsContent>
-        <TabsContent value="references">
+        <TabsContent
+          value="references"
+          className="mt-3 min-h-0 min-w-0 flex-auto overflow-visible lg:flex-1 lg:overflow-auto"
+        >
           <ApDetailGrid
             rows={row.tb_ar_invoice_reference ?? []}
             empty={t("noRecords")}
@@ -537,7 +556,10 @@ function InvoiceView({
             maxAmount={Number(row.outstanding_amount)}
           />
         </TabsContent>
-        <TabsContent value="receipt">
+        <TabsContent
+          value="receipt"
+          className="mt-3 min-h-0 min-w-0 flex-auto overflow-visible lg:flex-1 lg:overflow-auto"
+        >
           <div className="mb-3 flex items-center justify-between gap-2">
             <h2 className="text-sm font-semibold">{t("receiptHistory")}</h2>
             {Number(row.outstanding_amount) > 0 &&
@@ -559,7 +581,10 @@ function InvoiceView({
           </div>
           <InvoiceReceipts invoiceId={row.id} currency={row.currency_code} />
         </TabsContent>
-        <TabsContent value="journal">
+        <TabsContent
+          value="journal"
+          className="mt-3 min-h-0 min-w-0 flex-auto overflow-visible lg:flex-1 lg:overflow-auto"
+        >
           <InvoiceJournal document={row} />
         </TabsContent>
       </Tabs>
@@ -575,7 +600,6 @@ function InvoiceView({
             key: "discount",
             label: t("discount"),
             value: money(Number(row.discount_amount ?? 0)),
-            valueClassName: "text-destructive",
           },
           { key: "net", label: t("net"), value: money(Number(row.net_amount)) },
           {

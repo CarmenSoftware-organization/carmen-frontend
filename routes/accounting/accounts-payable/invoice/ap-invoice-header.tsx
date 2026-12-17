@@ -1,3 +1,4 @@
+import { DOC_HEADER_CARD } from "@/components/loader/doc-page-skeleton";
 import { useTranslations } from "use-intl";
 import { LookupCreditTerm } from "@/components/lookup/lookup-credit-term";
 import { LookupCurrency } from "@/components/lookup/lookup-currency";
@@ -74,7 +75,7 @@ export function InvoiceHeader({
   const due = editable ? computedDue : (dueDate ?? computedDue);
 
   return (
-    <div className="space-y-3 border-b pb-4">
+    <div className={DOC_HEADER_CARD}>
       <div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-12">
         <Field className="lg:col-span-2">
           <FieldLabel>{ui("docNo")}</FieldLabel>

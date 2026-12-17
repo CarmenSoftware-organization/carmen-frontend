@@ -11,6 +11,7 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { DeleteDialog } from "@/components/ui/delete-dialog";
 import { DiscardDialog } from "@/components/ui/discard-dialog";
 import { ErrorState } from "@/components/ui/error-state";
+import { DOC_HEADER_CARD } from "@/components/loader/doc-page-skeleton";
 import { FormPageHeaderSkeleton } from "@/components/loader/form-page-skeleton";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FormToolbar, ToolbarLabel } from "@/components/share/form-toolbar";
@@ -313,7 +314,7 @@ function JvTemplateForm({
         )}
       >
         <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto">
-          <div className="shrink-0">
+          <div className={`${DOC_HEADER_CARD} shrink-0`}>
             <JvTemplateHeaderFields
               form={form}
               isView={isView}

@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { AlertTriangle, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { DOC_HEADER_CARD } from "@/components/loader/doc-page-skeleton";
 import { FormPageShell } from "@/components/share/form-page-shell";
 import { FormToolbar } from "@/components/share/form-toolbar";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -550,7 +551,8 @@ export function BudgetLineForm({
         <div
           onKeyDown={onIdentityKeyDown}
           className={cn(
-            "grid gap-3 sm:grid-cols-2",
+            DOC_HEADER_CARD,
+              "grid gap-3 sm:grid-cols-2",
             visibleDimensions.length > 0 && "xl:grid-cols-[1fr_1fr_auto]",
           )}
         >

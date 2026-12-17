@@ -98,9 +98,9 @@ export function JvTemplateLines({
         )}
       </div>
       {gridError && <FieldError>{gridError}</FieldError>}
-      <div className="min-w-0 shrink-0 overflow-x-auto">
+      <div className="bg-card min-w-0 shrink-0 overflow-x-auto rounded-lg border">
         <table className="w-full min-w-[860px] border-collapse text-xs">
-          <thead className="bg-muted/40 border-b">
+          <thead className="bg-muted sticky top-0 z-10 border-b">
             <tr>
               <th className={cn(TH, "w-8 text-right")}>#</th>
               <th className={cn(TH, "min-w-56")}>{t("account")}</th>

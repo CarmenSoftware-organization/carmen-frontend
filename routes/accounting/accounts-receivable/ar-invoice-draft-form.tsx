@@ -3,6 +3,7 @@ import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 import { LookupCurrency } from "@/components/lookup/lookup-currency";
+import { DOC_HEADER_CARD } from "@/components/loader/doc-page-skeleton";
 import { FormToolbar } from "@/components/share/form-toolbar";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -15,7 +16,6 @@ import {
 import { StatusChip } from "@/components/ui/status-chip";
 import { SummaryFooterBar } from "@/components/ui/summary-bar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Textarea } from "@/components/ui/textarea";
 import { useBuCode } from "@/hooks/use-bu-code";
 import { useAmountFormatter } from "@/hooks/use-number-formatter";
 import { useProfile } from "@/hooks/use-profile";
@@ -56,8 +56,6 @@ import {
 } from "./use-ar-register";
 
 const FORM_ID = "ar-invoice-draft";
-const GRID =
-  "grid min-w-0 gap-x-4 gap-y-3 @md:grid-cols-2 @3xl:grid-cols-4 @5xl:grid-cols-6";
 
 export function ArInvoiceDraftForm({
   document,
@@ -315,7 +313,11 @@ export function ArInvoiceDraftForm({
     });
   }
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
+    <form
+      id={FORM_ID}
+      onSubmit={submit}
+      className="@container flex min-h-0 flex-auto shrink-0 flex-col gap-4 lg:flex-1 lg:shrink"
+    >
       <FormToolbar
         title={document?.doc_no ?? t("newInvoice")}
         mode={document ? "edit" : "add"}
@@ -330,19 +332,15 @@ export function ArInvoiceDraftForm({
         flush={false}
         badges={<StatusChip status="draft" label={t("statuses.draft")} />}
       />
-      <form
-        id={FORM_ID}
-        onSubmit={submit}
-        className="@container flex min-h-0 min-w-0 flex-1 flex-col gap-3"
-      >
-        <div className={`${GRID} border-b pb-3`}>
-          <Field>
+      <div className={`${DOC_HEADER_CARD} space-y-3`}>
+        <div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-12">
+          <Field className="lg:col-span-2">
             <FieldLabel>{t("number")}</FieldLabel>
             <FieldPlainText>
               {document?.doc_no || t("autoNumber")}
             </FieldPlainText>
           </Field>
-          <Field>
+          <Field className="lg:col-span-2">
             <FieldLabel htmlFor="ar-invoice-date" required>
               {t("date")}
             </FieldLabel>
@@ -355,7 +353,7 @@ export function ArInvoiceDraftForm({
               disabled={disabled}
             />
           </Field>
-          <Field className="min-w-0 @md:col-span-2">
+          <Field className="min-w-0 sm:col-span-2 lg:col-span-4">
             <FieldLabel required={!document}>{t("customer")}</FieldLabel>
             {document ? (
               <FieldPlainText>
@@ -369,7 +367,7 @@ export function ArInvoiceDraftForm({
               />
             )}
           </Field>
-          <Field>
+          <Field className="lg:col-span-2">
             <FieldLabel>{t("currency")}</FieldLabel>
             <LookupCurrency
               value={
@@ -392,7 +390,7 @@ export function ArInvoiceDraftForm({
               }}
             />
           </Field>
-          <Field>
+          <Field className="lg:col-span-2">
             <FieldLabel htmlFor="ar-invoice-rate" required>
               {t("exchangeRate")}
             </FieldLabel>
@@ -407,13 +405,15 @@ export function ArInvoiceDraftForm({
               required
             />
           </Field>
-          <Field>
+        </div>
+        <div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-12">
+          <Field className="lg:col-span-2">
             <FieldLabel>{t("source")}</FieldLabel>
             <FieldPlainText>
               {document?.doc_source ?? t("manual")}
             </FieldPlainText>
           </Field>
-          <Field>
+          <Field className="lg:col-span-2">
             <FieldLabel htmlFor="ar-invoice-source">
               {t("sourceDoc")}
             </FieldLabel>
@@ -424,7 +424,7 @@ export function ArInvoiceDraftForm({
               disabled={disabled}
             />
           </Field>
-          <Field>
+          <Field className="lg:col-span-2">
             <FieldLabel htmlFor="ar-invoice-credit">
               {t("creditDays")}
             </FieldLabel>
@@ -438,22 +438,23 @@ export function ArInvoiceDraftForm({
               disabled={disabled}
             />
           </Field>
-          <Field>
+          <Field className="lg:col-span-2">
             <FieldLabel>{t("due")}</FieldLabel>
             <FieldPlainText>{due || "—"}</FieldPlainText>
           </Field>
-          <Field className="@md:col-span-2">
+          <Field className="sm:col-span-2 lg:col-span-4">
             <FieldLabel htmlFor="ar-invoice-memo">{t("memo")}</FieldLabel>
-            <Textarea
+            <FieldInput
               id="ar-invoice-memo"
               value={description}
               onChange={(event) => setDescription(event.target.value)}
-              rows={2}
               maxLength={255}
               disabled={disabled}
             />
           </Field>
-          <Field>
+        </div>
+        <div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-12">
+          <Field className="lg:col-span-3">
             <label className="flex items-center gap-2 text-xs font-semibold">
               <Checkbox
                 checked={taxInvoice}
@@ -466,7 +467,7 @@ export function ArInvoiceDraftForm({
               {document?.tax_invoice?.tax_invoice_no || t("taxNumberOnSubmit")}
             </FieldPlainText>
           </Field>
-          <Field>
+          <Field className="lg:col-span-2">
             <label className="flex items-center gap-2 text-xs font-semibold">
               <Checkbox
                 checked={whtEnabled}
@@ -486,9 +487,13 @@ export function ArInvoiceDraftForm({
             />
           </Field>
         </div>
-        <Tabs defaultValue="items" className="min-w-0 flex-1">
-          <div className="shrink-0 overflow-x-auto overflow-y-hidden pb-1">
-            <TabsList variant="line">
+      </div>
+        <Tabs
+          defaultValue="items"
+          className="flex min-h-0 min-w-0 flex-auto shrink-0 flex-col lg:flex-1 lg:shrink"
+        >
+          <div className="shrink-0 overflow-x-auto overflow-y-hidden border-b">
+            <TabsList variant="line" className="w-max min-w-full justify-start">
               {(
                 ["items", "tax", "references", "receipt", "journal"] as const
               ).map((tab) => (
@@ -506,7 +511,7 @@ export function ArInvoiceDraftForm({
               ))}
             </TabsList>
           </div>
-          <TabsContent value="items">
+          <TabsContent value="items" className="mt-3 min-w-0">
             <section
               className="min-w-0 space-y-2"
               aria-labelledby="ar-invoice-items"
@@ -549,7 +554,7 @@ export function ArInvoiceDraftForm({
               />
             </section>
           </TabsContent>
-          <TabsContent value="tax">
+          <TabsContent value="tax" className="mt-3 min-w-0">
             <InvoiceTaxEntityFields
               value={supplement.taxEntity}
               required={taxInvoice}
@@ -570,7 +575,7 @@ export function ArInvoiceDraftForm({
               />
             </div>
           </TabsContent>
-          <TabsContent value="references">
+          <TabsContent value="references" className="mt-3 min-w-0">
             <div className="space-y-4">
               <ArInvoiceReferences
                 customerId={document?.customer_id ?? customer?.id}
@@ -596,12 +601,12 @@ export function ArInvoiceDraftForm({
               />
             </div>
           </TabsContent>
-          <TabsContent value="receipt">
+          <TabsContent value="receipt" className="mt-3 min-w-0">
             <p className="text-muted-foreground text-xs">
               {t("receiptAfterSave")}
             </p>
           </TabsContent>
-          <TabsContent value="journal">
+          <TabsContent value="journal" className="mt-3 min-w-0">
             <InvoiceJournal
               document={{
                 id: document?.id ?? "new",
@@ -645,7 +650,6 @@ export function ArInvoiceDraftForm({
               key: "discount",
               label: t("discount"),
               value: money(totals.discount),
-              valueClassName: "text-destructive",
             },
             { key: "net", label: t("net"), value: money(totals.net) },
             { key: "vat", label: t("tax1Amount"), value: money(totals.vat) },
@@ -676,7 +680,6 @@ export function ArInvoiceDraftForm({
             },
           ]}
         />
-      </form>
       {editor && (
         <ArInvoiceLineDialog
           key={editor.id}
@@ -686,6 +689,6 @@ export function ArInvoiceDraftForm({
           save={saveLine}
         />
       )}
-    </div>
+    </form>
   );
 }

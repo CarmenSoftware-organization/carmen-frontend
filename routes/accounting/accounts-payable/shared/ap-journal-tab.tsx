@@ -38,14 +38,7 @@ export function ApJournalTab({ id }: { readonly id?: string | null }) {
   ];
   return (
     <div className="space-y-3">
-      {id ? (
-        <Link
-          className="text-primary text-xs underline"
-          to={`/general-ledger/journal-voucher/${id}`}
-        >
-          {query.data?.display_no || t("openJournal")}
-        </Link>
-      ) : (
+      {!id && (
         <p className="text-muted-foreground text-xs">
           {t("journalAfterPosting")}
         </p>
