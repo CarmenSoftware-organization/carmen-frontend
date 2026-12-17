@@ -38,6 +38,8 @@ import {
   toUpdatePayload,
   type AssetGroupForm,
 } from "./asset-group-model";
+import { AttachmentsPanel } from "@/routes/accounting/shared/attachments-panel";
+import { useStagedAttachments } from "@/routes/accounting/shared/use-staged-attachments";
 import { AssetGroupAddMembers, AssetGroupMembers } from "./asset-group-members";
 import {
   ASSET_GROUP_STATUS,
@@ -171,11 +173,18 @@ function GroupForm({
     null,
   );
   const [error, setError] = useState("");
+  // ไฟล์รออัปโหลดจนกด Save · ฟอร์มถูก remount ตาม doc_version หลังบันทึก จึงได้ลิสต์ใหม่เอง
+  const files = useStagedAttachments(document?.attachments ?? []);
   const perms = PERMISSIONS.accounting.asset_group;
   const canEditDoc = canWrite && can(isNew ? perms.create : perms.update);
   const readonly = !editing || !canEditDoc;
-  const busy = create.isPending || update.isPending || remove.isPending;
-  const dirty = editing && JSON.stringify(form) !== JSON.stringify(baseline);
+  const busy =
+    create.isPending || update.isPending || remove.isPending || files.uploading;
+  const dirty =
+    editing &&
+    (JSON.stringify(form) !== JSON.stringify(baseline) ||
+      files.files.length > 0 ||
+      files.attachments.length !== (document?.attachments ?? []).length);
   useUnsavedChanges(dirty);
   const summary = document?.summary;
   const currency = defaultCurrencyCode ?? "";
@@ -187,7 +196,7 @@ function GroupForm({
     value: AssetGroupForm[K],
   ) => setForm((previous) => ({ ...previous, [key]: value }));
 
-  function save(event: FormEvent) {
+  async function save(event: FormEvent) {
     event.preventDefault();
     if (!canEditDoc || !editing || busy) return;
     const invalid = groupViolation(form, isNew);
@@ -196,29 +205,42 @@ function GroupForm({
       return;
     }
     setError("");
+    let attachments;
+    try {
+      attachments = await files.prepare();
+    } catch {
+      return; // prepare แสดง toast เองแล้ว · ไฟล์ที่อัปโหลดสำเร็จถูกเก็บไว้ลองใหม่
+    }
     if (isNew)
-      create.mutate(toCreatePayload(form), {
-        onSuccess: (response) => {
-          setEditing(false);
-          setBaseline(form);
-          toast.success(t("saved"));
-          navigate(`${ASSET_GROUP_PATH}/${response.data.id}`, {
-            replace: true,
-          });
+      create.mutate(
+        { ...toCreatePayload(form), attachments },
+        {
+          onSuccess: (response) => {
+            setEditing(false);
+            setBaseline(form);
+            toast.success(t("saved"));
+            navigate(`${ASSET_GROUP_PATH}/${response.data.id}`, {
+              replace: true,
+            });
+          },
         },
-      });
+      );
     else if (form.version !== null)
-      update.mutate(toUpdatePayload(form, form.version), {
-        onSuccess: () => {
-          setEditing(false);
-          toast.success(t("saved"));
+      update.mutate(
+        { ...toUpdatePayload(form, form.version), attachments },
+        {
+          onSuccess: () => {
+            setEditing(false);
+            toast.success(t("saved"));
+          },
         },
-      });
+      );
   }
   function cancel() {
     if (isNew) navigate(ASSET_GROUP_PATH);
     else {
       setForm(baseline);
+      files.reset();
       setEditing(false);
       setError("");
     }
@@ -243,6 +265,11 @@ function GroupForm({
         mode={editing ? (isNew ? "add" : "edit") : "view"}
         formId={FORM_ID}
         isPending={create.isPending || update.isPending}
+        activity={
+          !isNew && document
+            ? { id: document.id, label: document.code }
+            : undefined
+        }
         flush
         badges={
           !isNew && (
@@ -268,7 +295,11 @@ function GroupForm({
         }
         deleteIsPending={remove.isPending}
       />
-      <form id={FORM_ID} onSubmit={save} className="min-w-0 flex-1">
+      <form
+        id={FORM_ID}
+        onSubmit={(event) => void save(event)}
+        className="min-w-0 flex-1"
+      >
         {error && (
           <p role="alert" className="text-destructive mb-3 text-xs">
             {error}
@@ -404,6 +435,13 @@ function GroupForm({
             </FieldGrid>
           </CompactSection>
         )}
+        <CompactSection title={t("sections.attachments")}>
+          <AttachmentsPanel
+            state={files}
+            editable={editing && canEditDoc}
+            disabled={busy}
+          />
+        </CompactSection>
         {document && (
           <CompactSection
             title={t("sections.members")}

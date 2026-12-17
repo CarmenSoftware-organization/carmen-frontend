@@ -76,8 +76,8 @@ import {
 import { PaymentHeader } from "./ap-payment-header";
 import { PaymentWhtSection } from "./ap-payment-wht";
 import { ApPostingBanner } from "../shared/ap-posting-banner";
-import { ApAttachmentsPanel } from "../shared/ap-attachments";
-import { useApAttachments } from "../shared/use-ap-attachments";
+import { AttachmentsPanel } from "../../shared/attachments-panel";
+import { useStagedAttachments } from "../../shared/use-staged-attachments";
 
 const LIST_PATH = "/accounts-payable/payment";
 const RETURN_PATHS = [LIST_PATH, "/accounts-payable/payment-approvals"];
@@ -142,7 +142,7 @@ function ApPaymentEditor({
   const whtPreview = useApWhtPreview();
 
   const isNew = !loaded;
-  const attachmentState = useApAttachments(loaded?.attachments);
+  const attachmentState = useStagedAttachments(loaded?.attachments);
   const [editing, setEditing] = useState(isNew);
   const [showErrors, setShowErrors] = useState(false);
   const [form, setForm] = useState<PaymentForm>(() =>
@@ -997,7 +997,7 @@ function ApPaymentEditor({
           value="attachments"
           className="mt-3 min-h-0 min-w-0 flex-auto overflow-auto"
         >
-          <ApAttachmentsPanel
+          <AttachmentsPanel
             state={attachmentState}
             editable={editable}
             disabled={busy}

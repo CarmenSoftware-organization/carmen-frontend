@@ -17,17 +17,28 @@ import {
   maxBytesOf,
   typesLabel,
 } from "@/lib/attachment-policy";
-import type { ApLiveAttachment } from "@/types/accounts-payable";
-import type { useApAttachments } from "./use-ap-attachments";
+import type { ApAttachment, ApLiveAttachment } from "@/types/accounts-payable";
 
-export function ApAttachmentsPanel({
+/** What the panel drives: staged-until-Save (useStagedAttachments) or saved-immediately. */
+export interface AttachmentsPanelState {
+  readonly attachments: readonly ApAttachment[];
+  readonly files: readonly { readonly key: string; readonly file: File }[];
+  readonly add: (files: readonly File[]) => void;
+  readonly remove: (index: number) => void;
+  readonly removePending: (key: string) => void;
+}
+
+export function AttachmentsPanel({
   state,
   editable,
   disabled,
+  hint,
 }: {
-  readonly state: ReturnType<typeof useApAttachments>;
+  readonly state: AttachmentsPanelState;
   readonly editable: boolean;
   readonly disabled: boolean;
+  /** Replaces the "uploaded when you save" hint for panels that save at once. */
+  readonly hint?: string;
 }) {
   const t = useTranslations("accounting.accountsPayable.ui");
   const tc = useTranslations("commentSheet");
@@ -94,7 +105,7 @@ export function ApAttachmentsPanel({
             }}
           />
           <p className="text-muted-foreground text-xs">
-            {t("attachmentsSaveHint")}
+            {hint ?? t("attachmentsSaveHint")}
           </p>
         </>
       )}

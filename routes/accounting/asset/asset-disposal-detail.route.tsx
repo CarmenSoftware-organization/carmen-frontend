@@ -64,6 +64,7 @@ import {
   type AssetDisposalChoice,
 } from "./asset-disposal-asset-picker";
 import { AssetDisposalAssetInfoSection } from "./asset-disposal-asset-info";
+import { AssetDisposalAttachments } from "./asset-disposal-attachments";
 import { AssetDisposalJournalPreview } from "./asset-disposal-journal-preview";
 import { assetPeriodState } from "./asset-register-model";
 import {
@@ -530,6 +531,11 @@ function DisposalForm({
         mode={editing ? (isNew ? "add" : "edit") : "view"}
         formId={FORM_ID}
         isPending={create.isPending || update.isPending}
+        activity={
+          !isNew && document
+            ? { id: document.id, label: document.doc_no }
+            : undefined
+        }
         flush
         badges={
           <>
@@ -961,6 +967,17 @@ function DisposalForm({
             />
           </CompactSection>
         )}
+        <CompactSection title={t("sections.attachments")}>
+          <AssetDisposalAttachments
+            disposalId={isNew ? undefined : document?.id}
+            attachments={document?.attachments ?? []}
+            editable={
+              canWrite &&
+              can(PERMISSIONS.accounting.asset.update) &&
+              form.status !== "void"
+            }
+          />
+        </CompactSection>
         <div className="mt-5" />
         <SummaryFooterBar
           hasRecord

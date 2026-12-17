@@ -6,6 +6,7 @@ import { ApiError } from "@/lib/api-error";
 import { buildUrl } from "@/lib/build-query-string";
 import { httpClient } from "@/lib/http-client";
 import { ASSET_QUERY_KEYS } from "@/routes/accounting/asset/asset-query-keys";
+import type { ApAttachment } from "@/types/accounts-payable";
 import type { PaginatedResponse, ParamsDto } from "@/types/params";
 import type { AssetUnitStatus } from "./use-asset-register";
 
@@ -61,6 +62,8 @@ export interface AssetGroup {
   summary: AssetGroupSummary;
   /** เฉพาะ get — ทุกสถานะรวมที่ถูกจำหน่ายแล้ว */
   members?: AssetGroupMember[];
+  /** ไฟล์แนบ · ที่ลบแล้วมาเป็น tombstone */
+  attachments?: ApAttachment[] | null;
 }
 
 /** ยอด KPI ของทุกกลุ่มที่ตรงตัวกรอง (ไม่ใช่เฉพาะหน้าที่เห็น) */
@@ -102,6 +105,7 @@ export interface AssetGroupCreatePayload {
   asset_department_id: string;
   status: AssetGroupStatus;
   remark: string | null;
+  attachments?: ApAttachment[];
 }
 
 /** update ไม่รับ `main_asset_category_id` (รหัสกลุ่มฝังหมวดไว้) */
@@ -113,6 +117,8 @@ export interface AssetGroupUpdatePayload {
   asset_department_id: string;
   status: AssetGroupStatus;
   remark: string | null;
+  /** ลิสต์เต็ม (ของเดิมที่เก็บ + ไฟล์ใหม่) · ที่หายไปกลายเป็น tombstone ฝั่ง backend */
+  attachments?: ApAttachment[];
 }
 
 async function readGroup(url: string) {

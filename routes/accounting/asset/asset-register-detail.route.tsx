@@ -583,6 +583,11 @@ function RegisterForm({
         mode={editing ? (isNew ? "add" : "edit") : "view"}
         formId={FORM_ID}
         isPending={create.isPending || update.isPending}
+        activity={
+          !isNew && document
+            ? { id: document.id, label: form.code || undefined }
+            : undefined
+        }
         flush
         badges={
           <>
