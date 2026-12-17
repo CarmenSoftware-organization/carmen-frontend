@@ -19,12 +19,13 @@ export function AssetCountVoidDialog({
   open,
   onOpenChange,
   countId,
-  docVersion,
+  getVersion,
 }: {
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
   readonly countId: string;
-  readonly docVersion: number;
+  /** อ่านเวอร์ชันล่าสุด ณ ตอนกด (ไม่ใช่ตอน render) */
+  readonly getVersion: () => number;
 }) {
   const t = useTranslations("accounting.assetCount");
   const tc = useTranslations("common");
@@ -74,7 +75,11 @@ export function AssetCountVoidDialog({
             disabled={voidCount.isPending || !reason.trim()}
             onClick={() =>
               voidCount.mutate(
-                { id: countId, doc_version: docVersion, reason: reason.trim() },
+                {
+                  id: countId,
+                  doc_version: getVersion(),
+                  reason: reason.trim(),
+                },
                 {
                   onSuccess: () => {
                     toast.success(t("actions.voided"));

@@ -17,23 +17,22 @@ export function AssetCountScanBox({ countId }: { readonly countId: string }) {
 
   function submit() {
     const assetNo = value.trim();
-    if (!assetNo || scan.isPending) return;
-    scan.mutate(
-      { id: countId, asset_no: assetNo },
-      {
-        onSuccess: (response) => {
-          const { outcome } = response.data;
-          if (outcome === "matched") toast.success(t("matched", { assetNo }));
-          else if (outcome === "already_counted")
-            toast.info(t("alreadyCounted", { assetNo }));
-          else toast.warning(t("addedWrongLocation", { assetNo }));
-        },
-        onSettled: () => {
-          setValue("");
-          inputRef.current?.focus();
-        },
-      },
-    );
+    if (!assetNo) return;
+    // ล้างช่องทันที — เครื่องสแกนยิงรหัสถัดไปได้ระหว่างรอคำตอบ (scan ไม่มี doc_version จึงยิงซ้อนได้)
+    setValue("");
+    // mutateAsync ต่อรหัส — callback ของ mutate() ทิ้งทุกครั้งที่มีการยิงใหม่ทับ จึงเสีย toast ของรหัสก่อนหน้า
+    // ข้อความผิดพลาดแสดงโดย useApiMutation ระดับ hook ต่อ mutation อยู่แล้ว
+    scan
+      .mutateAsync({ id: countId, asset_no: assetNo })
+      .then((response) => {
+        const { outcome } = response.data;
+        if (outcome === "matched") toast.success(t("matched", { assetNo }));
+        else if (outcome === "already_counted")
+          toast.info(t("alreadyCounted", { assetNo }));
+        else toast.warning(t("addedWrongLocation", { assetNo }));
+      })
+      .catch(() => undefined)
+      .finally(() => inputRef.current?.focus());
   }
 
   return (

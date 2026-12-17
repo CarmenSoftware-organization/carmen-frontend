@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Ban, Check, RefreshCw } from "lucide-react";
 import { useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
@@ -161,6 +161,16 @@ function CountPage({
   >(null);
   const [voidOpen, setVoidOpen] = useState(false);
   const [error, setError] = useState("");
+  // แหล่งเดียวของ doc_version สำหรับทุกการเขียนในหน้า (บันทึกผลบรรทัดเพิ่มเวอร์ชันก่อน refetch เสร็จ)
+  const versionRef = useRef(initial.version ?? 0);
+  const version = () =>
+    Math.max(versionRef.current, document?.doc_version ?? 0);
+  const bump = (response: { data: { doc_version: number } }) => {
+    versionRef.current = Math.max(
+      versionRef.current,
+      response.data.doc_version,
+    );
+  };
 
   const perms = PERMISSIONS.accounting.asset;
   const status = document?.status;
@@ -225,13 +235,14 @@ function CountPage({
       update.mutate(
         {
           id: document.id,
-          doc_version: document.doc_version,
+          doc_version: version(),
           count_date: form.countDate,
           audit_cycle: auditCycle,
           remark,
         },
         {
-          onSuccess: () => {
+          onSuccess: (response) => {
+            bump(response);
             setEditing(false);
             setBaseline(form);
             toast.success(t("saved"));
@@ -251,9 +262,10 @@ function CountPage({
   function confirmAction() {
     if (confirmation === "complete" && document)
       complete.mutate(
-        { id: document.id, doc_version: document.doc_version },
+        { id: document.id, doc_version: version() },
         {
-          onSuccess: () => {
+          onSuccess: (response) => {
+            bump(response);
             toast.success(t("actions.completed"));
             setConfirmation(null);
           },
@@ -310,12 +322,14 @@ function CountPage({
             title={t("actions.refreshLines")}
             onClick={() =>
               refresh.mutate(
-                { id: document.id, doc_version: document.doc_version },
+                { id: document.id, doc_version: version() },
                 {
-                  onSuccess: (response) =>
+                  onSuccess: (response) => {
+                    bump(response);
                     toast.success(
                       t("actions.refreshed", { count: response.data.added }),
-                    ),
+                    );
+                  },
                 },
               )
             }
@@ -458,7 +472,11 @@ function CountPage({
             title={t("sections.lines")}
             count={document.summary.line_count}
           >
-            <AssetCountLines count={document} editable={linesEditable} />
+            <AssetCountLines
+              count={document}
+              editable={linesEditable}
+              versionRef={versionRef}
+            />
           </CompactSection>
         </>
       )}
@@ -541,7 +559,7 @@ function CountPage({
           open={voidOpen}
           onOpenChange={setVoidOpen}
           countId={document.id}
-          docVersion={document.doc_version}
+          getVersion={version}
         />
       )}
     </div>

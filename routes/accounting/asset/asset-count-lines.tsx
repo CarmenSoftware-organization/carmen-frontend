@@ -1,6 +1,6 @@
 "use no memo";
 
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { Check } from "lucide-react";
 import {
   getCoreRowModel,
@@ -77,9 +77,12 @@ function NoteCell({
 export function AssetCountLines({
   count,
   editable,
+  versionRef,
 }: {
   readonly count: AssetCount;
   readonly editable: boolean;
+  /** doc_version ล่าสุดที่ทั้งหน้าใช้ร่วมกัน (คำตอบของ mutation ล่าสุดหรือค่าที่ดึงมา) */
+  readonly versionRef: { current: number };
 }) {
   const t = useTranslations("accounting.assetCount");
   const { dateFormat } = useProfile();
@@ -89,8 +92,6 @@ export function AssetCountLines({
   const [awaitingLocation, setAwaitingLocation] = useState<ReadonlySet<string>>(
     new Set(),
   );
-  // setResults เพิ่ม doc_version ทุกครั้ง · เก็บค่าล่าสุดจากคำตอบไว้ใช้ก่อน refetch เสร็จ
-  const latestVersion = useRef(count.doc_version);
   const lines = useMemo(() => count.lines ?? [], [count.lines]);
   const pending = setResults.isPending;
   const readOnly = !editable;
@@ -121,13 +122,13 @@ export function AssetCountLines({
     setResults.mutate(
       {
         id: count.id,
-        doc_version: Math.max(latestVersion.current, count.doc_version),
+        doc_version: Math.max(versionRef.current, count.doc_version),
         lines: [...changes],
       },
       {
         onSuccess: (response) => {
-          latestVersion.current = Math.max(
-            latestVersion.current,
+          versionRef.current = Math.max(
+            versionRef.current,
             response.data.doc_version,
           );
           onSuccess?.();
