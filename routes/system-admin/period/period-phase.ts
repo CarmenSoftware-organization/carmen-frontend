@@ -12,12 +12,7 @@ import type { BoardPeriod } from "./period-board";
  * - `upcoming` — open และ start_at > วันนี้
  */
 export type PeriodPhase =
-  | "closed"
-  | "locked"
-  | "passed"
-  | "overdue"
-  | "active"
-  | "upcoming";
+  "closed" | "locked" | "passed" | "overdue" | "active" | "upcoming";
 
 /**
  * คำนวณ phase ของรอบ เทียบแบบทั้งวันผ่าน `isoToDateInput` (local time) ไม่ใช่

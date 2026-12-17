@@ -31,7 +31,9 @@ export interface BoardPeriod {
 }
 
 /** แปลงรอบสินค้าคงคลังเป็น `BoardPeriod` (code = รหัสรอบ `period`) */
-export function inventoryToBoardPeriods(rows: InventoryPeriod[]): BoardPeriod[] {
+export function inventoryToBoardPeriods(
+  rows: InventoryPeriod[],
+): BoardPeriod[] {
   return rows.map((r) => ({
     id: r.id,
     fiscalYear: r.fiscal_year,
@@ -95,11 +97,7 @@ interface Props {
  * - ปีที่ปิดครบทุกรอบก่อนช่วงที่เปิดอยู่ พับไว้หลังปุ่มเดียว ช่วงที่เปิดอยู่จึงขึ้นจอแรกเสมอ
  *   ไม่ว่า BU จะใช้งานมากี่ปี
  */
-export function PeriodBoard({
-  periods,
-  currentPeriodId,
-  today,
-}: Props) {
+export function PeriodBoard({ periods, currentPeriodId, today }: Props) {
   const t = useTranslations("systemAdmin.inventoryPeriod");
   const [showClosedYears, setShowClosedYears] = useState(false);
 
@@ -309,10 +307,12 @@ function PeriodTile({
       {/* บรรทัดสถานะ: รอบที่ยังเปิดบอก phase (ค้างปิด/กำลังใช้/ยังไม่ถึง) ซึ่งละเอียดกว่า
           ชิป "Open" — ชิปสถานะใช้กับรอบที่ปิด/ล็อกแล้วเท่านั้น */}
       <div className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-1 text-xs">
-        {phaseNote ?? <StatusChip
+        {phaseNote ?? (
+          <StatusChip
             status={p.status === "passed" ? "closed" : p.status}
             label={statusLabel}
-          />}
+          />
+        )}
         {isCurrent && (
           <span className="bg-primary/10 text-primary rounded px-1.5 py-0.5 font-medium">
             {t("current")}

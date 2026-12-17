@@ -26,10 +26,7 @@ import { ClosePeriodPanel } from "@/components/accounting-period/close-period-pa
 import { useInventoryPeriodView } from "./use-inventory-period-view";
 import { ModulePeriodBoard } from "./module-period-board";
 import { PeriodYearTable } from "./period-year-table";
-import {
-  usePeriodTabs,
-  type PeriodTab,
-} from "./use-period-tabs";
+import { usePeriodTabs, type PeriodTab } from "./use-period-tabs";
 
 const TAB_LABEL_KEY = {
   gl: "tabGl",
@@ -129,10 +126,7 @@ export default function PeriodPage() {
       {isEmpty ? (
         <EmptyComponent />
       ) : (
-        <Tabs
-          value={active}
-          onValueChange={(v) => setActive(v as PeriodTab)}
-        >
+        <Tabs value={active} onValueChange={(v) => setActive(v as PeriodTab)}>
           <TabsList variant="line">
             {tabs.map((tab) => (
               <TabsTrigger key={tab} value={tab}>
