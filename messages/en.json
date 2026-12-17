@@ -2152,7 +2152,8 @@
         "asset": "Asset",
         "accounting": "Proceeds and Accounts",
         "summary": "Disposal Summary",
-        "journal": "Journal Preview"
+        "journal": "Journal Preview",
+        "attachments": "Attachments"
       },
       "saleHint": "Sale price is before VAT. Gain or loss is the sale price less the net book value.",
       "writeOffHint": "Write-off: no sale proceeds and no VAT. The whole net book value is a loss.",
@@ -2257,6 +2258,10 @@
         "serialNo": "Serial No.",
         "acquireDate": "Acquire Date",
         "unit": "Unit"
+      },
+      "attachments": {
+        "hint": "Files save as soon as you add or remove them, at any status except void.",
+        "saveFirst": "Save the disposal first to attach files."
       }
     },
     "assetGroup": {
@@ -2292,7 +2297,8 @@
       "sections": {
         "general": "General",
         "summary": "Summary",
-        "members": "Members"
+        "members": "Members",
+        "attachments": "Attachments"
       },
       "summaryCaption": "Members that are not disposed. Disposed units stay listed but are not counted.",
       "countedMembers": "Counted members",

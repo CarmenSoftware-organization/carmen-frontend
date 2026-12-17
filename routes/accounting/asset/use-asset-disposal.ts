@@ -7,6 +7,7 @@ import { ApiError } from "@/lib/api-error";
 import { buildUrl } from "@/lib/build-query-string";
 import { httpClient } from "@/lib/http-client";
 import { ASSET_QUERY_KEYS } from "@/routes/accounting/asset/asset-query-keys";
+import type { ApAttachment } from "@/types/accounts-payable";
 import type { PaginatedResponse, ParamsDto } from "@/types/params";
 import type {
   AssetRegisterStatus,
@@ -78,6 +79,8 @@ export interface AssetDisposalDocument extends AssetDisposalAssetFields {
   gl_jv_no?: string | null;
   posted_at?: string | null;
   void_at?: string | null;
+  /** ไฟล์แนบ · ที่ลบแล้วมาเป็น tombstone `{ deleted: true, ... }` */
+  attachments?: ApAttachment[] | null;
   void_reason?: string | null;
   void_gl_jv_id?: string | null;
   void_gl_jv_no?: string | null;
@@ -236,6 +239,23 @@ export function useUpdateAssetDisposal() {
       ),
     invalidateKeys: [QUERY_KEY],
     errorMessage: "Unable to update asset disposal",
+    meta: { preferServerMessage: true },
+  });
+}
+
+/**
+ * บันทึกไฟล์แนบทันที (ลิสต์เต็ม) แยกจากปุ่ม Save — ใช้ได้ทุกสถานะยกเว้น void
+ * ไม่เพิ่ม doc_version ฝั่ง backend ฟอร์ม draft ที่เปิดค้างจึงยังกด Save ได้
+ */
+export function useSyncAssetDisposalAttachments() {
+  return useApiMutation<{ id: string; attachments: ApAttachment[] }>({
+    mutationFn: ({ id, attachments }, bu) =>
+      httpClient.put(
+        `${API_ENDPOINTS.ASSET_DISPOSAL(bu)}/${encodeURIComponent(id)}/attachments`,
+        { attachments },
+      ),
+    invalidateKeys: [QUERY_KEY],
+    errorMessage: "Unable to save attachments",
     meta: { preferServerMessage: true },
   });
 }

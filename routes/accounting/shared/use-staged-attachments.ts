@@ -14,7 +14,7 @@ interface PendingFile {
 }
 
 /** Stage files until Save and retain successful uploads when a later upload/save fails. */
-export function useApAttachments(initial: readonly ApAttachment[] = []) {
+export function useStagedAttachments(initial: readonly ApAttachment[] = []) {
   const bu = useBuCode();
   const [attachments, setAttachments] = useState<ApAttachment[]>(() => [
     ...initial,

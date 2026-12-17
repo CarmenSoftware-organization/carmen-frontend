@@ -11,8 +11,8 @@ import type { ReactNode } from "react";
 import en from "@/messages/en.json";
 import { DEFAULT_ATTACHMENT_POLICY } from "@/lib/attachment-policy";
 import { httpClient } from "@/lib/http-client";
-import { ApAttachmentsPanel } from "./ap-attachments";
-import { useApAttachments } from "./use-ap-attachments";
+import { AttachmentsPanel } from "./attachments-panel";
+import { useStagedAttachments } from "./use-staged-attachments";
 
 vi.mock("@/hooks/use-bu-code", () => ({ useBuCode: () => "BU" }));
 vi.mock("@/hooks/use-profile", () => ({
@@ -40,7 +40,7 @@ describe("AP attachment save lifecycle", () => {
       deleted_at: "2026-11-15",
       deleted_by_id: null,
     };
-    const { result } = renderHook(() => useApAttachments([deleted]), {
+    const { result } = renderHook(() => useStagedAttachments([deleted]), {
       wrapper,
     });
     act(() =>
@@ -89,8 +89,8 @@ describe("AP attachment save lifecycle", () => {
 
   it("keeps disallowed files out of the staged payload", () => {
     function Panel() {
-      const state = useApAttachments();
-      return <ApAttachmentsPanel state={state} editable disabled={false} />;
+      const state = useStagedAttachments();
+      return <AttachmentsPanel state={state} editable disabled={false} />;
     }
     render(<Panel />, { wrapper });
     fireEvent.change(screen.getByLabelText("Attach files"), {
@@ -107,7 +107,7 @@ describe("AP attachment save lifecycle", () => {
   });
 
   it("reuses prepared uploads when retrying an AP save", async () => {
-    const { result } = renderHook(() => useApAttachments(), { wrapper });
+    const { result } = renderHook(() => useStagedAttachments(), { wrapper });
     act(() =>
       result.current.add([
         new File(["payload"], "invoice.pdf", { type: "application/pdf" }),
@@ -132,7 +132,7 @@ describe("AP attachment save lifecycle", () => {
       fileToken: "BU/original",
       contentType: "application/pdf",
     };
-    const { result } = renderHook(() => useApAttachments([original]), {
+    const { result } = renderHook(() => useStagedAttachments([original]), {
       wrapper,
     });
     act(() => result.current.remove(0));
