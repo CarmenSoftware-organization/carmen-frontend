@@ -2375,6 +2375,7 @@
         "placeholder": "สแกนหรือพิมพ์รหัสทรัพย์สิน แล้วกด Enter",
         "matched": "พบ {assetNo}",
         "alreadyCounted": "{assetNo} ถูกนับไปแล้ว",
+        "addedMatched": "{assetNo} เพิ่มเข้าใบและบันทึกว่าพบตรงแล้ว",
         "addedWrongLocation": "{assetNo} เป็นของสถานที่อื่น จึงเพิ่มเข้ามาเป็นผิดที่"
       },
       "actions": {

@@ -54,7 +54,8 @@ export interface AssetCountResultLine {
 export interface AssetCountScanOutcome {
   id: string;
   doc_version: number;
-  outcome: "matched" | "already_counted" | "added_wrong_location";
+  outcome:
+    "matched" | "already_counted" | "added_matched" | "added_wrong_location";
   line: AssetCountLine;
   summary: AssetCountSummary;
 }
