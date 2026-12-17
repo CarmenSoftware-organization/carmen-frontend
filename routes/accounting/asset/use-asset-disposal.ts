@@ -25,7 +25,6 @@ type Amount = number | string;
 
 const QUERY_KEY = ASSET_QUERY_KEYS.disposal;
 
-/** ใบจำหน่าย — response เดียวกันทั้ง list และ get (get เพิ่ม `allowed_actions`) */
 /** ข้อมูลทรัพย์สินที่ใบจำหน่ายแสดง — ค่าปัจจุบันของชิ้น (ตามการโอนย้าย) ไม่ใช่ snapshot · backend เก่ายังไม่ส่ง */
 export interface AssetDisposalAssetFields {
   asset_name?: string;
@@ -43,6 +42,7 @@ export interface AssetDisposalAssetFields {
   asset_department_name?: string | null;
 }
 
+/** ใบจำหน่าย — response เดียวกันทั้ง list และ get (get เพิ่ม `allowed_actions`) */
 export interface AssetDisposalDocument extends AssetDisposalAssetFields {
   id: string;
   doc_version?: number | null;
