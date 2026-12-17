@@ -323,3 +323,79 @@ export function useAssetDisposalPreviousStages(
     enabled: !!bu && !!id && enabled,
   });
 }
+
+/** ชิ้นที่หมดอายุแล้วและยังไม่มีใบจำหน่ายค้าง — แถวของ Batch Disposal */
+export interface ExpiredDisposalCandidate {
+  asset_id: string;
+  asset_no: string;
+  name: string;
+  category_code: string | null;
+  category_name: string | null;
+  asset_group_name: string | null;
+  /** YYYY-MM-DD = วันเริ่มคิดค่าเสื่อม (หรือวันที่ได้มา) + อายุใช้งาน */
+  expired_date: string;
+  remain_qty: number;
+  cost: Amount;
+  accum_dep: Amount;
+  nbv: Amount;
+}
+
+/** ช่วงวันหมดอายุ (รวมปลายทั้งสองข้าง) · `from` ว่าง = ทุกชิ้นที่หมดอายุไม่เกิน `to` */
+export interface ExpiredDisposalRange {
+  from?: string;
+  to: string;
+}
+
+export function useExpiredDisposalCandidates(
+  range: ExpiredDisposalRange | null,
+) {
+  const bu = useBuCode();
+  return useQuery({
+    queryKey: [QUERY_KEY, bu, "expired-candidates", range],
+    enabled: !!bu && !!range,
+    queryFn: async (): Promise<ExpiredDisposalCandidate[]> => {
+      const qs = new URLSearchParams({ to: range!.to });
+      if (range!.from) qs.set("from", range!.from);
+      const body = await readDisposal(
+        `${API_ENDPOINTS.ASSET_DISPOSAL(bu!)}/expired-candidates?${qs.toString()}`,
+      );
+      if (!Array.isArray(body.data))
+        throw new Error("Invalid expired asset response");
+      return body.data;
+    },
+  });
+}
+
+/** body ของ Batch Disposal — ค่าร่วมทุกใบ · backend สร้าง draft ใบละชิ้น จำนวน = คงเหลือ ทั้งชุดหรือไม่สร้างเลย */
+export interface AssetDisposalBatchPayload {
+  asset_ids: string[];
+  disposal_type: AssetDisposalType;
+  doc_date: string;
+  disposal_date: string;
+  sale_amount: number;
+  vat_rate: number;
+  cash_account_id: string | null;
+  gain_loss_account_id: string | null;
+  description: string | null;
+}
+
+export interface AssetDisposalBatchResult {
+  created: { id: string; doc_no: string; asset_id: string }[];
+}
+
+export function useCreateAssetDisposalBatch() {
+  return useApiMutation<
+    AssetDisposalBatchPayload,
+    { data: AssetDisposalBatchResult }
+  >({
+    mutationFn: (body, bu) =>
+      httpClient.post(`${API_ENDPOINTS.ASSET_DISPOSAL(bu)}/batch`, body),
+    invalidateKeys: [
+      QUERY_KEY,
+      ASSET_QUERY_KEYS.register,
+      ASSET_QUERY_KEYS.group,
+    ],
+    errorMessage: "Unable to create the disposal documents",
+    meta: { preferServerMessage: true },
+  });
+}
