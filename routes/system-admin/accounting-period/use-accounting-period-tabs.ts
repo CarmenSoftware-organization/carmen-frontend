@@ -1,4 +1,3 @@
-import { useCallback } from "react";
 import { useSearchParams } from "react-router";
 import { useLicense } from "@/hooks/use-license";
 import { useCan } from "@/hooks/use-can";
@@ -39,24 +38,21 @@ export function useAccountingPeriodTabs() {
   ];
 
   const raw = params.get("tab");
-  const active: AccountingPeriodTab = tabs.find((t) => t === raw) ?? tabs[0];
+  const active: AccountingPeriodTab | undefined =
+    tabs.find((t) => t === raw) ?? tabs[0];
 
-  const setActive = useCallback(
-    (tab: AccountingPeriodTab) => {
-      setParams(
-        (prev) => {
-          const next = new URLSearchParams(prev);
-          if (tab === tabs[0]) next.delete("tab");
-          else next.set("tab", tab);
-          return next;
-        },
-        { replace: true },
-      );
-    },
-    // tabs ถูกสร้างใหม่ทุก render → key ด้วยแท็บแรกที่เป็นค่าตั้งต้น
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [setParams, tabs[0]],
-  );
+  // React Compiler memoize ให้เอง — ไม่ต้องห่อ useCallback
+  const setActive = (tab: AccountingPeriodTab) => {
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (tab === tabs[0]) next.delete("tab");
+        else next.set("tab", tab);
+        return next;
+      },
+      { replace: true },
+    );
+  };
 
   return { tabs, active, setActive, licensedPeriodModules };
 }
