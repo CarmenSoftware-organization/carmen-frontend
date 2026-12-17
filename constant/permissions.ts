@@ -121,6 +121,10 @@ export const PERMISSIONS = {
       view_department: "store_operations.store_requisition.view_department",
       view_all: "store_operations.store_requisition.view_all",
     },
+    // สองหน้านี้มี resource ของตัวเองใน tb_permission (view/create/update/delete) และ role
+    // เริ่มต้นถือคีย์ชุดนี้ — เมนูต้องอ่านคีย์ชุดนี้ ไม่ใช่ของ Stock In / Stock Out
+    stock_replenishment: crud("store_operations.stock_replenishment"),
+    wastage_reporting: crud("store_operations.wastage_reporting"),
   },
   /**
    * System Admin — คีย์ทุกตัวในบล็อกนี้ยืนยันแล้วว่ามีแถวจริงใน

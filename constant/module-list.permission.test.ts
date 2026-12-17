@@ -36,4 +36,24 @@ describe("moduleList → permission ของ leaf", () => {
 
     expect(moduleLevel).toEqual([]);
   });
+
+  /**
+   * Stock Replenishment กับ Wastage Reporting มี resource ของตัวเองใน tb_permission
+   * (`store_operations.stock_replenishment` / `store_operations.wastage_reporting`) และ role
+   * เริ่มต้น (Requestor) ถือ view ของสองตัวนี้ แต่ไม่ถือ view ของ Stock In / Stock Out —
+   * เมนูเคยอ่านคีย์ของ Stock In / Stock Out แทน ผลคือคนที่ถูกติ๊กสิทธิ์สองหน้านี้ไม่เห็นเมนู
+   * ส่วนคนที่ถือ Stock In / Stock Out เห็นเมนูทั้งที่ไม่ได้ถูกติ๊ก
+   */
+  it("Stock Replenishment / Wastage Reporting อ่านสิทธิ์ของหน้าตัวเอง", () => {
+    const byPath = new Map(
+      leaves().map((leaf) => [leaf.path, leaf.permission]),
+    );
+
+    expect(byPath.get("/store-operation/stock-replenishment")).toBe(
+      "store_operations.stock_replenishment.view",
+    );
+    expect(byPath.get("/store-operation/wastage-reporting")).toBe(
+      "store_operations.wastage_reporting.view",
+    );
+  });
 });
