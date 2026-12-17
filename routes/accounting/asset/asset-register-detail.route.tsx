@@ -78,6 +78,7 @@ import {
 } from "./asset-register-model";
 import { AssetRegisterCopyDialog } from "./asset-register-copy-dialog";
 import { AssetRegisterHistory } from "./asset-register-history";
+import { AssetRegisterPhotos } from "./asset-register-photos";
 import { AssetRegisterTransferDialog } from "./asset-register-transfer-dialog";
 import { AssetRegisterDepreciationTab } from "./asset-register-depreciation-tab";
 import { AssetRegisterDisposalTab } from "./asset-register-disposal-tab";
@@ -1067,6 +1068,17 @@ function RegisterForm({
                   </div>
                 )}
               </FieldGrid>
+            </CompactSection>
+            <CompactSection title={t("sections.photos")}>
+              <AssetRegisterPhotos
+                registerId={document?.id}
+                photos={document?.photos ?? []}
+                editable={
+                  canWrite &&
+                  can(PERMISSIONS.accounting.asset.update) &&
+                  form.status !== "void"
+                }
+              />
             </CompactSection>
             <CompactSection
               title={t("sections.cost")}

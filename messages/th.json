@@ -2402,7 +2402,8 @@
         "cost": "ราคาทุนและค่าเสื่อม",
         "legs": "การลงบัญชี",
         "units": "รายการชิ้น (Asset No.)",
-        "history": "ประวัติ"
+        "history": "ประวัติ",
+        "photos": "รูปภาพ"
       },
       "journal": "รายการบัญชี (GL)",
       "voidJournal": "รายการบัญชีที่ยกเลิก",
@@ -2582,7 +2583,8 @@
         "label": "Serial No. ของ {assetNo}",
         "save": "บันทึก Serial No.",
         "saved": "บันทึก Serial No. แล้ว"
-      }
+      },
+      "photoColumn": "รูป"
     }
   },
   "dashboardWidget": {
@@ -9823,5 +9825,20 @@
     "conflict": "บัญชีของบรรทัดนี้ขัดกันเรื่องมิติข้อมูล จึงส่งไม่ได้ ให้ฝ่ายบัญชีแก้การผูกบัญชีก่อน",
     "ruleLoadError": "โหลดกฎมิติข้อมูลของบรรทัดนี้ไม่สำเร็จ",
     "retry": "ลองใหม่"
+  },
+  "imageGallery": {
+    "hero": "ภาพหลัก",
+    "moveLeft": "ย้ายไปซ้าย",
+    "moveRight": "ย้ายไปขวา",
+    "setPrimary": "ตั้งเป็นภาพหลัก",
+    "removeImage": "ลบรูปภาพ",
+    "dropHeroPhoto": "วางภาพหลัก",
+    "imageUploadHint": "JPEG · PNG · WebP · ไม่เกิน {size}",
+    "addImage": "เพิ่มรูปภาพ",
+    "maxImages": "ได้สูงสุด {max} รูป",
+    "imageTypeError": "รองรับเฉพาะรูป JPEG, PNG หรือ WebP",
+    "imageSizeError": "รูปใหญ่เกินไป (ไม่เกิน {size})",
+    "saveFirst": "บันทึกใบก่อน แล้วจึงเพิ่มรูปได้",
+    "empty": "ไม่มีรูป"
   }
 }

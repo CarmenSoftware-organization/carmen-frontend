@@ -101,6 +101,50 @@ export interface AssetRegisterRow {
   nbv?: number | null;
   /** กลุ่มของชิ้นในใบ ไม่ซ้ำ เรียงตาม unit_no แรกที่มีกลุ่ม */
   groups?: AssetRegisterGroupRef[];
+  /** รูปหลักสำหรับรูปย่อใน list · url เป็น presigned (หมดอายุ 1 ชม.) null เมื่อ presign ไม่สำเร็จ */
+  primary_photo?: { id: string; url: string | null } | null;
+}
+
+/** รูปของใบ Register — url เป็น presigned (หมดอายุ 1 ชม.) */
+export interface AssetRegisterPhoto {
+  id: string;
+  url: string | null;
+  is_primary: boolean;
+  sort_order: number;
+}
+
+/** รายการใน manifest ตามลำดับที่จะแสดง: `{ id }` = เก็บรูปเดิม · `{ file_index }` = ไฟล์ใหม่ลำดับที่ n ใน `images` */
+export type AssetRegisterPhotoManifestItem =
+  | { id: string; is_primary?: boolean }
+  | { file_index: number; is_primary?: boolean };
+
+/** จำนวนรูปสูงสุดต่อใบ — ตรงกับ backend */
+export const ASSET_REGISTER_MAX_PHOTOS = 10;
+
+/**
+ * บันทึกแกลเลอรีทั้งชุดทันที (ทุกสถานะยกเว้น void) — ไม่ผูกกับปุ่ม Save ของใบ
+ * `gallery: []` = ลบรูปทั้งหมด
+ */
+export function useSyncAssetRegisterPhotos() {
+  return useApiMutation<{
+    id: string;
+    gallery: AssetRegisterPhotoManifestItem[];
+    files: File[];
+  }>({
+    mutationFn: ({ id, gallery, files }, bu) => {
+      const body = new FormData();
+      body.append("gallery", JSON.stringify(gallery));
+      for (const file of files) body.append("images", file);
+      return httpClient.put(
+        `${API_ENDPOINTS.ASSET_REGISTER_LIST(bu)}/${encodeURIComponent(id)}/photos`,
+        body,
+      );
+    },
+    // ใบ (document) และรูปย่อใน list รีเฟรชพร้อมกัน
+    invalidateKeys: [QUERY_KEY],
+    errorMessage: "Unable to save asset photos",
+    meta: { preferServerMessage: true },
+  });
 }
 
 export interface AssetRegisterGroupRef {
@@ -122,6 +166,8 @@ export interface AssetRegisterListResponse extends PaginatedResponse<AssetRegist
 }
 
 export interface AssetRegisterDocument extends AssetRegisterRow {
+  /** รูปทั้งหมดของใบ เรียงตาม sort_order · backend เก่ายังไม่ส่ง */
+  photos?: AssetRegisterPhoto[];
   created_by_id?: string | null;
   doc_version?: number | null;
   description?: string | null;

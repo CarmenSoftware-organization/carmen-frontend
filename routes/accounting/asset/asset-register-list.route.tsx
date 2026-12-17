@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { RefreshCw } from "lucide-react";
+import { ImageIcon, RefreshCw } from "lucide-react";
 import { useNavigate } from "react-router";
 import { useTranslations } from "use-intl";
 import { toast } from "sonner";
@@ -281,6 +281,33 @@ export function Component() {
       ),
     });
     return [
+      {
+        id: "photo",
+        header: () => <span className="sr-only">{t("photoColumn")}</span>,
+        meta: { headerTitle: t("photoColumn") },
+        size: 48,
+        enableSorting: false,
+        cell: ({ row }) => {
+          const url = row.original.primary_photo?.url;
+          return (
+            <span className="bg-muted flex size-8 items-center justify-center overflow-hidden rounded border">
+              {url ? (
+                <img
+                  src={url}
+                  alt=""
+                  loading="lazy"
+                  className="size-full object-cover"
+                />
+              ) : (
+                <ImageIcon
+                  className="text-muted-foreground size-4"
+                  aria-hidden="true"
+                />
+              )}
+            </span>
+          );
+        },
+      },
       {
         ...column("code", t("code")),
         cell: ({ row }) => (

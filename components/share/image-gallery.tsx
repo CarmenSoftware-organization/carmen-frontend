@@ -17,24 +17,34 @@ import {
   formatBytes,
 } from "@/lib/image-upload";
 import { cn } from "@/lib/utils";
-import type { RecipeGalleryController } from "./use-recipe-gallery";
 
-interface RecipeImageGalleryProps {
-  readonly disabled?: boolean;
-  readonly gallery: RecipeGalleryController;
+/** รูปหนึ่งรูปในแกลเลอรี — `key` คงที่ตลอดอายุรูปในหน้า (ใช้เป็น React key และอ้างตอนสั่งงาน) */
+export interface ImageGalleryItem {
+  readonly key: string;
+  readonly url: string;
+  readonly altText: string | null;
+  readonly isPrimary: boolean;
 }
 
 /**
- * Recipe image gallery (controlled). Renders the desired-state gallery from
- * `useRecipeGallery`: hero preview (full image, object-contain) with reorder /
- * set-primary / remove, a thumbnail strip, and an upload affordance. Existing
- * images and new uploads are synced to the backend as a manifest on submit.
+ * ตัวคุมแกลเลอรี — ผู้ใช้เลือกเองว่าจะเก็บการเปลี่ยนไว้รอ Save (Recipe) หรือบันทึกทันที (Asset Register)
  */
-export function RecipeImageGallery({
-  disabled,
-  gallery,
-}: RecipeImageGalleryProps) {
-  const t = useTranslations("operationPlan.recipe");
+export interface ImageGalleryController {
+  readonly items: readonly ImageGalleryItem[];
+  readonly canAddMore: boolean;
+  addFiles: (files: FileList | File[]) => void;
+  remove: (key: string) => void;
+  setPrimary: (key: string) => void;
+  move: (key: string, direction: -1 | 1) => void;
+}
+
+interface ImageGalleryProps {
+  readonly disabled?: boolean;
+  readonly gallery: ImageGalleryController;
+}
+
+export function ImageGallery({ disabled, gallery }: ImageGalleryProps) {
+  const t = useTranslations("imageGallery");
   const [activeIndex, setActiveIndex] = useState(() => {
     const idx = gallery.items.findIndex((i) => i.isPrimary);
     return idx < 0 ? 0 : idx;
