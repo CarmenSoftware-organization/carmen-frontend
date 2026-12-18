@@ -4,6 +4,7 @@ import th from "@/messages/th.json";
 import {
   CATEGORY_META,
   MODULE_RESOURCE_KEY,
+  getCategoryIds,
   groupPermissions,
   resourceLabelKeys,
   sortedActions,
@@ -55,6 +56,37 @@ describe("groupPermissions", () => {
       labelOf,
     );
     expect(groups.map((g) => g.category)).toEqual(["procurement"]);
+  });
+
+  it("ซ่อนสิทธิ์ dashboard ที่ยังไม่มีจุดไหนเช็ก เหลือ BU widget ที่ใช้จริง", () => {
+    const groups = groupPermissions(
+      [
+        perm("dashboard", "view"),
+        perm("dashboard.widget", "view"),
+        perm("dashboard.widget", "create"),
+        perm("dashboard.dataset", "view"),
+        perm("dashboard.bu_widget", "view"),
+        perm("dashboard.bu_widget", "create"),
+      ],
+      labelOf,
+    );
+    expect(groups.map((g) => g.category)).toEqual(["dashboard"]);
+    expect(groups[0].resources.map((r) => r.resource)).toEqual([
+      "dashboard.bu_widget",
+    ]);
+  });
+
+  it("ปุ่ม Grant all ของหมวดไม่แตะ id ที่ซ่อนอยู่ — ซ่อนไม่ใช่ถอนสิทธิ์", () => {
+    const [dashboard] = groupPermissions(
+      [
+        perm("dashboard", "view"),
+        perm("dashboard.widget", "view"),
+        perm("dashboard.dataset", "create"),
+        perm("dashboard.bu_widget", "update"),
+      ],
+      labelOf,
+    );
+    expect(getCategoryIds(dashboard)).toEqual(["dashboard.bu_widget:update"]);
   });
 
   it("ของซ้ำที่ตัวเก่าถูกลบ ต้องได้ id ของตัวที่ยังใช้อยู่", () => {
@@ -137,7 +169,7 @@ const LIVE_RESOURCES: Record<string, string[]> = {
     "tax_profile",
     "unit",
   ],
-  dashboard: ["dataset", "widget"],
+  dashboard: ["bu_widget", "dataset", "widget"],
   inventory_management: [
     "cost",
     "inventory_adjustment",
