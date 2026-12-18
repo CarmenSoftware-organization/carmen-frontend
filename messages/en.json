@@ -7446,6 +7446,7 @@
       "tabInventory": "Inventory",
       "tabLocations": "Location",
       "tabEcoLabels": "Eco Labels",
+      "tabHistory": "History",
       "ecoLabelsTitle": "Eco Labels",
       "addEcoLabel": "Add Eco Label",
       "noEcoLabels": "No eco labels yet",
@@ -7570,7 +7571,24 @@
       "sectionCodesCostDesc": "Barcode, SKU, and the standard price of this product.",
       "sectionFlagsDesc": "Turn the product on or off and set how it can be used.",
       "imgSectionDesc": "Photos of the product so staff can recognize it at a glance.",
-      "sectionAttributesDesc": "Extra details like brand, size, or origin — add whatever your team needs."
+      "sectionAttributesDesc": "Extra details like brand, size, or origin — add whatever your team needs.",
+      "history": {
+        "title": "Document History",
+        "empty": "No documents use this product yet",
+        "loadError": "Could not load the document history",
+        "docType": {
+          "purchase_request": "PR",
+          "purchase_order": "PO",
+          "good_received_note": "GRN",
+          "credit_note": "CN",
+          "store_requisition": "SR",
+          "stock_in": "Stock In",
+          "stock_out": "Stock Out",
+          "eop_in": "EOP-IN",
+          "eop_out": "EOP-OUT",
+          "price_list": "Price List"
+        }
+      }
     }
   },
   "storeOperation": {

@@ -33,6 +33,7 @@ import PdTabLocations from "./pd-tab-locations";
 import PdTabUnitConversion from "./pd-tab-unit-conversion";
 import TabArrayCount, { TabEcoLabelCount } from "./pd-tab-count";
 import { PdTabEco } from "./pd-tab-eco";
+import { PdTabHistory } from "./pd-tab-history";
 import { PdTabScroller } from "./pd-tab-scroller";
 import { productCommentCrud } from "./use-product-comments";
 
@@ -474,6 +475,9 @@ export function ProductForm({ product }: ProductFormProps) {
                   <TabEcoLabelCount productId={product.id} />
                 </TabsTrigger>
               )}
+              {product?.id && (
+                <TabsTrigger value="history">{t("tabHistory")}</TabsTrigger>
+              )}
             </TabsList>
           </PdTabScroller>
           <TabsContent value="general">
@@ -508,6 +512,12 @@ export function ProductForm({ product }: ProductFormProps) {
           {product?.id && (
             <TabsContent value="eco-labels">
               <PdTabEco productId={product.id} readOnly={isDisabled} />
+            </TabsContent>
+          )}
+          {/* โหลดตอนเปิดแท็บเท่านั้น — TabsContent ที่ไม่ active ไม่ถูก mount */}
+          {product?.id && (
+            <TabsContent value="history">
+              <PdTabHistory productId={product.id} />
             </TabsContent>
           )}
         </Tabs>
