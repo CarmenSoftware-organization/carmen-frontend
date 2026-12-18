@@ -2376,7 +2376,8 @@
         "matched": "Matched {assetNo}",
         "alreadyCounted": "{assetNo} was already counted",
         "addedMatched": "{assetNo} added and marked as found",
-        "addedWrongLocation": "{assetNo} belongs to another location and was added as wrong location"
+        "addedWrongLocation": "{assetNo} belongs to another location and was added as wrong location",
+        "markedWrongLocation": "{assetNo} belongs to another location and was marked as wrong location"
       },
       "actions": {
         "refreshLines": "Refresh lines",

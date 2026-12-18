@@ -27,6 +27,8 @@ export function AssetCountScanBox({ countId }: { readonly countId: string }) {
       .then((response) => {
         const { outcome } = response.data;
         if (outcome === "matched") toast.success(t("matched", { assetNo }));
+        else if (outcome === "wrong_location")
+          toast.warning(t("markedWrongLocation", { assetNo }));
         else if (outcome === "already_counted")
           toast.info(t("alreadyCounted", { assetNo }));
         else if (outcome === "added_matched")
