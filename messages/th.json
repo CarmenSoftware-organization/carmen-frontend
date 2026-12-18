@@ -7446,6 +7446,7 @@
       "tabInventory": "คลัง",
       "tabLocations": "คลัง",
       "tabEcoLabels": "ใบรับรองสิ่งแวดล้อม",
+      "tabHistory": "ประวัติ",
       "ecoLabelsTitle": "ใบรับรองสิ่งแวดล้อม",
       "addEcoLabel": "เพิ่มใบรับรองสิ่งแวดล้อม",
       "noEcoLabels": "ยังไม่มีใบรับรองสิ่งแวดล้อม",
@@ -7570,7 +7571,24 @@
       "sectionCodesCostDesc": "บาร์โค้ด รหัส SKU และราคามาตรฐานของสินค้า",
       "sectionFlagsDesc": "เปิด/ปิดการใช้งานสินค้า และกำหนดว่าสินค้าใช้ทำอะไรได้บ้าง",
       "imgSectionDesc": "รูปสินค้า ให้พนักงานเห็นแล้วจำได้ทันที",
-      "sectionAttributesDesc": "รายละเอียดเพิ่มเติม เช่น ยี่ห้อ ขนาด แหล่งที่มา เพิ่มได้ตามที่ทีมต้องการ"
+      "sectionAttributesDesc": "รายละเอียดเพิ่มเติม เช่น ยี่ห้อ ขนาด แหล่งที่มา เพิ่มได้ตามที่ทีมต้องการ",
+      "history": {
+        "title": "ประวัติเอกสาร",
+        "empty": "ยังไม่มีเอกสารที่ใช้สินค้านี้",
+        "loadError": "โหลดประวัติเอกสารไม่สำเร็จ",
+        "docType": {
+          "purchase_request": "PR",
+          "purchase_order": "PO",
+          "good_received_note": "GRN",
+          "credit_note": "CN",
+          "store_requisition": "SR",
+          "stock_in": "รับเข้า",
+          "stock_out": "จ่ายออก",
+          "eop_in": "EOP-IN",
+          "eop_out": "EOP-OUT",
+          "price_list": "รายการราคา"
+        }
+      }
     }
   },
   "storeOperation": {

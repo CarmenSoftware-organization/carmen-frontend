@@ -508,6 +508,8 @@ export const API_ENDPOINTS = {
     atDate?: string,
   ) =>
     `/api/proxy/api/${buCode}/inventory-info/${productId}/${locationId}${atDateQuery(atDate)}`,
+  PRODUCT_DOCUMENT_HISTORY: (buCode: string, productId: string) =>
+    `/api/proxy/api/${buCode}/products/${productId}/document-history`,
   PRODUCT_INVENTORY_MOVEMENT: (buCode: string, productId: string) =>
     `/api/proxy/api/${buCode}/products/${productId}/inventory-movement`,
   PRODUCT_ITEM_GROUPS: (buCode: string) =>
