@@ -2303,6 +2303,111 @@
         "created": "Created {count, plural, one {# draft disposal} other {# draft disposals}}"
       }
     },
+    "assetCount": {
+      "title": "Asset Counting",
+      "descriptionText": "Physical counts of fixed assets by location, with the matched, wrong-location and not-found results of each count",
+      "newCount": "New Count",
+      "kpiLabel": "Count totals",
+      "kpi": {
+        "total": "Counts",
+        "draft": "Draft",
+        "completed": "Completed",
+        "notFound": "Not found lines"
+      },
+      "kpiScope": "Totals cover every count matching the filters, not just this page. Void counts are excluded from not found lines.",
+      "loadError": "Unable to load asset counts",
+      "docNo": "Count No.",
+      "countDate": "Count Date",
+      "auditCycle": "Audit Cycle",
+      "location": "Asset Location",
+      "lineCount": "Items",
+      "results": "Matched / Wrong location / Not found",
+      "resultsShort": "{matched} matched, {wrong} wrong location, {missing} not found",
+      "matched": "Matched",
+      "wrongLocation": "Wrong location",
+      "notFound": "Not found",
+      "statuses": {
+        "draft": "Draft",
+        "completed": "Completed",
+        "void": "Void"
+      },
+      "newCountTitle": "New count",
+      "category": "Category",
+      "department": "Department",
+      "remark": "Remark",
+      "scope": "Count scope",
+      "scopeHint": "Location is required. Category and department narrow which assets are included.",
+      "docNoDraft": "Assigned on save",
+      "notFound404": "Count not found",
+      "sections": {
+        "general": "General",
+        "scan": "Scan",
+        "lines": "Assets",
+        "attachments": "Attachments"
+      },
+      "resultLabels": {
+        "pending": "Pending",
+        "matched": "Matched",
+        "wrong_location": "Wrong location",
+        "not_found": "Not found"
+      },
+      "filterAll": "All",
+      "columns": {
+        "assetNo": "Asset No.",
+        "name": "Name",
+        "expectedLocation": "Registered location",
+        "result": "Result",
+        "verifiedLocation": "Found at",
+        "note": "Note",
+        "countedAt": "Counted"
+      },
+      "addedByScan": "Added by scan",
+      "selectAll": "Select all shown lines",
+      "selectRow": "Select line",
+      "noLines": "This count has no assets",
+      "noLinesFiltered": "No lines with this result",
+      "markMatched": "Mark matched",
+      "selectedCount": "{count, plural, one {# line selected} other {# lines selected}}",
+      "markedMatched": "{count, plural, one {# line marked matched} other {# lines marked matched}}",
+      "locationPending": "Pick the location where it was found",
+      "scan": {
+        "label": "Scan asset code",
+        "placeholder": "Scan or type an asset code, then press Enter",
+        "matched": "Matched {assetNo}",
+        "alreadyCounted": "{assetNo} was already counted",
+        "addedMatched": "{assetNo} added and marked as found",
+        "addedWrongLocation": "{assetNo} belongs to another location and was added as wrong location",
+        "markedWrongLocation": "{assetNo} belongs to another location and was marked as wrong location"
+      },
+      "actions": {
+        "refreshLines": "Refresh lines",
+        "refreshed": "{count, plural, =0 {No new assets to add} one {# new asset added} other {# new assets added}}",
+        "complete": "Complete count",
+        "completeBlocked": "{count, plural, one {# line is still pending} other {# lines are still pending}}",
+        "completeConfirm": "Complete this count?",
+        "completeHint": "The count gets its final number and can no longer be edited. Wrong-location results are reported only and do not change the asset register.",
+        "completed": "Count completed",
+        "void": "Void",
+        "voidConfirm": "Void this count?",
+        "voidHint": "The count is cancelled and no longer counts toward the last count date. This cannot be undone.",
+        "voidReason": "Reason",
+        "voided": "Count voided"
+      },
+      "saved": "Count saved",
+      "discardConfirm": "Discard changes?",
+      "discardHint": "Changes to this count will be lost.",
+      "voidedBecause": "Voided: {reason}",
+      "errors": {
+        "locationRequired": "Choose an asset location",
+        "countDateRequired": "Enter the count date"
+      },
+      "attachments": {
+        "hint": "Count sheets, photos and other evidence. Files are saved as soon as they are added.",
+        "saveFirst": "Save the count before attaching files"
+      },
+      "summaryTotal": "Total",
+      "loadLinesError": "Unable to load this count"
+    },
     "assetGroup": {
       "title": "Asset Groups",
       "descriptionText": "Named groupings of asset units, with the cost, accumulated depreciation and net book value of each group",
@@ -2438,12 +2543,14 @@
         "depreciation": "Depreciation",
         "disposal": "Disposal",
         "transfer": "Transfer",
-        "group": "Group"
+        "group": "Group",
+        "counting": "Counting"
       },
       "summary": {
         "remainQty": "Remain Qty",
         "nbv": "NBV",
-        "lastTransfer": "Last transfer"
+        "lastTransfer": "Last transfer",
+        "lastCountDate": "Last count"
       },
       "sections": {
         "document": "Register",
@@ -2581,6 +2688,15 @@
       "overwriteCcConfirm": "Replace the Depreciation Expense cost center?",
       "overwriteCcHint": "You changed the cost center of this leg. The selected Asset Department has its own cost center. Replace yours with it?",
       "expired": "Expired",
+      "counting": {
+        "docNo": "Count Document No.",
+        "countDate": "Count Date",
+        "auditCycle": "Audit Cycle",
+        "location": "Verified Location",
+        "result": "Result",
+        "note": "Note",
+        "empty": "No completed counts for this asset."
+      },
       "group": {
         "group": "Group",
         "empty": "No units.",
@@ -5093,6 +5209,7 @@
         "arDebitNote": "AR Debit Note",
         "arInvoice": "AR Invoice",
         "arReceipt": "AR Receipt",
+        "assetCount": "Asset Count",
         "assetDisposal": "Asset Disposal",
         "assetRegister": "Asset Register",
         "creditNote": "Credit Note",
@@ -9221,6 +9338,7 @@
     "assetPreRegister": "Pre-Register",
     "assetDisposal": "Disposal",
     "assetGroup": "Asset Groups",
+    "assetCounting": "Asset Counting",
     "financialReports": "Financial Reports",
     "entry": "Count entry",
     "review": "Review",

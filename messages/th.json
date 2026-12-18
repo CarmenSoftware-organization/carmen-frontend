@@ -2303,6 +2303,111 @@
         "created": "สร้างใบร่างจำหน่าย {count} ใบแล้ว"
       }
     },
+    "assetCount": {
+      "title": "การนับทรัพย์สิน",
+      "descriptionText": "การตรวจนับทรัพย์สินถาวรตามสถานที่ พร้อมผลพบ อยู่ผิดที่ และไม่พบของแต่ละใบนับ",
+      "newCount": "สร้างใบนับ",
+      "kpiLabel": "ยอดรวมใบนับ",
+      "kpi": {
+        "total": "ใบนับ",
+        "draft": "ฉบับร่าง",
+        "completed": "เสร็จสิ้น",
+        "notFound": "รายการที่ไม่พบ"
+      },
+      "kpiScope": "ยอดรวมครอบคลุมทุกใบนับที่ตรงกับตัวกรอง ไม่ใช่แค่หน้านี้ และรายการที่ไม่พบไม่นับใบที่ยกเลิก",
+      "loadError": "โหลดใบนับทรัพย์สินไม่สำเร็จ",
+      "docNo": "เลขที่ใบนับ",
+      "countDate": "วันที่นับ",
+      "auditCycle": "รอบตรวจนับ",
+      "location": "สถานที่",
+      "lineCount": "จำนวนชิ้น",
+      "results": "พบ / ผิดที่ / ไม่พบ",
+      "resultsShort": "พบ {matched} · ผิดที่ {wrong} · ไม่พบ {missing}",
+      "matched": "พบ",
+      "wrongLocation": "ผิดที่",
+      "notFound": "ไม่พบ",
+      "statuses": {
+        "draft": "ฉบับร่าง",
+        "completed": "เสร็จสิ้น",
+        "void": "ยกเลิก"
+      },
+      "newCountTitle": "ใบนับใหม่",
+      "category": "หมวด",
+      "department": "แผนก",
+      "remark": "หมายเหตุ",
+      "scope": "ขอบเขตการนับ",
+      "scopeHint": "ต้องเลือกสถานที่ ส่วนหมวดและแผนกใช้กรองชิ้นที่จะนับเพิ่มได้",
+      "docNoDraft": "ออกเลขตอนบันทึก",
+      "notFound404": "ไม่พบใบนับ",
+      "sections": {
+        "general": "ข้อมูลทั่วไป",
+        "scan": "สแกน",
+        "lines": "ทรัพย์สิน",
+        "attachments": "ไฟล์แนบ"
+      },
+      "resultLabels": {
+        "pending": "รอนับ",
+        "matched": "พบ",
+        "wrong_location": "ผิดที่",
+        "not_found": "ไม่พบ"
+      },
+      "filterAll": "ทั้งหมด",
+      "columns": {
+        "assetNo": "รหัสทรัพย์สิน",
+        "name": "ชื่อ",
+        "expectedLocation": "สถานที่ตามทะเบียน",
+        "result": "ผลการนับ",
+        "verifiedLocation": "สถานที่ที่พบ",
+        "note": "หมายเหตุ",
+        "countedAt": "นับเมื่อ"
+      },
+      "addedByScan": "เพิ่มจากการสแกน",
+      "selectAll": "เลือกทุกบรรทัดที่แสดง",
+      "selectRow": "เลือกบรรทัด",
+      "noLines": "ใบนับนี้ไม่มีทรัพย์สิน",
+      "noLinesFiltered": "ไม่มีบรรทัดที่มีผลนี้",
+      "markMatched": "ทำเครื่องหมายว่าพบ",
+      "selectedCount": "เลือกแล้ว {count} บรรทัด",
+      "markedMatched": "ทำเครื่องหมายว่าพบ {count} บรรทัดแล้ว",
+      "locationPending": "เลือกสถานที่ที่พบ",
+      "scan": {
+        "label": "สแกนรหัสทรัพย์สิน",
+        "placeholder": "สแกนหรือพิมพ์รหัสทรัพย์สิน แล้วกด Enter",
+        "matched": "พบ {assetNo}",
+        "alreadyCounted": "{assetNo} ถูกนับไปแล้ว",
+        "addedMatched": "{assetNo} เพิ่มเข้าใบและบันทึกว่าพบตรงแล้ว",
+        "addedWrongLocation": "{assetNo} เป็นของสถานที่อื่น จึงเพิ่มเข้ามาเป็นผิดที่",
+        "markedWrongLocation": "{assetNo} เป็นของสถานที่อื่น จึงบันทึกเป็นผิดที่"
+      },
+      "actions": {
+        "refreshLines": "ดึงรายการใหม่",
+        "refreshed": "{count, plural, =0 {ไม่มีทรัพย์สินใหม่ให้เพิ่ม} other {เพิ่มทรัพย์สินใหม่ # ชิ้น}}",
+        "complete": "ปิดใบนับ",
+        "completeBlocked": "ยังรอนับอีก {count} บรรทัด",
+        "completeConfirm": "ปิดใบนับนี้?",
+        "completeHint": "ใบนับจะได้เลขที่จริงและแก้ไขไม่ได้อีก ผลผิดที่เป็นรายงานเท่านั้น ไม่เปลี่ยนข้อมูลในทะเบียนทรัพย์สิน",
+        "completed": "ปิดใบนับแล้ว",
+        "void": "ยกเลิก",
+        "voidConfirm": "ยกเลิกใบนับนี้?",
+        "voidHint": "ใบนับจะถูกยกเลิกและไม่นับเป็นวันที่นับล่าสุด ย้อนกลับไม่ได้",
+        "voidReason": "เหตุผล",
+        "voided": "ยกเลิกใบนับแล้ว"
+      },
+      "saved": "บันทึกใบนับแล้ว",
+      "discardConfirm": "ทิ้งการแก้ไข?",
+      "discardHint": "การแก้ไขใบนับนี้จะหายไป",
+      "voidedBecause": "ยกเลิกเพราะ: {reason}",
+      "errors": {
+        "locationRequired": "เลือกสถานที่",
+        "countDateRequired": "ระบุวันที่นับ"
+      },
+      "attachments": {
+        "hint": "ใบตรวจนับ รูปถ่าย และหลักฐานอื่น ไฟล์บันทึกทันทีที่เพิ่ม",
+        "saveFirst": "บันทึกใบนับก่อนจึงแนบไฟล์ได้"
+      },
+      "summaryTotal": "ทั้งหมด",
+      "loadLinesError": "โหลดใบนับไม่สำเร็จ"
+    },
     "assetGroup": {
       "title": "กลุ่มสินทรัพย์",
       "descriptionText": "กลุ่มสินทรัพย์รายชิ้นที่ตั้งชื่อเอง พร้อมราคาทุน ค่าเสื่อมสะสม และมูลค่าตามบัญชีของแต่ละกลุ่ม",
@@ -2438,12 +2543,14 @@
         "depreciation": "ค่าเสื่อม",
         "disposal": "จำหน่าย",
         "transfer": "โอนย้าย",
-        "group": "กลุ่ม"
+        "group": "กลุ่ม",
+        "counting": "การนับ"
       },
       "summary": {
         "remainQty": "จำนวนคงเหลือ",
         "nbv": "มูลค่าตามบัญชี",
-        "lastTransfer": "โอนล่าสุด"
+        "lastTransfer": "โอนล่าสุด",
+        "lastCountDate": "นับล่าสุด"
       },
       "sections": {
         "document": "ทะเบียน",
@@ -2581,6 +2688,15 @@
       "overwriteCcConfirm": "เปลี่ยน Cost Center ของค่าใช้จ่ายค่าเสื่อม?",
       "overwriteCcHint": "คุณแก้ Cost Center ของขานี้ไว้แล้ว แต่แผนกที่เลือกมี Cost Center ของตัวเอง ต้องการใช้ของแผนกแทนหรือไม่",
       "expired": "หมดอายุ",
+      "counting": {
+        "docNo": "เลขที่ใบนับ",
+        "countDate": "วันที่นับ",
+        "auditCycle": "รอบตรวจ",
+        "location": "สถานที่ที่ตรวจพบ",
+        "result": "ผลการนับ",
+        "note": "หมายเหตุ",
+        "empty": "ยังไม่มีใบนับที่ปิดแล้วของทรัพย์สินนี้"
+      },
       "group": {
         "group": "กลุ่ม",
         "empty": "ไม่มีชิ้น",
@@ -5093,6 +5209,7 @@
         "arDebitNote": "ใบเพิ่มหนี้ลูกหนี้",
         "arInvoice": "ใบแจ้งหนี้ลูกหนี้",
         "arReceipt": "ใบเสร็จรับเงิน",
+        "assetCount": "ใบนับทรัพย์สิน",
         "assetDisposal": "ตัดจำหน่ายสินทรัพย์",
         "assetRegister": "ทะเบียนสินทรัพย์",
         "creditNote": "ใบลดหนี้ (ซื้อ)",
@@ -9221,6 +9338,7 @@
     "assetPreRegister": "Pre-Register",
     "assetDisposal": "จำหน่ายสินทรัพย์",
     "assetGroup": "กลุ่มสินทรัพย์",
+    "assetCounting": "นับทรัพย์สิน",
     "financialReports": "รายงานทางการเงิน",
     "entry": "บันทึกการนับ",
     "review": "ตรวจทาน",

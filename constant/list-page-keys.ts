@@ -20,6 +20,7 @@ export const LIST_PAGE_KEYS = {
   ASSET_DISPOSAL: "asset_disposal",
   ASSET_PRE_REGISTER: "asset_pre_register",
   ASSET_GROUP: "asset_group",
+  ASSET_COUNT: "asset_count",
   GL_FINANCIAL_REPORTS: "gl_financial_reports",
   AR_PROFILE: "ar_profile",
   AR_CONTRACT: "ar_contract",

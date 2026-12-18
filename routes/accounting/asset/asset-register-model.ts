@@ -32,6 +32,7 @@ export const ASSET_REGISTER_TABS = [
   "disposal",
   "transfer",
   "group",
+  "counting",
 ] as const;
 export type AssetRegisterTab = (typeof ASSET_REGISTER_TABS)[number];
 export const DEFAULT_ASSET_REGISTER_TAB: AssetRegisterTab = "register";

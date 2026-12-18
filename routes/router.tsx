@@ -1248,6 +1248,15 @@ export const router = createBrowserRouter([
                 lazy: () =>
                   import("./accounting/asset/asset-group-detail.route"),
               },
+              {
+                path: "counting",
+                lazy: () => import("./accounting/asset/asset-count-list.route"),
+              },
+              {
+                path: "counting/:id",
+                lazy: () =>
+                  import("./accounting/asset/asset-count-detail.route"),
+              },
             ],
           },
           // URL เดิมก่อนแยกบัญชีเป็นสี่โมดูล — คงไว้ให้ลิงก์/บุ๊กมาร์กเก่าไม่ 404

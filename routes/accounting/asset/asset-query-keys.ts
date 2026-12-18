@@ -5,4 +5,6 @@ export const ASSET_QUERY_KEYS = {
   disposal: "asset-disposal",
   depreciation: "asset-depreciation",
   group: "asset-group",
+  count: "asset-count",
+  countByRegister: "asset-count-by-register",
 } as const;
