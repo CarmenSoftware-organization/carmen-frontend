@@ -67,6 +67,21 @@ export const DEFAULT_CATEGORY_META: CategoryMeta = CATEGORY_META.configuration;
 const CATEGORY_ORDER = Object.keys(CATEGORY_META);
 
 /**
+ * resource ที่ซ่อนจากหน้าจอสิทธิ์ไว้ก่อน — ยังไม่มีจุดไหนเช็กสิทธิ์ชุดนี้เลย (gateway ไม่มี
+ * `@Permission` และ frontend ไม่มี call site) ติ๊กหรือไม่ติ๊กจึงได้ผลเท่ากัน: หน้า
+ * `/dashboard` กับ widget ส่วนตัวคุมด้วย license `dashboard.widget` อย่างเดียว
+ * ส่วน `dashboard.bu_widget` ยังแสดงอยู่ เพราะปุ่มเพิ่ม/แก้/ลบ widget ของ BU เช็กจริง
+ *
+ * ซ่อน ≠ ถอนสิทธิ์ — id ที่ role ถืออยู่แล้วยังอยู่ในค่าของฟอร์มและไม่ถูกส่งไปลบ
+ * backend เริ่มเช็กตัวไหนเมื่อไร ให้เอาตัวนั้นออกจากชุดนี้
+ */
+export const HIDDEN_RESOURCES: ReadonlySet<string> = new Set([
+  "dashboard",
+  "dashboard.widget",
+  "dashboard.dataset",
+]);
+
+/**
  * สิทธิ์ที่ผูกกับตัวโมดูลเอง ไม่ใช่ resource ย่อย (`resource: "procurement"`) —
  * backend มีอยู่ 11 ตัวและมันคือสิทธิ์ "เห็นเมนูโมดูลนี้ไหม" ซึ่งขาดไม่ได้
  * ใช้ค่าว่างเป็น key เพื่อให้จัดเรียงขึ้นก่อน resource อื่นเสมอ
@@ -139,6 +154,7 @@ function categoryRank(category: string): number {
  *
  * - **ข้ามสิทธิ์ที่ถูกลบไปแล้ว** (`audit.deleted`) — backend ยังส่งมาด้วย ปล่อยไว้
  *   จะได้ทั้งหมวดที่กดติ๊กแล้วไม่มีผลอะไร (เช่น widget) และของซ้ำที่ id ผิดตัว
+ * - **ข้าม resource ใน `HIDDEN_RESOURCES`** — ยังไม่มีจุดไหนเช็ก จึงยังไม่ให้ตั้ง
  * - **เก็บสิทธิ์ระดับโมดูล** (resource ไม่มีจุด) ไว้เป็นแถวแรกของหมวดนั้น
  * - เรียงหมวดตาม `CATEGORY_META` และเรียง resource ตามชื่อ เพื่อให้หน้าจอนิ่ง
  *   ไม่ขึ้นกับลำดับที่ API ส่งมา
@@ -154,6 +170,7 @@ export function groupPermissions(
 
   for (const perm of permissions) {
     if (perm.audit?.deleted) continue;
+    if (HIDDEN_RESOURCES.has(perm.resource)) continue;
     const dot = perm.resource.indexOf(".");
     const category = dot === -1 ? perm.resource : perm.resource.slice(0, dot);
     const resourceKey =
