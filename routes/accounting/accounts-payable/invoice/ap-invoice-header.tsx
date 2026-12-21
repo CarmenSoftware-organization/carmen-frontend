@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { DOC_HEADER_CARD } from "@/components/loader/doc-page-skeleton";
 import { useTranslations } from "use-intl";
 import { LookupCreditTerm } from "@/components/lookup/lookup-credit-term";
@@ -13,6 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useIsBaseCurrency } from "@/hooks/use-is-base-currency";
 import { useProfile } from "@/hooks/use-profile";
 import { addDays, formatDate, isoToDateInput } from "@/lib/date-utils";
 import type {
@@ -64,7 +66,17 @@ export function InvoiceHeader({
 }) {
   const t = useTranslations("accounting.accountsPayable.invoice");
   const ui = useTranslations("accounting.accountsPayable.ui");
-  const { dateFormat, defaultCurrencyCode } = useProfile();
+  const { dateFormat } = useProfile();
+  const tfl = useTranslations("field");
+  // สกุลเงินหลักของ BU → เรตล็อกเป็น 1 (flag ชัด ๆ ไม่ผูกกับ editable) · ตัดสินจาก currency_id (ไม่ใช้ code สำรอง THB)
+  const isBaseCurrency = useIsBaseCurrency();
+  const isBase = isBaseCurrency(form.currency_id);
+  const exchangeRate = form.exchange_rate;
+  // ครอบทั้งการเปลี่ยนสกุลเงินและใบเก่าที่เก็บเรต ≠ 1 · โหมดดูไม่แก้ค่า
+  useEffect(() => {
+    if (!isBase || !editable) return;
+    if (Number(exchangeRate) !== 1) onChange({ exchange_rate: "1" });
+  }, [isBase, editable, exchangeRate, onChange]);
   const err = (key: InvoiceErrorKey) =>
     errors.has(key) ? (
       <FieldError>{t(`detail.errors.${key}`)}</FieldError>
@@ -141,8 +153,9 @@ export function InvoiceHeader({
             <Input
               inputMode="decimal"
               className="text-right tabular-nums"
-              value={form.exchange_rate}
-              readOnly={form.currency_code === defaultCurrencyCode}
+              value={isBase ? "1" : form.exchange_rate}
+              readOnly={isBase}
+              title={isBase ? tfl("baseCurrencyRateLocked") : undefined}
               aria-invalid={errors.has("exchangeRate") || undefined}
               onChange={(event) => {
                 if (DECIMAL_RE.test(event.target.value))

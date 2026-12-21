@@ -73,6 +73,7 @@ import { LookupCombobox } from "@/components/lookup/lookup-combobox";
 import { LookupCurrency } from "@/components/lookup/lookup-currency";
 import { useChartOfAccountAll } from "@/hooks/use-chart-of-account";
 import { useCurrency } from "@/hooks/use-currency";
+import { useIsBaseCurrency } from "@/hooks/use-is-base-currency";
 import { useDepartment } from "@/hooks/use-department";
 import { useCostCenter } from "@/hooks/use-cost-center";
 import { useGlPeriods } from "@/hooks/use-accounting-master";
@@ -267,6 +268,7 @@ export default function AccountingDocumentDetail() {
   const { id } = useParams<{ id: string }>();
   const t = useTranslations("accounting.documents");
   const tc = useTranslations("common");
+  const tfl = useTranslations("field");
   const tLineDimension = useTranslations("lineDimension");
   const errorToast = useErrorToast();
   const tErrors = useTranslations("errors");
@@ -356,6 +358,10 @@ export default function AccountingDocumentDetail() {
     )?.id ??
     value ??
     "";
+  // สกุลเงินหลักของ BU → เรตของบรรทัด JV ล็อกเป็น 1 (ตัดสินต่อบรรทัด ไม่ผูกกับ isLineView)
+  const isBaseCurrency = useIsBaseCurrency();
+  const isLineBase = (line: JournalLine) =>
+    isGlVoucher && isBaseCurrency(currencyIdFor(line.currency ?? "THB"));
   const currencyCodeFor = (value?: string) =>
     currencyData?.data.find(
       (currency) => currency.id === value || currency.code === value,
@@ -729,6 +735,21 @@ export default function AccountingDocumentDetail() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [addLine, autoBalanceEntry, isLineView]);
 
+  // ใบเก่าที่บรรทัดสกุลหลักเก็บเรต ≠ 1 → แก้เป็น 1 ตอนเข้าโหมดแก้ไข (โหมดดูไม่แตะ)
+  useEffect(() => {
+    if (!isGlVoucher || isLineView) return;
+    setLines((current) =>
+      current.some((line) => isLineBase(line) && line.exchangeRate !== 1)
+        ? current.map((line) =>
+            isLineBase(line) && line.exchangeRate !== 1
+              ? { ...line, exchangeRate: 1 }
+              : line,
+          )
+        : current,
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isGlVoucher, isLineView, lines, currencyData, isBaseCurrency]);
+
   const updateLine = (lineId: string, patch: Partial<JournalLine>) => {
     if (isLineView) return;
     setLines((current) =>
@@ -737,6 +758,17 @@ export default function AccountingDocumentDetail() {
           ? {
               ...line,
               ...patch,
+              // เปลี่ยนเป็นสกุลหลัก หรือบรรทัดเป็นสกุลหลักอยู่แล้ว → เรต 1 เสมอ
+              ...(isGlVoucher &&
+              isBaseCurrency(
+                currencyIdFor(
+                  patch.currency !== undefined
+                    ? patch.currency
+                    : (line.currency ?? "THB"),
+                ),
+              )
+                ? { exchangeRate: 1 }
+                : {}),
               ...(isGlVoucher && patch.debit && patch.debit > 0
                 ? { credit: 0 }
                 : {}),
@@ -1734,11 +1766,7 @@ export default function AccountingDocumentDetail() {
         )}
 
         <Card
-          className={
-            usesVoucherDetailPattern
-              ? DOC_HEADER_CARD
-              : "gap-3 py-4"
-          }
+          className={usesVoucherDetailPattern ? DOC_HEADER_CARD : "gap-3 py-4"}
         >
           <CardContent
             className={`grid gap-4 sm:grid-cols-2 ${
@@ -2419,7 +2447,17 @@ export default function AccountingDocumentDetail() {
                                 min={0.00001}
                                 step={0.00001}
                                 size="sm"
-                                value={line.exchangeRate ?? 1}
+                                readOnly={isLineBase(line)}
+                                title={
+                                  isLineBase(line)
+                                    ? tfl("baseCurrencyRateLocked")
+                                    : undefined
+                                }
+                                value={
+                                  isLineBase(line)
+                                    ? 1
+                                    : (line.exchangeRate ?? 1)
+                                }
                                 onChange={(event) =>
                                   updateLine(line.id, {
                                     exchangeRate: Number(event.target.value),
@@ -3154,7 +3192,17 @@ export default function AccountingDocumentDetail() {
                           min={0.0001}
                           step={0.0001}
                           size="sm"
-                          value={selectedLine.exchangeRate ?? 1}
+                          readOnly={isLineBase(selectedLine)}
+                          title={
+                            isLineBase(selectedLine)
+                              ? tfl("baseCurrencyRateLocked")
+                              : undefined
+                          }
+                          value={
+                            isLineBase(selectedLine)
+                              ? 1
+                              : (selectedLine.exchangeRate ?? 1)
+                          }
                           onChange={(event) =>
                             updateLine(selectedLine.id, {
                               exchangeRate: Number(event.target.value) || 1,

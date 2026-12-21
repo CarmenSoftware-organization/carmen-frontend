@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { Controller, useWatch, type UseFormReturn } from "react-hook-form";
 import { useTranslations } from "use-intl";
 import {
@@ -17,6 +17,7 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { LookupCurrency } from "@/components/lookup/lookup-currency";
 import { formatCurrency } from "@/lib/currency-utils";
 import { formatDate } from "@/lib/date-utils";
+import { useIsBaseCurrency } from "@/hooks/use-is-base-currency";
 import { useProfile } from "@/hooks/use-profile";
 import { useGlJvPrefixOptions } from "@/hooks/use-gl-jv-prefix-options";
 import type { JvTemplateType } from "./jv-template-types";
@@ -242,6 +243,7 @@ function ScheduleSection({
   readonly isDisabled: boolean;
 }) {
   const t = useTranslations("accounting.jvTemplate");
+  const tfl = useTranslations("field");
   const { dateFormat } = useProfile();
   const { options: prefixOptions, isLoading: prefixLoading } =
     useGlJvPrefixOptions();
@@ -249,6 +251,21 @@ function ScheduleSection({
   const v = useWatch({ control: form.control });
   const amount = (n: number | null | undefined) =>
     n == null ? "" : formatCurrency(n);
+
+  // สกุลเงินหลักของ BU → เรตล็อกเป็น 1 (flag ชัด ๆ ไม่รวมกับ isDisabled) · เรต null = ยังไม่ตั้ง คงไว้
+  const isBaseCurrency = useIsBaseCurrency();
+  const isBase = isBaseCurrency(v.currency_id);
+  const exchangeRate = v.exchange_rate;
+  // ครอบทั้งการเปลี่ยนสกุลเงินและแม่แบบเก่าที่เก็บเรต ≠ 1 · โหมดดูไม่แก้ค่า
+  useEffect(() => {
+    if (!isBase || isView || exchangeRate == null) return;
+    if (Number(exchangeRate) !== 1) {
+      // dirty เฉพาะเมื่อผู้ใช้เปลี่ยนสกุลเงินเอง — แก้ตอนโหลดไม่ทำให้ขึ้นเตือนยังไม่บันทึก
+      form.setValue("exchange_rate", 1, {
+        shouldDirty: form.getFieldState("currency_id").isDirty,
+      });
+    }
+  }, [isBase, isView, exchangeRate, form]);
 
   /** FY + งวดคู่กัน — ตัวเลขล้วน ไม่ต้องรอ lookup ของปีบัญชี */
   const periodPair = (
@@ -300,9 +317,19 @@ function ScheduleSection({
       render={({ field }) => (
         <InputAmount
           decimals={decimals}
-          value={field.value ?? 0}
+          value={
+            name === "exchange_rate" && isBase && field.value != null
+              ? 1
+              : (field.value ?? 0)
+          }
           onValueChange={(n) => field.onChange(n || null)}
           disabled={isDisabled}
+          readOnly={name === "exchange_rate" && isBase}
+          title={
+            name === "exchange_rate" && isBase
+              ? tfl("baseCurrencyRateLocked")
+              : undefined
+          }
           className="text-right tabular-nums"
           error={errors[name]?.message}
         />
@@ -473,7 +500,9 @@ function ScheduleSection({
         <Item
           label={t("exchangeRate")}
           isView={isView}
-          view={v.exchange_rate == null ? "" : String(v.exchange_rate)}
+          view={
+            v.exchange_rate == null ? "" : String(isBase ? 1 : v.exchange_rate)
+          }
         >
           {nullableAmount("exchange_rate", 5)}
         </Item>
