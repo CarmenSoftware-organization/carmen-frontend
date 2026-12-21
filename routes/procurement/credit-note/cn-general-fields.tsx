@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useTranslations } from "use-intl";
 import { Controller, useWatch, type UseFormReturn } from "react-hook-form";
 import {
@@ -21,6 +22,7 @@ import { LookupCnReason } from "@/components/lookup/lookup-cn-reason";
 import { FieldGrid } from "@/components/share/compact-section";
 import { SettingField } from "@/components/share/setting-field";
 import { useProfile } from "@/hooks/use-profile";
+import { useIsBaseCurrency } from "@/hooks/use-is-base-currency";
 import { formatDate } from "@/lib/date-utils";
 import type { CnFormValues } from "./cn-form-schema";
 import { grnCurrencyId } from "./cn-grn-currency";
@@ -73,6 +75,18 @@ export function CnGeneralFields({
   // ในโหมดแก้แล้ว currency เปลี่ยนเป็น id ที่ยังไม่มีรหัส → กลับไปใช้ lookup ที่ล็อกไว้
   const sameGrn = !!values.grn_id && values.grn_id === savedGrn?.id;
   const currencyText = sameGrn ? currencyCode : null;
+
+  // สกุลเงินหลักของ BU → เรตล็อกเป็น 1 (flag ชัด ๆ ไม่ใช้ disabled) · currency_code ในฟอร์มคือ id สกุลเงิน
+  const isBaseCurrency = useIsBaseCurrency();
+  const isBase = isBaseCurrency(values.currency_code);
+  const exchangeRate = values.exchange_rate;
+  // ครอบทั้งการเลือก GRN ที่เป็นสกุลหลัก และใบเก่าที่เก็บเรต ≠ 1 ไว้ · โหมดดูไม่แก้ค่า
+  useEffect(() => {
+    if (!isBase || isView) return;
+    if (Number(exchangeRate) !== 1) {
+      form.setValue("exchange_rate", 1, { shouldDirty: true });
+    }
+  }, [isBase, isView, exchangeRate, form]);
 
   return (
     // FieldGrid: คอลัมน์ตามความกว้างกล่อง (container query) ไม่ใช่ความกว้างจอ
@@ -305,7 +319,9 @@ export function CnGeneralFields({
                   id="cn-exchange-rate"
                   decimals={5}
                   disabled
-                  value={Number(field.value) || 0}
+                  readOnly={isBase}
+                  title={isBase ? tfl("baseCurrencyRateLocked") : undefined}
+                  value={isBase ? 1 : Number(field.value) || 0}
                   onValueChange={field.onChange}
                 />
               )}

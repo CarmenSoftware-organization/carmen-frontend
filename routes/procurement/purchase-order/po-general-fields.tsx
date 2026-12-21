@@ -15,6 +15,7 @@ import { useCurrency } from "@/hooks/use-currency";
 import { useEntitiesByIds } from "@/hooks/use-entities-by-ids";
 import type { Currency } from "@/types/currency";
 import { useProfile } from "@/hooks/use-profile";
+import { useIsBaseCurrency } from "@/hooks/use-is-base-currency";
 import { FieldGrid } from "@/components/share/compact-section";
 import { SettingField } from "@/components/share/setting-field";
 import { formatDate } from "@/lib/date-utils";
@@ -96,6 +97,21 @@ export function PoGeneralFields({
   // ใบ price list พ้น draft, PO จาก PR (ผู้ขาย), workflow พ้น draft · ไม่ใช้ `disabled` ตัดสิน
   // เพราะรวม isPending — ช่องจะกระพริบเป็นข้อความตอนกด Save
   const textMode = isView || readOnly || contentLocked;
+
+  // สกุลเงินหลักของ BU → เรตล็อกเป็น 1 (flag ชัด ๆ ไม่ใช้ disabled/fieldDisabled เพราะรวม isPending)
+  const isBaseCurrency = useIsBaseCurrency();
+  const isBase = isBaseCurrency(currencyId);
+  const exchangeRate = useWatch({
+    control: form.control,
+    name: "exchange_rate",
+  });
+  // ครอบทั้งกรณีเปลี่ยนสกุลเป็นสกุลหลัก และใบเก่าที่เก็บเรต ≠ 1 ไว้ · โหมดข้อความไม่แก้ค่า
+  useEffect(() => {
+    if (!isBase || textMode) return;
+    if (Number(exchangeRate) !== 1) {
+      form.setValue("exchange_rate", 1, { shouldDirty: true });
+    }
+  }, [isBase, textMode, exchangeRate, form]);
   const vendorText = textMode || !isManual;
   const workflowText = vendorText || !isDraft;
 
@@ -284,7 +300,9 @@ export function PoGeneralFields({
                   id="po-exchange-rate"
                   decimals={5}
                   disabled={fieldDisabled}
-                  value={Number(field.value) || 0}
+                  readOnly={isBase}
+                  title={isBase ? tfl("baseCurrencyRateLocked") : undefined}
+                  value={isBase ? 1 : Number(field.value) || 0}
                   onValueChange={field.onChange}
                 />
               )}
