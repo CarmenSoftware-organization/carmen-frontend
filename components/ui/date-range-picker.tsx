@@ -38,6 +38,10 @@ export function DateRangePicker({
 }: DateRangePickerProps) {
   const { dateFormat } = useProfile();
   const [open, setOpen] = useState(false);
+  // วันแรกที่คลิกในรอบที่ popover เปิดอยู่ — ยังไม่ส่งค่าออกจนกว่าจะคลิกวันที่สอง
+  // react-day-picker v9 คืน { from: d, to: d } ตั้งแต่คลิกแรก ถ้าส่งต่อทันที popover
+  // จะปิดก่อนได้เลือกวันสิ้นสุด (เลือกได้แค่วันเดียว ต้องเปิดใหม่ถึงจะขยายช่วงได้)
+  const [draftFrom, setDraftFrom] = useState<Date>();
   const inline = useContext(FilterInlineContext);
 
   const selected =
@@ -48,6 +52,23 @@ export function DateRangePicker({
         }
       : undefined;
 
+  const changeOpen = (next: boolean) => {
+    setOpen(next);
+    setDraftFrom(undefined);
+  };
+
+  // คลิกแรก = วันเริ่ม คลิกที่สอง = วันสิ้นสุด (คลิกวันก่อนวันเริ่มก็สลับให้)
+  // คลิกวันเดิมซ้ำ = ช่วงวันเดียว แล้วจึงส่งค่าและปิด
+  const pickDay = (day: Date) => {
+    if (!draftFrom) {
+      setDraftFrom(day);
+      return;
+    }
+    const [from, to] = day < draftFrom ? [day, draftFrom] : [draftFrom, day];
+    onValueChange?.({ from: from.toISOString(), to: to.toISOString() });
+    changeOpen(false);
+  };
+
   let displayValue: string | null = null;
   if (value?.from && value.to) {
     displayValue = `${formatDate(value.from, dateFormat)} - ${formatDate(value.to, dateFormat)}`;
@@ -55,34 +76,29 @@ export function DateRangePicker({
     displayValue = formatDate(value.from, dateFormat);
   }
 
-  const calendar = (
-    <Calendar
-      mode="range"
-      selected={selected}
-      onSelect={(range) => {
-        if (!range) return;
-        const next: DateRange = {
-          from: range.from?.toISOString() ?? "",
-          to: range.to?.toISOString() ?? "",
-        };
-        onValueChange?.(next);
-        if (range.from && range.to) {
-          setOpen(false);
-        }
-      }}
-      defaultMonth={selected?.from}
-      numberOfMonths={numberOfMonths}
-    />
-  );
-
   // ใน submenu ของ ListFilterMenu — โชว์ปฏิทินตรง ๆ ไม่ต้องมีปุ่ม trigger ซ้อน
-  // (ล้างค่าใช้ chip X / Clear ของเมนูแทนปุ่ม X บน trigger)
+  // (ล้างค่าใช้ chip X / Clear ของเมนูแทนปุ่ม X บน trigger) ไม่มีจังหวะ "ปิด"
+  // จึงส่งค่าทุกคลิก: คลิกแรกกรองวันเดียว คลิกต่อไปขยายช่วง
   if (inline) {
-    return calendar;
+    return (
+      <Calendar
+        mode="range"
+        selected={selected}
+        onSelect={(range) => {
+          if (!range) return;
+          onValueChange?.({
+            from: range.from?.toISOString() ?? "",
+            to: range.to?.toISOString() ?? "",
+          });
+        }}
+        defaultMonth={selected?.from}
+        numberOfMonths={numberOfMonths}
+      />
+    );
   }
 
   return (
-    <Popover open={open} onOpenChange={setOpen} modal>
+    <Popover open={open} onOpenChange={changeOpen} modal>
       <div className="relative">
         <PopoverTrigger asChild>
           <Button
@@ -118,7 +134,13 @@ export function DateRangePicker({
         onPointerDownOutside={(e) => e.preventDefault()}
         onInteractOutside={(e) => e.preventDefault()}
       >
-        {calendar}
+        <Calendar
+          mode="range"
+          selected={draftFrom ? { from: draftFrom, to: undefined } : selected}
+          onSelect={(_range, day) => pickDay(day)}
+          defaultMonth={selected?.from}
+          numberOfMonths={numberOfMonths}
+        />
       </PopoverContent>
     </Popover>
   );
