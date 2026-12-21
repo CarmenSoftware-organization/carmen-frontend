@@ -1,5 +1,6 @@
 import { useWatch, type UseFormReturn, type Control } from "react-hook-form";
-import { memo } from "react";
+import { memo, useEffect } from "react";
+import { useIsBaseCurrency } from "@/hooks/use-is-base-currency";
 import { LookupCurrency } from "@/components/lookup/lookup-currency";
 import type { PrFormValues } from "../pr-form-schema";
 import { useIsRowLocked } from "./helpers";
@@ -23,8 +24,22 @@ export const CurrencyCell = memo(function CurrencyCell({
   const currencyCode =
     useWatch({ control, name: `items.${index}.currency_code` }) ?? "";
   const isRowLocked = useIsRowLocked(control, index);
+  const isBase = useIsBaseCurrency()(currencyId);
+  const exchangeRate = useWatch({
+    control,
+    name: `items.${index}.exchange_rate`,
+  });
+  const readOnly = isDisabled || isRowLocked;
 
-  if (isDisabled || isRowLocked) {
+  // สกุลหลัก = เรต 1 เสมอ (ครอบทั้งเปลี่ยนสกุลและโหลดใบเก่า) — cell นี้ render ทุกแถว
+  // แม้แถวยังไม่กาง จึงวาง effect ที่นี่ · โหมดดู/แถวล็อกห้าม setValue
+  useEffect(() => {
+    if (isBase && !readOnly && Number(exchangeRate) !== 1) {
+      form.setValue(`items.${index}.exchange_rate`, 1, { shouldDirty: true });
+    }
+  }, [isBase, readOnly, exchangeRate, form, index]);
+
+  if (readOnly) {
     return (
       <p className="text-xs font-semibold">
         {currencyCode || <span className="text-muted-foreground">—</span>}
