@@ -36,3 +36,34 @@ export interface ProductHistoryRow {
   readonly price: number | null;
   readonly line_id: string;
 }
+
+/** ทุกค่าของ `ProductHistoryDocType` ตามลำดับที่ตัวกรองชนิดเอกสารแสดง */
+export const PRODUCT_HISTORY_DOC_TYPES = [
+  "purchase_request",
+  "purchase_order",
+  "good_received_note",
+  "credit_note",
+  "store_requisition",
+  "stock_in",
+  "stock_out",
+  "eop_in",
+  "eop_out",
+  "price_list",
+] as const satisfies readonly ProductHistoryDocType[];
+
+/**
+ * สิ่งที่แท็บ History ขอจาก backend หนึ่งครั้ง
+ *
+ * - `docTypes` ว่าง = ทุกชนิด
+ * - `startAt` / `endAt` เป็นเวลาแบบ ISO รวมขอบทั้งสองข้าง (ต้นวันแรก / ท้ายวันสุดท้าย
+ *   ตามเวลาเครื่อง — ช่วงจึงตรงกับวันที่ที่ตารางแสดง) ไม่ใส่ = ไม่จำกัดฝั่งนั้น
+ * - `sort` ทิศของวันที่เอกสาร `desc` = ใหม่ไปเก่า
+ */
+export interface ProductHistoryQuery {
+  readonly page: number;
+  readonly perpage: number;
+  readonly docTypes: readonly ProductHistoryDocType[];
+  readonly startAt?: string;
+  readonly endAt?: string;
+  readonly sort: "asc" | "desc";
+}

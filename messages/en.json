@@ -7576,6 +7576,11 @@
         "title": "Document History",
         "empty": "No documents use this product yet",
         "loadError": "Could not load the document history",
+        "emptyFiltered": "No documents match these filters",
+        "allTypes": "All document types",
+        "allDates": "All dates",
+        "newestFirst": "Newest first",
+        "oldestFirst": "Oldest first",
         "docType": {
           "purchase_request": "PR",
           "purchase_order": "PO",

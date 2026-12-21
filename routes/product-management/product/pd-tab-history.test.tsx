@@ -24,6 +24,7 @@ vi.mock("@/hooks/use-profile", () => ({
 }));
 
 const mockHistory = vi.mocked(useProductHistory);
+const lastQuery = () => mockHistory.mock.calls.at(-1)?.[1];
 
 const row = (over: Partial<ProductHistoryRow>): ProductHistoryRow => ({
   doc_type: "good_received_note",
@@ -143,13 +144,95 @@ describe("PdTabHistory", () => {
     );
 
     renderTab();
-    expect(mockHistory).toHaveBeenLastCalledWith("prod-1", 1, 10);
+    expect(mockHistory).toHaveBeenLastCalledWith("prod-1", {
+      page: 1,
+      perpage: 10,
+      docTypes: [],
+      sort: "desc",
+    });
 
     await userEvent.click(
       screen.getByRole("button", { name: en.pagination.nextPage }),
     );
 
-    expect(mockHistory).toHaveBeenLastCalledWith("prod-1", 2, 10);
+    expect(lastQuery()).toMatchObject({ page: 2, perpage: 10 });
+  });
+
+  it("flips the date order from the Date header and goes back to page 1", async () => {
+    answer(
+      Array.from({ length: 10 }, (_, i) =>
+        row({ line_id: `line-${i}`, doc_no: `GRN-${i}` }),
+      ),
+      23,
+    );
+
+    renderTab();
+    await userEvent.click(
+      screen.getByRole("button", { name: en.pagination.nextPage }),
+    );
+    expect(lastQuery()).toMatchObject({ page: 2, sort: "desc" });
+
+    const dateHeader = () =>
+      screen.getByRole("button", { name: en.field.date });
+    await userEvent.click(dateHeader());
+    expect(lastQuery()).toMatchObject({ page: 1, sort: "asc" });
+
+    await userEvent.click(dateHeader());
+    expect(lastQuery()).toMatchObject({ page: 1, sort: "desc" });
+  });
+
+  it("filters by the picked document types and goes back to page 1", async () => {
+    answer(
+      Array.from({ length: 10 }, (_, i) =>
+        row({ line_id: `line-${i}`, doc_no: `GRN-${i}` }),
+      ),
+      23,
+    );
+
+    renderTab();
+    await userEvent.click(
+      screen.getByRole("button", { name: en.pagination.nextPage }),
+    );
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: new RegExp(en.productManagement.product.history.allTypes),
+      }),
+    );
+    await userEvent.click(
+      await screen.findByRole("option", {
+        name: en.productManagement.product.history.docType.purchase_order,
+      }),
+    );
+    await userEvent.click(
+      screen.getByRole("option", {
+        name: en.productManagement.product.history.docType.eop_in,
+      }),
+    );
+
+    expect(lastQuery()).toMatchObject({
+      page: 1,
+      docTypes: ["purchase_order", "eop_in"],
+    });
+  });
+
+  it("says no document matches when a filter leaves nothing", async () => {
+    answer([], 0);
+
+    renderTab();
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: new RegExp(en.productManagement.product.history.allTypes),
+      }),
+    );
+    await userEvent.click(
+      await screen.findByRole("option", {
+        name: en.productManagement.product.history.docType.credit_note,
+      }),
+    );
+
+    expect(
+      screen.getByText(en.productManagement.product.history.emptyFiltered),
+    ).toBeInTheDocument();
   });
 
   it("numbers rows across pages", async () => {
