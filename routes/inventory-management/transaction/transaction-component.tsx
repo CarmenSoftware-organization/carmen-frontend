@@ -12,10 +12,7 @@ import { useURL } from "@/hooks/use-url";
 import SearchInput from "@/components/search-input";
 import { ErrorState } from "@/components/ui/error-state";
 import { ActiveFilterBar } from "@/components/ui/active-filter-bar";
-import {
-  DateRangePicker,
-  type DateRange,
-} from "@/components/ui/date-range-picker";
+import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { LookupLocation } from "@/components/lookup/lookup-location";
 import { LookupCategory } from "@/components/lookup/lookup-category";
 import { cn } from "@/lib/utils";
@@ -29,6 +26,7 @@ import {
 import { TransactionSummary } from "./transaction-summary";
 import type { TransactionSummary as TransactionSummaryType } from "@/types/transaction";
 import { DateRangeFilter, type DateRangeValue } from "./date-range-filter";
+import { buildDateRangeClause } from "./transaction-date-clause";
 import { useListFilters } from "@/hooks/use-list-filters";
 import { ViewSelector } from "@/components/list-filter/view-selector";
 import { ListFilter } from "@/components/list-filter/list-filter";
@@ -52,48 +50,6 @@ const REF_TYPE_OPTIONS = [
   { label: "SO", value: "stock_out" },
   { label: "PC", value: "physical_count" },
 ] as const;
-
-function toDateOnly(d: Date): string {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
-}
-
-/**
- * ตัด clause `created_at|daterange:from,to` จากช่วงวันที่ — custom picker (ถ้ามี)
- * มาก่อน preset เสมอ (ของเดิม `buildTransactionFilter` ก่อน migrate)
- */
-function buildDateRangeClause(
-  pickerDateRange: DateRange | undefined,
-  dateRange: DateRangeValue | "",
-): string {
-  let fromStr: string | null = null;
-  let toStr: string | null = null;
-  if (pickerDateRange?.from) {
-    fromStr = pickerDateRange.from.slice(0, 10);
-    toStr = (pickerDateRange.to ?? pickerDateRange.from).slice(0, 10);
-  } else if (dateRange) {
-    const today = new Date();
-    toStr = toDateOnly(today);
-    if (dateRange === "today") {
-      fromStr = toStr;
-    } else if (dateRange === "7d") {
-      const from = new Date(today);
-      from.setDate(from.getDate() - 7);
-      fromStr = toDateOnly(from);
-    } else if (dateRange === "30d") {
-      const from = new Date(today);
-      from.setDate(from.getDate() - 30);
-      fromStr = toDateOnly(from);
-    } else if (dateRange === "this_month") {
-      const from = new Date(today.getFullYear(), today.getMonth(), 1);
-      fromStr = toDateOnly(from);
-    }
-  }
-  if (fromStr && toStr) return `created_at|daterange:${fromStr},${toStr}`;
-  return "";
-}
 
 export default function TransactionComponent() {
   // TanStack table instance เป็น ref คงที่แต่ mutate ข้างในตัวเอง — React Compiler
