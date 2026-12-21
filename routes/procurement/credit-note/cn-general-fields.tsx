@@ -84,7 +84,12 @@ export function CnGeneralFields({
   useEffect(() => {
     if (!isBase || isView) return;
     if (Number(exchangeRate) !== 1) {
-      form.setValue("exchange_rate", 1, { shouldDirty: true });
+      // dirty เฉพาะเมื่อผู้ใช้เลือก GRN ใหม่เอง (currency_code ถูกตั้งจากการเลือก GRN) — แก้ตอนโหลดไม่ทำให้ขึ้นเตือนยังไม่บันทึก
+      form.setValue("exchange_rate", 1, {
+        shouldDirty:
+          form.getFieldState("grn_id").isDirty ||
+          form.getFieldState("currency_code").isDirty,
+      });
     }
   }, [isBase, isView, exchangeRate, form]);
 

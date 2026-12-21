@@ -148,7 +148,8 @@ export function ArInvoiceDraftForm({
     lines !== initialLines ||
     references !== initialReferences ||
     currencyId !== (document?.currency_id ?? "") ||
-    rate !== String(document?.exchange_rate ?? 1) ||
+    // สกุลหลักล็อกเรตเป็น 1 อัตโนมัติ — การแก้เรตตอนโหลดไม่นับเป็นการแก้ของผู้ใช้ (การเปลี่ยนสกุลนับจาก currencyId แล้ว)
+    (!isBase && rate !== String(document?.exchange_rate ?? 1)) ||
     creditDays !== (document?.credit_term_days ?? 0) ||
     sourceDoc !== (document?.source_doc_ref ?? "") ||
     taxInvoice !== !!document?.is_tax_invoice ||

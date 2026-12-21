@@ -260,7 +260,10 @@ function ScheduleSection({
   useEffect(() => {
     if (!isBase || isView || exchangeRate == null) return;
     if (Number(exchangeRate) !== 1) {
-      form.setValue("exchange_rate", 1, { shouldDirty: true });
+      // dirty เฉพาะเมื่อผู้ใช้เปลี่ยนสกุลเงินเอง — แก้ตอนโหลดไม่ทำให้ขึ้นเตือนยังไม่บันทึก
+      form.setValue("exchange_rate", 1, {
+        shouldDirty: form.getFieldState("currency_id").isDirty,
+      });
     }
   }, [isBase, isView, exchangeRate, form]);
 

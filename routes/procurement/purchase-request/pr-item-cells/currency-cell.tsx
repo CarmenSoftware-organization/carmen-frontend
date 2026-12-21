@@ -35,7 +35,10 @@ export const CurrencyCell = memo(function CurrencyCell({
   // แม้แถวยังไม่กาง จึงวาง effect ที่นี่ · โหมดดู/แถวล็อกห้าม setValue
   useEffect(() => {
     if (isBase && !readOnly && Number(exchangeRate) !== 1) {
-      form.setValue(`items.${index}.exchange_rate`, 1, { shouldDirty: true });
+      // dirty เฉพาะเมื่อผู้ใช้เปลี่ยนสกุลเงินของบรรทัดนี้เอง — แก้ตอนโหลดไม่ทำให้ขึ้นเตือนยังไม่บันทึก
+      form.setValue(`items.${index}.exchange_rate`, 1, {
+        shouldDirty: form.getFieldState(`items.${index}.currency_id`).isDirty,
+      });
     }
   }, [isBase, readOnly, exchangeRate, form, index]);
 

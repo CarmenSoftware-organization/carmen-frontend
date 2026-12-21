@@ -80,10 +80,13 @@ export function GrnFormHeader({
   const isBase = isBaseCurrency(values.currency_id);
   const exchangeRate = values.exchange_rate;
   // ครอบทั้งกรณีเปลี่ยนสกุลเป็นสกุลหลัก และใบเก่าที่เก็บเรต ≠ 1 ไว้ · โหมดข้อความไม่แก้ค่า
+  // นับเป็นการแก้ (dirty) เฉพาะเมื่อผู้ใช้เปลี่ยนสกุลเงินเอง — แก้ตอนโหลดไม่ทำให้ขึ้นเตือนยังไม่บันทึก
   useEffect(() => {
     if (!isBase || currencyLocked) return;
     if (Number(exchangeRate) !== 1) {
-      form.setValue("exchange_rate", 1, { shouldDirty: true });
+      form.setValue("exchange_rate", 1, {
+        shouldDirty: form.getFieldState("currency_id").isDirty,
+      });
     }
   }, [isBase, currencyLocked, exchangeRate, form]);
 
