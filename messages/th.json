@@ -3884,7 +3884,8 @@
     "businessUnit": "หน่วยธุรกิจ",
     "responses": "การตอบกลับ",
     "submittedCount": "ตอบกลับแล้ว",
-    "equipment": "อุปกรณ์"
+    "equipment": "อุปกรณ์",
+    "baseCurrencyRateLocked": "สกุลเงินหลัก อัตราเป็น 1 เสมอ"
   },
   "lookup": {
     "resizeHint": "ลากเพื่อปรับขนาด · ดับเบิลคลิกเพื่อคืนขนาดเดิม",

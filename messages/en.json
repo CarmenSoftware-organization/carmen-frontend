@@ -3884,7 +3884,8 @@
     "businessUnit": "Business Unit",
     "responses": "Responses",
     "submittedCount": "Submitted",
-    "equipment": "Equipment"
+    "equipment": "Equipment",
+    "baseCurrencyRateLocked": "Base currency — rate is always 1"
   },
   "lookup": {
     "resizeHint": "Drag to resize · double-click to reset",
