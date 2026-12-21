@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -18,6 +18,7 @@ import { SummaryFooterBar } from "@/components/ui/summary-bar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useBuCode } from "@/hooks/use-bu-code";
 import { useAmountFormatter } from "@/hooks/use-number-formatter";
+import { useIsBaseCurrency } from "@/hooks/use-is-base-currency";
 import { useProfile } from "@/hooks/use-profile";
 import { useUnsavedChanges } from "@/hooks/use-unsaved-changes";
 import { isoToDateInput } from "@/lib/date-utils";
@@ -70,6 +71,7 @@ export function ArInvoiceDraftForm({
 }) {
   const t = useTranslations("accounting.arRegister");
   const tc = useTranslations("common");
+  const tfl = useTranslations("field");
   const money = useAmountFormatter();
   const bu = useBuCode();
   const { defaultCurrencyId, defaultCurrencyCode } = useProfile();
@@ -84,6 +86,13 @@ export function ArInvoiceDraftForm({
     document?.currency_code ?? defaultCurrencyCode,
   );
   const [rate, setRate] = useState(String(document?.exchange_rate ?? 1));
+  const isBaseCurrency = useIsBaseCurrency();
+  // id ที่ช่องสกุลเงินแสดงจริง (ใบที่ยังไม่มี id แต่ code ตรงสกุลหลัก ถือเป็นสกุลหลัก)
+  const effectiveCurrencyId =
+    currencyId ||
+    (currencyCode === defaultCurrencyCode ? defaultCurrencyId : undefined) ||
+    "";
+  const isBase = isBaseCurrency(effectiveCurrencyId);
   const [creditDays, setCreditDays] = useState(document?.credit_term_days ?? 0);
   const [sourceDoc, setSourceDoc] = useState(document?.source_doc_ref ?? "");
   const [taxInvoice, setTaxInvoice] = useState(
@@ -166,6 +175,12 @@ export function ArInvoiceDraftForm({
     ? dueDate.toISOString().slice(0, 10)
     : "";
   const disabled = saving || !canWrite || !!committedId;
+  // ครอบทั้งการเปลี่ยนสกุลเงินและใบเก่าที่เก็บเรต ≠ 1 · เอกสารที่แก้ไม่ได้ไม่แตะค่า
+  const editableDoc = canWrite && !committedId;
+  useEffect(() => {
+    if (!isBase || !editableDoc) return;
+    if (Number(rate) !== 1) setRate("1");
+  }, [isBase, editableDoc, rate]);
   const applied = references.reduce(
     (sum, row) => sum + Number(row.applied_amount || 0),
     0,
@@ -370,13 +385,7 @@ export function ArInvoiceDraftForm({
           <Field className="lg:col-span-2">
             <FieldLabel>{t("currency")}</FieldLabel>
             <LookupCurrency
-              value={
-                currencyId ||
-                (currencyCode === defaultCurrencyCode
-                  ? defaultCurrencyId
-                  : undefined) ||
-                ""
-              }
+              value={effectiveCurrencyId}
               fullWidth
               disabled={disabled}
               onValueChange={(id) => {
@@ -399,9 +408,11 @@ export function ArInvoiceDraftForm({
               type="number"
               min="0.00001"
               step="any"
-              value={rate}
+              value={isBase ? "1" : rate}
               onChange={(event) => setRate(event.target.value)}
               disabled={disabled}
+              readOnly={isBase}
+              title={isBase ? tfl("baseCurrencyRateLocked") : undefined}
               required
             />
           </Field>
@@ -490,198 +501,198 @@ export function ArInvoiceDraftForm({
           </Field>
         </div>
       </div>
-        <Tabs
-          defaultValue="items"
-          className="flex min-h-0 min-w-0 flex-auto shrink-0 flex-col lg:flex-1 lg:shrink"
-        >
-          <div className="shrink-0 overflow-x-auto overflow-y-hidden border-b">
-            <TabsList variant="line" className="w-max min-w-full justify-start">
-              {(
-                ["items", "tax", "references", "receipt", "journal"] as const
-              ).map((tab) => (
-                <TabsTrigger
-                  key={tab}
-                  value={tab}
-                  disabled={
-                    tab === "references" &&
-                    !!document &&
-                    document.doc_type !== "invoice"
-                  }
-                >
-                  {t(tab)}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </div>
-          <TabsContent value="items" className="mt-3 min-w-0">
-            <section
-              className="min-w-0 space-y-2"
-              aria-labelledby="ar-invoice-items"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <h2 id="ar-invoice-items" className="text-sm font-semibold">
-                  {t("items")}
-                </h2>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() =>
-                    setEditor(
-                      newArDraftLine(
-                        lines.reduce(
-                          (max, line) => Math.max(max, line.sequence_no),
-                          0,
-                        ) + 1,
-                      ),
-                    )
-                  }
-                  disabled={disabled}
-                >
-                  <Plus />
-                  {t("addLine")}
-                </Button>
-              </div>
-              <ArInvoiceLines
-                lines={lines}
-                edit={disabled ? undefined : setEditor}
-                remove={
-                  disabled
-                    ? undefined
-                    : (line) =>
-                        setLines((previous) =>
-                          previous.filter((item) => item.id !== line.id),
-                        )
+      <Tabs
+        defaultValue="items"
+        className="flex min-h-0 min-w-0 flex-auto shrink-0 flex-col lg:flex-1 lg:shrink"
+      >
+        <div className="shrink-0 overflow-x-auto overflow-y-hidden border-b">
+          <TabsList variant="line" className="w-max min-w-full justify-start">
+            {(
+              ["items", "tax", "references", "receipt", "journal"] as const
+            ).map((tab) => (
+              <TabsTrigger
+                key={tab}
+                value={tab}
+                disabled={
+                  tab === "references" &&
+                  !!document &&
+                  document.doc_type !== "invoice"
                 }
-              />
-            </section>
-          </TabsContent>
-          <TabsContent value="tax" className="mt-3 min-w-0">
-            <InvoiceTaxEntityFields
-              value={supplement.taxEntity}
-              required={taxInvoice}
-              change={
+              >
+                {t(tab)}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </div>
+        <TabsContent value="items" className="mt-3 min-w-0">
+          <section
+            className="min-w-0 space-y-2"
+            aria-labelledby="ar-invoice-items"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h2 id="ar-invoice-items" className="text-sm font-semibold">
+                {t("items")}
+              </h2>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() =>
+                  setEditor(
+                    newArDraftLine(
+                      lines.reduce(
+                        (max, line) => Math.max(max, line.sequence_no),
+                        0,
+                      ) + 1,
+                    ),
+                  )
+                }
+                disabled={disabled}
+              >
+                <Plus />
+                {t("addLine")}
+              </Button>
+            </div>
+            <ArInvoiceLines
+              lines={lines}
+              edit={disabled ? undefined : setEditor}
+              remove={
                 disabled
                   ? undefined
-                  : (taxEntity) => {
-                      setTaxEntityEdited(true);
-                      setSupplement((previous) => ({ ...previous, taxEntity }));
-                    }
+                  : (line) =>
+                      setLines((previous) =>
+                        previous.filter((item) => item.id !== line.id),
+                      )
               }
             />
-            <div className="mt-3">
-              <ArInvoiceTaxLines
-                lines={lines}
-                exchangeRate={Number(rate || 0)}
-                baseCurrency={defaultCurrencyCode}
-              />
-            </div>
-          </TabsContent>
-          <TabsContent value="references" className="mt-3 min-w-0">
-            <div className="space-y-4">
-              <ArInvoiceReferences
-                customerId={document?.customer_id ?? customer?.id}
-                currency={currencyCode}
-                rate={Number(rate)}
-                references={references}
-                change={setReferences}
-                disabled={disabled}
-              />
-              <InvoiceMockDeposits
-                rows={supplement.deposits}
-                change={(rows) =>
-                  setSupplement((previous) => ({ ...previous, deposits: rows }))
-                }
-                rate={Number(rate)}
-                currency={currencyCode}
-                maxAmount={
-                  totals.total -
-                  applied -
-                  supplement.deposits.reduce((sum, row) => sum + row.amount, 0)
-                }
-                disabled={disabled || (!document && !customer)}
-              />
-            </div>
-          </TabsContent>
-          <TabsContent value="receipt" className="mt-3 min-w-0">
-            <p className="text-muted-foreground text-xs">
-              {t("receiptAfterSave")}
-            </p>
-          </TabsContent>
-          <TabsContent value="journal" className="mt-3 min-w-0">
-            <InvoiceJournal
-              document={{
-                id: document?.id ?? "new",
-                doc_no: document?.doc_no ?? "",
-                doc_type: document?.doc_type ?? "invoice",
-                doc_status: "draft",
-                doc_date: date,
-                due_date: due,
-                customer_id: document?.customer_id ?? customer?.id ?? "",
-                customer_code: document?.customer_code ?? customer?.code ?? "",
-                customer_name: document?.customer_name ?? customer?.name ?? "",
-                currency_code: currencyCode,
-                exchange_rate: Number(rate || 0),
-                net_amount: totals.net,
-                vat_amount: totals.vat,
-                total_amount: totals.total,
-                outstanding_amount: totals.total - applied,
-                tb_ar_invoice_detail: lines.map((line) => ({
-                  ...line,
-                  total_amount: arLineAmounts(line).total,
-                  tb_ar_invoice_detail_dimension: line.dimensions,
-                })),
-              }}
+          </section>
+        </TabsContent>
+        <TabsContent value="tax" className="mt-3 min-w-0">
+          <InvoiceTaxEntityFields
+            value={supplement.taxEntity}
+            required={taxInvoice}
+            change={
+              disabled
+                ? undefined
+                : (taxEntity) => {
+                    setTaxEntityEdited(true);
+                    setSupplement((previous) => ({ ...previous, taxEntity }));
+                  }
+            }
+          />
+          <div className="mt-3">
+            <ArInvoiceTaxLines
+              lines={lines}
+              exchangeRate={Number(rate || 0)}
+              baseCurrency={defaultCurrencyCode}
             />
-          </TabsContent>
-        </Tabs>
-        {error && (
-          <p role="alert" className="text-destructive text-xs">
-            {error}
+          </div>
+        </TabsContent>
+        <TabsContent value="references" className="mt-3 min-w-0">
+          <div className="space-y-4">
+            <ArInvoiceReferences
+              customerId={document?.customer_id ?? customer?.id}
+              currency={currencyCode}
+              rate={Number(rate)}
+              references={references}
+              change={setReferences}
+              disabled={disabled}
+            />
+            <InvoiceMockDeposits
+              rows={supplement.deposits}
+              change={(rows) =>
+                setSupplement((previous) => ({ ...previous, deposits: rows }))
+              }
+              rate={Number(rate)}
+              currency={currencyCode}
+              maxAmount={
+                totals.total -
+                applied -
+                supplement.deposits.reduce((sum, row) => sum + row.amount, 0)
+              }
+              disabled={disabled || (!document && !customer)}
+            />
+          </div>
+        </TabsContent>
+        <TabsContent value="receipt" className="mt-3 min-w-0">
+          <p className="text-muted-foreground text-xs">
+            {t("receiptAfterSave")}
           </p>
-        )}
-        <SummaryFooterBar
-          hasRecord
-          items={[
-            {
-              key: "subtotal",
-              label: t("subtotal"),
-              value: money(totals.subtotal),
-            },
-            {
-              key: "discount",
-              label: t("discount"),
-              value: money(totals.discount),
-            },
-            { key: "net", label: t("net"), value: money(totals.net) },
-            { key: "vat", label: t("tax1Amount"), value: money(totals.vat) },
-            { key: "tax2", label: t("tax2Amount"), value: money(totals.tax2) },
-            {
-              key: "total",
-              label: t("total"),
-              value: money(totals.total),
-              suffix: currencyCode,
-              emphasis: true,
-            },
-            {
-              key: "unpaid",
-              label: t("outstanding"),
-              value: money(totals.total - applied),
-              suffix: currencyCode,
-            },
-            {
-              key: "base",
-              label: t("baseTotal"),
-              value: money(
-                lines.reduce(
-                  (sum, line) => sum + arLineBaseTotal(line, Number(rate || 0)),
-                  0,
-                ),
+        </TabsContent>
+        <TabsContent value="journal" className="mt-3 min-w-0">
+          <InvoiceJournal
+            document={{
+              id: document?.id ?? "new",
+              doc_no: document?.doc_no ?? "",
+              doc_type: document?.doc_type ?? "invoice",
+              doc_status: "draft",
+              doc_date: date,
+              due_date: due,
+              customer_id: document?.customer_id ?? customer?.id ?? "",
+              customer_code: document?.customer_code ?? customer?.code ?? "",
+              customer_name: document?.customer_name ?? customer?.name ?? "",
+              currency_code: currencyCode,
+              exchange_rate: Number(rate || 0),
+              net_amount: totals.net,
+              vat_amount: totals.vat,
+              total_amount: totals.total,
+              outstanding_amount: totals.total - applied,
+              tb_ar_invoice_detail: lines.map((line) => ({
+                ...line,
+                total_amount: arLineAmounts(line).total,
+                tb_ar_invoice_detail_dimension: line.dimensions,
+              })),
+            }}
+          />
+        </TabsContent>
+      </Tabs>
+      {error && (
+        <p role="alert" className="text-destructive text-xs">
+          {error}
+        </p>
+      )}
+      <SummaryFooterBar
+        hasRecord
+        items={[
+          {
+            key: "subtotal",
+            label: t("subtotal"),
+            value: money(totals.subtotal),
+          },
+          {
+            key: "discount",
+            label: t("discount"),
+            value: money(totals.discount),
+          },
+          { key: "net", label: t("net"), value: money(totals.net) },
+          { key: "vat", label: t("tax1Amount"), value: money(totals.vat) },
+          { key: "tax2", label: t("tax2Amount"), value: money(totals.tax2) },
+          {
+            key: "total",
+            label: t("total"),
+            value: money(totals.total),
+            suffix: currencyCode,
+            emphasis: true,
+          },
+          {
+            key: "unpaid",
+            label: t("outstanding"),
+            value: money(totals.total - applied),
+            suffix: currencyCode,
+          },
+          {
+            key: "base",
+            label: t("baseTotal"),
+            value: money(
+              lines.reduce(
+                (sum, line) => sum + arLineBaseTotal(line, Number(rate || 0)),
+                0,
               ),
-              suffix: defaultCurrencyCode,
-            },
-          ]}
-        />
+            ),
+            suffix: defaultCurrencyCode,
+          },
+        ]}
+      />
       {editor && (
         <ArInvoiceLineDialog
           key={editor.id}
