@@ -14,6 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useIsBaseCurrency } from "@/hooks/use-is-base-currency";
 import { useProfile } from "@/hooks/use-profile";
 import { addDays, formatDate, isoToDateInput } from "@/lib/date-utils";
 import type {
@@ -65,11 +66,11 @@ export function InvoiceHeader({
 }) {
   const t = useTranslations("accounting.accountsPayable.invoice");
   const ui = useTranslations("accounting.accountsPayable.ui");
-  const { dateFormat, defaultCurrencyCode } = useProfile();
+  const { dateFormat } = useProfile();
   const tfl = useTranslations("field");
-  // สกุลเงินหลักของ BU → เรตล็อกเป็น 1 (flag ชัด ๆ ไม่ผูกกับ editable) · ฟอร์มนี้เก็บสกุลเงินเป็น code
-  const isBase =
-    !!defaultCurrencyCode && form.currency_code === defaultCurrencyCode;
+  // สกุลเงินหลักของ BU → เรตล็อกเป็น 1 (flag ชัด ๆ ไม่ผูกกับ editable) · ตัดสินจาก currency_id (ไม่ใช้ code สำรอง THB)
+  const isBaseCurrency = useIsBaseCurrency();
+  const isBase = isBaseCurrency(form.currency_id);
   const exchangeRate = form.exchange_rate;
   // ครอบทั้งการเปลี่ยนสกุลเงินและใบเก่าที่เก็บเรต ≠ 1 · โหมดดูไม่แก้ค่า
   useEffect(() => {
