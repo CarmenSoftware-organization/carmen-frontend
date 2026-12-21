@@ -1,9 +1,12 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import { useTranslations } from "use-intl";
+import { ArrowDown, ArrowUp } from "lucide-react";
 import {
   type ColumnDef,
+  type OnChangeFn,
   type PaginationState,
+  type SortingState,
   getCoreRowModel,
   useReactTable,
 } from "@tanstack/react-table";
@@ -13,9 +16,16 @@ import {
 } from "@/components/ui/data-grid/data-grid";
 import { DataGridTable } from "@/components/ui/data-grid/data-grid-table";
 import { DataGridPagination } from "@/components/ui/data-grid/data-grid-pagination";
+import { DataGridColumnHeader } from "@/components/ui/data-grid/data-grid-column-header";
 import { indexColumn } from "@/components/ui/data-grid/columns";
 import { CompactSection } from "@/components/share/compact-section";
 import { StatusChip } from "@/components/ui/status-chip";
+import { Button } from "@/components/ui/button";
+import { MultiSelectFilter } from "@/components/ui/multi-select-filter";
+import {
+  DateRangePicker,
+  type DateRange,
+} from "@/components/ui/date-range-picker";
 import EmptyComponent from "@/components/empty-component";
 import { useElementWidth } from "@/hooks/use-element-width";
 import { useProfile } from "@/hooks/use-profile";
@@ -24,7 +34,11 @@ import {
   useQuantityFormatter,
 } from "@/hooks/use-number-formatter";
 import { formatDate } from "@/lib/date-utils";
-import type { ProductHistoryRow } from "@/types/product-history";
+import {
+  PRODUCT_HISTORY_DOC_TYPES,
+  type ProductHistoryDocType,
+  type ProductHistoryRow,
+} from "@/types/product-history";
 import {
   ROW_CARDS_BELOW,
   RowCard,
@@ -32,10 +46,14 @@ import {
   RowCards,
 } from "./pd-row-cards";
 import { productHistoryHref } from "./product-history-link";
+import { toHistoryRange } from "./product-history-range";
 import { useProductHistory } from "./use-product-history";
 
 /** หน้าละ 10 แถว — รุ่นแรกยังไม่ให้เลือกขนาดหน้า */
 const PAGE_SIZE = 10;
+/** ค่าเริ่มต้น: วันที่เอกสารใหม่ไปเก่า (ตรงกับ default ของ backend) */
+const NEWEST_FIRST: SortingState = [{ id: "doc_date", desc: true }];
+const NO_RANGE: DateRange = { from: "", to: "" };
 /** ผลรวม size ของทุกคอลัมน์ (ดูที่ `fixedColumns`) */
 const FIXED_COLUMNS_MIN_WIDTH = 1108;
 
@@ -47,6 +65,10 @@ interface PdTabHistoryProps {
  * แท็บ History ของหน้าสินค้า — เอกสารทุกใบที่ใช้สินค้านี้ (PR, PO, GRN, CN, SR,
  * Stock In/Out, EOP-IN/OUT, Price List) หนึ่งแถวต่อบรรทัดสินค้า ใหม่ไปเก่า
  * แบ่งหน้าฝั่ง server หน้าละ 10 แถว เลขที่เอกสารกดแล้วเปิดใบนั้น
+ *
+ * หัว section มีตัวกรองชนิดเอกสาร (เลือกได้หลายชนิด) กับช่วงวันที่ · กดหัวคอลัมน์ Date
+ * สลับใหม่ไปเก่า / เก่าไปใหม่ (ตอนเป็นการ์ดไม่มีหัวคอลัมน์ ใช้ปุ่มข้างตัวกรองแทน)
+ * ทั้งหมดกรอง/เรียงฝั่ง server และพากลับไปหน้า 1 ทุกครั้งที่เปลี่ยน
  *
  * ชนิดเอกสารที่ผู้ใช้ไม่มีสิทธิ์ดู backend ตัดออกให้แล้ว · ราคา PR/PO ที่ workflow
  * ซ่อนจากผู้ใช้มาเป็น null แสดงเป็น "—" เหมือนเอกสารที่ไม่มีราคา (SR)
@@ -68,12 +90,31 @@ export function PdTabHistory({ productId }: PdTabHistoryProps) {
     pageIndex: 0,
     pageSize: PAGE_SIZE,
   });
+  const [docTypes, setDocTypes] = useState("");
+  const [range, setRange] = useState<DateRange>(NO_RANGE);
+  const [sorting, setSorting] = useState<SortingState>(NEWEST_FIRST);
+  const toFirstPage = () => setPagination((p) => ({ ...p, pageIndex: 0 }));
+  const isNewestFirst = sorting[0]?.desc ?? true;
+  // หัวคอลัมน์กลางวน asc → desc → ล้าง · แท็บนี้มีแค่สองทิศ: ถูกล้าง = สลับจากทิศเดิม
+  const onSortingChange: OnChangeFn<SortingState> = (updater) => {
+    const next = typeof updater === "function" ? updater(sorting) : updater;
+    const desc = next[0] ? next[0].desc : !isNewestFirst;
+    setSorting([{ id: "doc_date", desc }]);
+    toFirstPage();
+  };
+
   const page = pagination.pageIndex + 1;
-  const { data, isLoading, isError } = useProductHistory(
-    productId,
+  const pickedTypes = docTypes
+    ? (docTypes.split(",") as ProductHistoryDocType[])
+    : [];
+  const isFiltered = pickedTypes.length > 0 || !!range.from;
+  const { data, isLoading, isError } = useProductHistory(productId, {
     page,
-    pagination.pageSize,
-  );
+    perpage: pagination.pageSize,
+    docTypes: pickedTypes,
+    ...toHistoryRange(range),
+    sort: isNewestFirst ? "desc" : "asc",
+  });
   // TanStack ต้องได้ reference ที่นิ่ง — `data?.data ?? []` สร้าง array ใหม่ทุก render
   const rows = useMemo(() => data?.data ?? [], [data]);
   const total = data?.paginate?.total ?? 0;
@@ -116,8 +157,13 @@ export function PdTabHistory({ productId }: PdTabHistoryProps) {
     () => [
       indexColumn<ProductHistoryRow>({ page, perpage: PAGE_SIZE }),
       {
+        // accessorKey: TanStack ให้ sort ได้เฉพาะคอลัมน์ที่มี accessor · เรียงจริงที่ server
         id: "doc_date",
-        header: tfl("date"),
+        accessorKey: "doc_date",
+        enableSorting: true,
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title={tfl("date")} />
+        ),
         size: 104,
         cell: ({ row }) => dateLabel(row.original),
         meta: { cellClassName: "tabular-nums whitespace-nowrap" },
@@ -198,19 +244,72 @@ export function PdTabHistory({ productId }: PdTabHistoryProps) {
     getCoreRowModel: getCoreRowModel(),
     getRowId: (row) => row.line_id,
     manualPagination: true,
+    manualSorting: true,
     pageCount: Math.max(1, Math.ceil(total / PAGE_SIZE)),
-    state: { pagination },
+    state: { pagination, sorting },
     onPaginationChange: setPagination,
+    onSortingChange,
   });
 
-  const empty = (
-    <EmptyComponent
-      title={isError ? t("history.loadError") : t("history.empty")}
-    />
+  let emptyTitle = t("history.empty");
+  if (isError) emptyTitle = t("history.loadError");
+  else if (isFiltered) emptyTitle = t("history.emptyFiltered");
+  const empty = <EmptyComponent title={emptyTitle} />;
+
+  const typeOptions = PRODUCT_HISTORY_DOC_TYPES.map((value) => ({
+    value,
+    label: t(`history.docType.${value}`),
+  }));
+  const filters = (
+    <div className="flex flex-wrap items-center gap-2">
+      <MultiSelectFilter
+        value={docTypes}
+        onChange={(value) => {
+          setDocTypes(value);
+          toFirstPage();
+        }}
+        options={typeOptions}
+        placeholder={t("history.allTypes")}
+        className="w-40"
+      />
+      <DateRangePicker
+        value={range}
+        onValueChange={(value) => {
+          setRange(value);
+          toFirstPage();
+        }}
+        placeholder={t("history.allDates")}
+        numberOfMonths={asCards ? 1 : 2}
+        className="w-56 text-xs"
+      />
+      {asCards && (
+        // การ์ดไม่มีหัวคอลัมน์ Date ให้กด — ทางสลับทิศอีกทาง (กติกา: ของที่ซ่อนต้องเข้าถึงได้)
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="text-xs font-normal"
+          onClick={() => onSortingChange([])}
+        >
+          {isNewestFirst ? (
+            <ArrowDown className="size-3.5" aria-hidden="true" />
+          ) : (
+            <ArrowUp className="size-3.5" aria-hidden="true" />
+          )}
+          {isNewestFirst ? t("history.newestFirst") : t("history.oldestFirst")}
+        </Button>
+      )}
+    </div>
   );
 
   return (
-    <CompactSection first frameless title={t("history.title")} count={total}>
+    <CompactSection
+      first
+      frameless
+      title={t("history.title")}
+      count={total}
+      action={filters}
+    >
       <div ref={setGridBox}>
         <DataGrid
           table={table}

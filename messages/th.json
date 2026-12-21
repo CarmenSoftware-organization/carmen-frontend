@@ -7576,6 +7576,11 @@
         "title": "ประวัติเอกสาร",
         "empty": "ยังไม่มีเอกสารที่ใช้สินค้านี้",
         "loadError": "โหลดประวัติเอกสารไม่สำเร็จ",
+        "emptyFiltered": "ไม่มีเอกสารที่ตรงกับตัวกรอง",
+        "allTypes": "ทุกประเภทเอกสาร",
+        "allDates": "ทุกวันที่",
+        "newestFirst": "ใหม่ไปเก่า",
+        "oldestFirst": "เก่าไปใหม่",
         "docType": {
           "purchase_request": "PR",
           "purchase_order": "PO",
