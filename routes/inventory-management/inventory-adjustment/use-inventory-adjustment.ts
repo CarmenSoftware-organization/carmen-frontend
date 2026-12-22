@@ -13,6 +13,7 @@ import type {
 } from "@/types/inventory-adjustment";
 import type { PaginatedResponse, ParamsDto } from "@/types/params";
 import { CACHE_DYNAMIC } from "@/lib/cache-config";
+import { ApiError } from "@/lib/api-error";
 
 function getEndpoint(type: InventoryAdjustmentType) {
   return type === "stock-in" ? API_ENDPOINTS.STOCK_IN : API_ENDPOINTS.STOCK_OUT;
@@ -72,7 +73,8 @@ export function useInventoryAdjustmentById(
 
       const endpoint = getEndpoint(type);
       const res = await httpClient.get(`${endpoint(buCode)}/${id}`);
-      if (!res.ok) throw new Error("Failed to fetch inventory adjustment");
+      if (!res.ok)
+        throw await ApiError.from(res, "Failed to fetch inventory adjustment");
 
       const json = await res.json();
       return { ...json.data, type };
