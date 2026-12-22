@@ -2,8 +2,8 @@
 
 CARMEN BLUE — ERP for hospitality supply chain. **Vite + React Router 7 SPA**, fully
 migrated from the legacy Next.js app (that repo has since been removed)
-and built for static hosting on **S3 + CloudFront** (no server runtime; the browser talks
-to the backend directly).
+and built for static hosting. Production runs on **GCP: Cloud Storage + Cloud CDN** (no
+server runtime; the browser talks to the backend directly).
 
 **Migration status: complete** — 162 lazy routes across every section:
 
@@ -71,16 +71,14 @@ account.
 | `bun run gen:license-fixture` | Regenerate `constant/__fixtures__/license-catalog.ts` from a backend checkout (needs `BACKEND_REPO`) |
 | `bun run gen:route-map [--check]` | Regenerate the URL→file tables in `docs/modules/README.md` from `routes/router.tsx`; `--check` fails instead of writing |
 
-The `build:*` variants only affect `bun run preview` locally — S3/GCS/Docker each supply
+The `build:*` variants only affect `bun run preview` locally — GCS and Docker each supply
 their own `config.json` at deploy/run time, and Vercel runs a bare `bun run build`.
 
 Deploy scripts (details in [docs/deploy.md](docs/deploy.md)):
 
 ```bash
-scripts/deploy-s3.sh <bucket> <cloudfront-id>       # S3 + CloudFront
 scripts/deploy-gcs.sh <bucket> [url-map]            # GCS + Cloud CDN
 scripts/deploy-docker.sh [tag] [registry]           # Docker image (nginx + /api proxy)
-scripts/cloudfront-security-headers.sh <dist-id> public/config.<env>.json   # once per distribution
 scripts/setup-gcs-cdn.sh                            # GCS CDN + security headers (idempotent)
 ```
 
@@ -149,23 +147,25 @@ How to get a change in (setup, gate, commit format, PR checklist):
 
 ## Deploying
 
-Four supported targets — step-by-step in [docs/deploy.md](docs/deploy.md):
+**Production is GCP.** Cloud Build (`.cloudbuild/build.yaml` + `deploy.yaml`) builds from the
+`prod` branch, and the deploy waits for a manual approval. AWS is not used.
+
+Supported targets — step-by-step in [docs/deploy.md](docs/deploy.md):
 
 | Target | Model | Backend CORS needed? |
 |---|---|---|
-| **AWS S3 + CloudFront** | private bucket + OAC, 403/404 → `/index.html` fallback | yes |
-| **GCS (+ Cloud CDN)** | bucket website fallback or LB backend bucket | yes |
+| **GCS + Cloud CDN (production)** | bucket website fallback or LB backend bucket | yes |
 | **Docker** | nginx serves `dist/` and **proxies `/api/*` to the backend itself** | **no** |
 | **Vercel** | `vercel --prod` from a machine that has `public/config.prod.json` | yes |
 
-For the static-CDN targets the per-environment `config.json` lives on the bucket; the
+For the GCS target the per-environment `config.json` lives on the bucket; the
 Docker image renders it from env (`BACKEND_URL`, `X_APP_ID`, `WS_URL`) at container start;
 Vercel uploads the local folder (config file included), so its `APP_CONFIG_JSON`
 fallback has never actually been exercised. **Git-triggered Vercel deploys do not work
 on this repo** — every webhook deployment has come back `CANCELED` before the build
 starts (as of 2026-09-08); `vercel --prod` from a developer machine is the only path.
 
-> CORS (S3/GCS only): allow the CDN origin, headers `Authorization`, `Content-Type`,
+> CORS (GCS and Vercel): allow the CDN origin, headers `Authorization`, `Content-Type`,
 > `x-app-id`. Dev never needs CORS thanks to the Vite proxy.
 
 ## Testing
