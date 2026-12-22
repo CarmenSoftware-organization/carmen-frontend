@@ -35,6 +35,9 @@ import { useExportErrorToast } from "@/hooks/use-export-error-toast";
 import { ListPageShell } from "@/components/share/list-page-shell";
 import { listGridMaxH } from "@/components/share/list-grid-max-h";
 import { DocumentListActions } from "@/components/share/document-list-actions";
+import { useCan } from "@/hooks/use-can";
+import { PERMISSIONS } from "@/constant/permissions";
+import { dispatchPermissionDenied } from "@/components/permission-denied-dialog";
 import { rowNumber } from "@/lib/row-number";
 import { WORKFLOW_TYPE } from "@/types/workflows";
 
@@ -48,6 +51,11 @@ export default function PrtComponent() {
   const tfl = useTranslations("field");
   const tt = useTranslations("toast");
   const navigate = useNavigate();
+  // ไม่มีสิทธิ์ create → ปุ่ม Add จาง + กดแล้วเด้ง dialog ไม่มีสิทธิ์ (แนวเดียวกับ ConfigListTemplate)
+  const { can } = useCan();
+  const createPermission =
+    PERMISSIONS.procurement.purchase_request_template.create;
+  const canCreate = can(createPermission);
   const [deleteTarget, setDeleteTarget] =
     useState<PurchaseRequestTemplate | null>(null);
   const [displayMode, setDisplayMode] = useState<"list" | "grid">("list");
@@ -197,12 +205,15 @@ export default function PrtComponent() {
           onExport={handleExport}
           isExporting={isExporting}
           onAdd={() =>
-            navigate(
-              "/procurement/purchase-request-template/new",
-              listReturnState(),
-            )
+            canCreate
+              ? navigate(
+                  "/procurement/purchase-request-template/new",
+                  listReturnState(),
+                )
+              : dispatchPermissionDenied(createPermission)
           }
           addLabel={t("add")}
+          addDisabled={!canCreate}
         />
       }
       toolbar={

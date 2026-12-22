@@ -30,6 +30,9 @@ import { useCnTable } from "./use-cn-table";
 import CnCardList from "./cn-card-list";
 import EmptyComponent from "@/components/empty-component";
 import { DocumentListActions } from "@/components/share/document-list-actions";
+import { useCan } from "@/hooks/use-can";
+import { PERMISSIONS } from "@/constant/permissions";
+import { dispatchPermissionDenied } from "@/components/permission-denied-dialog";
 import { useListFilters } from "@/hooks/use-list-filters";
 import { ListToolbar } from "@/components/list-filter/list-toolbar";
 import { SaveViewDialog } from "@/components/list-filter/save-view-dialog";
@@ -45,6 +48,10 @@ export default function CnComponent() {
   const tfl = useTranslations("field");
   const tt = useTranslations("toast");
   const navigate = useNavigate();
+  // ไม่มีสิทธิ์ create → ปุ่ม Add จาง + กดแล้วเด้ง dialog ไม่มีสิทธิ์ (แนวเดียวกับ ConfigListTemplate)
+  const { can } = useCan();
+  const createPermission = PERMISSIONS.procurement.credit_note.create;
+  const canCreate = can(createPermission);
   const [deleteTarget, setDeleteTarget] = useState<CreditNote | null>(null);
   const [displayMode, setDisplayMode] = useState<"list" | "grid">("list");
   const [saveViewDialogOpen, setSaveViewDialogOpen] = useState(false);
@@ -123,9 +130,12 @@ export default function CnComponent() {
           onExport={handleExport}
           isExporting={isExporting}
           onAdd={() =>
-            navigate("/procurement/credit-note/new", listReturnState())
+            canCreate
+              ? navigate("/procurement/credit-note/new", listReturnState())
+              : dispatchPermissionDenied(createPermission)
           }
           addLabel={t("add")}
+          addDisabled={!canCreate}
         />
       }
       toolbar={

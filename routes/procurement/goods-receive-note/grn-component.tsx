@@ -33,6 +33,9 @@ import GrnCardList from "./grn-card-list";
 import { GrnInvoiceFilter } from "./grn-invoice-filter";
 import EmptyComponent from "@/components/empty-component";
 import { DocumentListActions } from "@/components/share/document-list-actions";
+import { useCan } from "@/hooks/use-can";
+import { PERMISSIONS } from "@/constant/permissions";
+import { dispatchPermissionDenied } from "@/components/permission-denied-dialog";
 import { GrnCreateDialog } from "./grn-create-dialog";
 import { useListFilters } from "@/hooks/use-list-filters";
 import { ListToolbar } from "@/components/list-filter/list-toolbar";
@@ -52,6 +55,10 @@ export default function GrnComponent() {
   const tfl = useTranslations("field");
   const tt = useTranslations("toast");
   const navigate = useNavigate();
+  // ไม่มีสิทธิ์ create → ปุ่ม Add จาง + กดแล้วเด้ง dialog ไม่มีสิทธิ์ (แนวเดียวกับ ConfigListTemplate)
+  const { can } = useCan();
+  const createPermission = PERMISSIONS.procurement.goods_received_note.create;
+  const canCreate = can(createPermission);
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<GoodsReceiveNote | null>(
     null,
@@ -277,8 +284,13 @@ export default function GrnComponent() {
         <DocumentListActions
           onExport={handleExport}
           isExporting={isExporting}
-          onAdd={() => setShowCreateDialog(true)}
+          onAdd={() =>
+            canCreate
+              ? setShowCreateDialog(true)
+              : dispatchPermissionDenied(createPermission)
+          }
           addLabel={t("add")}
+          addDisabled={!canCreate}
         />
       }
       toolbar={
