@@ -27,6 +27,14 @@ import {
 } from "@/hooks/use-item-group";
 import { NODE_TYPE, type CategoryNode } from "@/types/category";
 import { cn } from "@/lib/utils";
+import { useCan } from "@/hooks/use-can";
+import { dispatchPermissionDenied } from "@/components/permission-denied-dialog";
+import type { Permission } from "@/constant/permissions";
+import {
+  addPermission,
+  deletePermission,
+  editPermission,
+} from "./category-permissions";
 import { useCategoryTree } from "./use-category-tree";
 import { useCategoryDialog } from "./use-category-dialog";
 import { CategoryDialog } from "./category-dialog";
@@ -203,6 +211,26 @@ export default function CategoryComponent() {
     handleAdd,
   } = useCategoryDialog({ categoryData, onSubmit: () => {} });
 
+  // ทุกทางเข้าของ เพิ่ม/แก้ไข/ลบ (ปุ่มหัวหน้า · ปุ่มบนแถว · ปุ่มในแผงรายละเอียด) ผ่านสามตัวนี้
+  // ไม่มีสิทธิ์ = เด้ง dialog "ไม่มีสิทธิ์" แทนการเปิดฟอร์ม/หน้าต่างยืนยัน — คีย์ตามชั้นของแถว
+  // (category-permissions) เดิมไม่เช็คเลย คนที่มีแค่ view เปิดฟอร์มแล้วไปตายที่ 403 ของ API
+  const { can } = useCan();
+  const allowed = (permission: Permission) => {
+    if (can(permission)) return true;
+    dispatchPermissionDenied(permission);
+    return false;
+  };
+  const guardedAdd = (parent?: CategoryNode) => {
+    if (allowed(addPermission(parent))) handleAdd(parent);
+  };
+  const guardedEdit = (node: CategoryNode) => {
+    if (allowed(editPermission(node))) handleEdit(node);
+  };
+  const guardedDelete = (node: CategoryNode | null) => {
+    if (!node) return setDeleteTarget(null);
+    if (allowed(deletePermission(node))) setDeleteTarget(node);
+  };
+
   // account_codes มาจาก GET รายตัวเท่านั้น (list ไม่ส่ง) — โหลดของ node ที่แก้
   // และของบรรพบุรุษ (ใช้ทำ placeholder "สืบทอดจาก…") แล้วเติมกลับเข้า node
   const grandParentNode =
@@ -344,7 +372,8 @@ export default function CategoryComponent() {
       description={t("desc")}
       actions={
         <DocumentListActions
-          onAdd={() => handleAdd()}
+          onAdd={() => guardedAdd()}
+          addDisabled={!can(addPermission())}
           addLabel={t("add")}
           hideExportPrint
           extraActions={
@@ -449,9 +478,9 @@ export default function CategoryComponent() {
               filteredData={filteredData}
               expanded={search ? searchExpanded : expanded}
               toggleExpand={toggleExpand}
-              onEdit={handleEdit}
-              onAdd={handleAdd}
-              onDelete={setDeleteTarget}
+              onEdit={guardedEdit}
+              onAdd={guardedAdd}
+              onDelete={guardedDelete}
               search={search}
               selectedId={selectedId}
               onSelect={setSelectedId}
@@ -466,9 +495,9 @@ export default function CategoryComponent() {
             stats={stats}
             scrollClassName={TREE_SCROLL_HEIGHT}
             onSelect={selectFromPanel}
-            onAdd={handleAdd}
-            onEdit={handleEdit}
-            onDelete={setDeleteTarget}
+            onAdd={guardedAdd}
+            onEdit={guardedEdit}
+            onDelete={guardedDelete}
           />
         )}
       </div>

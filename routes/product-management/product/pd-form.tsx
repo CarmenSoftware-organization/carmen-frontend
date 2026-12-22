@@ -22,6 +22,8 @@ import {
 import { DeleteDialog } from "@/components/ui/delete-dialog";
 import { DiscardDialog } from "@/components/ui/discard-dialog";
 import { useEntityForm } from "@/hooks/use-entity-form";
+import { useCan } from "@/hooks/use-can";
+import { PERMISSIONS } from "@/constant/permissions";
 import {
   buildItemChanges,
   scrollToFirstInvalidField,
@@ -343,6 +345,12 @@ export function ProductForm({ product }: ProductFormProps) {
   const { form, isAdd, isEdit, isDisabled } = f;
 
   const [tab, setTab] = useState<string>("general");
+  // แท็บใบรับรองสิ่งแวดล้อมยิง API ของตัวเอง (product-eco-labels) ซึ่งตรวจคีย์ eco_label
+  // แยกจากคีย์ของสินค้า — ไม่มีสิทธิ์ดู = ไม่มีแท็บ (เดิมแท็บขึ้นแล้วว่างเพราะ API ตอบ 403
+  // อ่านเหมือนสินค้านี้ไม่มีใบรับรอง) และตัวนับบนแท็บก็ไม่ยิง request ที่รู้ว่าโดนปฏิเสธ
+  const { can } = useCan();
+  const showEcoTab =
+    !!product?.id && can(PERMISSIONS.product_management.eco_label.view);
 
   const fieldErrors = form.formState.errors;
   const hasGeneralError = hasErrorInTab(fieldErrors, "general");
@@ -469,7 +477,7 @@ export function ProductForm({ product }: ProductFormProps) {
                 <TabArrayCount form={form} name="locations" />
                 {hasLocationsError && <TabErrorDot />}
               </TabsTrigger>
-              {product?.id && (
+              {showEcoTab && (
                 <TabsTrigger value="eco-labels">
                   {t("tabEcoLabels")}
                   <TabEcoLabelCount productId={product.id} />
@@ -509,7 +517,7 @@ export function ProductForm({ product }: ProductFormProps) {
           <TabsContent value="locations">
             <PdTabLocations form={form} isDisabled={isDisabled} />
           </TabsContent>
-          {product?.id && (
+          {showEcoTab && (
             <TabsContent value="eco-labels">
               <PdTabEco productId={product.id} readOnly={isDisabled} />
             </TabsContent>

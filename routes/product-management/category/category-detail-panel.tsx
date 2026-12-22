@@ -6,7 +6,14 @@ import { SettingField } from "@/components/share/setting-field";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { useCan } from "@/hooks/use-can";
+import { cn } from "@/lib/utils";
 import { NODE_TYPE, type CategoryNode } from "@/types/category";
+import {
+  addPermission,
+  deletePermission,
+  editPermission,
+} from "./category-permissions";
 import { useNodeAccountCodes } from "./use-node-account-codes";
 
 interface Stats {
@@ -64,6 +71,12 @@ export function CategoryDetailPanel({
   // account_codes มาจาก GET รายตัวเท่านั้น — โหลดของแถวที่เลือก (แผงไม่ mount = ไม่ยิง)
   const accounts = useNodeAccountCodes(node);
   const parent = ancestors.at(-1);
+  // ปุ่มที่ไม่มีสิทธิ์: จาง + aria-disabled แต่ยังกดได้ — หน้า (category-component)
+  // เป็นคนเด้ง dialog "ไม่มีสิทธิ์" คู่กับปุ่มชุดเดียวกันบนแถวของต้นไม้ (tree-node)
+  const { can } = useCan();
+  const addDenied = !!node && !can(addPermission(node));
+  const editDenied = !!node && !can(editPermission(node));
+  const deleteDenied = !!node && !can(deletePermission(node));
 
   return (
     <div className="bg-card flex min-w-0 flex-col rounded-xl border">
@@ -128,6 +141,8 @@ export function CategoryDetailPanel({
                       onClick={() => onAdd(node)}
                       title={t("addChild")}
                       aria-label={t("addChild")}
+                      aria-disabled={addDenied || undefined}
+                      className={cn(addDenied && "opacity-50")}
                     >
                       <Plus />
                     </Button>
@@ -144,10 +159,14 @@ export function CategoryDetailPanel({
                   <Button
                     size="icon-sm"
                     variant="ghost"
-                    className="hover:text-destructive"
+                    className={cn(
+                      "hover:text-destructive",
+                      deleteDenied && "opacity-50",
+                    )}
                     onClick={() => onDelete(node)}
                     title={tc("delete")}
                     aria-label={tc("delete")}
+                    aria-disabled={deleteDenied || undefined}
                   >
                     <Trash2 />
                   </Button>
@@ -155,6 +174,8 @@ export function CategoryDetailPanel({
                     size="sm"
                     variant="outline"
                     onClick={() => onEdit(node)}
+                    aria-disabled={editDenied || undefined}
+                    className={cn(editDenied && "opacity-50")}
                   >
                     <Pencil />
                     {tc("edit")}

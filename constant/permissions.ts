@@ -59,8 +59,19 @@ export const PERMISSIONS = {
     view: "product_management.view",
     product: crud("product_management.product"),
     category: crud("product_management.category"),
+    /**
+     * แถวชั้น 2 / 3 ของหน้า /product-management/category — หน้าเดียวกัน แต่ API
+     * ตรวจคีย์แยกตามชั้น (product-sub-categories / product-item-groups)
+     */
+    sub_category: crud("product_management.sub_category"),
+    item_group: crud("product_management.item_group"),
     /** หน้า /product-management/eco ใช้ endpoint product-master-eco-labels */
     master_eco_label: crud("product_management.master_eco_label"),
+    /**
+     * แท็บใบรับรองสิ่งแวดล้อมในหน้าสินค้า (endpoint product-eco-labels) —
+     * คนละคีย์กับ `master_eco_label` ที่เป็นรายการฉลากกลาง
+     */
+    eco_label: crud("product_management.eco_label"),
   },
   vendor_management: {
     view: "vendor_management.view",
