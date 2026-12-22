@@ -20,6 +20,9 @@ import { useSubCategory } from "@/hooks/use-sub-category";
 import { useItemGroup } from "@/hooks/use-item-group";
 import { useDataGridState } from "@/hooks/use-data-grid-state";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useCan } from "@/hooks/use-can";
+import { PERMISSIONS } from "@/constant/permissions";
+import { dispatchPermissionDenied } from "@/components/permission-denied-dialog";
 import { useGridPagination } from "@/hooks/use-grid-pagination";
 import { cn } from "@/lib/utils";
 import type { Product, ProductDetail } from "@/types/product";
@@ -76,6 +79,7 @@ export default function ProductComponent() {
   const [displayMode, setDisplayMode] = useState<"list" | "grid">("list");
   const [saveViewDialogOpen, setSaveViewDialogOpen] = useState(false);
   const isMobile = useIsMobile();
+  const { can } = useCan();
   const deleteProduct = useDeleteProduct();
   const { exportProduct, isExporting } = useExportProduct();
   const { params, search, setSearch, tableConfig } = useDataGridState();
@@ -212,7 +216,11 @@ export default function ProductComponent() {
 
   if (error) return <ErrorState error={error} onRetry={() => refetch()} />;
 
+  // ไม่มีสิทธิ์สร้าง: ปุ่มจาง + เด้ง dialog แทนการพาไปหน้า /new ที่บันทึกไม่ได้อยู่ดี
+  const createPermission = PERMISSIONS.product_management.product.create;
+  const canCreate = can(createPermission);
   const handleAddItem = () => {
+    if (!canCreate) return dispatchPermissionDenied(createPermission);
     navigate("/product-management/product/new", listReturnState());
   };
 
@@ -226,6 +234,7 @@ export default function ProductComponent() {
           onExport={handleExport}
           isExporting={isExporting}
           onAdd={handleAddItem}
+          addDisabled={!canCreate}
           addLabel={t("add")}
         />
       }
