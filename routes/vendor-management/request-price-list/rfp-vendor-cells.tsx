@@ -13,10 +13,18 @@ import { Button } from "@/components/ui/button";
 import { CellAction } from "@/components/ui/cell-action";
 import { DeleteDialog } from "@/components/ui/delete-dialog";
 import { cn } from "@/lib/utils";
+import { useCan } from "@/hooks/use-can";
+import { PERMISSIONS } from "@/constant/permissions";
+import { dispatchPermissionDenied } from "@/components/permission-denied-dialog";
 import { RfpSendEmailDialog } from "./rfp-send-email-dialog";
 import { NameWithSubtext } from "@/components/share/name-with-sub-text";
 
 const EMPTY = <span className={cn(CELL_SUB_CLASS, "italic")}>—</span>;
+
+// ส่งคำขอราคาให้ผู้ขายทางอีเมล = ลงมือกับใบขอราคาที่มีอยู่ → ใช้สิทธิ์ update ของใบขอราคา
+// (ใบขอราคาไม่มี action `send` ใน catalog แบบที่ PO มี) · มีแค่ view = ปุ่มจาง + กล่องไม่มีสิทธิ์
+const SEND_PERMISSION = PERMISSIONS.vendor_management.request_price_list.update;
+const denySend = () => dispatchPermissionDenied(SEND_PERMISSION);
 
 export function VendorNameCell({
   name,
@@ -151,6 +159,8 @@ export function VendorActionsCell({
   const [copied, setCopied] = useState(false);
   const [showDelete, setShowDelete] = useState(false);
   const [showEmail, setShowEmail] = useState(false);
+  const { can } = useCan();
+  const sendDenied = !can(SEND_PERMISSION);
 
   const vendorUrl = urlToken ? `${window.location.origin}/pl/${urlToken}` : "";
 
@@ -201,10 +211,14 @@ export function VendorActionsCell({
         type="button"
         variant="ghost"
         size="icon-xs"
-        onClick={() => setShowEmail(true)}
+        onClick={sendDenied ? denySend : () => setShowEmail(true)}
         title={t("vendors.emailUrl")}
         aria-label={t("vendors.emailUrl")}
-        className="text-muted-foreground hover:text-foreground rounded-lg"
+        aria-disabled={sendDenied || undefined}
+        className={cn(
+          "text-muted-foreground hover:text-foreground rounded-lg",
+          sendDenied && "opacity-50",
+        )}
       >
         <Mail />
       </Button>

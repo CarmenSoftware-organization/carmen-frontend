@@ -18,6 +18,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { CompactSection } from "@/components/share/compact-section";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { formatDate } from "@/lib/date-utils";
+import { cn } from "@/lib/utils";
+import { useCan } from "@/hooks/use-can";
+import { PERMISSIONS } from "@/constant/permissions";
+import { dispatchPermissionDenied } from "@/components/permission-denied-dialog";
 import { useElementWidth } from "@/hooks/use-element-width";
 import { useProfile } from "@/hooks/use-profile";
 import { useEntitiesByIds } from "@/hooks/use-entities-by-ids";
@@ -30,6 +34,13 @@ import {
 import type { VendorCertificate } from "@/types/vendor-certificate";
 import { VendorCertificateDialog } from "./vendor-certificate-dialog";
 import { VendorEmptySection } from "./vendor-empty-section";
+
+// ปุ่มเพิ่ม/แก้/ลบของหมวดนี้เขียนผ่าน API `vendor-certificates` ซึ่งตรวจ `vendor_certificate.*`
+// คนละคีย์กับ `vendor.update` ที่เปิดโหมดแก้ของหน้าผู้ขาย — ไม่มีสิทธิ์ = ปุ่มจาง + กล่องไม่มีสิทธิ์
+const VENDOR_CERTIFICATE = PERMISSIONS.vendor_management.vendor_certificate;
+const denyCreate = () => dispatchPermissionDenied(VENDOR_CERTIFICATE.create);
+const denyUpdate = () => dispatchPermissionDenied(VENDOR_CERTIFICATE.update);
+const denyDelete = () => dispatchPermissionDenied(VENDOR_CERTIFICATE.delete);
 
 /** ใบรับรองที่เหลืออายุไม่เกินนี้ (วัน) ขึ้นคำเตือนใต้วันหมดอายุ */
 const EXPIRY_WARN_DAYS = 60;
@@ -65,6 +76,10 @@ export function VendorCertificateSection({
   const tfl = useTranslations("field");
   const tt = useTranslations("toast");
   const { dateFormat } = useProfile();
+  const { can } = useCan();
+  const addDenied = !can(VENDOR_CERTIFICATE.create);
+  const editDenied = !can(VENDOR_CERTIFICATE.update);
+  const deleteDenied = !can(VENDOR_CERTIFICATE.delete);
 
   const { data, isLoading } = useVendorCertificates(vendorId);
   // **ต้อง memo** — `data?.data ?? []` สร้าง array ใหม่ทุก render แล้ว
@@ -204,7 +219,11 @@ export function VendorCertificateSection({
                     variant="ghost"
                     size="icon-xs"
                     aria-label={tc("edit")}
-                    onClick={() => handleEdit(row.original)}
+                    aria-disabled={editDenied || undefined}
+                    className={cn(editDenied && "opacity-50")}
+                    onClick={
+                      editDenied ? denyUpdate : () => handleEdit(row.original)
+                    }
                   >
                     <Pencil />
                   </Button>
@@ -213,7 +232,13 @@ export function VendorCertificateSection({
                     variant="ghost"
                     size="icon-xs"
                     aria-label={tc("delete")}
-                    onClick={() => setDeleteItem(row.original)}
+                    aria-disabled={deleteDenied || undefined}
+                    className={cn(deleteDenied && "opacity-50")}
+                    onClick={
+                      deleteDenied
+                        ? denyDelete
+                        : () => setDeleteItem(row.original)
+                    }
                   >
                     <Trash2 />
                   </Button>
@@ -229,7 +254,16 @@ export function VendorCertificateSection({
             } as ColumnDef<VendorCertificate>,
           ]),
     ],
-    [readOnly, dateFormat, tfl, tc, masterMap, fixedColumns],
+    [
+      readOnly,
+      dateFormat,
+      tfl,
+      tc,
+      masterMap,
+      fixedColumns,
+      editDenied,
+      deleteDenied,
+    ],
   );
 
   const table = useReactTable({
@@ -251,7 +285,9 @@ export function VendorCertificateSection({
             type="button"
             variant="secondary"
             size="sm"
-            onClick={handleAdd}
+            onClick={addDenied ? denyCreate : handleAdd}
+            aria-disabled={addDenied || undefined}
+            className={cn(addDenied && "opacity-50")}
           >
             <Plus />
             {t("addCertificate")}
@@ -267,8 +303,10 @@ export function VendorCertificateSection({
             readOnly={readOnly}
             masterMap={masterMap}
             dateFormat={dateFormat}
-            onEdit={handleEdit}
-            onDelete={setDeleteItem}
+            onEdit={editDenied ? denyUpdate : handleEdit}
+            onDelete={deleteDenied ? denyDelete : setDeleteItem}
+            editDenied={editDenied}
+            deleteDenied={deleteDenied}
           />
         ) : (
           <DataGrid
@@ -346,6 +384,8 @@ function CertificateCards({
   dateFormat,
   onEdit,
   onDelete,
+  editDenied,
+  deleteDenied,
 }: {
   readonly items: readonly VendorCertificate[];
   readonly isLoading: boolean;
@@ -354,6 +394,8 @@ function CertificateCards({
   readonly dateFormat: string;
   readonly onEdit: (item: VendorCertificate) => void;
   readonly onDelete: (item: VendorCertificate) => void;
+  readonly editDenied: boolean;
+  readonly deleteDenied: boolean;
 }) {
   const t = useTranslations("vendorManagement.vendor");
   const tc = useTranslations("common");
@@ -419,6 +461,8 @@ function CertificateCards({
                   variant="ghost"
                   size="icon-sm"
                   aria-label={tc("edit")}
+                  aria-disabled={editDenied || undefined}
+                  className={cn(editDenied && "opacity-50")}
                   onClick={() => onEdit(item)}
                 >
                   <Pencil />
@@ -428,6 +472,8 @@ function CertificateCards({
                   variant="ghost"
                   size="icon-sm"
                   aria-label={tc("delete")}
+                  aria-disabled={deleteDenied || undefined}
+                  className={cn(deleteDenied && "opacity-50")}
                   onClick={() => onDelete(item)}
                 >
                   <Trash2 />

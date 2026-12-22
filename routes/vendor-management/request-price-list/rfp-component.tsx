@@ -32,6 +32,9 @@ import { ListPageShell } from "@/components/share/list-page-shell";
 import { listGridMaxH } from "@/components/share/list-grid-max-h";
 import { DisplayModeToggle } from "@/components/share/display-mode-toggle";
 import { DocumentListActions } from "@/components/share/document-list-actions";
+import { useCan } from "@/hooks/use-can";
+import { PERMISSIONS } from "@/constant/permissions";
+import { dispatchPermissionDenied } from "@/components/permission-denied-dialog";
 import { defineEntitySource } from "@/components/filter/entity-filter-source";
 import type { PriceListTemplate } from "@/types/price-list-template";
 import { ActiveFilterBar } from "@/components/ui/active-filter-bar";
@@ -66,6 +69,15 @@ const DEFAULT_SORT = "start_date:desc";
 
 export default function RequestPriceListComponent() {
   const navigate = useNavigate();
+  // ปุ่มเพิ่ม: ไม่มีสิทธิ์สร้าง → จาง + กล่องไม่มีสิทธิ์ ตั้งแต่หน้ารายการ (ไม่พาไปหน้าใหม่ที่ปุ่มสร้างถูกกันอยู่แล้ว)
+  const { can } = useCan();
+  const createPermission =
+    PERMISSIONS.vendor_management.request_price_list.create;
+  const canCreate = can(createPermission);
+  const handleAdd = () => {
+    if (!canCreate) return dispatchPermissionDenied(createPermission);
+    navigate("/vendor-management/request-price-list/new", listReturnState());
+  };
   const t = useTranslations("vendorManagement.requestPriceList");
   const tc = useTranslations("common");
   const exportErrorToast = useExportErrorToast();
@@ -237,12 +249,8 @@ export default function RequestPriceListComponent() {
         <DocumentListActions
           onExport={handleExport}
           isExporting={isExporting}
-          onAdd={() =>
-            navigate(
-              "/vendor-management/request-price-list/new",
-              listReturnState(),
-            )
-          }
+          onAdd={handleAdd}
+          addDisabled={!canCreate}
           addLabel={t("add")}
         />
       }
