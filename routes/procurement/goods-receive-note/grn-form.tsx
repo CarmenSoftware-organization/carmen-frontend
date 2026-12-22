@@ -37,6 +37,8 @@ import {
   useDocumentLineDimensions,
 } from "@/hooks/use-document-line-dimensions";
 import { useProfile } from "@/hooks/use-profile";
+import { useCan } from "@/hooks/use-can";
+import { PERMISSIONS } from "@/constant/permissions";
 import { useServerFieldErrors } from "@/hooks/use-server-field-errors";
 import { FormPageShell } from "@/components/share/form-page-shell";
 import { GrnHeader } from "./grn-header";
@@ -56,6 +58,8 @@ export function GrnForm({ goodsReceiveNote }: GrnFormProps) {
   const [mode, setMode] = useState<FormMode>(goodsReceiveNote ? "view" : "add");
   const [tab, setTab] = useState("general");
   const isView = mode === "view";
+  const { can } = useCan();
+  const canUpdate = can(PERMISSIONS.procurement.goods_received_note.update);
 
   const isCommitted = goodsReceiveNote?.doc_status === "committed";
   const isVoid = goodsReceiveNote?.doc_status === "voided";
@@ -193,8 +197,9 @@ export function GrnForm({ goodsReceiveNote }: GrnFormProps) {
     docType: "grn",
     form,
     readOnly: isView || isCommitted,
+    // ไม่มีสิทธิ์ update ไม่พาเข้าโหมดแก้ — เห็น toast + ชิปแดงในโหมดดูแทน
     enterEdit: () => {
-      if (isView) setMode("edit");
+      if (isView && canUpdate) setMode("edit");
     },
   });
 
