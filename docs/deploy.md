@@ -1,42 +1,19 @@
 # Deploy — static SPA hosting
 
-สี่ปลายทางที่รองรับ: **AWS S3 + CloudFront** · **Google Cloud Storage (+ Cloud CDN)** ·
-**Docker (nginx)** · **Vercel** — ทุกตัวใช้โมเดลเดียวกัน: build artifact ก้อนเดียวไม่ผูก
+**Production ใช้ GCP** (Cloud Storage + Cloud CDN) โดย Cloud Build deploy จาก branch `prod`
+และต้องกด Approve · ไม่ใช้บริการ AWS (`scripts/deploy-s3.sh` และ
+`scripts/cloudfront-security-headers.sh` เป็นของเดิมที่ยังไม่ได้ลบ)
+
+สามปลายทางที่รองรับ: **Google Cloud Storage (+ Cloud CDN)** · **Docker (nginx)** ·
+**Vercel** — ทุกตัวใช้โมเดลเดียวกัน: build artifact ก้อนเดียวไม่ผูก
 environment, `config.json` ต่อ environment อยู่นอก bundle, `index.html` เป็น no-cache
 
 `bun run build:{local,dev,uat,prod}` เลือกได้ว่า `dist/config.json` จะมาจากไฟล์ไหน แต่
-**ไม่กระทบการ deploy ทั้งสองทาง** — `deploy-s3.sh` / `deploy-gcs.sh` ตัด `dist/config.json`
+**ไม่กระทบการ deploy ทั้งสองทาง** — `deploy-gcs.sh` ตัด `dist/config.json`
 ออกจาก sync และ Docker image ลบทิ้งแล้ว render ใหม่จาก env ตอนรัน สคริปต์ชุดนี้มีไว้สำหรับ
 `bun run preview` ในเครื่องเท่านั้น — **Vercel ไม่ได้ใช้สคริปต์นี้**: `vercel.json` ไม่ได้ตั้ง
 `buildCommand` จึงรัน `bun run build` เปล่า ๆ และ clone จาก git **ไม่มี `public/config*.json`
 ติดมาเลย** (gitignore) จึงต้องส่ง config ผ่าน env var `APP_CONFIG_JSON` — ดู §Vercel
-
----
-
-## AWS — S3 + CloudFront
-
-### One-time infrastructure setup
-
-1. **S3 bucket** (private, no static-website mode needed):
-   - Block all public access: ON
-2. **CloudFront distribution**:
-   - Origin: the S3 bucket via **Origin Access Control (OAC)**; update the bucket
-     policy with the generated statement.
-   - Default root object: `index.html`
-   - **Custom error responses** (SPA client-side routing):
-     - HTTP 403 → response page `/index.html`, response code 200
-     - HTTP 404 → response page `/index.html`, response code 200
-   - Viewer protocol policy: redirect HTTP → HTTPS
-3. **Per-environment `config.json`** — upload once per environment:
-   ```bash
-   aws s3 cp config.uat.json s3://<bucket>/config.json --cache-control "no-cache"
-   ```
-
-### Each release
-
-```bash
-scripts/deploy-s3.sh <bucket> <distribution-id>
-```
 
 ---
 
@@ -230,7 +207,6 @@ backend ไม่งั้นได้ 401 แล้วเด้งออกห�
 | Docker/nginx | `docker/30-render-security-headers.sh` render ตอน container start | ไม่ต้อง — อยู่ใน image แล้ว |
 | Vercel | `vercel.json` | ไม่ต้อง |
 | GCS + Cloud CDN | `scripts/setup-gcs-cdn.sh` ตั้งที่ backend bucket | รันสคริปต์ setup (รันซ้ำได้ — refresh header ให้ distribution เก่าด้วย) |
-| S3 + CloudFront | response-headers-policy | รัน `scripts/cloudfront-security-headers.sh <distribution-id> public/config.<env>.json` **ครั้งเดียวต่อ distribution** |
 
 ### กับดักที่ต้องรู้ก่อนแก้
 
@@ -242,7 +218,7 @@ backend ไม่งั้นได้ 401 แล้วเด้งออกห�
   `index.html` จริงแล้วเทียบกับทั้ง 4 ไฟล์ให้ ถ้าแดงคือให้เอาค่าใน error ไปแทนของเดิม
 - **`connect-src` ต่างกันตามปลายทาง** — Docker เป็น same-origin (nginx proxy `/api` เอง)
   จึงมีแค่ `'self'` + `WS_URL`; CDN ยิงข้าม origin จึงต้องระบุ backend origin ด้วย
-  ย้าย backend เมื่อไหร่ต้องรันสคริปต์ setup/cloudfront ใหม่ ไม่งั้น request ถูกบล็อกทั้งแอป
+  ย้าย backend เมื่อไหร่ต้องรัน `scripts/setup-gcs-cdn.sh` ใหม่ ไม่งั้น request ถูกบล็อกทั้งแอป
 - **Vercel ใช้ `connect-src 'self' https: wss:`** ซึ่งหลวมกว่าปลายทางอื่นโดยตั้งใจ —
   `vercel.json` เป็น JSON นิ่ง ๆ ไม่รู้ backend origin ตอน deploy ส่วนที่กัน XSS จริง
   (`script-src`) ยังแน่นเท่ากัน

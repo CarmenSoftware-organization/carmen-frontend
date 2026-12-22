@@ -1,8 +1,8 @@
 # CLAUDE.md
 
 CARMEN BLUE frontend — **Vite + React Router SPA port** of the legacy Next.js app
-(that repo has since been removed). Static bundle on S3/CloudFront; the browser calls the
-backend directly. Spec: `docs/superpowers/specs/2026-06-11-carmen-react-ssg-migration-design.md`.
+(that repo has since been removed). Static bundle on GCS + Cloud CDN (GCP); the browser
+calls the backend directly. Spec: `docs/superpowers/specs/2026-06-11-carmen-react-ssg-migration-design.md`.
 
 ## ภาษาในการสื่อสาร
 
@@ -77,7 +77,7 @@ or any secret-bearing app-config save (incl. the pre-existing `report_email`) 40
 ## Security headers / CSP
 
 ทุกปลายทาง deploy ส่ง CSP + header ชุดเดียวกัน (nginx · vercel.json · GCS backend
-bucket · CloudFront policy) กับดักเดียวที่ต้องจำ: **`script-src` ผูกกับ sha256 ของ
+bucket · สคริปต์ CloudFront เดิมที่ไม่ได้ใช้แล้ว) กับดักเดียวที่ต้องจำ: **`script-src` ผูกกับ sha256 ของ
 inline script ใน `index.html`** แก้สคริปต์นั้นแล้วไม่อัปเดต hash = สคริปต์ถูกบล็อกเงียบ ๆ
 เฉพาะใน production (dev server ไม่มี CSP) — `lib/__tests__/security-headers.test.ts`
 คำนวณให้แล้วเทียบทั้ง 4 ไฟล์ รายละเอียดที่เหลืออยู่ใน `docs/deploy.md` §Security headers
