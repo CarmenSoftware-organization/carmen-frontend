@@ -34,6 +34,8 @@ import { ScEntryNotesDialog } from "./sc-entry-notes-dialog";
 import { EntryToolbar } from "../shared/entry-toolbar";
 import { EntrySheetHeader } from "../shared/entry-sheet-header";
 import { useEntryAdvance } from "../shared/use-entry-advance";
+import { PERMISSIONS } from "@/constant/permissions";
+import { useWriteGate } from "../shared/use-write-gate";
 import { SC_LIST_PATHS } from "./sc-paths";
 
 interface ScEntryComponentProps {
@@ -71,6 +73,10 @@ export function ScEntryComponent({ spotCheckId }: ScEntryComponentProps) {
   } = useSpotCheckById(spotCheckId);
   const saveSc = useSaveSpotCheck(spotCheckId);
   const reviewSc = useReviewSpotCheck(spotCheckId);
+  // บันทึกร่าง · ส่งตรวจสอบ ยิง PATCH → ต้องมี update (รีเฟรชของหน้านี้แค่อ่านใหม่ ไม่ต้องเช็ค)
+  const writeGate = useWriteGate(
+    PERMISSIONS.inventory_management.spot_check.update,
+  );
 
   // Debounce search 200ms
   useEffect(() => {
@@ -251,6 +257,7 @@ export function ScEntryComponent({ spotCheckId }: ScEntryComponentProps) {
   }));
 
   const handleSave = () => {
+    if (writeGate.block()) return;
     // เก็บเฉพาะ items ที่ counted (มี local edit หรือ counted_at อยู่แล้ว)
     const saveItems: { id: string; actual_qty: number }[] = [];
     for (const d of details) {
@@ -270,6 +277,7 @@ export function ScEntryComponent({ spotCheckId }: ScEntryComponentProps) {
   };
 
   const handleSubmitReview = () => {
+    if (writeGate.block()) return;
     const submitItems: { id: string; actual_qty: number }[] = [];
     for (const d of details) {
       const eff = d.id in counts ? counts[d.id] : d.actual_qty;
@@ -440,7 +448,11 @@ export function ScEntryComponent({ spotCheckId }: ScEntryComponentProps) {
                       variant="success"
                       onClick={handleSubmitReview}
                       disabled={reviewSc.isPending}
-                      className="rounded-full"
+                      aria-disabled={writeGate.denied || undefined}
+                      className={cn(
+                        "rounded-full",
+                        writeGate.denied && "opacity-50",
+                      )}
                     >
                       <SendHorizontal aria-hidden="true" />
                       {reviewSc.isPending
@@ -466,9 +478,13 @@ export function ScEntryComponent({ spotCheckId }: ScEntryComponentProps) {
                   )}
                   <Button
                     size="sm"
-                    className="rounded-full"
+                    className={cn(
+                      "rounded-full",
+                      writeGate.denied && "opacity-50",
+                    )}
                     onClick={handleSave}
                     disabled={totalItems === 0 || saveSc.isPending}
+                    aria-disabled={writeGate.denied || undefined}
                   >
                     <Save className="size-4" aria-hidden="true" />
                     {saveSc.isPending ? t("saving") : t("saveForResume")}

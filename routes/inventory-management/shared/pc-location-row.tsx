@@ -12,6 +12,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { useProfile } from "@/hooks/use-profile";
+import { useCan } from "@/hooks/use-can";
+import { PERMISSIONS } from "@/constant/permissions";
+import { cn } from "@/lib/utils";
 import { formatDate } from "@/lib/date-utils";
 import { getLocationTypeLabel } from "@/constant/location-type";
 import { STATUS_DOT_CHIP } from "@/constant/status-config";
@@ -77,6 +80,14 @@ export function PcLocationRow({
   let actionType: PcActionType = "start";
   if (isComplete) actionType = "done";
   else if (isInProgress) actionType = "resume";
+
+  // "เริ่มนับ" ของคลังที่ยังไม่มีใบ = สร้างใบนับ → จางเมื่อไม่มี create (ตัว dialog ไม่มีสิทธิ์
+  // เด้งจาก useOpenPhysicalCount ตอนกด) · "ดำเนินต่อ" แค่พาไปหน้านับ ไม่ต้องเช็ค
+  const { can } = useCan();
+  const startDenied =
+    actionType === "start" &&
+    !item.physical_count_id &&
+    !can(PERMISSIONS.inventory_management.physical_count.create);
 
   const ActionIcon = actionType === "done" ? Eye : Play;
   const actionLabel = getPcActionLabel(t, actionType);
@@ -151,6 +162,8 @@ export function PcLocationRow({
               onClick={() => onAction(item)}
               disabled={disabled || pending}
               title={disabled ? disabledReason : undefined}
+              aria-disabled={startDenied && !disabled ? true : undefined}
+              className={cn(startDenied && !disabled && "opacity-50")}
             >
               {pending ? (
                 <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
