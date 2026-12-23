@@ -56,4 +56,53 @@ describe("moduleList → permission ของ leaf", () => {
       "store_operations.wastage_reporting.view",
     );
   });
+
+  /**
+   * leaf ที่ไม่ระบุ permission = `RouteGuard` ปล่อยทุกคนเข้าหน้า และของที่ derive prefix จากเมนู
+   * (`usePermissionPrefix` → ปุ่มใน `ConfigListTemplate` / `FormToolbar` / `useDeleteGate`)
+   * ไม่คุมอะไรเลย — หน้า master ฝั่งบัญชี 13 หน้าใต้ /config เคยหลุดแบบนี้: คนที่ไม่มีสิทธิ์
+   * สักตัวเปิดผังบัญชี / บัญชีธนาคาร / JV prefix ได้ และเห็นปุ่มเพิ่ม-ลบครบ
+   */
+  it("ทุก leaf ใต้ /config ต้องระบุ permission", () => {
+    const open = leaves()
+      .filter((leaf) => leaf.path.startsWith("/config/"))
+      .filter((leaf) => leaf.permission === undefined)
+      .map((leaf) => leaf.path);
+
+    expect(open).toEqual([]);
+  });
+
+  it("leaf ฝั่งบัญชีใต้ /config อ่านคีย์ view ของ resource ที่ API ของหน้านั้นตรวจ", () => {
+    const byPath = new Map(
+      leaves().map((leaf) => [leaf.path, leaf.permission]),
+    );
+
+    expect({
+      coa: byPath.get("/config/chart-of-accounts"),
+      grouping: byPath.get("/config/account-grouping"),
+      mapping: byPath.get("/config/chart-of-account-mapping"),
+      jvPrefix: byPath.get("/config/jv-prefix"),
+      bank: byPath.get("/config/bank-account"),
+      dimension: byPath.get("/config/dimension"),
+      paymentType: byPath.get("/config/payment-type"),
+      whtService: byPath.get("/config/wht-service-type"),
+      whtForm: byPath.get("/config/wht-form"),
+      assetCategory: byPath.get("/config/asset-category"),
+      assetLocation: byPath.get("/config/asset-location"),
+      assetDepartment: byPath.get("/config/asset-department"),
+    }).toEqual({
+      coa: "configuration.chart_of_accounts.view",
+      grouping: "configuration.chart_of_accounts.view",
+      mapping: "configuration.chart_of_account_mapping.view",
+      jvPrefix: "accounting.config.gl.view",
+      bank: "accounting.config.gl.view",
+      dimension: "configuration.dimension.view",
+      paymentType: "accounting.config.ap.view",
+      whtService: "accounting.config.ap.view",
+      whtForm: "accounting.config.ap.view",
+      assetCategory: "accounting.config.asset.view",
+      assetLocation: "accounting.config.asset.view",
+      assetDepartment: "accounting.config.asset.view",
+    });
+  });
 });

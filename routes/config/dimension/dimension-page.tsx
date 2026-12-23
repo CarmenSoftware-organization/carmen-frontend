@@ -1,6 +1,8 @@
 import { ConfigMasterGrid } from "@/components/share/config-master-grid";
 import { useMasterGridLayout } from "@/hooks/use-config-list-table";
 import { useAccountingConfigEdit } from "../shared/use-accounting-config-edit";
+import { useDeleteGate } from "@/hooks/use-delete-gate";
+import { MasterAddButton } from "../shared/master-add-button";
 import {
   useGlDimensions,
   useGlDimensionValues,
@@ -11,7 +13,7 @@ import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import { getCoreRowModel, useReactTable } from "@tanstack/react-table";
-import { Plus, ListTree } from "lucide-react";
+import { ListTree } from "lucide-react";
 import { toast } from "sonner";
 import { ListToolbar } from "@/components/list-filter/list-toolbar";
 import { SaveViewDialog } from "@/components/list-filter/save-view-dialog";
@@ -62,6 +64,8 @@ export default function DimensionPage() {
   });
   const activeFilter = activeFromFilter(lf.values.filter);
   const canEdit = useAccountingConfigEdit("configuration.dimension");
+  const { deleteDenied, deletePermission, writeDisabled, writeDisabledTitle } =
+    useDeleteGate("configuration.dimension");
   const [editing, setEditing] = useState<DimensionMaster | null | undefined>();
   /** เปิดจากปุ่มจำนวนค่าย่อย → dialog focus ที่ตารางค่าย่อย */
   const [focusValues, setFocusValues] = useState(false);
@@ -177,12 +181,16 @@ export default function DimensionPage() {
           <DataGridRowActions
             activity={{ id: row.original.id }}
             onDelete={() => setDeleting(row.original)}
+            deleteDenied={deleteDenied}
+            deletePermission={deletePermission}
+            writeDisabled={writeDisabled}
+            writeDisabledTitle={writeDisabledTitle}
           />
         ),
         enableSorting: false,
       },
     ],
-    [],
+    [deleteDenied, deletePermission, writeDisabled, writeDisabledTitle],
   );
 
   const { gridRef, gridWidth, ...responsive } = useMasterGridLayout(columns, {
@@ -220,15 +228,15 @@ export default function DimensionPage() {
         />
       }
       actions={
-        <Button
-          size="sm"
+        <MasterAddButton
+          permissionPrefix="configuration.dimension"
           onClick={() => {
             setFocusValues(false);
             setEditing(null);
           }}
         >
-          <Plus className="size-4" /> Add Dimension
-        </Button>
+          Add Dimension
+        </MasterAddButton>
       }
     >
       <ConfigMasterGrid

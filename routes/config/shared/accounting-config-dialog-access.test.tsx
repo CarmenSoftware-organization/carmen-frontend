@@ -9,6 +9,8 @@ import DimensionPage from "../dimension/dimension-page";
 import JvPrefixPage from "../jv-prefix/jv-prefix-page";
 import BankAccountPage from "../bank-account/bank-account-page";
 import AssetCategoryPage from "../asset-category/asset-category-page";
+import AssetLocationPage from "../asset-location/asset-location-page";
+import AssetDepartmentPage from "../asset-department/asset-department-page";
 import PaymentTypePage from "../payment-type/payment-type-page";
 import WhtServiceTypePage from "../wht-service-type/wht-service-type-page";
 import WhtFormPage from "../wht-form/wht-form-page";
@@ -320,3 +322,111 @@ describe("COA mapping detail", () => {
     },
   );
 });
+
+/**
+ * ปุ่ม "เพิ่ม" บนหัวหน้า กับ "ลบ" ในเมนูแถว ของหน้า master ที่ประกอบหน้าเอง
+ *
+ * API ตรวจ create / update / delete แยกกัน แต่หน้าพวกนี้เคยเช็คแค่ `update` ตอนเปิด dialog —
+ * GL/Dimension ปล่อยปุ่มเพิ่มกับลบให้ทุกคน ส่วนหน้า Asset ผูกทั้งสองปุ่มไว้กับ `update`
+ * (ถือ create อย่างเดียวจึงไม่เห็นปุ่มเพิ่ม ถือ update อย่างเดียวกดลบได้แล้วไปตาย 403)
+ */
+const writePages = [
+  {
+    name: "Dimension",
+    Page: DimensionPage,
+    code: "qa_dimension",
+    prefix: "configuration.dimension",
+    add: "Add Dimension",
+  },
+  {
+    name: "JV Prefix",
+    Page: JvPrefixPage,
+    code: "QA",
+    prefix: "accounting.config.gl",
+    add: "Add JV Prefix",
+  },
+  {
+    name: "Bank Account",
+    Page: BankAccountPage,
+    code: "QA Bank",
+    prefix: "accounting.config.gl",
+    add: "Add Bank Account",
+  },
+  {
+    name: "Asset Category",
+    Page: AssetCategoryPage,
+    code: "QA",
+    prefix: "accounting.config.asset",
+    add: "Add Asset Category",
+  },
+  {
+    name: "Asset Location",
+    Page: AssetLocationPage,
+    code: "QA",
+    prefix: "accounting.config.asset",
+    add: "Add Asset Location",
+  },
+  {
+    name: "Asset Department",
+    Page: AssetDepartmentPage,
+    code: "QA",
+    prefix: "accounting.config.asset",
+    add: "Add Asset Department",
+  },
+];
+
+describe.each(writePages)(
+  "$name add / delete buttons",
+  ({ Page, code, prefix, add }) => {
+    it("fades Add and Delete and names the key the API checks when only update is held", async () => {
+      const denied: string[] = [];
+      const onDenied = (e: Event) =>
+        denied.push(
+          (e as CustomEvent<{ permission: string }>).detail.permission,
+        );
+      window.addEventListener("permission-denied", onDenied);
+      try {
+        renderPage(Page);
+        await screen.findByRole("button", { name: code });
+
+        const addButton = screen.getByRole("button", { name: add });
+        expect(addButton).toHaveAttribute("aria-disabled", "true");
+        fireEvent.click(addButton);
+        expect(screen.queryByRole("dialog")).toBeNull();
+
+        await userEvent.click(
+          screen.getAllByRole("button", { name: "Row actions" })[0],
+        );
+        const deleteItem = screen.getByRole("menuitem", { name: "Delete" });
+        expect(deleteItem).toHaveAttribute("aria-disabled", "true");
+        await userEvent.click(deleteItem);
+        expect(screen.queryByRole("alertdialog")).toBeNull();
+
+        expect(denied).toEqual([`${prefix}.create`, `${prefix}.delete`]);
+      } finally {
+        window.removeEventListener("permission-denied", onDenied);
+      }
+    });
+
+    it("leaves Add and Delete live when create and delete are held", async () => {
+      access.can.mockImplementation(
+        (key: string) => key.endsWith(".create") || key.endsWith(".delete"),
+      );
+      renderPage(Page);
+      await screen.findByRole("button", { name: code });
+
+      await userEvent.click(
+        screen.getAllByRole("button", { name: "Row actions" })[0],
+      );
+      expect(
+        screen.getByRole("menuitem", { name: "Delete" }),
+      ).not.toHaveAttribute("aria-disabled");
+      await userEvent.keyboard("{Escape}");
+
+      const addButton = screen.getByRole("button", { name: add });
+      expect(addButton).not.toHaveAttribute("aria-disabled");
+      fireEvent.click(addButton);
+      expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    });
+  },
+);

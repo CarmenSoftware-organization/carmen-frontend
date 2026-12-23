@@ -60,6 +60,7 @@ import { listGridMaxH } from "@/components/share/list-grid-max-h";
 import { cn } from "@/lib/utils";
 import { DisplayModeToggle } from "@/components/share/display-mode-toggle";
 import { rowNumber } from "@/lib/row-number";
+import { useMasterWriteGate } from "../shared/use-master-write-gate";
 
 export default function ExchangeRateComponent() {
   const { defaultCurrencyCode, defaultCurrencyDecimalPlaces, dateFormat } =
@@ -79,6 +80,15 @@ export default function ExchangeRateComponent() {
   const isMobile = useIsMobile();
 
   const deleteRate = useExchangeRateDelete();
+  // ปุ่มลบแถวเช็คสิทธิ์อยู่แล้ว (useDeleteGate ในตาราง) แต่เพิ่มเอง / อัปเดตทั้งชุด / แก้เรต
+  // ยังไม่เช็ค — API ตรวจ configuration.exchange_rate create (POST) กับ update (PATCH)
+  const gate = useMasterWriteGate("configuration.exchange_rate");
+  const openEdit = (rate: ExchangeRateItem) => {
+    if (!gate.pass("update")) return;
+    setEditItem(rate);
+    setDialogMode("edit");
+    setDialogOpen(true);
+  };
 
   const { params, tableConfig, search, setSearch } = useDataGridState({
     defaultSort: "at_date:desc,currency_code:asc",
@@ -166,11 +176,7 @@ export default function ExchangeRateComponent() {
     totalRecords,
     params,
     tableConfig,
-    onEdit: (item) => {
-      setEditItem(item);
-      setDialogMode("edit");
-      setDialogOpen(true);
-    },
+    onEdit: openEdit,
     onDelete: (item) => setDeleteItem(item),
   });
 
@@ -188,7 +194,10 @@ export default function ExchangeRateComponent() {
           <Button
             size="sm"
             variant="outline"
+            aria-disabled={!gate.allowed("create") || undefined}
+            className={cn(!gate.allowed("create") && "opacity-50")}
             onClick={() => {
+              if (!gate.pass("create")) return;
               setEditItem(null);
               setDialogMode("create");
               setDialogOpen(true);
@@ -199,7 +208,11 @@ export default function ExchangeRateComponent() {
           </Button>
           <Button
             size="sm"
-            onClick={() => setBulkConfirmOpen(true)}
+            aria-disabled={!gate.allowed("create") || undefined}
+            className={cn(!gate.allowed("create") && "opacity-50")}
+            onClick={() => {
+              if (gate.pass("create")) setBulkConfirmOpen(true);
+            }}
             disabled={
               isLoadingCurrencies ||
               isRefetching ||
@@ -261,11 +274,7 @@ export default function ExchangeRateComponent() {
                   key={item.id}
                   item={item}
                   baseCurrency={baseCurrency}
-                  onEdit={(rate) => {
-                    setEditItem(rate);
-                    setDialogMode("edit");
-                    setDialogOpen(true);
-                  }}
+                  onEdit={openEdit}
                   onDelete={(rate) => setDeleteItem(rate)}
                 />
               ))}

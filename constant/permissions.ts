@@ -32,6 +32,15 @@ export const PERMISSIONS = {
     /** app-config (`tb_application_config`) — gateway ตรวจคีย์นี้ตอน PUT `/app-config/:key` */
     app_config: crud("configuration.app_config"),
     business_type: crud("configuration.business_type"),
+    // master บัญชีใต้เมนู Configuration — คีย์เดียวกับที่ gateway ตรวจตอนเขียน
+    // (config_chart-of-accounts · application/account-mapping · config_dimensions)
+    chart_of_accounts: crud("configuration.chart_of_accounts"),
+    /** ไม่มี `delete` ใน catalog — backend ไม่มีเส้นลบแถว mapping */
+    chart_of_account_mapping: {
+      view: "configuration.chart_of_account_mapping.view",
+      create: "configuration.chart_of_account_mapping.create",
+      update: "configuration.chart_of_account_mapping.update",
+    },
     cost_center: crud("configuration.cost_center"),
     cost_center_group: crud("configuration.cost_center_group"),
     credit_note_reason: crud("configuration.credit_note_reason"),
@@ -39,6 +48,7 @@ export const PERMISSIONS = {
     currency: crud("configuration.currency"),
     delivery_point: crud("configuration.delivery_point"),
     department: crud("configuration.department"),
+    dimension: crud("configuration.dimension"),
     exchange_rate: crud("configuration.exchange_rate"),
     // backend สะกดว่า `extra_cost_type` (คีย์ `configuration.extra_cost` เป็นของ
     // โมดูล Procurement คนละตัวกัน) — ตรงกับ licenseFeature ของ leaf อยู่แล้ว
@@ -222,8 +232,14 @@ export const PERMISSIONS = {
   accounting: {
     // งวดบัญชี: GL ปิด/เปิดงวด · AP/AR/Asset ปิด/เปิดงวดของโมดูลตัวเอง (seed ใน backend)
     config: {
+      /** หน้า master บัญชีที่ยังไม่มี resource ของตัวเอง (`/config/title-master`) */
+      view: "accounting.config.view",
+      // create/update/delete ของ gl = JV prefix · บัญชีธนาคาร · กลุ่มบัญชี (gl-account-groups)
       gl: {
         view: "accounting.config.gl.view",
+        create: "accounting.config.gl.create",
+        update: "accounting.config.gl.update",
+        delete: "accounting.config.gl.delete",
         close: "accounting.config.gl.close",
         reopen: "accounting.config.gl.reopen",
       },
@@ -237,8 +253,12 @@ export const PERMISSIONS = {
         close: "accounting.config.ar.close",
         reopen: "accounting.config.ar.reopen",
       },
+      // create/update/delete ของ asset = หมวด / สถานที่ / แผนก ของสินทรัพย์
       asset: {
         view: "accounting.config.asset.view",
+        create: "accounting.config.asset.create",
+        update: "accounting.config.asset.update",
+        delete: "accounting.config.asset.delete",
         close: "accounting.config.asset.close",
         reopen: "accounting.config.asset.reopen",
       },

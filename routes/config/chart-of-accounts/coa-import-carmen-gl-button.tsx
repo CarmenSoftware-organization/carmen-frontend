@@ -14,6 +14,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useCan } from "@/hooks/use-can";
+import { PERMISSIONS } from "@/constant/permissions";
 import { ApiError } from "@/lib/api-error";
 import { useInterfaceEntitlement } from "@/hooks/use-interface-entitlement";
 import {
@@ -46,13 +47,17 @@ const INTERFACE_REQUEST_FAILED = "CHART_OF_ACCOUNTS_INTERFACE_REQUEST_FAILED";
 export function CoaImportCarmenGlButton() {
   const t = useTranslations("config.chartOfAccounts.importCarmenGl");
   const tc = useTranslations("common");
-  const { canWrite } = useCan();
+  const { can, canWrite } = useCan();
   const { entitlementOf } = useInterfaceEntitlement();
   const [open, setOpen] = useState(false);
   const importMutation = useImportCoaFromCarmenGl();
 
   const entitled = entitlementOf("accounting", "carmen_gl") === "entitled";
-  if (!entitled || !canWrite) return null;
+  // API ของปุ่มนี้ตรวจสิทธิ์ `create` — ไม่ถือสิทธิ์ก็ซ่อนเหมือนกรณีเขียนไม่ได้อื่น ๆ
+  // (เดิมเช็คแค่ canWrite ปุ่มจึงขึ้นให้คนที่กดแล้วได้ 403)
+  const canImport =
+    canWrite && can(PERMISSIONS.configuration.chart_of_accounts.create);
+  if (!entitled || !canImport) return null;
 
   const showResult = (result: ChartOfAccountsImportResult) => {
     const { summary } = result;

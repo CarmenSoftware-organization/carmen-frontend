@@ -1,11 +1,12 @@
 import { ConfigMasterGrid } from "@/components/share/config-master-grid";
 import { useMasterGridLayout } from "@/hooks/use-config-list-table";
 import { useAccountingConfigEdit } from "../shared/use-accounting-config-edit";
+import { useDeleteGate } from "@/hooks/use-delete-gate";
+import { MasterAddButton } from "../shared/master-add-button";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { useMemo, useState } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { getCoreRowModel, useReactTable } from "@tanstack/react-table";
-import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import SearchInput from "@/components/search-input";
 import { ListPageShell } from "@/components/share/list-page-shell";
@@ -47,6 +48,9 @@ export default function AssetDepartmentPage() {
   const updateMutation = assetDepartmentCrud.useUpdate();
   const deleteMutation = assetDepartmentCrud.useDelete();
   const canEdit = useAccountingConfigEdit("accounting.config.asset");
+  // API ตรวจ create / update / delete แยกกัน — ปุ่มเพิ่มกับปุ่มลบจึงอ่านคีย์ของตัวเอง ไม่ใช่ update
+  const { deleteDenied, deletePermission, writeDisabled, writeDisabledTitle } =
+    useDeleteGate("accounting.config.asset");
   const [editing, setEditing] = useState<
     AssetDepartmentMaster | null | undefined
   >();
@@ -107,13 +111,17 @@ export default function AssetDepartmentPage() {
         cell: ({ row }) => (
           <DataGridRowActions
             activity={{ id: row.original.id }}
-            onDelete={canEdit ? () => setDeleting(row.original) : undefined}
+            onDelete={() => setDeleting(row.original)}
+            deleteDenied={deleteDenied}
+            deletePermission={deletePermission}
+            writeDisabled={writeDisabled}
+            writeDisabledTitle={writeDisabledTitle}
           />
         ),
         enableSorting: false,
       },
     ],
-    [canEdit],
+    [deleteDenied, deletePermission, writeDisabled, writeDisabledTitle],
   );
 
   const { gridRef, gridWidth, ...responsive } = useMasterGridLayout(columns, {
@@ -148,11 +156,12 @@ export default function AssetDepartmentPage() {
         />
       }
       actions={
-        canEdit ? (
-          <Button size="sm" onClick={() => setEditing(null)}>
-            <Plus className="size-4" /> Add Asset Department
-          </Button>
-        ) : undefined
+        <MasterAddButton
+          permissionPrefix="accounting.config.asset"
+          onClick={() => setEditing(null)}
+        >
+          Add Asset Department
+        </MasterAddButton>
       }
     >
       {listQuery.isError && (
