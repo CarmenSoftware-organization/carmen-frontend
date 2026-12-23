@@ -53,6 +53,10 @@ import {
   VENDOR_ENTITY,
   requesterEntity,
 } from "@/components/filter/entity-sources";
+import {
+  productFilterField,
+  productFilterParam,
+} from "@/components/filter/product-filter-field";
 
 // next/dynamic → lazy+Suspense (Batch D hand-fix)
 const CreatePODialog = lazy(() =>
@@ -195,6 +199,7 @@ export default function PoComponent() {
         section: "listView.sectionDocument",
         toClause: () => "",
       },
+      productFilterField(),
       {
         // ผู้จัดซื้อ = คนเปิดใบ (คอลัมน์ Buyer ใน list) — กรองที่ created_by_id
         key: "buyer",
@@ -229,7 +234,11 @@ export default function PoComponent() {
     defaultSort,
   });
 
-  const queryParams = { ...params, filter: lf.filterParam };
+  const queryParams = {
+    ...params,
+    filter: lf.filterParam,
+    ...productFilterParam(lf.values),
+  };
 
   // gate แต่ละ query ตาม viewMode ด้วย — ก่อนหน้านี้ทั้งสอง query ยิงพร้อมกันทุก
   // ครั้งที่ search/filter/page เปลี่ยน ทั้งที่ render แค่อันเดียว (เปลือง network)

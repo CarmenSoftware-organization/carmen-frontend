@@ -132,7 +132,7 @@ export const QUERY_KEYS = {
   PRODUCT_IMAGES: "product-images",
   PRODUCT_MASTER_ECO_LABELS: "product-master-eco-labels",
   PRODUCT_ECO_LABELS: "product-eco-labels",
-  PRODUCT_DOCUMENT_HISTORY: "product-document-history",
+  PRODUCT_DOCUMENT_SUMMARY: "product-document-summary",
   PRODUCT_ITEM_GROUPS: "product-item-groups",
   PRODUCT_SUB_CATEGORIES: "product-sub-categories",
   PROFILE: "profile",

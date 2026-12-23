@@ -55,6 +55,10 @@ import {
   DEPARTMENT_ENTITY,
   requesterEntity,
 } from "@/components/filter/entity-sources";
+import {
+  productFilterField,
+  productFilterParam,
+} from "@/components/filter/product-filter-field";
 
 // คลังต้นทางของใบเบิกเป็นได้แค่ inventory/consignment (กติกาเดิมของตัวกรองนี้)
 // location_type|enum: ต้องอยู่ท้าย clause — ค่า enum คั่นด้วย `,`
@@ -192,6 +196,7 @@ export default function StoreRequisitionComponent() {
           { labelKey: "common.sendBack", value: SENDBACK_FILTER_CLAUSE },
         ],
       },
+      productFilterField(),
       {
         key: "from_location",
         control: "entity",
@@ -239,6 +244,7 @@ export default function StoreRequisitionComponent() {
   const queryParams = {
     ...params,
     filter: lf.filterParam,
+    ...productFilterParam(lf.values),
     sort: params.sort ?? "sr_date:desc",
   };
 

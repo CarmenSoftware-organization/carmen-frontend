@@ -3093,7 +3093,9 @@
     "allType": "ทุกประเภท",
     "discontinued": "เลิกจำหน่าย",
     "open": "เปิด",
-    "resolved": "แก้ไขแล้ว"
+    "resolved": "แก้ไขแล้ว",
+    "eopIn": "EOP-IN",
+    "eopOut": "EOP-OUT"
   },
   "auth": {
     "welcomeBack": "ยินดีต้อนรับกลับ",
@@ -7578,11 +7580,6 @@
         "title": "ประวัติเอกสาร",
         "empty": "ยังไม่มีเอกสารที่ใช้สินค้านี้",
         "loadError": "โหลดประวัติเอกสารไม่สำเร็จ",
-        "emptyFiltered": "ไม่มีเอกสารที่ตรงกับตัวกรอง",
-        "allTypes": "ทุกประเภทเอกสาร",
-        "allDates": "ทุกวันที่",
-        "newestFirst": "ใหม่ไปเก่า",
-        "oldestFirst": "เก่าไปใหม่",
         "docType": {
           "purchase_request": "PR",
           "purchase_order": "PO",
@@ -7594,7 +7591,12 @@
           "eop_in": "EOP-IN",
           "eop_out": "EOP-OUT",
           "price_list": "รายการราคา"
-        }
+        },
+        "docCount": "จำนวนใบ",
+        "lastDate": "ใบล่าสุด",
+        "openList": "เปิดรายการ {type} ที่มีสินค้านี้",
+        "openListHeader": "เปิดรายการ",
+        "hint": "ไม่นับใบ draft · กดแถวเพื่อเปิดหน้ารายการที่กรองเฉพาะใบที่มีสินค้านี้"
       }
     }
   },
