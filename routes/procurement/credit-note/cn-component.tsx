@@ -40,6 +40,7 @@ import { LIST_PAGE_KEYS } from "@/constant/list-page-keys";
 import { useExportErrorToast } from "@/hooks/use-export-error-toast";
 import { useCnFilterFields } from "./use-cn-filter-fields";
 import { buildCnExportColumns } from "./cn-export-columns";
+import { productFilterParam } from "@/components/filter/product-filter-field";
 
 export default function CnComponent() {
   const t = useTranslations("procurement.creditNote");
@@ -71,7 +72,11 @@ export default function CnComponent() {
     fields: cnFilterFields,
   });
 
-  const queryParams = { ...params, filter: lf.filterParam };
+  const queryParams = {
+    ...params,
+    filter: lf.filterParam,
+    ...productFilterParam(lf.values),
+  };
 
   const { data, isLoading, error, refetch } = useCreditNote(queryParams, {
     enabled: !useInfiniteScroll,

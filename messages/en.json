@@ -3093,7 +3093,9 @@
     "allType": "All Type",
     "discontinued": "Discontinued",
     "open": "Open",
-    "resolved": "Resolved"
+    "resolved": "Resolved",
+    "eopIn": "EOP-IN",
+    "eopOut": "EOP-OUT"
   },
   "auth": {
     "welcomeBack": "Welcome back",
@@ -7578,11 +7580,6 @@
         "title": "Document History",
         "empty": "No documents use this product yet",
         "loadError": "Could not load the document history",
-        "emptyFiltered": "No documents match these filters",
-        "allTypes": "All document types",
-        "allDates": "All dates",
-        "newestFirst": "Newest first",
-        "oldestFirst": "Oldest first",
         "docType": {
           "purchase_request": "PR",
           "purchase_order": "PO",
@@ -7594,7 +7591,12 @@
           "eop_in": "EOP-IN",
           "eop_out": "EOP-OUT",
           "price_list": "Price List"
-        }
+        },
+        "docCount": "Documents",
+        "lastDate": "Latest document",
+        "openList": "Open the {type} list filtered by this product",
+        "openListHeader": "Open list",
+        "hint": "Draft documents are not counted. Click a row to open that list filtered by this product."
       }
     }
   },

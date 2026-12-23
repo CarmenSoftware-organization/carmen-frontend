@@ -1,61 +1,42 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { IntlProvider } from "use-intl";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import en from "@/messages/en.json";
-import type { ProductHistoryRow } from "@/types/product-history";
+import type { ProductHistorySummaryRow } from "@/types/product-history";
 import { PdTabHistory } from "./pd-tab-history";
-import { useProductHistory } from "./use-product-history";
+import { useProductHistorySummary } from "./use-product-history-summary";
 
-vi.mock("./use-product-history", () => ({ useProductHistory: vi.fn() }));
+vi.mock("./use-product-history-summary", () => ({
+  useProductHistorySummary: vi.fn(),
+}));
 vi.mock("@/hooks/use-profile", () => ({
-  useProfile: () => ({
-    dateFormat: "DD/MM/YYYY",
-    defaultBu: {
-      config: {
-        amount_format: { locales: "en-US" },
-        quantity_format: { locales: "en-US" },
-        default_currency: { decimal_places: 2 },
-      },
-    },
-  }),
+  useProfile: () => ({ dateFormat: "DD/MM/YYYY" }),
 }));
 
-const mockHistory = vi.mocked(useProductHistory);
-const lastQuery = () => mockHistory.mock.calls.at(-1)?.[1];
+const mockSummary = vi.mocked(useProductHistorySummary);
+const history = en.productManagement.product.history;
 
-const row = (over: Partial<ProductHistoryRow>): ProductHistoryRow => ({
-  doc_type: "good_received_note",
-  doc_id: "grn-1",
-  doc_no: "GRN261200031",
-  doc_date: "2026-12-18T00:00:00.000Z",
-  doc_status: "committed",
-  location_name: "Main Store",
-  vendor_name: "ABC Co.",
-  qty: 50,
-  unit_name: "KG",
-  price: 120,
-  line_id: "line-1",
-  ...over,
-});
-
-function answer(rows: ProductHistoryRow[], total: number, extra = {}) {
-  mockHistory.mockReturnValue({
-    data: {
-      data: rows,
-      paginate: {
-        total,
-        page: 1,
-        perpage: 10,
-        pages: Math.ceil(total / 10) || 1,
-      },
-    },
+function answer(rows: ProductHistorySummaryRow[], extra = {}) {
+  mockSummary.mockReturnValue({
+    data: rows,
     isLoading: false,
     isError: false,
     ...extra,
-  } as unknown as ReturnType<typeof useProductHistory>);
+  } as unknown as ReturnType<typeof useProductHistorySummary>);
+}
+
+/** หน้าปลายทางของลิงก์ — แสดง path + query ที่ถูกเปิด */
+function WhereAmI() {
+  const location = useLocation();
+  return (
+    <p data-testid="location">
+      {location.pathname}
+      {location.search}
+    </p>
+  );
 }
 
 function renderTab() {
@@ -63,8 +44,14 @@ function renderTab() {
   return render(
     <QueryClientProvider client={queryClient}>
       <IntlProvider locale="en" messages={en}>
-        <MemoryRouter>
-          <PdTabHistory productId="prod-1" />
+        <MemoryRouter initialEntries={["/product-management/product/prod-1"]}>
+          <Routes>
+            <Route
+              path="/product-management/product/:id"
+              element={<PdTabHistory productId="prod-1" />}
+            />
+            <Route path="*" element={<WhereAmI />} />
+          </Routes>
         </MemoryRouter>
       </IntlProvider>
     </QueryClientProvider>,
@@ -73,206 +60,93 @@ function renderTab() {
 
 describe("PdTabHistory", () => {
   beforeEach(() => {
-    mockHistory.mockReset();
+    mockSummary.mockReset();
   });
 
-  it("shows one row per document line with a link to the document", () => {
-    answer(
-      [
-        row({}),
-        row({
-          doc_type: "eop_out",
-          doc_id: "so-1",
-          doc_no: "SO261200003",
-          doc_status: "completed",
-          vendor_name: null,
-          qty: 2,
-          price: 95.5,
-          line_id: "line-2",
-        }),
-        row({
-          doc_type: "store_requisition",
-          doc_id: "sr-1",
-          doc_no: "SR261200001",
-          location_name: "Store Room → Kitchen",
-          vendor_name: null,
-          price: null,
-          line_id: "line-3",
-        }),
-      ],
-      3,
-    );
+  it("shows one row per document type in a fixed order with count and latest date", () => {
+    answer([
+      {
+        doc_type: "price_list",
+        doc_count: 1,
+        last_doc_date: "2026-11-01T00:00:00.000Z",
+      },
+      {
+        doc_type: "good_received_note",
+        doc_count: 12,
+        last_doc_date: "2026-12-18T00:00:00.000Z",
+      },
+      { doc_type: "eop_out", doc_count: 2, last_doc_date: null },
+    ]);
 
     renderTab();
 
-    const grn = screen.getByRole("link", { name: "GRN261200031" });
-    expect(grn).toHaveAttribute(
-      "href",
-      "/procurement/goods-receive-note/grn-1",
-    );
-    expect(screen.getByRole("link", { name: "SO261200003" })).toHaveAttribute(
-      "href",
-      "/inventory-management/inventory-adjustment/so-1?type=stock-out",
-    );
+    const links = screen.getAllByRole("link");
+    expect(links.map((link) => link.textContent)).toEqual([
+      history.docType.good_received_note,
+      history.docType.eop_out,
+      history.docType.price_list,
+    ]);
 
-    const eopRow = screen
-      .getByRole("link", { name: "SO261200003" })
-      .closest("tr")!;
-    expect(within(eopRow).getByText("EOP-OUT")).toBeInTheDocument();
-    expect(within(eopRow).getByText("95.50")).toBeInTheDocument();
-    expect(within(eopRow).getByText("2.00")).toBeInTheDocument();
+    // แถวที่กดได้เป็น role="button" (DataGrid onRowClick) — หาแถวจากลิงก์ในแถว
+    const grn = links[0].closest("tr")!;
+    expect(within(grn).getByText("12")).toBeInTheDocument();
+    expect(within(grn).getByText("18/12/2026")).toBeInTheDocument();
+    expect(within(links[1].closest("tr")!).getByText("—")).toBeInTheDocument();
 
-    const grnRow = grn.closest("tr")!;
-    expect(within(grnRow).getByText("18/12/2026")).toBeInTheDocument();
-    expect(within(grnRow).getByText("ABC Co.")).toBeInTheDocument();
-    expect(within(grnRow).getByText("120.00")).toBeInTheDocument();
-
-    const srRow = screen
-      .getByRole("link", { name: "SR261200001" })
-      .closest("tr")!;
-    expect(within(srRow).getByText("Store Room → Kitchen")).toBeInTheDocument();
-    // SR has no price, and no vendor
-    expect(within(srRow).getAllByText("—")).toHaveLength(2);
+    // 12 + 2 + 1 ใบ
+    expect(screen.getByText("15")).toBeInTheDocument();
+    expect(screen.getByText(history.hint)).toBeInTheDocument();
   });
 
-  it("asks for 10 rows per page and loads the next page on click", async () => {
-    answer(
-      Array.from({ length: 10 }, (_, i) =>
-        row({ line_id: `line-${i}`, doc_no: `GRN-${i}` }),
-      ),
-      23,
-    );
+  it("links each type to its list filtered by the product", () => {
+    answer([
+      { doc_type: "purchase_order", doc_count: 3, last_doc_date: null },
+      { doc_type: "stock_in", doc_count: 5, last_doc_date: null },
+    ]);
 
     renderTab();
-    expect(mockHistory).toHaveBeenLastCalledWith("prod-1", {
-      page: 1,
-      perpage: 10,
-      docTypes: [],
-      sort: "desc",
-    });
-
-    await userEvent.click(
-      screen.getByRole("button", { name: en.pagination.nextPage }),
-    );
-
-    expect(lastQuery()).toMatchObject({ page: 2, perpage: 10 });
-  });
-
-  it("flips the date order from the Date header and goes back to page 1", async () => {
-    answer(
-      Array.from({ length: 10 }, (_, i) =>
-        row({ line_id: `line-${i}`, doc_no: `GRN-${i}` }),
-      ),
-      23,
-    );
-
-    renderTab();
-    await userEvent.click(
-      screen.getByRole("button", { name: en.pagination.nextPage }),
-    );
-    expect(lastQuery()).toMatchObject({ page: 2, sort: "desc" });
-
-    const dateHeader = () =>
-      screen.getByRole("button", { name: en.field.date });
-    await userEvent.click(dateHeader());
-    expect(lastQuery()).toMatchObject({ page: 1, sort: "asc" });
-
-    await userEvent.click(dateHeader());
-    expect(lastQuery()).toMatchObject({ page: 1, sort: "desc" });
-  });
-
-  it("filters by the picked document types and goes back to page 1", async () => {
-    answer(
-      Array.from({ length: 10 }, (_, i) =>
-        row({ line_id: `line-${i}`, doc_no: `GRN-${i}` }),
-      ),
-      23,
-    );
-
-    renderTab();
-    await userEvent.click(
-      screen.getByRole("button", { name: en.pagination.nextPage }),
-    );
-    await userEvent.click(
-      screen.getByRole("button", {
-        name: new RegExp(en.productManagement.product.history.allTypes),
-      }),
-    );
-    await userEvent.click(
-      await screen.findByRole("option", {
-        name: en.productManagement.product.history.docType.purchase_order,
-      }),
-    );
-    await userEvent.click(
-      screen.getByRole("option", {
-        name: en.productManagement.product.history.docType.eop_in,
-      }),
-    );
-
-    expect(lastQuery()).toMatchObject({
-      page: 1,
-      docTypes: ["purchase_order", "eop_in"],
-    });
-  });
-
-  it("says no document matches when a filter leaves nothing", async () => {
-    answer([], 0);
-
-    renderTab();
-    await userEvent.click(
-      screen.getByRole("button", {
-        name: new RegExp(en.productManagement.product.history.allTypes),
-      }),
-    );
-    await userEvent.click(
-      await screen.findByRole("option", {
-        name: en.productManagement.product.history.docType.credit_note,
-      }),
-    );
 
     expect(
-      screen.getByText(en.productManagement.product.history.emptyFiltered),
-    ).toBeInTheDocument();
+      screen.getByRole("link", { name: history.docType.purchase_order }),
+    ).toHaveAttribute(
+      "href",
+      "/procurement/purchase-order?view=all-document&product_id=prod-1",
+    );
+    expect(
+      screen.getByRole("link", { name: history.docType.stock_in }),
+    ).toHaveAttribute(
+      "href",
+      "/inventory-management/inventory-adjustment?adj_type=type%7Cstring%3Astock-in&product_id=prod-1",
+    );
   });
 
-  it("numbers rows across pages", async () => {
-    answer(
-      Array.from({ length: 10 }, (_, i) =>
-        row({ line_id: `line-${i}`, doc_no: `GRN-${i}` }),
-      ),
-      23,
-    );
+  it("opens the filtered list when the row is clicked", async () => {
+    answer([{ doc_type: "credit_note", doc_count: 4, last_doc_date: null }]);
 
     renderTab();
-    await userEvent.click(
-      screen.getByRole("button", { name: en.pagination.nextPage }),
-    );
+    const row = screen
+      .getByRole("link", { name: history.docType.credit_note })
+      .closest("tr")!;
+    await userEvent.click(within(row).getByText("—"));
 
-    const first = screen.getByRole("link", { name: "GRN-0" }).closest("tr")!;
-    expect(within(first).getByText("11")).toBeInTheDocument();
+    expect(screen.getByTestId("location")).toHaveTextContent(
+      "/procurement/credit-note?product_id=prod-1",
+    );
   });
 
   it("says so when no document uses the product", () => {
-    answer([], 0);
+    answer([]);
 
     renderTab();
 
-    expect(
-      screen.getByText(en.productManagement.product.history.empty),
-    ).toBeInTheDocument();
+    expect(screen.getByText(history.empty)).toBeInTheDocument();
   });
 
-  it("says so when the history cannot be loaded", () => {
-    mockHistory.mockReturnValue({
-      data: undefined,
-      isLoading: false,
-      isError: true,
-    } as unknown as ReturnType<typeof useProductHistory>);
+  it("says so when the summary cannot be loaded", () => {
+    answer([], { data: undefined, isError: true });
 
     renderTab();
 
-    expect(
-      screen.getByText(en.productManagement.product.history.loadError),
-    ).toBeInTheDocument();
+    expect(screen.getByText(history.loadError)).toBeInTheDocument();
   });
 });

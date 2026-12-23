@@ -6,6 +6,7 @@ import {
   VENDOR_ENTITY,
   requesterEntity,
 } from "@/components/filter/entity-sources";
+import { productFilterField } from "@/components/filter/product-filter-field";
 
 /**
  * นิยาม field ของ filter หน้า credit-note
@@ -56,6 +57,7 @@ export function useCnFilterFields(): FilterFieldDef[] {
         section: "listView.sectionDocument",
         toClause: () => "",
       },
+      productFilterField(),
       {
         key: "vendor",
         control: "entity",

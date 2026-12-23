@@ -9,6 +9,7 @@ import {
   DEPARTMENT_ENTITY,
   requesterEntity,
 } from "@/components/filter/entity-sources";
+import { productFilterField } from "@/components/filter/product-filter-field";
 
 export function usePrFilterFields(): FilterFieldDef[] {
   const { data: stages } = usePurchaseRequestWorkflowStages();
@@ -68,6 +69,7 @@ export function usePrFilterFields(): FilterFieldDef[] {
         section: "listView.sectionDocument",
         toClause: () => "",
       },
+      productFilterField(),
       {
         key: "department",
         control: "entity",

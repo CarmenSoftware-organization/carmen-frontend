@@ -52,6 +52,11 @@ import { LIST_PAGE_KEYS } from "@/constant/list-page-keys";
 import type { FilterFieldDef } from "@/types/list-filter";
 import { useExportErrorToast } from "@/hooks/use-export-error-toast";
 import { useElementWidth } from "@/hooks/use-element-width";
+import { toAdjustmentTypeClause } from "./ia-type-clause";
+import {
+  productFilterField,
+  productFilterParam,
+} from "@/components/filter/product-filter-field";
 
 // ไม่กรอง is_active — หน้า list ต้องกรองใบเก่าที่อ้างประเภทที่ถูกปิดไปแล้วได้
 const ADJUSTMENT_TYPE_ENTITY = defineEntitySource<AdjustmentType>({
@@ -101,6 +106,11 @@ export default function InventoryAdjustmentComponent() {
         section: "listView.sectionDocument",
         control: "custom",
         labelKey: "field.type",
+        // ค่าใน URL / saved view ใช้ขีดกลางตามเดิม (`type|string:stock-in`) แต่ gateway
+        // รับแค่ค่า enum ขีดล่าง (stock_in / stock_out / eop_in / eop_out) — ค่าขีดกลาง
+        // ไม่ตรงสักตัว gateway เลยทิ้ง clause แล้วคืนทุกชนิด (ตัวกรองนี้ไม่เคยมีผล)
+        // แปลงตอนส่งจึงแก้ได้โดยไม่ทำลิงก์และ view ที่บันทึกไว้
+        toClause: toAdjustmentTypeClause,
         render: (value, onChange) => (
           <StatusFilter
             value={value}
@@ -108,6 +118,8 @@ export default function InventoryAdjustmentComponent() {
             options={[
               { label: ts("stockIn"), value: "type|string:stock-in" },
               { label: ts("stockOut"), value: "type|string:stock-out" },
+              { label: ts("eopIn"), value: "type|string:eop-in" },
+              { label: ts("eopOut"), value: "type|string:eop-out" },
             ]}
             placeholder={tfl("type")}
             defaultLabel={ts("allType")}
@@ -140,6 +152,7 @@ export default function InventoryAdjustmentComponent() {
           { labelKey: "status.voided", value: "doc_status|string:voided" },
         ],
       },
+      productFilterField(),
     ],
     [ts, tfl],
   );
@@ -176,7 +189,11 @@ export default function InventoryAdjustmentComponent() {
     }
   }, [lf.values.filter]);
 
-  const queryParams = { ...params, filter: lf.filterParam };
+  const queryParams = {
+    ...params,
+    filter: lf.filterParam,
+    ...productFilterParam(lf.values),
+  };
 
   const handleExport = async () => {
     try {

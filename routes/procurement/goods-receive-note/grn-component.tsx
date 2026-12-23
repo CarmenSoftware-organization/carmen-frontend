@@ -47,6 +47,10 @@ import {
   VENDOR_ENTITY,
   requesterEntity,
 } from "@/components/filter/entity-sources";
+import {
+  productFilterField,
+  productFilterParam,
+} from "@/components/filter/product-filter-field";
 
 export default function GrnComponent() {
   const t = useTranslations("procurement.goodsReceiveNote");
@@ -129,6 +133,7 @@ export default function GrnComponent() {
         section: "listView.sectionDocument",
         toClause: () => "",
       },
+      productFilterField(),
       {
         // ทะเบียน vendor ใหญ่หลักร้อย KB — control "entity" ยิงรายการเองตอนเปิด
         // popover ทีละหน้า ส่วนชื่อบน chip ดึงเฉพาะ id ที่เลือก (EntityChipValue)
@@ -170,7 +175,11 @@ export default function GrnComponent() {
     defaultSort: "grn_date:desc",
   });
 
-  const queryParams = { ...params, filter: lf.filterParam };
+  const queryParams = {
+    ...params,
+    filter: lf.filterParam,
+    ...productFilterParam(lf.values),
+  };
 
   const { data, isLoading, error, refetch } = useGoodsReceiveNote(queryParams, {
     enabled: !useInfiniteScroll,

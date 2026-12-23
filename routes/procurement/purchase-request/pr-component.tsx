@@ -50,6 +50,7 @@ import { useExportErrorToast } from "@/hooks/use-export-error-toast";
 import { usePrFilterFields } from "./use-pr-filter-fields";
 import { usePrSelection } from "./use-pr-selection";
 import { buildPrExportColumns } from "./pr-export-columns";
+import { productFilterParam } from "@/components/filter/product-filter-field";
 
 // แทน next/dynamic ด้วย React.lazy (code-split เหมือนเดิม)
 const CreatePRDialog = lazy(() =>
@@ -137,7 +138,11 @@ export default function PurchaseRequestComponent() {
     defaultSort: viewMode === "my-pending" ? "pr_date:asc" : "pr_date:desc",
   });
 
-  const queryParams = { ...params, filter: lf.filterParam };
+  const queryParams = {
+    ...params,
+    filter: lf.filterParam,
+    ...productFilterParam(lf.values),
+  };
 
   const handleExport = async () => {
     try {

@@ -50,6 +50,10 @@ import { encodeFilterParam, clauseTokens } from "@/lib/list-filter-encode";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { format, subDays } from "date-fns";
 import { rowNumber } from "@/lib/row-number";
+import {
+  productFilterField,
+  productFilterParam,
+} from "@/components/filter/product-filter-field";
 
 // "current" ไม่ใช่ "active" — คำว่า active เป็นสถานะเอกสารอยู่แล้ว (ใบ DRAFT ก็ยังอยู่ในช่วงราคาได้)
 const VALIDITY_TABS = ["current", "expired", "all"] as const;
@@ -207,6 +211,7 @@ export default function PriceListComponent() {
         labelKey: "field.currency",
         section: "listView.sectionDocument",
       },
+      productFilterField(),
       {
         // ทะเบียน vendor ใหญ่หลักร้อย KB — control "entity" ยิงรายการเองตอนเปิด
         // popover ทีละหน้า ส่วนชื่อบน chip ดึงเฉพาะ id ที่เลือก (EntityChipValue)
@@ -241,7 +246,7 @@ export default function PriceListComponent() {
     validity,
     new Date(),
   );
-  const queryParams = { ...params, filter };
+  const queryParams = { ...params, filter, ...productFilterParam(lf.values) };
 
   const isGridMode = isMobile || displayMode === "grid";
 
