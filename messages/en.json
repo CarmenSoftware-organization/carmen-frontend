@@ -2957,6 +2957,7 @@
     "comparePrice": "Compare price",
     "converted": "converted",
     "void": "Void",
+    "confirmVoid": "Void",
     "next": "Next",
     "back": "Back",
     "comment": "Comment",

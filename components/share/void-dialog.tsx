@@ -109,6 +109,8 @@ export function VoidDialog({
             <X />
             {tc("cancel")}
           </Button>
+          {/* ป้าย confirmVoid ไม่ใช่ void: ภาษาไทย void กับ cancel เป็นคำเดียวกัน ("ยกเลิก")
+              ใช้ void ตรง ๆ แล้วปุ่มสองปุ่มในกล่องนี้ชื่อซ้ำกัน แยกไม่ออกว่าปุ่มไหนโมฆะจริง */}
           <Button
             type="button"
             variant="destructive"
@@ -117,7 +119,7 @@ export function VoidDialog({
             onClick={() => onConfirm(reason.trim())}
           >
             <Ban />
-            {isPending ? tc("processing") : tc("void")}
+            {isPending ? tc("processing") : tc("confirmVoid")}
           </Button>
         </DialogFooter>
       </DialogContent>
