@@ -1,12 +1,14 @@
 import { ConfigMasterGrid } from "@/components/share/config-master-grid";
 import { useMasterGridLayout } from "@/hooks/use-config-list-table";
 import { useAccountingConfigEdit } from "../shared/use-accounting-config-edit";
+import { useDeleteGate } from "@/hooks/use-delete-gate";
+import { MasterAddButton } from "../shared/master-add-button";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import { getCoreRowModel, useReactTable } from "@tanstack/react-table";
-import { Bookmark, Plus } from "lucide-react";
+import { Bookmark } from "lucide-react";
 import { toast } from "sonner";
 import { ListToolbar } from "@/components/list-filter/list-toolbar";
 import { SaveViewDialog } from "@/components/list-filter/save-view-dialog";
@@ -65,6 +67,8 @@ export default function JvPrefixPage() {
   });
   const activeFilter = activeFromFilter(lf.values.filter);
   const canEdit = useAccountingConfigEdit("accounting.config.gl");
+  const { deleteDenied, deletePermission, writeDisabled, writeDisabledTitle } =
+    useDeleteGate("accounting.config.gl");
   const [editing, setEditing] = useState<JvPrefixMaster | null | undefined>();
   const [deleting, setDeleting] = useState<JvPrefixMaster | null>(null);
   const [warning, setWarning] = useState("");
@@ -169,12 +173,16 @@ export default function JvPrefixPage() {
                 ? undefined
                 : () => setDeleting(row.original)
             }
+            deleteDenied={deleteDenied}
+            deletePermission={deletePermission}
+            writeDisabled={writeDisabled}
+            writeDisabledTitle={writeDisabledTitle}
           />
         ),
         enableSorting: false,
       },
     ],
-    [],
+    [deleteDenied, deletePermission, writeDisabled, writeDisabledTitle],
   );
 
   const { gridRef, gridWidth, ...responsive } = useMasterGridLayout(columns, {
@@ -212,9 +220,12 @@ export default function JvPrefixPage() {
         />
       }
       actions={
-        <Button size="sm" onClick={() => setEditing(null)}>
-          <Plus className="size-4" /> Add JV Prefix
-        </Button>
+        <MasterAddButton
+          permissionPrefix="accounting.config.gl"
+          onClick={() => setEditing(null)}
+        >
+          Add JV Prefix
+        </MasterAddButton>
       }
     >
       <div className="bg-muted/30 flex flex-wrap items-center gap-2 rounded-md px-3 py-2 text-xs [&>svg]:shrink-0">

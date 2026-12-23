@@ -732,12 +732,14 @@ export const moduleList: ModuleDto[] = [
         path: "/config/chart-of-accounts",
         licenseFeature: "configuration.chart_of_accounts", // config:chart-of-accounts
         icon: BookText,
+        permission: PERMISSIONS.configuration.chart_of_accounts.view,
       },
       {
         name: "accountGrouping",
         path: "/config/account-grouping",
         licenseFeature: "configuration.chart_of_accounts", // จัดกลุ่มผังบัญชี — ใช้คีย์เดียวกับหน้า chart-of-accounts
         icon: FolderTree,
+        permission: PERMISSIONS.configuration.chart_of_accounts.view,
       },
       {
         // คีย์ license นี้ผูกกับ endpoint จริงแล้ว (api/:bu_code/account-mapping) — LicenseInterceptor + permission configuration.chart_of_account_mapping
@@ -745,12 +747,14 @@ export const moduleList: ModuleDto[] = [
         path: "/config/chart-of-account-mapping",
         licenseFeature: "configuration.chart_of_account_mapping",
         icon: Link2,
+        permission: PERMISSIONS.configuration.chart_of_account_mapping.view,
       },
       {
         name: "jvPrefix",
         path: "/config/jv-prefix",
         licenseFeature: "accounting.config.gl", // config:prefix-jv
         icon: Bookmark,
+        permission: PERMISSIONS.accounting.config.gl.view,
         separatorBefore: true,
       },
       {
@@ -758,54 +762,63 @@ export const moduleList: ModuleDto[] = [
         path: "/config/dimension",
         licenseFeature: "configuration.dimension",
         icon: Layers,
+        permission: PERMISSIONS.configuration.dimension.view,
       },
       {
         name: "bankAccount",
         path: "/config/bank-account",
         licenseFeature: "accounting.config.gl",
         icon: Landmark,
+        permission: PERMISSIONS.accounting.config.gl.view,
       },
       {
         name: "paymentType",
         path: "/config/payment-type",
         licenseFeature: "accounting.config.ap",
         icon: CreditCard,
+        permission: PERMISSIONS.accounting.config.ap.view,
       },
       {
         name: "whtServiceType",
         path: "/config/wht-service-type",
         licenseFeature: "accounting.config.ap",
         icon: Percent,
+        permission: PERMISSIONS.accounting.config.ap.view,
       },
       {
         name: "whtForm",
         path: "/config/wht-form",
         licenseFeature: "accounting.config.ap",
         icon: FileSpreadsheet,
+        permission: PERMISSIONS.accounting.config.ap.view,
       },
       {
         name: "assetCategory",
         path: "/config/asset-category",
         licenseFeature: "accounting.config.asset",
         icon: Building2,
+        permission: PERMISSIONS.accounting.config.asset.view,
       },
       {
         name: "assetLocation",
         path: "/config/asset-location",
         licenseFeature: "accounting.config.asset",
         icon: MapPin,
+        permission: PERMISSIONS.accounting.config.asset.view,
       },
       {
         name: "assetDepartment",
         path: "/config/asset-department",
         licenseFeature: "accounting.config.asset",
         icon: Warehouse,
+        permission: PERMISSIONS.accounting.config.asset.view,
       },
       {
         name: "titleMaster",
         path: "/config/title-master",
         licenseFeature: "accounting.config", // master ของงานบัญชี (อ่านจาก accounting-master-mock)
         icon: UserRoundSearch,
+        permission: PERMISSIONS.accounting.config.view,
       },
       {
         name: "storeLocation",

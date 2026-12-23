@@ -76,6 +76,19 @@ import {
   type AccountDimension,
 } from "@/types/chart-of-accounts";
 
+// เมนูผังบัญชีผูก permission แล้ว (`configuration.chart_of_accounts.view`) — `FormToolbar`
+// จึงเช็คสิทธิ์ของปุ่ม Save/Edit/Delete จาก prefix ของหน้า เทสต์ชุดนี้ว่าด้วยการบันทึก
+// จึงให้ผู้ใช้ถือสิทธิ์ครบ (ด่านของปุ่มทดสอบอยู่ที่ form-toolbar.test.tsx)
+vi.mock("@/hooks/use-can", () => ({
+  useCan: () => ({
+    can: () => true,
+    canAny: () => true,
+    canAll: () => true,
+    isAdmin: false,
+    canWrite: true,
+  }),
+}));
+
 vi.mock("@/hooks/use-bu-code", () => ({
   useBuCode: () => "BU001",
 }));

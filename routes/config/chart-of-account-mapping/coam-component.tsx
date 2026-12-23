@@ -33,6 +33,7 @@ import type { RowSelectionState, Updater } from "@tanstack/react-table";
 import { ApiError } from "@/lib/api-error";
 import { useErrorToast } from "@/hooks/use-error-toast";
 import { useAccountingConfigEdit } from "../shared/use-accounting-config-edit";
+import { useMasterWriteGate } from "../shared/use-master-write-gate";
 import type { CellMenuHandlers, MappingField } from "./coam-cells";
 import {
   EMPTY_COUNTS,
@@ -135,6 +136,9 @@ export default function CoamComponent() {
   const canEdit = useAccountingConfigEdit(
     "configuration.chart_of_account_mapping",
   );
+  // ปุ่มบนหัวหน้า (สร้างรายการ / แก้หลายรายการ / ยืนยันว่าตรวจแล้ว) เดิมไม่เช็คสิทธิ์ —
+  // API ตรวจ create กับ update แยกกัน จึงใช้คีย์เดียวกันต่อปุ่ม
+  const gate = useMasterWriteGate("configuration.chart_of_account_mapping");
   const tt = useTranslations("toast");
 
   const rows = useMemo(() => data?.pages.flatMap((p) => p.data) ?? [], [data]);
@@ -245,6 +249,7 @@ export default function CoamComponent() {
   };
 
   const markReviewed = () => {
+    if (!gate.pass("update")) return;
     if (allMatching) {
       reviewByFilter.mutate(matchFilter(matchCount), {
         onSuccess: (res) => {
@@ -284,6 +289,7 @@ export default function CoamComponent() {
   };
 
   const openBatch = () => {
+    if (!gate.pass("update")) return;
     setBatchRows(allMatching ? [] : selectedRows);
     setBatchFilter(allMatching ? matchFilter(matchCount) : null);
     setBatchSeq((n) => n + 1);
@@ -331,7 +337,13 @@ export default function CoamComponent() {
         <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
           {selectedIds.length > 0 && (
             <>
-              <Button size="sm" variant="outline" onClick={openBatch}>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={openBatch}
+                aria-disabled={!gate.allowed("update") || undefined}
+                className={cn(!gate.allowed("update") && "opacity-50")}
+              >
                 <Pencil aria-hidden="true" />
                 {t("editSelected")}
                 <span className="tabular-nums">
@@ -343,6 +355,8 @@ export default function CoamComponent() {
                 variant="outline"
                 onClick={markReviewed}
                 disabled={review.isPending || reviewByFilter.isPending}
+                aria-disabled={!gate.allowed("update") || undefined}
+                className={cn(!gate.allowed("update") && "opacity-50")}
               >
                 <CheckCheck aria-hidden="true" />
                 {t("markReviewed")}
@@ -354,7 +368,10 @@ export default function CoamComponent() {
           )}
           <Button
             size="sm"
+            aria-disabled={!gate.allowed("create") || undefined}
+            className={cn(!gate.allowed("create") && "opacity-50")}
             onClick={() => {
+              if (!gate.pass("create")) return;
               setGenerateSeq((n) => n + 1);
               setGenerateOpen(true);
             }}

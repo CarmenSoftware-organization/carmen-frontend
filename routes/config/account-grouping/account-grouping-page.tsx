@@ -31,6 +31,7 @@ import type {
   AccountGroupNode,
   GroupTreeLevel,
 } from "./account-grouping-types";
+import { useMasterWriteGate } from "../shared/use-master-write-gate";
 import { useAccountGroupingTree } from "./use-account-grouping-tree";
 import { AccountGroupTreeNode } from "./account-group-tree-node";
 import { AccountGroupDetailPanel } from "./account-group-detail-panel";
@@ -54,6 +55,19 @@ export default function AccountGroupingPage() {
   };
   const buCode = useBuCode();
   const queryClient = useQueryClient();
+
+  // ด่านสิทธิ์ใช้คีย์ชุดเดียวกับ API ต่อ action: กลุ่มบัญชี (gl-account-groups) ตรวจ
+  // accounting.config.gl.create/update/delete ส่วนผูก/ถอนบัญชีคือ PUT chart-of-accounts
+  // จึงตรวจ configuration.chart_of_accounts.update — เดิมหน้านี้ไม่เช็คอะไรเลย กดได้แล้วไปตาย 403
+  const groupGate = useMasterWriteGate("accounting.config.gl");
+  const accountGate = useMasterWriteGate("configuration.chart_of_accounts");
+  // ไม่ถือสิทธิ์เขียนสักตัว = ซ่อนปุ่มในต้นไม้/แผงรายละเอียดทั้งชุด (prop readOnly ที่มีอยู่แล้ว)
+  const readOnly = !(
+    groupGate.allowed("create") ||
+    groupGate.allowed("update") ||
+    groupGate.allowed("delete") ||
+    accountGate.allowed("update")
+  );
 
   // Queries
   const groupQuery = useGlAccountGroups();
@@ -138,6 +152,7 @@ export default function AccountGroupingPage() {
     parent: AccountGroupNode | null = null,
     defaultLvl: GroupTreeLevel = 1,
   ) => {
+    if (!groupGate.pass("create")) return;
     if (parent) {
       // BR-GRP-004: If chosen parent has assigned accounts, block and show Warning Modal!
       if (parent.assignedAccounts && parent.assignedAccounts.length > 0) {
@@ -158,6 +173,7 @@ export default function AccountGroupingPage() {
   };
 
   const handleOpenEdit = (node: AccountGroupNode) => {
+    if (!groupGate.pass("update")) return;
     setFormMode("edit");
     setEditingNode(node);
     setDefaultParentNode(null);
@@ -166,11 +182,13 @@ export default function AccountGroupingPage() {
   };
 
   const handleOpenMove = (node: AccountGroupNode) => {
+    if (!groupGate.pass("update")) return;
     setMovingNode(node);
     setMoveOpen(true);
   };
 
   const handleOpenDelete = (node: AccountGroupNode) => {
+    if (!groupGate.pass("delete")) return;
     if (node.children && node.children.length > 0) {
       toast.error(t("delete.hasChildren"));
       return;
@@ -327,6 +345,7 @@ export default function AccountGroupingPage() {
   // Submit Unassign Account
   const handleUnassignAccount = async (account: ChartOfAccount) => {
     if (isMutating) return;
+    if (!accountGate.pass("update")) return;
     // บัญชีเก่าที่ category ยัง null — backend ปฏิเสธการแก้จนกว่าจะระบุหมวด ไม่เดาหมวดให้เงียบ ๆ
     const category = account.category;
     if (!category) {
@@ -404,6 +423,7 @@ export default function AccountGroupingPage() {
         <DocumentListActions
           onAdd={() => handleOpenAdd(null, 1)}
           addLabel={t("add")}
+          addDisabled={!groupGate.allowed("create")}
           hideExportPrint
         />
       }
@@ -500,6 +520,7 @@ export default function AccountGroupingPage() {
                       onEditGroup={handleOpenEdit}
                       onDeleteGroup={handleOpenDelete}
                       search={search}
+                      readOnly={readOnly}
                     />
                   ))}
                 </div>
@@ -525,8 +546,11 @@ export default function AccountGroupingPage() {
               onMoveGroup={handleOpenMove}
               onEditGroup={handleOpenEdit}
               onDeleteGroup={handleOpenDelete}
-              onOpenAssignDialog={() => setAssignOpen(true)}
+              onOpenAssignDialog={() => {
+                if (accountGate.pass("update")) setAssignOpen(true);
+              }}
               onUnassignAccount={handleUnassignAccount}
+              readOnly={readOnly}
             />
           </div>
         </div>
