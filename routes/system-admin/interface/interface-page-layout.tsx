@@ -11,6 +11,9 @@ import { useInterfaceEntitlement } from "@/hooks/use-interface-entitlement";
 import { FIRST_SECTION_PAIR } from "./interface-fields";
 import { InterfaceReadModeContext } from "./interface-read-mode";
 
+/** resource ที่ gateway ตรวจตอนบันทึก config ของ interface (`PUT app-config/:key`) */
+const INTERFACE_WRITE_RESOURCE = "configuration.app_config";
+
 /**
  * โครงหน้าที่ทุก interface form ใช้ร่วมกัน — header, ปุ่ม Save, skeleton, ErrorState
  * และ guard กันออกจากหน้าตอนแก้ค้าง
@@ -122,6 +125,11 @@ export function InterfacePageLayout({
           subtitle={description}
           submitLabel={saveLabel}
           writeDisabledReason={isExpired ? t("expiredNotice") : undefined}
+          // leaf ของหน้า Interface จงใจไม่มี permission (คุมด้วยใบ INF) FormToolbar จึงหา
+          // prefix จากเมนูไม่ได้และไม่ gate อะไรเลย — แต่ปุ่มบันทึกของทุกแบรนด์ยิง
+          // `PUT app-config/interface_<key>` ซึ่ง gateway ตรวจ `configuration.app_config.update`
+          // ระบุ prefix ตรงนี้ให้ปุ่ม แก้ไข/บันทึก จางตามสิทธิ์เดียวกับที่ API ตรวจจริง
+          permissionPrefix={INTERFACE_WRITE_RESOURCE}
           onCancel={() => {
             onCancel();
             setIsEditing(false);

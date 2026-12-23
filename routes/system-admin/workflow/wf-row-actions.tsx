@@ -9,6 +9,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { WorkflowDto } from "@/types/workflows";
+import { useWriteGate } from "../shared/use-write-gate";
 
 interface WfRowActionsProps {
   readonly workflow: WorkflowDto;
@@ -27,6 +28,8 @@ export default function WfRowActions({
 }: WfRowActionsProps) {
   const t = useTranslations("systemAdmin.workflow");
   const tc = useTranslations("common");
+  // gateway ตรวจแยก action: เปิด/ปิด = PUT (update) · ทำสำเนา = POST (create) · ลบ = DELETE
+  const gate = useWriteGate("system_admin.workflow");
 
   return (
     <DropdownMenu>
@@ -44,8 +47,11 @@ export default function WfRowActions({
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
         <DropdownMenuItem
-          onClick={() => onToggleActive(workflow)}
+          onClick={() => {
+            if (gate.pass("update")) onToggleActive(workflow);
+          }}
           disabled={isPending}
+          {...gate.fade("update")}
         >
           {workflow.is_active ? (
             <>
@@ -60,8 +66,11 @@ export default function WfRowActions({
           )}
         </DropdownMenuItem>
         <DropdownMenuItem
-          onClick={() => onDuplicate(workflow)}
+          onClick={() => {
+            if (gate.pass("create")) onDuplicate(workflow);
+          }}
           disabled={isPending}
+          {...gate.fade("create")}
         >
           <Copy aria-hidden="true" />
           {t("duplicate")}
@@ -69,8 +78,11 @@ export default function WfRowActions({
         <DropdownMenuSeparator />
         <DropdownMenuItem
           variant="destructive"
-          onClick={() => onDelete(workflow)}
+          onClick={() => {
+            if (gate.pass("delete")) onDelete(workflow);
+          }}
           disabled={isPending}
+          {...gate.fade("delete")}
         >
           <Trash2 aria-hidden="true" />
           {tc("delete")}

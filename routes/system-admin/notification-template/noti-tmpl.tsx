@@ -13,6 +13,7 @@ import { useNotificationTemplates } from "@/hooks/use-notification-template";
 import { useNotiTmplTable } from "./use-noti-tmpl-table";
 import { ListPageShell } from "@/components/share/list-page-shell";
 import { DocumentListActions } from "@/components/share/document-list-actions";
+import { useWriteGate } from "../shared/use-write-gate";
 
 const LIST_PATH = "/system-admin/notification-template";
 
@@ -27,6 +28,8 @@ const APP_CHANNEL_ONLY = "type:app";
 
 export default function NotificationTemplateComponent() {
   const t = useTranslations("systemAdmin.notificationTemplate");
+  // POST config/notification-templates ตรวจ `configuration.notification_template.create`
+  const gate = useWriteGate("configuration.notification_template");
   const navigate = useNavigate();
   const { params, search, setSearch, tableConfig } = useDataGridState({
     defaultSort: "name:asc",
@@ -56,7 +59,10 @@ export default function NotificationTemplateComponent() {
       count={totalRecords}
       actions={
         <DocumentListActions
-          onAdd={() => navigate(`${LIST_PATH}/new`)}
+          onAdd={() => {
+            if (gate.pass("create")) navigate(`${LIST_PATH}/new`);
+          }}
+          addDisabled={!gate.allowed("create")}
           addLabel={t("add")}
           hideExportPrint
         />

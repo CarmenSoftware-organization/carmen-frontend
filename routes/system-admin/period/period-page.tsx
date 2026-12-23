@@ -27,6 +27,7 @@ import { useInventoryPeriodView } from "./use-inventory-period-view";
 import { ModulePeriodBoard } from "./module-period-board";
 import { PeriodYearTable } from "./period-year-table";
 import { usePeriodTabs, type PeriodTab } from "./use-period-tabs";
+import { useWriteGate } from "../shared/use-write-gate";
 
 const TAB_LABEL_KEY = {
   gl: "tabGl",
@@ -41,6 +42,8 @@ export default function PeriodPage() {
   const buCode = useBuCode();
   const queryClient = useQueryClient();
   const { tabs, active, setActive } = usePeriodTabs();
+  // POST gl-periods/years ตรวจ `accounting.config.gl.create` — ถือแค่ view ต้องกดไม่ได้
+  const glGate = useWriteGate("accounting.config.gl");
   // ผู้ใช้ที่เข้าได้แค่แท็บ Inventory ต้องไม่ยิง GET gl-periods
   const periodQuery = useGlPeriods({
     enabled: tabs.some((tab) => tab !== "inventory"),
@@ -117,7 +120,13 @@ export default function PeriodPage() {
         isEmpty ? undefined : isInventory ? (
           inventory.actions
         ) : (
-          <Button size="sm" onClick={() => setGeneratingYear(true)}>
+          <Button
+            size="sm"
+            {...glGate.fade("create")}
+            onClick={() => {
+              if (glGate.pass("create")) setGeneratingYear(true);
+            }}
+          >
             <Plus className="size-4" /> {t("generateYear")}
           </Button>
         )
