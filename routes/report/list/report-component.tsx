@@ -29,6 +29,8 @@ import {
 import { useReportTable } from "./use-report-table";
 import { safeNavigationHref } from "@/lib/utils";
 import { ReportParamDialog } from "./report-param-dialog";
+import { useCan } from "@/hooks/use-can";
+import { PERMISSIONS } from "@/constant/permissions";
 import ReportCard from "./report-card";
 import { ReportGroupFilter } from "./report-group-filter";
 import { useListFilters } from "@/hooks/use-list-filters";
@@ -78,6 +80,11 @@ export default function ReportComponent() {
   const t = useTranslations("report");
   const isMobile = useIsMobile();
   const buCode = useBuCode();
+  // ออกรายงาน (เรียกดู/ส่งออก) = report.list.create ("Generate report" ใน catalog) · เปิดดูรายการและ
+  // พารามิเตอร์ได้ด้วย report.list.view เหมือนเดิม
+  const { can } = useCan();
+  const generatePermission = PERMISSIONS.report.list.create;
+  const canGenerate = can(generatePermission);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [selectedReport, setSelectedReport] = useState<Report | null>(null);
   const [saveViewDialogOpen, setSaveViewDialogOpen] = useState(false);
@@ -336,6 +343,7 @@ export default function ReportComponent() {
         onExport={handleExport}
         onExportExcel={handleExportExcel}
         busy={exportReport.isPending || exportExcel.isPending}
+        deniedPermission={canGenerate ? undefined : generatePermission}
       />
 
       <SaveViewDialog

@@ -27,6 +27,8 @@ import { SelectContent, SelectItem } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { LookupCombobox } from "@/components/lookup/lookup-combobox";
 import { cn } from "@/lib/utils";
+import { dispatchPermissionDenied } from "@/components/permission-denied-dialog";
+import type { Permission } from "@/constant/permissions";
 import {
   useReportListLookups,
   useReportLookupSearch,
@@ -68,6 +70,11 @@ interface ReportParamDialogProps {
     filters: Record<string, string>,
   ) => void;
   readonly busy?: boolean;
+  /**
+   * คีย์สิทธิ์ที่ผู้ใช้ขาด (ส่งมาเฉพาะตอนไม่มีสิทธิ์ออกรายงาน) — ปุ่มเรียกดู/ส่งออกจาง
+   * และกดแล้วเด้ง dialog ไม่มีสิทธิ์แทนการออกรายงาน
+   */
+  readonly deniedPermission?: Permission;
 }
 
 function resolveDateKeyword(value: string, periods?: ReportPeriodMap): string {
@@ -702,6 +709,7 @@ export function ReportParamDialog({
   onExport,
   onExportExcel,
   busy,
+  deniedPermission,
 }: ReportParamDialogProps) {
   const tc = useTranslations("common");
   const t = useTranslations("report");
@@ -805,17 +813,24 @@ export function ReportParamDialog({
   const formIsValid = () =>
     !formRef.current || formRef.current.reportValidity();
 
+  // เช็คสิทธิ์ก่อนตรวจฟอร์ม: คนไม่มีสิทธิ์ต้องเห็นเหตุผลจริง ไม่ใช่ถูกไล่ให้กรอกช่องที่ขาด
+  const denied = !!deniedPermission;
+  const deniedClass = cn(denied && "opacity-50");
+
   const handleSubmit = () => {
+    if (deniedPermission) return dispatchPermissionDenied(deniedPermission);
     if (!report || !onRun || !formIsValid()) return;
     onRun(report, collectFilters());
   };
 
   const handleExportClick = () => {
+    if (deniedPermission) return dispatchPermissionDenied(deniedPermission);
     if (!report || !onExport || !formIsValid()) return;
     onExport(report, collectFilters());
   };
 
   const handleExportExcelClick = () => {
+    if (deniedPermission) return dispatchPermissionDenied(deniedPermission);
     if (!report || !onExportExcel || !formIsValid()) return;
     onExportExcel(report, collectFilters());
   };
@@ -945,6 +960,8 @@ export function ReportParamDialog({
               variant="outline"
               size="sm"
               disabled={busy}
+              aria-disabled={denied || undefined}
+              className={deniedClass}
               onClick={handleExportClick}
             >
               {t("exportData")}
@@ -956,6 +973,8 @@ export function ReportParamDialog({
               variant="outline"
               size="sm"
               disabled={busy}
+              aria-disabled={denied || undefined}
+              className={deniedClass}
               onClick={handleExportExcelClick}
             >
               {t("exportExcel")}
@@ -966,6 +985,8 @@ export function ReportParamDialog({
               type="button"
               size="sm"
               disabled={busy}
+              aria-disabled={denied || undefined}
+              className={deniedClass}
               onClick={handleSubmit}
             >
               {t("runReport")}

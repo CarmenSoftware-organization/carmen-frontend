@@ -12,14 +12,21 @@ import {
   useWeekdayShort,
 } from "./use-schedule-table";
 import { ListCardRowNo } from "@/components/share/list-card";
+import { cn } from "@/lib/utils";
 
 interface ScheduleCardsProps {
   readonly schedules: ReportSchedule[];
   readonly onDelete: (schedule: ReportSchedule) => void;
+  /** ไม่มีสิทธิ์ลบ: ปุ่มจาง (ผู้เรียกเป็นคนเด้ง dialog ไม่มีสิทธิ์ใน `onDelete`) */
+  readonly deleteDisabled?: boolean;
 }
 
 /** กล่องแคบ (ต่ำกว่า SCHEDULE_CARD_BELOW) — การ์ดแถวละใบ มีทุกช่องของตาราง */
-export function ScheduleCards({ schedules, onDelete }: ScheduleCardsProps) {
+export function ScheduleCards({
+  schedules,
+  onDelete,
+  deleteDisabled = false,
+}: ScheduleCardsProps) {
   const t = useTranslations("reportSchedule");
   const tc = useTranslations("common");
   const weekdayShort = useWeekdayShort();
@@ -54,6 +61,8 @@ export function ScheduleCards({ schedules, onDelete }: ScheduleCardsProps) {
                 size="icon-sm"
                 onClick={() => onDelete(s)}
                 aria-label={tc("delete")}
+                aria-disabled={deleteDisabled || undefined}
+                className={cn(deleteDisabled && "opacity-50")}
                 title={tc("delete")}
               >
                 <Trash2 className="text-destructive size-4" />
