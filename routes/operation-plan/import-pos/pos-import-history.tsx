@@ -48,6 +48,7 @@ import {
 } from "./pos-import-status";
 import type { PosBrand, PosImportListItem } from "@/types/pos-sale";
 import { useCan } from "@/hooks/use-can";
+import { PERMISSIONS } from "@/constant/permissions";
 import { useInterfaceEntitlement } from "@/hooks/use-interface-entitlement";
 import { setURLParams } from "@/hooks/use-url";
 import { useCancelPosImport, usePosImports } from "../shared/use-pos-sale";
@@ -73,7 +74,10 @@ export function PosImportHistory({
   const tStatus = useTranslations("operationPlan.posSale.importStatus");
   const tc = useTranslations("common");
   const tErr = useTranslations("errors");
-  const { canWrite: contractWrite } = useCan();
+  const { canWrite: contractWrite, can } = useCan();
+  // ยกเลิกการนำเข้า = ส่วนหนึ่งของงานนำเข้า — backend บังคับ `stock_out.create` ที่ POST imports/:id/cancel
+  const canCancelImport =
+    contractWrite && can(PERMISSIONS.inventory_management.stock_out.create);
   const { entitlementOf } = useInterfaceEntitlement();
   const tBrand = useTranslations("operationPlan.importPos.brand");
   const { dateFormat } = useProfile();
@@ -222,7 +226,7 @@ export function PosImportHistory({
         cell: ({ row }) => {
           const r = row.original;
           const canCancel =
-            contractWrite &&
+            canCancelImport &&
             entitlementOf("pos", r.brand) !== "expired" &&
             confirmationState(r) === "pending";
           return (
@@ -268,7 +272,7 @@ export function PosImportHistory({
       tBrand,
       dateFormat,
       formatAmount,
-      contractWrite,
+      canCancelImport,
       entitlementOf,
       selectedId,
     ],

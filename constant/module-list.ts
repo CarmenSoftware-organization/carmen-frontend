@@ -667,7 +667,8 @@ export const moduleList: ModuleDto[] = [
         icon: FileUp,
         separatorBefore: true,
         requiresPosInterface: true,
-        // ไม่ระบุ permission — สิทธิ์จริงตรวจที่ backend
+        // ไม่ระบุ permission — หน้านี้อ่านได้ทุกคนใน BU (เส้นอ่านของ pos-sales ไม่มี permission)
+        // ปุ่มอัปโหลดและยกเลิกการนำเข้าตรวจ `stock_out.create` ทั้งที่หน้าและที่ backend
       },
       {
         name: "salesConsumption",

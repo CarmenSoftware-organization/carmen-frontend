@@ -28,6 +28,9 @@ import { defineEntitySource } from "@/components/filter/entity-filter-source";
 import { ListPageShell } from "@/components/share/list-page-shell";
 import { listGridMaxH } from "@/components/share/list-grid-max-h";
 import { DocumentListActions } from "@/components/share/document-list-actions";
+import { dispatchPermissionDenied } from "@/components/permission-denied-dialog";
+import { useCan } from "@/hooks/use-can";
+import { PERMISSIONS } from "@/constant/permissions";
 import { CardSkeletonGrid } from "@/components/loader/card-skeleton";
 import { useRecipeCategoryTable } from "./use-recipe-category-table";
 import RecipeCategoryCard from "./recipe-category-card";
@@ -49,6 +52,7 @@ export default function RecipeCategoryComponent() {
   const ts = useTranslations("status");
   const tt = useTranslations("toast");
   const navigate = useNavigate();
+  const { can } = useCan();
   const [deleteTarget, setDeleteTarget] = useState<RecipeCategory | null>(null);
   const [displayMode, setDisplayMode] = useState<"list" | "grid">("list");
   const [saveViewDialogOpen, setSaveViewDialogOpen] = useState(false);
@@ -130,6 +134,14 @@ export default function RecipeCategoryComponent() {
 
   if (error) return <ErrorState error={error} onRetry={() => refetch()} />;
 
+  // ไม่มีสิทธิ์สร้าง: ปุ่มจาง + เด้ง dialog แทนการพาไปหน้า /new ที่บันทึกไม่ได้อยู่ดี
+  const createPermission = PERMISSIONS.operation_plan.category.create;
+  const canCreate = can(createPermission);
+  const handleAdd = () => {
+    if (!canCreate) return dispatchPermissionDenied(createPermission);
+    navigate("/operation-plan/category/new", listReturnState());
+  };
+
   return (
     <ListPageShell
       title={t("title")}
@@ -137,9 +149,8 @@ export default function RecipeCategoryComponent() {
       count={totalRecords}
       actions={
         <DocumentListActions
-          onAdd={() =>
-            navigate("/operation-plan/category/new", listReturnState())
-          }
+          onAdd={handleAdd}
+          addDisabled={!canCreate}
           addLabel={t("add")}
           hideExportPrint
         />

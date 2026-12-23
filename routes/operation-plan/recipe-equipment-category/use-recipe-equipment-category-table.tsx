@@ -47,6 +47,8 @@ export function useRecipeEquipmentCategoryTable({
     params,
     tableConfig,
     onDelete,
+    // route นี้ไม่มี leaf ให้ derive prefix — ระบุเองให้ปุ่มลบตรวจ equipment_category.delete
+    permissionPrefix: "operation_plan.equipment_category",
     activity: { id: (r) => r.id, label: (r) => r.name },
   });
 }
