@@ -24,11 +24,15 @@ import { cn } from "@/lib/utils";
 import { ListPageShell } from "@/components/share/list-page-shell";
 import { listGridMaxH } from "@/components/share/list-grid-max-h";
 import { DocumentListActions } from "@/components/share/document-list-actions";
+import { dispatchPermissionDenied } from "@/components/permission-denied-dialog";
+import { useCan } from "@/hooks/use-can";
+import { PERMISSIONS } from "@/constant/permissions";
 
 export default function ScheduleComponent() {
   const t = useTranslations("reportSchedule");
   const buCode = useBuCode();
   const errorToast = useErrorToast();
+  const { can } = useCan();
 
   const [createOpen, setCreateOpen] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<ReportSchedule | null>(
@@ -37,6 +41,20 @@ export default function ScheduleComponent() {
 
   const { data: schedules = [], isLoading, refetch } = useReportSchedules();
   const deleteMutation = useDeleteReportSchedule();
+
+  // ไม่มีสิทธิ์สร้าง/ลบ: ปุ่มจาง + เด้ง dialog แทนการเปิดฟอร์มหรือกล่องยืนยันที่ API จะปฏิเสธอยู่ดี
+  const createPermission = PERMISSIONS.report.schedule.create;
+  const deletePermission = PERMISSIONS.report.schedule.delete;
+  const canCreate = can(createPermission);
+  const canDelete = can(deletePermission);
+  const handleAdd = () => {
+    if (!canCreate) return dispatchPermissionDenied(createPermission);
+    setCreateOpen(true);
+  };
+  const requestDelete = (schedule: ReportSchedule) => {
+    if (!canDelete) return dispatchPermissionDenied(deletePermission);
+    setPendingDelete(schedule);
+  };
 
   const handleDelete = async () => {
     if (!pendingDelete) return;
@@ -61,7 +79,8 @@ export default function ScheduleComponent() {
 
   const table = useScheduleTable({
     schedules,
-    onDelete: setPendingDelete,
+    onDelete: requestDelete,
+    deleteDisabled: !canDelete,
     containerWidth,
   });
 
@@ -72,7 +91,8 @@ export default function ScheduleComponent() {
       count={schedules.length}
       actions={
         <DocumentListActions
-          onAdd={() => setCreateOpen(true)}
+          onAdd={handleAdd}
+          addDisabled={!canCreate}
           addLabel={t("createSchedule")}
           hideExportPrint
         />
@@ -93,7 +113,8 @@ export default function ScheduleComponent() {
               {asCards ? (
                 <ScheduleCards
                   schedules={schedules}
-                  onDelete={setPendingDelete}
+                  onDelete={requestDelete}
+                  deleteDisabled={!canDelete}
                 />
               ) : (
                 <DataGridTable />
