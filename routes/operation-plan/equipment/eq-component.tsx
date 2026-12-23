@@ -29,6 +29,9 @@ import type { EquipmentCategory } from "@/types/equipment-category";
 import { ListPageShell } from "@/components/share/list-page-shell";
 import { listGridMaxH } from "@/components/share/list-grid-max-h";
 import { DocumentListActions } from "@/components/share/document-list-actions";
+import { dispatchPermissionDenied } from "@/components/permission-denied-dialog";
+import { useCan } from "@/hooks/use-can";
+import { PERMISSIONS } from "@/constant/permissions";
 import { CardSkeletonGrid } from "@/components/loader/card-skeleton";
 import { useEquipmentTable } from "./use-eq-table";
 import EqCard from "./eq-card";
@@ -50,6 +53,7 @@ export default function EquipmentComponent() {
   const ts = useTranslations("status");
   const tt = useTranslations("toast");
   const navigate = useNavigate();
+  const { can } = useCan();
   const [deleteTarget, setDeleteTarget] = useState<Equipment | null>(null);
   const [displayMode, setDisplayMode] = useState<"list" | "grid">("list");
   const [saveViewDialogOpen, setSaveViewDialogOpen] = useState(false);
@@ -140,6 +144,14 @@ export default function EquipmentComponent() {
 
   if (error) return <ErrorState error={error} onRetry={() => refetch()} />;
 
+  // ไม่มีสิทธิ์สร้าง: ปุ่มจาง + เด้ง dialog แทนการพาไปหน้า /new ที่บันทึกไม่ได้อยู่ดี
+  const createPermission = PERMISSIONS.operation_plan.equipment.create;
+  const canCreate = can(createPermission);
+  const handleAdd = () => {
+    if (!canCreate) return dispatchPermissionDenied(createPermission);
+    navigate("/operation-plan/equipment/new", listReturnState());
+  };
+
   return (
     <ListPageShell
       title={t("title")}
@@ -147,9 +159,8 @@ export default function EquipmentComponent() {
       count={totalRecords}
       actions={
         <DocumentListActions
-          onAdd={() =>
-            navigate("/operation-plan/equipment/new", listReturnState())
-          }
+          onAdd={handleAdd}
+          addDisabled={!canCreate}
           addLabel={t("add")}
           hideExportPrint
         />

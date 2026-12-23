@@ -38,6 +38,7 @@ import { MultiSelectFilter } from "@/components/ui/multi-select-filter";
 import { ListPageShell } from "@/components/share/list-page-shell";
 import { listGridMaxH } from "@/components/share/list-grid-max-h";
 import { DocumentListActions } from "@/components/share/document-list-actions";
+import { dispatchPermissionDenied } from "@/components/permission-denied-dialog";
 import { useRecipeTable } from "./use-recipe-table";
 import { useElementWidth } from "@/hooks/use-element-width";
 import RecipeCard, {
@@ -234,6 +235,14 @@ export default function RecipeComponent() {
 
   if (error) return <ErrorState error={error} onRetry={() => refetch()} />;
 
+  // ไม่มีสิทธิ์สร้าง: ปุ่มจาง + เด้ง dialog แทนการพาไปหน้า /new ที่บันทึกไม่ได้อยู่ดี
+  const createPermission = PERMISSIONS.operation_plan.recipe.create;
+  const canCreate = can(createPermission);
+  const handleAdd = () => {
+    if (!canCreate) return dispatchPermissionDenied(createPermission);
+    navigate("/operation-plan/recipe/new", listReturnState());
+  };
+
   return (
     <ListPageShell
       title={t("title")}
@@ -241,9 +250,8 @@ export default function RecipeComponent() {
       count={totalRecords}
       actions={
         <DocumentListActions
-          onAdd={() =>
-            navigate("/operation-plan/recipe/new", listReturnState())
-          }
+          onAdd={handleAdd}
+          addDisabled={!canCreate}
           addLabel={t("add")}
           hideExportPrint
         />

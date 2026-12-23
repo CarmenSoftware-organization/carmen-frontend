@@ -20,6 +20,9 @@ import EmptyComponent from "@/components/empty-component";
 import { cn } from "@/lib/utils";
 import { ListPageShell } from "@/components/share/list-page-shell";
 import { DocumentListActions } from "@/components/share/document-list-actions";
+import { dispatchPermissionDenied } from "@/components/permission-denied-dialog";
+import { useCan } from "@/hooks/use-can";
+import { PERMISSIONS } from "@/constant/permissions";
 import { listGridMaxH } from "@/components/share/list-grid-max-h";
 import { useRecipeEquipmentCategoryTable } from "./use-recipe-equipment-category-table";
 import { useListFilters } from "@/hooks/use-list-filters";
@@ -39,6 +42,7 @@ export default function RecipeEquipmentCategoryComponent() {
   const [deleteTarget, setDeleteTarget] =
     useState<RecipeEquipmentCategory | null>(null);
   const deleteCategory = useDeleteRecipeEquipmentCategory();
+  const { can } = useCan();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editCategory, setEditCategory] =
     useState<RecipeEquipmentCategory | null>(null);
@@ -88,6 +92,16 @@ export default function RecipeEquipmentCategoryComponent() {
 
   if (error) return <ErrorState error={error} onRetry={() => refetch()} />;
 
+  // ไม่มีสิทธิ์สร้าง: ปุ่มจาง + เด้ง dialog · ไม่มีสิทธิ์แก้ไข: เปิดแถวได้แต่อ่านอย่างเดียว
+  const createPermission = PERMISSIONS.operation_plan.equipment_category.create;
+  const canCreate = can(createPermission);
+  const canUpdate = can(PERMISSIONS.operation_plan.equipment_category.update);
+  const handleAdd = () => {
+    if (!canCreate) return dispatchPermissionDenied(createPermission);
+    setEditCategory(null);
+    setDialogOpen(true);
+  };
+
   return (
     <ListPageShell
       title={t("title")}
@@ -103,10 +117,8 @@ export default function RecipeEquipmentCategoryComponent() {
       }
       actions={
         <DocumentListActions
-          onAdd={() => {
-            setEditCategory(null);
-            setDialogOpen(true);
-          }}
+          onAdd={handleAdd}
+          addDisabled={!canCreate}
           addLabel={t("add")}
           hideExportPrint
         />
@@ -137,6 +149,7 @@ export default function RecipeEquipmentCategoryComponent() {
           open={dialogOpen}
           onOpenChange={setDialogOpen}
           category={editCategory}
+          readOnly={!!editCategory && !canUpdate}
         />
       </Suspense>
 

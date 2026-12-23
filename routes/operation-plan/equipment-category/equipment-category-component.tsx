@@ -25,6 +25,9 @@ import { StatusFilter } from "@/components/ui/status-filter";
 import { ListPageShell } from "@/components/share/list-page-shell";
 import { listGridMaxH } from "@/components/share/list-grid-max-h";
 import { DocumentListActions } from "@/components/share/document-list-actions";
+import { dispatchPermissionDenied } from "@/components/permission-denied-dialog";
+import { useCan } from "@/hooks/use-can";
+import { PERMISSIONS } from "@/constant/permissions";
 import { CardSkeletonGrid } from "@/components/loader/card-skeleton";
 import { useEquipmentCategoryTable } from "./use-equipment-category-table";
 import EquipmentCategoryCard from "./equipment-category-card";
@@ -52,6 +55,7 @@ export default function EquipmentCategoryComponent() {
   const [displayMode, setDisplayMode] = useState<"list" | "grid">("list");
   const [saveViewDialogOpen, setSaveViewDialogOpen] = useState(false);
   const isMobile = useIsMobile();
+  const { can } = useCan();
   const deleteEquipmentCategory = useDeleteEquipmentCategory();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editCategory, setEditCategory] = useState<EquipmentCategory | null>(
@@ -133,6 +137,16 @@ export default function EquipmentCategoryComponent() {
 
   if (error) return <ErrorState error={error} onRetry={() => refetch()} />;
 
+  // ไม่มีสิทธิ์สร้าง: ปุ่มจาง + เด้ง dialog · ไม่มีสิทธิ์แก้ไข: เปิดแถวได้แต่อ่านอย่างเดียว
+  const createPermission = PERMISSIONS.operation_plan.equipment_category.create;
+  const canCreate = can(createPermission);
+  const canUpdate = can(PERMISSIONS.operation_plan.equipment_category.update);
+  const handleAdd = () => {
+    if (!canCreate) return dispatchPermissionDenied(createPermission);
+    setEditCategory(null);
+    setDialogOpen(true);
+  };
+
   return (
     <ListPageShell
       title={t("title")}
@@ -140,10 +154,8 @@ export default function EquipmentCategoryComponent() {
       count={totalRecords}
       actions={
         <DocumentListActions
-          onAdd={() => {
-            setEditCategory(null);
-            setDialogOpen(true);
-          }}
+          onAdd={handleAdd}
+          addDisabled={!canCreate}
           addLabel={t("add")}
           hideExportPrint
         />
@@ -215,6 +227,7 @@ export default function EquipmentCategoryComponent() {
           open={dialogOpen}
           onOpenChange={setDialogOpen}
           equipmentCategory={editCategory}
+          readOnly={!!editCategory && !canUpdate}
         />
       </Suspense>
 
