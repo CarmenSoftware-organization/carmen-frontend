@@ -37,7 +37,7 @@ export function useUserById(id: string | undefined) {
       const res = await httpClient.get(
         API_ENDPOINTS.CONFIG_USER_BY_ID(buCode, id!),
       );
-      if (!res.ok) throw new Error("Failed to fetch user");
+      if (!res.ok) throw await ApiError.from(res, "Failed to fetch user");
       const json = await res.json();
       return json.data;
     },
@@ -99,9 +99,7 @@ export function useUserRoleMatrixFetch() {
     let roles: UserRoleSummaryRole[] = [];
     const users = await fetchAllPages<UserApplicationRole>(
       async (page, perpage) => {
-        const res = await httpClient.get(
-          buildUrl(endpoint, { page, perpage }),
-        );
+        const res = await httpClient.get(buildUrl(endpoint, { page, perpage }));
         if (!res.ok) {
           throw await ApiError.from(res, "Failed to fetch user roles");
         }

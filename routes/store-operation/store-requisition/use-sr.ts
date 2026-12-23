@@ -14,6 +14,7 @@ import type {
 } from "@/types/store-requisition";
 import type { ParamsDto, PaginatedResponse } from "@/types/params";
 import { CACHE_DYNAMIC, CACHE_STATIC } from "@/lib/cache-config";
+import { ApiError } from "@/lib/api-error";
 
 export interface SrPreviousStage {
   key: string;
@@ -204,7 +205,8 @@ export function useStoreRequisitionById(id: string | undefined) {
       const res = await httpClient.get(
         `${API_ENDPOINTS.STORE_REQUISITION(buCode)}/${id}`,
       );
-      if (!res.ok) throw new Error("Failed to fetch store requisition");
+      if (!res.ok)
+        throw await ApiError.from(res, "Failed to fetch store requisition");
       const json = await res.json();
       return json.data;
     },

@@ -13,6 +13,7 @@ import type {
 } from "@/types/role";
 import type { PaginatedResponse, ParamsDto } from "@/types/params";
 import { CACHE_STATIC } from "@/lib/cache-config";
+import { ApiError } from "@/lib/api-error";
 
 /**
  * Hook ดึงรายการ application roles แบบแบ่งหน้า
@@ -57,7 +58,7 @@ export function useRoleById(id: string | undefined) {
       const res = await httpClient.get(
         `${API_ENDPOINTS.APPLICATION_ROLES(buCode!)}/${id}`,
       );
-      if (!res.ok) throw new Error("Failed to fetch role");
+      if (!res.ok) throw await ApiError.from(res, "Failed to fetch role");
       const json = await res.json();
       return json.data;
     },

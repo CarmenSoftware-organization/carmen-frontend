@@ -12,6 +12,7 @@ import type {
 } from "@/types/purchase-request";
 import type { ParamsDto, PaginatedResponse } from "@/types/params";
 import { CACHE_STATIC } from "@/lib/cache-config";
+import { ApiError } from "@/lib/api-error";
 
 /**
  * Hook ดึงรายการ template ของ purchase request (PRT)
@@ -52,7 +53,11 @@ export function usePrtById(id: string | undefined) {
       const res = await httpClient.get(
         `${API_ENDPOINTS.PURCHASE_REQUEST_TEMPLATES(buCode!)}/${id}`,
       );
-      if (!res.ok) throw new Error("Failed to fetch purchase request template");
+      if (!res.ok)
+        throw await ApiError.from(
+          res,
+          "Failed to fetch purchase request template",
+        );
       const json = await res.json();
       return json.data;
     },
