@@ -76,6 +76,8 @@ export const PERMISSIONS = {
   vendor_management: {
     view: "vendor_management.view",
     vendor: crud("vendor_management.vendor"),
+    /** ใบรับรองของผู้ขายแต่ละราย (หมวดท้ายหน้าผู้ขาย) — API `vendor-certificates` ตรวจคีย์นี้ ไม่ใช่ `vendor.*` */
+    vendor_certificate: crud("vendor_management.vendor_certificate"),
     price_list: crud("vendor_management.price_list"),
     price_list_template: crud("vendor_management.price_list_template"),
     request_price_list: crud("vendor_management.request_price_list"),

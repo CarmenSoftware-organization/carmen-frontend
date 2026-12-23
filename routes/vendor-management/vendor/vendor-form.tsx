@@ -35,6 +35,8 @@ import {
   mapContactPayload,
   type VendorFormValues,
 } from "./vendor-form-schema";
+import { useCan } from "@/hooks/use-can";
+import { PERMISSIONS } from "@/constant/permissions";
 import { VendorCertificateSection } from "./vendor-certificate-section";
 import { VendorGeneral } from "./vendor-general";
 import { VendorInfo } from "./vendor-info";
@@ -69,6 +71,12 @@ const LIST_PATH = "/vendor-management/vendor";
 
 export function VendorForm({ vendor }: VendorFormProps) {
   "use no memo";
+  // หมวดใบรับรองยิง API `vendor-certificates` เอง ซึ่งตรวจ `vendor_certificate.view` (ไม่ใช่ `vendor.view`)
+  // ไม่มีสิทธิ์นี้ = ไม่แสดงหมวด — ไม่งั้น API ตอบ 403 แล้วกล่อง "ไม่มีสิทธิ์ใช้งาน" เด้งทุกครั้งที่เปิดหน้าผู้ขาย
+  const { can } = useCan();
+  const showCertificates = can(
+    PERMISSIONS.vendor_management.vendor_certificate.view,
+  );
   const navigate = useNavigate();
   const t = useTranslations("vendorManagement.vendor");
   const tt = useTranslations("toast");
@@ -412,7 +420,7 @@ export function VendorForm({ vendor }: VendorFormProps) {
       {/* section นี้ยิง API เอง ไม่ผ่านฟอร์ม แต่ต้องเคารพโหมดเดียวกับหมวดอื่น —
           ไม่ส่ง readOnly มาก่อนหน้านี้ ปุ่มเพิ่ม/แก้/ลบใบรับรองเลยโผล่ตั้งแต่โหมดดู
           ทั้งที่ข้อมูล/ที่อยู่/ผู้ติดต่อ ต้องกด Edit ก่อนถึงจะเห็น */}
-      {vendor?.id && (
+      {vendor?.id && showCertificates && (
         <VendorCertificateSection vendorId={vendor.id} readOnly={isDisabled} />
       )}
 

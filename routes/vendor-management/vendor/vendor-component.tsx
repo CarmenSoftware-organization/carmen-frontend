@@ -30,6 +30,9 @@ import type { BusinessType } from "@/types/business-type";
 import { ListPageShell } from "@/components/share/list-page-shell";
 import { listGridMaxH } from "@/components/share/list-grid-max-h";
 import { DocumentListActions } from "@/components/share/document-list-actions";
+import { useCan } from "@/hooks/use-can";
+import { PERMISSIONS } from "@/constant/permissions";
+import { dispatchPermissionDenied } from "@/components/permission-denied-dialog";
 import { CardSkeletonGrid } from "@/components/loader/card-skeleton";
 import { useVendorTable } from "./use-vendor-table";
 import VendorCard from "./vendor-card";
@@ -50,6 +53,14 @@ const BUSINESS_TYPE_ENTITY = defineEntitySource<BusinessType>({
 
 export default function VendorComponent() {
   const navigate = useNavigate();
+  // ปุ่มเพิ่ม: ไม่มีสิทธิ์สร้าง → จาง + กล่องไม่มีสิทธิ์ ตั้งแต่หน้ารายการ (ไม่พาไปหน้าใหม่ที่ปุ่มสร้างถูกกันอยู่แล้ว)
+  const { can } = useCan();
+  const createPermission = PERMISSIONS.vendor_management.vendor.create;
+  const canCreate = can(createPermission);
+  const handleAdd = () => {
+    if (!canCreate) return dispatchPermissionDenied(createPermission);
+    navigate("/vendor-management/vendor/new", listReturnState());
+  };
   const t = useTranslations("vendorManagement.vendor");
   const tc = useTranslations("common");
   const exportErrorToast = useExportErrorToast();
@@ -168,9 +179,8 @@ export default function VendorComponent() {
         <DocumentListActions
           onExport={handleExport}
           isExporting={isExporting}
-          onAdd={() =>
-            navigate("/vendor-management/vendor/new", listReturnState())
-          }
+          onAdd={handleAdd}
+          addDisabled={!canCreate}
           addLabel={t("add")}
         />
       }
