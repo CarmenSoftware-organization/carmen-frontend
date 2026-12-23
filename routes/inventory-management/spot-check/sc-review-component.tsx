@@ -12,6 +12,8 @@ import type {
 } from "@/types/spot-check";
 import { ReviewComponent } from "../shared/review-component";
 import { SC_LIST_PATHS } from "./sc-paths";
+import { PERMISSIONS } from "@/constant/permissions";
+import { useWriteGate } from "../shared/use-write-gate";
 
 interface ScReviewComponentProps {
   readonly review: SpotCheckReviewData;
@@ -33,6 +35,10 @@ export function ScReviewComponent({
   const t = useTranslations("inventoryManagement.spotCheck");
   const { toList } = useListReturn(SC_LIST_PATHS);
   const submitSc = useSubmitSpotCheck(review.id);
+  // ส่งการสุ่มตรวจ = PATCH …/submit → ต้องมี update
+  const submitGate = useWriteGate(
+    PERMISSIONS.inventory_management.spot_check.update,
+  );
 
   // ชื่อหน่วยเฉพาะที่แถว review อ้างถึง (ดึงตาม id)
   const { items: units } = useEntitiesByIds<Unit>({
@@ -54,6 +60,7 @@ export function ScReviewComponent({
   };
 
   const handleSubmit = () => {
+    if (submitGate.block()) return;
     submitSc.mutate(
       { doc_version: review.doc_version },
       {
@@ -82,6 +89,7 @@ export function ScReviewComponent({
       onBack={handleBack}
       onSubmit={handleSubmit}
       isSubmitting={submitSc.isPending}
+      submitDenied={submitGate.denied}
       submitLabel={t("submitSpotCheck")}
       submittingLabel={t("submitting")}
     />

@@ -31,6 +31,9 @@ interface IaFormHeroProps {
   readonly isReadOnly: boolean;
   readonly isPending: boolean;
   readonly deleteIsPending: boolean;
+  /** ไม่มีสิทธิ์บันทึก (ใบใหม่ = create · ใบเดิม = update) — ปุ่ม Save จาง กดแล้วเด้ง dialog ไม่มีสิทธิ์ */
+  readonly saveDenied?: boolean;
+  readonly onSaveDenied?: () => void;
   readonly formId: string;
   readonly onBack: () => void;
   readonly onCancel: () => void;
@@ -50,6 +53,8 @@ export function IaFormHero({
   isReadOnly,
   isPending,
   deleteIsPending,
+  saveDenied = false,
+  onSaveDenied,
   formId,
   onBack,
   onCancel,
@@ -93,18 +98,21 @@ export function IaFormHero({
     </div>
   ) : undefined;
 
-  // Save ตั้ง doc_status=draft ตอนคลิกก่อน submit จึงเป็น submitSlot (ไม่ผ่าน gate
-  // license/permission ของ FormToolbar — Edit ยัง gate; โหมด add ตกที่ backend)
+  // Save ตั้ง doc_status=draft ตอนคลิกก่อน submit จึงเป็น submitSlot — submitSlot ข้าม
+  // ด่านสิทธิ์ของ FormToolbar จึงเช็คเองตรงนี้ หน้าตาเดียวกับปุ่ม Save ของ FormToolbar:
+  // จาง + กดแล้วเด้ง dialog ไม่มีสิทธิ์ (แนวเดียวกับหัวใบ GRN)
   // submitSlot ไม่ผ่านสีของ FormToolbar — ลดเป็น outline เองเมื่อ footer มี Commit
   const saveVariant = useFormPrimaryClaimed() ? "outline" : "default";
   const submitSlot = (
     <Button
-      type="submit"
+      type={saveDenied ? "button" : "submit"}
       variant={saveVariant}
       size="sm"
-      form={formId}
-      disabled={isPending}
-      onClick={saveAsDraft}
+      form={saveDenied ? undefined : formId}
+      disabled={!saveDenied && isPending}
+      onClick={saveDenied ? onSaveDenied : saveAsDraft}
+      aria-disabled={saveDenied ? true : undefined}
+      className={saveDenied ? "opacity-50" : undefined}
     >
       <Save />
       {tc("save")}

@@ -57,6 +57,9 @@ import { FormPageShell } from "@/components/share/form-page-shell";
 import { IaFormHero } from "./ia-form-hero";
 import { Check } from "lucide-react";
 import { stockInCommentCrud, stockOutCommentCrud } from "./use-ia-comments";
+import { useCan } from "@/hooks/use-can";
+import { PERMISSIONS } from "@/constant/permissions";
+import { dispatchPermissionDenied } from "@/components/permission-denied-dialog";
 
 const EntityCommentSheet = lazy(() =>
   import("@/components/share/entity-comment-sheet").then((mod) => ({
@@ -81,6 +84,16 @@ export function InventoryAdjustmentForm({
   const isView = mode === "view";
   const isEdit = mode === "edit";
   const isAdd = mode === "add";
+
+  // สิทธิ์ของใบปรับสต๊อก — คีย์เดียวกับที่ API ตรวจ: ใบใหม่ = create · แก้/ยืนยัน = update ·
+  // ยกเลิกใบ (void) = delete · เดิมปุ่ม Save/Commit/Void ไม่เช็คเลย คนที่มีแค่ view ก็สร้างใบได้
+  const { can } = useCan();
+  const perms = PERMISSIONS.inventory_management.inventory_adjustment;
+  const savePermission = isAdd ? perms.create : perms.update;
+  const saveDenied = !can(savePermission);
+  // Commit ยิง PATCH /commit (update) · ใบใหม่ต้อง POST สร้างก่อน จึงต้องมี create ด้วย
+  const canCommit =
+    !isView && can(perms.update) && (!isAdd || can(perms.create));
 
   const createAdj = useCreateInventoryAdjustment();
   const updateAdj = useUpdateInventoryAdjustment();
@@ -337,6 +350,11 @@ export function InventoryAdjustmentForm({
   };
 
   const onSubmit = (values: AdjFormValues) => {
+    // กด Enter ในช่องกรอกก็ submit ฟอร์มได้ — กันที่นี่ด้วย ไม่ใช่แค่ที่ปุ่ม Save
+    if (saveDenied) {
+      dispatchPermissionDenied(savePermission);
+      return;
+    }
     if (isEdit && inventoryAdjustment) return submitUpdate(values);
     if (isAdd) return submitCreate(values);
   };
@@ -454,6 +472,8 @@ export function InventoryAdjustmentForm({
             isReadOnly={isReadOnly}
             isPending={isPending}
             deleteIsPending={deleteAdj.isPending}
+            saveDenied={saveDenied}
+            onSaveDenied={() => dispatchPermissionDenied(savePermission)}
             formId="inventory-adjustment-form"
             onBack={handleBack}
             onCancel={handleCancel}
@@ -482,8 +502,13 @@ export function InventoryAdjustmentForm({
             adjustmentType={adjustmentType}
             formatter={formatter}
             t={t}
-            canVoid={isEdit && !!inventoryAdjustment && !isReadOnly}
-            canCommit={!isView}
+            canVoid={
+              isEdit &&
+              !!inventoryAdjustment &&
+              !isReadOnly &&
+              can(perms.delete)
+            }
+            canCommit={canCommit}
             isPending={isPending}
             voidIsPending={voidAdj.isPending}
             onVoid={() => setShowVoid(true)}

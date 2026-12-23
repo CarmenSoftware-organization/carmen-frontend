@@ -27,6 +27,9 @@ import {
   useExportInventoryAdjustment,
 } from "./use-inventory-adjustment";
 import { useDataGridState } from "@/hooks/use-data-grid-state";
+import { useCan } from "@/hooks/use-can";
+import { PERMISSIONS } from "@/constant/permissions";
+import { dispatchPermissionDenied } from "@/components/permission-denied-dialog";
 import {
   INVENTORY_ADJUSTMENT_BASE_PATH,
   getAdjustmentType,
@@ -85,6 +88,21 @@ export default function InventoryAdjustmentComponent() {
   // โหมด list (desktop table) ยังคงใช้ pagination ปกติ
   const useInfiniteScroll = isGridMode;
   const deleteInventoryAdjustment = useDeleteInventoryAdjustment();
+  // ไม่มีสิทธิ์ create → ปุ่มเพิ่มรับเข้า/จ่ายออกจาง + กดแล้วเด้ง dialog ไม่มีสิทธิ์ (แนวเดียวกับ GRN)
+  const { can } = useCan();
+  const createPermission =
+    PERMISSIONS.inventory_management.inventory_adjustment.create;
+  const canCreate = can(createPermission);
+  const openNew = (type: "stock-in" | "stock-out") => {
+    if (!canCreate) {
+      dispatchPermissionDenied(createPermission);
+      return;
+    }
+    navigate(
+      `${INVENTORY_ADJUSTMENT_BASE_PATH}/new?type=${type}`,
+      listReturnState(),
+    );
+  };
   const { exportInventoryAdjustment, isExporting } =
     useExportInventoryAdjustment();
   const { params, search, setSearch, tableConfig } = useDataGridState();
@@ -334,12 +352,9 @@ export default function InventoryAdjustmentComponent() {
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() =>
-                    navigate(
-                      `${INVENTORY_ADJUSTMENT_BASE_PATH}/new?type=stock-in`,
-                      listReturnState(),
-                    )
-                  }
+                  onClick={() => openNew("stock-in")}
+                  aria-disabled={canCreate ? undefined : true}
+                  className={cn(!canCreate && "opacity-50")}
                 >
                   <StockInIcon
                     aria-hidden="true"
@@ -350,12 +365,9 @@ export default function InventoryAdjustmentComponent() {
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() =>
-                    navigate(
-                      `${INVENTORY_ADJUSTMENT_BASE_PATH}/new?type=stock-out`,
-                      listReturnState(),
-                    )
-                  }
+                  onClick={() => openNew("stock-out")}
+                  aria-disabled={canCreate ? undefined : true}
+                  className={cn(!canCreate && "opacity-50")}
                 >
                   <StockOutIcon
                     aria-hidden="true"

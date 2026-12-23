@@ -35,6 +35,9 @@ import {
   type SpotCheckFormValues,
 } from "./sc-form-schema";
 import { SC_LIST_PATHS } from "./sc-paths";
+import { PERMISSIONS } from "@/constant/permissions";
+import { useWriteGate } from "../shared/use-write-gate";
+import { cn } from "@/lib/utils";
 
 const FORM_ID = "sc-form";
 
@@ -59,6 +62,10 @@ export function ScForm({
   const { toList, returnState } = useListReturn(SC_LIST_PATHS);
   const createSc = useCreateSpotCheck();
   const isPending = createSc.isPending;
+  // หน้านี้ใช้แถบปุ่มของตัวเอง ไม่ใช่ FormToolbar — สร้างใบ = POST spot-checks → ต้องมี create
+  const createGate = useWriteGate(
+    PERMISSIONS.inventory_management.spot_check.create,
+  );
 
   const defaultValues = {
     ...getDefaultValues(),
@@ -106,6 +113,8 @@ export function ScForm({
   const displayLocationName = defaultLocationName;
 
   const onSubmit = (values: SpotCheckFormValues) => {
+    // กัน submit ด้วย Enter ด้วย ไม่ใช่แค่ที่ปุ่ม
+    if (createGate.block()) return;
     const payload = mapFormToPayload(values);
 
     // ปิด guard ก่อนยิง mutation → sentinel ถูก teardown ลบระหว่างรอ network
@@ -174,6 +183,8 @@ export function ScForm({
                   size="sm"
                   form={FORM_ID}
                   disabled={isPending}
+                  aria-disabled={createGate.denied || undefined}
+                  className={cn(createGate.denied && "opacity-50")}
                 >
                   <Save />
                   {submitLabel}

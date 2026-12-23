@@ -152,7 +152,11 @@ export default function PcComponent() {
     previousPeriodId || undefined,
     includeNotCount,
   );
-  const { open: openPhysicalCount, pendingLocationId } = useOpenPhysicalCount();
+  const {
+    open: openPhysicalCount,
+    pendingLocationId,
+    createDenied,
+  } = useOpenPhysicalCount();
 
   const period = previousPeriodId ? selectedPeriod : currentPeriod;
   const isLoading = previousPeriodId ? isLoadingSelected : isLoadingCurrent;
@@ -238,7 +242,9 @@ export default function PcComponent() {
 
     // ใบนับสร้างได้ต่อเมื่อรอบตรวจนับเป็น `counting` — บอกให้ไปเปิดรอบที่หน้า Period End
     // ดีกว่าปล่อยให้ยิงแล้วโดน 400 ตีกลับเป็น toast ที่อ่านไม่รู้เรื่อง
-    if (period.status !== "counting") {
+    // ไม่มีสิทธิ์เปิดใบนับ → ข้ามไปให้ openPhysicalCount เด้ง dialog ไม่มีสิทธิ์
+    // (บอกให้ไปเปิดรอบตรวจนับกับคนที่เปิดใบนับไม่ได้อยู่ดี ไม่ช่วยอะไร)
+    if (period.status !== "counting" && !createDenied) {
       setShowNotCounting(true);
       return;
     }

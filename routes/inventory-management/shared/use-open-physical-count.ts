@@ -5,6 +5,8 @@ import { useTranslations } from "use-intl";
 import { toast } from "sonner";
 import { useCreatePhysicalCount } from "./use-physical-count";
 import type { PhysicalCountLocation } from "@/types/physical-count";
+import { PERMISSIONS } from "@/constant/permissions";
+import { useWriteGate } from "./use-write-gate";
 
 interface UseOpenPhysicalCountResult {
   readonly open: (
@@ -12,6 +14,8 @@ interface UseOpenPhysicalCountResult {
     physicalCountPeriodId: string,
   ) => void;
   readonly pendingLocationId: string | null;
+  /** ไม่มีสิทธิ์เปิดใบนับใหม่ (physical_count.create) — `open` จะเด้ง dialog ไม่มีสิทธิ์แทนการสร้าง */
+  readonly createDenied: boolean;
 }
 
 /**
@@ -37,6 +41,10 @@ export function useOpenPhysicalCount(): UseOpenPhysicalCountResult {
   const navigate = useNavigate();
   const t = useTranslations("inventoryManagement.physicalCount");
   const createPhysicalCount = useCreatePhysicalCount();
+  // เปิดใบนับใหม่ = POST physical-counts → ต้องมี create · ใบที่มีอยู่แล้วแค่พาไปหน้านับ
+  const createGate = useWriteGate(
+    PERMISSIONS.inventory_management.physical_count.create,
+  );
   const [pendingLocationId, setPendingLocationId] = useState<string | null>(
     null,
   );
@@ -49,6 +57,8 @@ export function useOpenPhysicalCount(): UseOpenPhysicalCountResult {
       );
       return;
     }
+
+    if (createGate.block()) return;
 
     setPendingLocationId(item.id);
     createPhysicalCount.mutate(
@@ -75,5 +85,5 @@ export function useOpenPhysicalCount(): UseOpenPhysicalCountResult {
     );
   };
 
-  return { open, pendingLocationId };
+  return { open, pendingLocationId, createDenied: createGate.denied };
 }
