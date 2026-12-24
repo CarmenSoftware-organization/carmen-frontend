@@ -38,7 +38,16 @@ export function ApJournalTab({ id }: { readonly id?: string | null }) {
   ];
   return (
     <div className="space-y-3">
-      {!id && (
+      {/* ทางเดียวจากใบ AP invoice ที่ลงบัญชีแล้วไปหน้าใบ JV — หน้า invoice ไม่มีแถบ
+          ApPostingBanner นอกแท็บเหมือนหน้า payment ถอดลิงก์นี้แล้วเปิดใบ JV ไม่ได้เลย */}
+      {id ? (
+        <Link
+          className="text-primary text-xs underline"
+          to={`/general-ledger/journal-voucher/${id}`}
+        >
+          {query.data?.display_no || t("openJournal")}
+        </Link>
+      ) : (
         <p className="text-muted-foreground text-xs">
           {t("journalAfterPosting")}
         </p>
