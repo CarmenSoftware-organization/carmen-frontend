@@ -336,6 +336,66 @@ export function NumberFormatField({
 }
 
 /**
+ * config ตัวเลขหนึ่งรายการ ในหน้าตาเดียวกับช่องอื่นของ Company Profile — โหมดดูเป็น
+ * `SettingField` โหมดแก้เป็นป้าย + ช่องกรอก + คำอธิบายใต้ช่อง (`ConfigField` เป็นหน้าตาของหน้า
+ * Default Setting วางปนกับ `NumberFormatField` ในการ์ดเดียวกันแล้วป้ายกับค่าคนละน้ำหนัก)
+ *
+ * value ของ config เก็บเป็น string เสมอ จึง register ตรง ๆ ไม่ใช้ `valueAsNumber` ·
+ * ขอบเขตและจำนวนเต็มตรวจใน form schema ตาม registry ที่เดียว — ช่องจึงไม่ใส่ `min`/`max`
+ * และใช้ `step="any"`: ใส่แล้วเบราว์เซอร์จะกัน submit ด้วยกล่องเตือนของตัวเอง (ภาษาตามเครื่อง
+ * ไม่ใช่ภาษาของแอป) ก่อนข้อความใต้ช่องจะได้ขึ้น
+ *
+ * @param index - ตำแหน่งใน merged config (จาก `groupConfigForRender`)
+ * @param example - ตัวอย่างผลลัพธ์ของค่าปัจจุบัน (โหมดดูเท่านั้น)
+ */
+export function ConfigNumberField({
+  editing,
+  form,
+  index,
+  item,
+  label,
+  description,
+  example,
+}: {
+  readonly editing: boolean;
+  readonly form: Form;
+  readonly index: number;
+  readonly item: BusinessUnitConfigItem;
+  readonly label: string;
+  readonly description?: string;
+  readonly example?: string | null;
+}) {
+  if (!editing) {
+    return <SettingField label={label} value={item.value} example={example} />;
+  }
+  const name = `config.${index}.value` as FormName;
+  const error = form.formState.errors.config?.[index]?.value?.message;
+  return (
+    <EditShell
+      label={label}
+      description={description}
+      htmlFor={name}
+      helperBelow
+    >
+      <Input
+        id={name}
+        type="number"
+        inputMode="numeric"
+        step="any"
+        aria-invalid={error ? true : undefined}
+        {...form.register(name)}
+        className="h-8 text-xs tabular-nums"
+      />
+      {error && (
+        <p className="text-destructive text-xs" role="alert">
+          {error}
+        </p>
+      )}
+    </EditShell>
+  );
+}
+
+/**
  * รหัสเอกสารหน้าป้าย (PR, GRN, …) — กว้างขั้นต่ำเท่ารหัส 3 ตัว ป้ายของรหัส 2 กับ 3 ตัวอักษร
  * จึงเริ่มที่ระดับเดียวกันเมื่อเรียงลงมาในคอลัมน์
  */

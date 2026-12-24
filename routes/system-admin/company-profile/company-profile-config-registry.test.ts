@@ -3,9 +3,11 @@ import {
   CONFIG_SECTIONS,
   SEEDED_ITEMS,
   SEEDED_KEYS,
+  UNIT_CONFIG_SECTION_ID,
   groupConfigForRender,
   resolveConfigOptions,
 } from "./company-profile-config-registry";
+import en from "@/messages/en.json";
 import { mergeSeededConfig } from "./company-profile-form-schema";
 import {
   printFormConfigKey,
@@ -319,5 +321,40 @@ describe("AR config registry", () => {
     expect(item?.labelKey).toBe("config.arReceiptAllowCreatorApprove");
     expect(item?.options).toBeUndefined();
     expect(SEEDED_KEYS.has("ar.receipt.allow-creator-approve")).toBe(true);
+  });
+});
+
+// ทศนิยมตั้งต้นของหน่วยนับใหม่ — ตั้งที่หน้า Company Profile (ไม่ใช่ Default Setting)
+describe("Unit config registry", () => {
+  it("registers unit.default-decimal-place as a whole number 0–5 defaulting to 2", () => {
+    const unit = CONFIG_SECTIONS.find((s) => s.id === UNIT_CONFIG_SECTION_ID);
+    expect(unit?.items).toHaveLength(1);
+    expect(unit?.items[0]).toMatchObject({
+      key: "unit.default-decimal-place",
+      datatype: "number",
+      defaultValue: "2",
+      min: 0,
+      max: 5,
+      integer: true,
+    });
+  });
+
+  it("points its labels at the companyProfile namespace, where the field is rendered", () => {
+    const unit = CONFIG_SECTIONS.find((s) => s.id === UNIT_CONFIG_SECTION_ID);
+    const fields: Record<string, unknown> = en.companyProfile.fields;
+    const sections: Record<string, unknown> = en.companyProfile.sections;
+    const key = (k: string) => k.split(".")[1];
+    expect(sections[key(unit!.titleKey)]).toBeTruthy();
+    expect(fields[key(unit!.items[0].labelKey)]).toBeTruthy();
+    expect(fields[key(unit!.items[0].descKey!)]).toBeTruthy();
+  });
+
+  it("renders as its own section, seeded at 2 with the companyProfile label keys", () => {
+    const groups = groupConfigForRender(mergeSeededConfig([]));
+    const entry = groups.sections.find((s) => s.id === UNIT_CONFIG_SECTION_ID)
+      ?.entries[0];
+    expect(entry?.item.value).toBe("2");
+    expect(entry?.labelKey).toBe("fields.unitDefaultDecimalPlace");
+    expect(entry?.descKey).toBe("fields.unitDefaultDecimalPlaceDesc");
   });
 });

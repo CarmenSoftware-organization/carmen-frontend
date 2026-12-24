@@ -264,3 +264,52 @@ describe("config number validation", () => {
     expect(vatIssue(v)?.message).toBe("numberRange");
   });
 });
+
+// ทศนิยมตั้งต้นของหน่วยนับ: จำนวนเต็ม 0–5 เท่านั้น (ช่องทศนิยมของหน่วยรับได้แค่นั้น)
+describe("config integer validation — unit.default-decimal-place", () => {
+  const KEY = "unit.default-decimal-place";
+  const tv = ((key: string) => key) as Parameters<
+    typeof createBusinessSettingSchema
+  >[0];
+  const schema = createBusinessSettingSchema(tv, tv);
+  const issue = (value: string) => {
+    const base = toFormValues(baseData);
+    const values = {
+      ...base,
+      config: base.config.map((c) => (c.key === KEY ? { ...c, value } : c)),
+    };
+    const r = schema.safeParse(values);
+    if (r.success) return undefined;
+    const idx = values.config.findIndex((c) => c.key === KEY);
+    return r.error.issues.find(
+      (i) => i.path.join(".") === `config.${idx}.value`,
+    );
+  };
+
+  it("seeds the key at 2 for a BU that never set it", () => {
+    expect(toFormValues(baseData).config.find((c) => c.key === KEY)?.value).toBe(
+      "2",
+    );
+  });
+
+  it.each(["0", "2", "5"])("accepts %s", (v) => {
+    expect(issue(v)).toBeUndefined();
+  });
+
+  it.each(["", "-1", "6", "2.5", "abc"])("rejects %s", (v) => {
+    expect(issue(v)?.message).toBe("integerRange");
+  });
+
+  it("sends the changed value in the config patch", () => {
+    const original = toFormValues(baseData);
+    const values = {
+      ...original,
+      config: original.config.map((c) =>
+        c.key === KEY ? { ...c, value: "3" } : c,
+      ),
+    };
+    const patch = buildPatch(values, original);
+    expect(Object.keys(patch)).toEqual(["config"]);
+    expect(patch.config?.find((c) => c.key === KEY)?.value).toBe("3");
+  });
+});

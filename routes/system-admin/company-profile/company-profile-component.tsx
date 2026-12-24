@@ -27,10 +27,12 @@ import type {
   BusinessUnitDetail,
   BusinessUnitNumberFormat,
 } from "@/types/business-unit";
+import { resolveUnitDefaultDecimalPlace } from "@/lib/unit-default-decimal";
 import {
   EditableField,
   SelectField,
   NumberFormatField,
+  ConfigNumberField,
 } from "./company-profile-ui";
 import { IdentityCard, IdentityCardSkeleton } from "./company-profile-identity";
 import { AddressView, type AddressParts } from "./company-profile-address";
@@ -48,8 +50,14 @@ import {
   toFormValues,
   buildPatch,
   toPatchPayload,
+  normalizeConfig,
+  mergeSeededConfig,
   type BusinessSettingFormValues,
 } from "./company-profile-form-schema";
+import {
+  UNIT_CONFIG_SECTION_ID,
+  groupConfigForRender,
+} from "./company-profile-config-registry";
 import {
   datePatternExample,
   timezoneExample,
@@ -152,6 +160,14 @@ export default function CompanyProfileComponent() {
       : null;
 
   const isBusy = !isProfileReady || isLoading;
+
+  // ค่า config ของ BU ที่ตั้งในหน้านี้ (ทศนิยมตั้งต้นของหน่วยนับ) — index อ้างตำแหน่งใน merged
+  // config ชุดเดียวกับที่ toFormValues ใส่ลงฟอร์ม ส่วน config ที่เหลือตั้งที่หน้า Default Setting
+  const unitConfigEntries = data
+    ? (groupConfigForRender(
+        mergeSeededConfig(normalizeConfig(data.config)),
+      ).sections.find((s) => s.id === UNIT_CONFIG_SECTION_ID)?.entries ?? [])
+    : [];
 
   // มีการแก้ค้าง (dirty) ระหว่างโหมด edit → กัน discard โดยไม่ได้ตั้งใจ
   const hasUnsaved = editing && form.formState.isDirty;
@@ -562,6 +578,25 @@ export default function CompanyProfileComponent() {
                       localesPlaceholder={t("fields.locales")}
                       digitsPlaceholder={t("fields.minimumIntegerDigits")}
                     />
+                    {/* ทศนิยมตั้งต้นของหน่วยนับใหม่ — ต่อจาก Quantity Format เพราะทศนิยมของจำนวน
+                        มาจากหน่วย ค่านี้คือค่าที่ฟอร์มสร้างหน่วยเริ่มให้ (หน่วยเดิมไม่เปลี่ยน) */}
+                    {unitConfigEntries.map((entry) => (
+                      <ConfigNumberField
+                        key={entry.item.key}
+                        editing={editing}
+                        form={form}
+                        index={entry.index}
+                        item={entry.item}
+                        label={t(entry.labelKey)}
+                        description={
+                          entry.descKey ? t(entry.descKey) : undefined
+                        }
+                        example={numberExample(
+                          data.quantity_format?.locales,
+                          resolveUnitDefaultDecimalPlace(data.config),
+                        )}
+                      />
+                    ))}
                     <NumberFormatField
                       editing={editing}
                       form={form}

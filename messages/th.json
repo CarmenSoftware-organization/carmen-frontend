@@ -128,6 +128,8 @@
       "amountFormatDesc": "ภาษาและจำนวนทศนิยมขั้นต่ำของจำนวนเงิน",
       "quantityFormat": "รูปแบบจำนวน",
       "quantityFormatDesc": "ภาษาและจำนวนทศนิยมขั้นต่ำของจำนวน",
+      "unitDefaultDecimalPlace": "ทศนิยมตั้งต้นของหน่วยนับ",
+      "unitDefaultDecimalPlaceDesc": "จำนวนทศนิยมที่ใส่ให้ตอนสร้างหน่วยนับใหม่ หน่วยที่มีอยู่แล้วไม่เปลี่ยน",
       "recipeFormat": "รูปแบบสูตร",
       "recipeFormatDesc": "ภาษาและจำนวนทศนิยมขั้นต่ำของจำนวนในสูตร",
       "isActive": "ใช้งาน",
@@ -3577,7 +3579,8 @@
     "maxCnAmount": "ลดหนี้ได้ไม่เกินยอดสุทธิที่รับมา",
     "maxFoodCostBelowTarget": "เพดานต้นทุนอาหารต้องไม่ต่ำกว่าเป้า",
     "youtubeLink": "ต้องเป็นลิงก์วิดีโอ YouTube เช่น https://www.youtube.com/watch?v=… หรือ https://youtu.be/…",
-    "numberRange": "กรอกตัวเลขตั้งแต่ {min} ถึง {max}"
+    "numberRange": "กรอกตัวเลขตั้งแต่ {min} ถึง {max}",
+    "integerRange": "กรอกจำนวนเต็มตั้งแต่ {min} ถึง {max}"
   },
   "field": {
     "chequeForm": "แบบพิมพ์เช็ค",
