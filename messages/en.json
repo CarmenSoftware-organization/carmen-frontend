@@ -126,8 +126,6 @@
       "longTimeFormatDesc": "Detailed time pattern (with seconds).",
       "amountFormat": "Amount Format",
       "amountFormatDesc": "Language and minimum decimal places for monetary amounts.",
-      "quantityFormat": "Quantity Format",
-      "quantityFormatDesc": "Language and minimum decimal places for quantities.",
       "unitDefaultDecimalPlace": "Default unit decimal places",
       "unitDefaultDecimalPlaceDesc": "Decimal places a new unit starts with. Existing units keep their own setting.",
       "recipeFormat": "Recipe Format",
