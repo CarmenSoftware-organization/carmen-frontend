@@ -564,22 +564,10 @@ export default function CompanyProfileComponent() {
                       // 2 ตำแหน่งตาม formatAmount
                       example={numberExample(data.amount_format?.locales, 2)}
                     />
-                    <NumberFormatField
-                      editing={editing}
-                      form={form}
-                      name="quantity_format"
-                      label={t("fields.quantityFormat")}
-                      description={t("fields.quantityFormatDesc")}
-                      displayValue={fmtNumber(data.quantity_format)}
-                      // ทศนิยมจริงมาจาก decimal_place ของหน่วย — 2 คือ fallback ของ
-                      // useQuantityFormatter ไม่ใช่ค่าจากช่องนี้
-                      example={numberExample(data.quantity_format?.locales, 2)}
-                      localeOptions={LOCALES}
-                      localesPlaceholder={t("fields.locales")}
-                      digitsPlaceholder={t("fields.minimumIntegerDigits")}
-                    />
-                    {/* ทศนิยมตั้งต้นของหน่วยนับใหม่ — ต่อจาก Quantity Format เพราะทศนิยมของจำนวน
-                        มาจากหน่วย ค่านี้คือค่าที่ฟอร์มสร้างหน่วยเริ่มให้ (หน่วยเดิมไม่เปลี่ยน) */}
+                    {/* ทศนิยมตั้งต้นของหน่วยนับใหม่ — อยู่แทนช่อง Quantity Format เดิม: ทศนิยมของจำนวน
+                        มาจากหน่วย ค่านี้คือค่าที่ฟอร์มสร้างหน่วยเริ่มให้ (หน่วยเดิมไม่เปลี่ยน) ·
+                        quantity_format ของ BU ยังอยู่ครบ แค่ไม่มีช่องแก้ในหน้านี้ — ตัวอย่างข้างล่าง
+                        ยังใช้ locale ของมัน ตัวเดียวกับ useQuantityFormatter */}
                     {unitConfigEntries.map((entry) => (
                       <ConfigNumberField
                         key={entry.item.key}

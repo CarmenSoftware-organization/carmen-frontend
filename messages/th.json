@@ -126,8 +126,6 @@
       "longTimeFormatDesc": "รูปแบบเวลาแบบละเอียด (มีวินาที)",
       "amountFormat": "รูปแบบจำนวนเงิน",
       "amountFormatDesc": "ภาษาและจำนวนทศนิยมขั้นต่ำของจำนวนเงิน",
-      "quantityFormat": "รูปแบบจำนวน",
-      "quantityFormatDesc": "ภาษาและจำนวนทศนิยมขั้นต่ำของจำนวน",
       "unitDefaultDecimalPlace": "ทศนิยมตั้งต้นของหน่วยนับ",
       "unitDefaultDecimalPlaceDesc": "จำนวนทศนิยมที่ใส่ให้ตอนสร้างหน่วยนับใหม่ หน่วยที่มีอยู่แล้วไม่เปลี่ยน",
       "recipeFormat": "รูปแบบสูตร",
