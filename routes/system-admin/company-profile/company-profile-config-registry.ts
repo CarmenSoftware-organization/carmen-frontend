@@ -11,6 +11,11 @@ import {
   BU_DEFAULT_VAT_RATE,
   BU_DEFAULT_VAT_RATE_KEY,
 } from "@/lib/bu-price-rates";
+import { QTY_MAX_DECIMALS } from "@/components/ui/input/qty-decimals";
+import {
+  UNIT_DEFAULT_DECIMAL_PLACE,
+  UNIT_DEFAULT_DECIMAL_PLACE_KEY,
+} from "@/lib/unit-default-decimal";
 
 export interface ConfigOption {
   value: string;
@@ -41,6 +46,8 @@ export interface SeededConfigItem {
   /** สำหรับ datatype "number": ขอบเขตค่าที่รับได้ (รวมปลาย) — ตรวจใน form schema */
   min?: number;
   max?: number;
+  /** สำหรับ datatype "number": รับเฉพาะจำนวนเต็ม (เช่น จำนวนตำแหน่งทศนิยม) — ตรวจใน form schema */
+  integer?: boolean;
   /** สำหรับ datatype "number": หน่วยท้ายค่า เช่น "%" (ไม่แปล) */
   suffix?: string;
   /**
@@ -56,6 +63,13 @@ export interface ConfigSection {
   descKey: string;
   items: SeededConfigItem[];
 }
+
+/**
+ * หมวดที่หน้า Default Setting ไม่แสดง — ค่าในหมวดนี้ตั้งที่หน้า Company Profile (หมวด Number Formats)
+ * key แปลของหมวดนี้ (`titleKey` / `labelKey` / `descKey`) จึงอยู่ใต้ namespace `companyProfile`
+ * ไม่ใช่ `defaultSetting` เหมือนหมวดอื่น
+ */
+export const UNIT_CONFIG_SECTION_ID = "unit";
 
 export const CONFIG_SECTIONS: readonly ConfigSection[] = [
   {
@@ -377,6 +391,26 @@ export const CONFIG_SECTIONS: readonly ConfigSection[] = [
         label: "Asset pre-register asset accounts",
         labelKey: "config.assetPreRegisterAccounts",
         descKey: "config.assetPreRegisterAccountsDesc",
+      },
+    ],
+  },
+  {
+    // ทศนิยมตั้งต้นของหน่วยนับใหม่ — อ่านที่ฟอร์มสร้างหน่วย (lib/unit-default-decimal.ts)
+    // เรนเดอร์ที่หน้า Company Profile ดู UNIT_CONFIG_SECTION_ID
+    id: UNIT_CONFIG_SECTION_ID,
+    titleKey: "sections.numberFormats",
+    descKey: "sections.numberFormatsDesc",
+    items: [
+      {
+        key: UNIT_DEFAULT_DECIMAL_PLACE_KEY,
+        datatype: "number",
+        defaultValue: String(UNIT_DEFAULT_DECIMAL_PLACE),
+        label: "Default unit decimal places",
+        labelKey: "fields.unitDefaultDecimalPlace",
+        descKey: "fields.unitDefaultDecimalPlaceDesc",
+        min: 0,
+        max: QTY_MAX_DECIMALS,
+        integer: true,
       },
     ],
   },

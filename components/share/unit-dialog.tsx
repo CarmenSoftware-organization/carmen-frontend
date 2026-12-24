@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ConfigEntityDialog } from "@/components/templates/config-entity-dialog";
 import { QTY_MAX_DECIMALS } from "@/components/ui/input/qty-decimals";
 import { useCreateUnit, useUpdateUnit } from "@/hooks/use-unit";
+import { useUnitDefaultDecimalPlace } from "@/hooks/use-unit-default-decimal-place";
 import type { Unit } from "@/types/unit";
 import type { TranslationFn } from "@/lib/i18n-schema";
 
@@ -48,6 +49,9 @@ interface UnitDialogProps {
  * ใช้ `ConfigEntityDialog` เหมือน config dialog อื่น เพิ่ม `onCreated` เพื่อส่ง
  * id ของ unit ที่เพิ่งสร้างกลับ (flow สร้าง inline แล้วเลือกทันที) และ
  * `stopPropagationOnSubmit` กัน submit ทะลุ form แม่ที่เปิด dialog นี้
+ *
+ * ทศนิยมของหน่วยใหม่เริ่มที่ค่าที่ BU ตั้งไว้ในหน้า Company Profile
+ * (`useUnitDefaultDecimalPlace`) — แก้หน่วยเดิมยังโชว์ค่าของหน่วยนั้นเอง
  */
 export function UnitDialog({
   open,
@@ -58,6 +62,7 @@ export function UnitDialog({
 }: UnitDialogProps) {
   const t = useTranslations("config.unit");
   const tfl = useTranslations("field");
+  const defaultDecimalPlace = useUnitDefaultDecimalPlace();
 
   return (
     <ConfigEntityDialog<Unit, UnitFormValues, UnitPayload>
@@ -84,7 +89,12 @@ export function UnitDialog({
               decimal_place: e.decimal_place ?? 0,
               is_active: e.is_active,
             }
-          : { name: "", description: "", decimal_place: 0, is_active: true }
+          : {
+              name: "",
+              description: "",
+              decimal_place: defaultDecimalPlace,
+              is_active: true,
+            }
       }
       toPayload={(v) => ({
         name: v.name,
