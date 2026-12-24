@@ -13,6 +13,7 @@ import { useEmailTemplates } from "@/hooks/use-email-templates";
 import { htmlToPlainText } from "@/lib/email-template";
 import type { EmailTemplate } from "@/types/email-template";
 import { EmailTemplateDialog } from "./email-template-dialog";
+import { useWriteGate } from "../shared/use-write-gate";
 
 /**
  * หน้าตั้งค่าข้อความอีเมลของหน่วยธุรกิจ — สร้าง/แก้/ลบ และตั้งค่าเริ่มต้นต่อชนิดเอกสาร
@@ -33,6 +34,13 @@ export default function EmailTemplateComponent() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<EmailTemplate | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<EmailTemplate | null>(null);
+  // ทุกการเขียนของหน้านี้คือ PUT/POST ที่ `config/app-config` ซึ่ง gateway ตรวจ
+  // `configuration.app_config.update` — ไม่ใช่ `system_admin.config_email.update` ที่ไม่มี endpoint ไหนตรวจ
+  const gate = useWriteGate("configuration.app_config");
+  const writeDenied = !gate.allowed("update");
+  const guarded = (fn: () => void) => () => {
+    if (gate.pass("update")) fn();
+  };
 
   const openAdd = () => {
     setEditing(null);
@@ -125,8 +133,9 @@ export default function EmailTemplateComponent() {
             <Button
               variant="ghost"
               size="xs"
-              onClick={() => handleSetDefault(template)}
+              onClick={guarded(() => handleSetDefault(template))}
               disabled={isSaving}
+              {...gate.fade("update")}
             >
               <Star className="size-3" aria-hidden="true" />
               {t("setDefault")}
@@ -135,19 +144,21 @@ export default function EmailTemplateComponent() {
           <Button
             variant="ghost"
             size="icon-xs"
-            onClick={() => {
+            onClick={guarded(() => {
               setEditing(template);
               setDialogOpen(true);
-            }}
+            })}
             aria-label={tc("edit")}
+            {...gate.fade("update")}
           >
             <Pencil className="size-3.5" aria-hidden="true" />
           </Button>
           <Button
             variant="ghost"
             size="icon-xs"
-            onClick={() => setDeleteTarget(template)}
+            onClick={guarded(() => setDeleteTarget(template))}
             aria-label={tc("delete")}
+            {...gate.fade("update")}
           >
             <Trash2 className="size-3.5" aria-hidden="true" />
           </Button>
@@ -163,7 +174,8 @@ export default function EmailTemplateComponent() {
       actions={
         !isError && !isLoading ? (
           <DocumentListActions
-            onAdd={openAdd}
+            onAdd={guarded(openAdd)}
+            addDisabled={writeDenied}
             addLabel={t("add")}
             hideExportPrint
           />

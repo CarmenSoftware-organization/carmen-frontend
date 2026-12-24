@@ -28,6 +28,8 @@ import { useExportErrorToast } from "@/hooks/use-export-error-toast";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useProfile } from "@/hooks/use-profile";
 import { todayDateInput } from "./period-phase";
+import { useWriteGate } from "../shared/use-write-gate";
+import { cn } from "@/lib/utils";
 import {
   inventoryToBoardPeriods,
   PeriodBoard,
@@ -54,6 +56,12 @@ export function useInventoryPeriodView(enabled: boolean): {
   const generateNext = useGenerateNextInventoryPeriod();
   const { exportInventoryPeriod, isExporting } = useExportInventoryPeriod();
   const [generateOpen, setGenerateOpen] = useState(false);
+  // POST inventory-periods/next ตรวจ `system_admin.inventory_period.create`
+  const gate = useWriteGate("system_admin.inventory_period");
+  const createDenied = !gate.allowed("create");
+  const openGenerate = () => {
+    if (gate.pass("create")) setGenerateOpen(true);
+  };
   const { currentPeriod } = useProfile();
   const today = todayDateInput();
   const t = useTranslations("systemAdmin.inventoryPeriod");
@@ -131,7 +139,9 @@ export function useInventoryPeriodView(enabled: boolean): {
         <DropdownMenuContent align="end" className="min-w-60">
           <DropdownMenuItem
             disabled={generateNext.isPending || toCreate === 0}
-            onSelect={() => setGenerateOpen(true)}
+            aria-disabled={createDenied || undefined}
+            className={cn(createDenied && "opacity-50")}
+            onSelect={openGenerate}
           >
             <CalendarPlus aria-hidden="true" />
             <span className="flex flex-col">
@@ -178,7 +188,8 @@ export function useInventoryPeriodView(enabled: boolean): {
             <Button
               size="sm"
               disabled={generateNext.isPending}
-              onClick={() => setGenerateOpen(true)}
+              {...gate.fade("create")}
+              onClick={openGenerate}
             >
               <CalendarPlus aria-hidden="true" />
               {t("emptyAction")}

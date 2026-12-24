@@ -28,6 +28,7 @@ import { listGridMaxH } from "@/components/share/list-grid-max-h";
 import { cn } from "@/lib/utils";
 import { DocumentListActions } from "@/components/share/document-list-actions";
 import { rowNumber } from "@/lib/row-number";
+import { useWriteGate } from "../shared/use-write-gate";
 
 export default function RoleComponent() {
   const navigate = useNavigate();
@@ -47,6 +48,8 @@ export default function RoleComponent() {
   });
   const t = useTranslations("systemAdmin.role");
   const tt = useTranslations("toast");
+  // POST config/application-roles ตรวจ `system_admin.role.create`
+  const gate = useWriteGate("system_admin.role");
 
   const items = useInfiniteScroll ? grid.items : (data?.data ?? []);
   const totalRecords = useInfiniteScroll
@@ -72,7 +75,11 @@ export default function RoleComponent() {
       count={totalRecords}
       actions={
         <DocumentListActions
-          onAdd={() => navigate("/system-admin/role/new", listReturnState())}
+          onAdd={() => {
+            if (gate.pass("create"))
+              navigate("/system-admin/role/new", listReturnState());
+          }}
+          addDisabled={!gate.allowed("create")}
           addLabel={t("add")}
           hideExportPrint
         />

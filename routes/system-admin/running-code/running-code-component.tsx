@@ -39,6 +39,7 @@ import { ListPageShell } from "@/components/share/list-page-shell";
 import { listGridMaxH } from "@/components/share/list-grid-max-h";
 import { cn } from "@/lib/utils";
 import { rowNumber } from "@/lib/row-number";
+import { useWriteGate } from "../shared/use-write-gate";
 
 /**
  * ทุกขนาดจอใช้ lazy load — หน้านี้ไม่แบ่งหน้า เลื่อนถึงท้ายแล้วโหลดชุดถัดไป
@@ -81,6 +82,22 @@ function RunningCodeList({ onChanged }: { readonly onChanged: () => void }) {
   const exportErrorToast = useExportErrorToast();
   const tfl = useTranslations("field");
   const tt = useTranslations("toast");
+  // gateway ตรวจแยก action: init + เพิ่ม = create · บันทึกจาก dialog แก้ไข = update
+  const gate = useWriteGate("system_admin.running_code");
+  const runInit = () => {
+    if (!gate.pass("create")) return;
+    initRunningCode.mutate(undefined, {
+      onSuccess: () => {
+        toast.success(t("initSuccess"));
+        onChanged();
+      },
+    });
+  };
+  const openEdit = (runningCode: RunningCode) => {
+    if (!gate.pass("update")) return;
+    setEditRunningCode(runningCode);
+    setDialogOpen(true);
+  };
 
   const handleExport = async () => {
     try {
@@ -115,10 +132,7 @@ function RunningCodeList({ onChanged }: { readonly onChanged: () => void }) {
     // เลขลำดับนับต่อเนื่อง 1..N ข้ามชุดที่ lazy load
     params: { ...params, page: 1 },
     tableConfig,
-    onEdit: (runningCode) => {
-      setEditRunningCode(runningCode);
-      setDialogOpen(true);
-    },
+    onEdit: openEdit,
     onDelete: setDeleteTarget,
   });
 
@@ -158,23 +172,22 @@ function RunningCodeList({ onChanged }: { readonly onChanged: () => void }) {
           <Button
             size="sm"
             variant="outline"
-            onClick={() =>
-              initRunningCode.mutate(undefined, {
-                onSuccess: () => {
-                  toast.success(t("initSuccess"));
-                  onChanged();
-                },
-              })
-            }
+            onClick={runInit}
             disabled={initRunningCode.isPending}
-            className="hidden sm:inline-flex"
+            aria-disabled={!gate.allowed("create") || undefined}
+            className={cn(
+              "hidden sm:inline-flex",
+              !gate.allowed("create") && "opacity-50",
+            )}
           >
             <Play aria-hidden="true" />
             {initRunningCode.isPending ? t("initializing") : t("init")}
           </Button>
           <Button
             size="sm"
+            {...gate.fade("create")}
             onClick={() => {
+              if (!gate.pass("create")) return;
               setEditRunningCode(null);
               setDialogOpen(true);
             }}
@@ -196,14 +209,8 @@ function RunningCodeList({ onChanged }: { readonly onChanged: () => void }) {
             <DropdownMenuContent align="end">
               <DropdownMenuItem
                 disabled={initRunningCode.isPending}
-                onSelect={() =>
-                  initRunningCode.mutate(undefined, {
-                    onSuccess: () => {
-                      toast.success(t("initSuccess"));
-                      onChanged();
-                    },
-                  })
-                }
+                {...gate.fade("create")}
+                onSelect={runInit}
               >
                 <Play aria-hidden="true" />
                 {initRunningCode.isPending ? t("initializing") : t("init")}
@@ -243,10 +250,7 @@ function RunningCodeList({ onChanged }: { readonly onChanged: () => void }) {
                   rowNo={rowNumber(undefined, i)}
                   key={rc.id}
                   item={rc}
-                  onEdit={(item) => {
-                    setEditRunningCode(item);
-                    setDialogOpen(true);
-                  }}
+                  onEdit={openEdit}
                   onDelete={setDeleteTarget}
                 />
               ))}

@@ -31,6 +31,7 @@ import { ListPageShell } from "@/components/share/list-page-shell";
 import { listGridMaxH } from "@/components/share/list-grid-max-h";
 import { cn } from "@/lib/utils";
 import { DocumentListActions } from "@/components/share/document-list-actions";
+import { useWriteGate } from "../shared/use-write-gate";
 import SearchInput from "@/components/search-input";
 import { rowNumber } from "@/lib/row-number";
 
@@ -60,6 +61,8 @@ export default function WorkflowComponent({ docType }: WorkflowComponentProps) {
   const tt = useTranslations("toast");
   const { params, search, setSearch, tableConfig } = useDataGridState();
   const { pendingId, toggleActive, duplicate } = useWfRowMutations();
+  // POST config/workflows ตรวจ `system_admin.workflow.create` — คีย์ย่อยรายชนิดเอกสารมีแค่ view
+  const gate = useWriteGate("system_admin.workflow");
 
   const combinedParams = params;
 
@@ -104,12 +107,14 @@ export default function WorkflowComponent({ docType }: WorkflowComponentProps) {
       count={totalRecords}
       actions={
         <DocumentListActions
-          onAdd={() =>
+          onAdd={() => {
+            if (!gate.pass("create")) return;
             navigate(
               `/system-admin/workflow/new?type=${docType}`,
               listReturnState(),
-            )
-          }
+            );
+          }}
+          addDisabled={!gate.allowed("create")}
           addLabel={t("newWorkflow")}
           hideExportPrint
         />

@@ -60,6 +60,7 @@ import { useCan } from "@/hooks/use-can";
 import { useBuCode } from "@/hooks/use-bu-code";
 import { PERMISSIONS } from "@/constant/permissions";
 import { rowNumber } from "@/lib/row-number";
+import { useWriteGate } from "../shared/use-write-gate";
 
 type DocumentDisplayMode = "list" | "grid" | "preview";
 const DOCUMENT_DISPLAY_MODES: readonly DocumentDisplayMode[] = [
@@ -100,6 +101,7 @@ export default function DocumentComponent() {
   const hasSummary = !!summary && summary.total_count > 0;
   const { data: usage, isLoading: isUsageLoading } = useStorageUsage();
   const { can } = useCan();
+  const uploadGate = useWriteGate("system_admin.document");
   const buCode = useBuCode();
   // กล่องพื้นที่ (โควตา + แจกแจง) ถือว่า "มีของ" ตั้งแต่ตอนโหลด (มี skeleton แสดงอยู่) ไม่ใช่แค่
   // ตอนมีข้อมูลจริง ใช้ค่านี้กับ max-h ของตารางเท่านั้น ส่วน Sheet ยังต้องใช้ hasSummary
@@ -329,7 +331,12 @@ export default function DocumentComponent() {
           )}
           <Button
             size="sm"
-            onClick={() => fileInputRef.current?.click()}
+            // ด่านของหน้าจอ: `POST documents/upload` ใช้ร่วมกับไฟล์แนบของเอกสารบัญชี gateway จึงไม่ผูกสิทธิ์
+            // หน้านี้เป็นคลังกลางของ BU — ถือแค่ view ต้องไม่ได้เพิ่มไฟล์เข้าคลัง
+            {...uploadGate.fade("create")}
+            onClick={() => {
+              if (uploadGate.pass("create")) fileInputRef.current?.click();
+            }}
             disabled={uploadDocument.isPending}
           >
             <Upload />

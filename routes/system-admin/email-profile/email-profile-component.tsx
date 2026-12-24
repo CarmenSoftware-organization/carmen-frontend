@@ -23,6 +23,7 @@ import { EmailProfileOAuthDialog } from "./email-profile-oauth-dialog";
 import { EmailProfileDialog } from "./email-profile-dialog";
 import { EmailProfileTestDialog } from "./email-profile-test-dialog";
 import { useEmailProfiles } from "@/hooks/use-email-profiles";
+import { useWriteGate } from "../shared/use-write-gate";
 
 /**
  * หน้าตั้งค่าโปรไฟล์อีเมลผู้ส่งของหน่วยธุรกิจ — สร้าง/แก้/ลบ/ตั้งค่าเริ่มต้น และทดสอบส่ง
@@ -49,6 +50,13 @@ export default function EmailProfileComponent() {
   const [testingId, setTestingId] = useState<string | null>(null);
   const [testTarget, setTestTarget] = useState<EmailProfile | null>(null);
   const [connectTarget, setConnectTarget] = useState<EmailProfile | null>(null);
+  // ทุกการเขียนของหน้านี้คือ PUT/POST ที่ `config/app-config` ซึ่ง gateway ตรวจ
+  // `configuration.app_config.update` — ไม่ใช่ `system_admin.config_email.update` ที่ไม่มี endpoint ไหนตรวจ
+  const gate = useWriteGate("configuration.app_config");
+  const writeDenied = !gate.allowed("update");
+  const guarded = (fn: () => void) => () => {
+    if (gate.pass("update")) fn();
+  };
 
   const openAdd = () => {
     setEditingProfile(null);
@@ -201,8 +209,9 @@ export default function EmailProfileComponent() {
             <Button
               variant="ghost"
               size="xs"
-              onClick={() => handleSetDefault(profile)}
+              onClick={guarded(() => handleSetDefault(profile))}
               disabled={isSaving}
+              {...gate.fade("update")}
             >
               <Star className="size-3" aria-hidden="true" />
               {t("setDefault")}
@@ -212,7 +221,8 @@ export default function EmailProfileComponent() {
             <Button
               variant="ghost"
               size="xs"
-              onClick={() => setConnectTarget(profile)}
+              onClick={guarded(() => setConnectTarget(profile))}
+              {...gate.fade("update")}
             >
               <Link2 className="size-3" aria-hidden="true" />
               {isOAuthConnected(profile) ? t("reconnect") : t("connect")}
@@ -221,9 +231,10 @@ export default function EmailProfileComponent() {
           <Button
             variant="ghost"
             size="icon-xs"
-            onClick={() => handleTest(profile)}
+            onClick={guarded(() => handleTest(profile))}
             disabled={isTesting}
             aria-label={t("testSend")}
+            {...gate.fade("update")}
           >
             {isRowTesting ? (
               <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
@@ -234,8 +245,9 @@ export default function EmailProfileComponent() {
           <Button
             variant="ghost"
             size="icon-xs"
-            onClick={() => openEdit(profile)}
+            onClick={guarded(() => openEdit(profile))}
             aria-label={tc("edit")}
+            {...gate.fade("update")}
           >
             <Pencil className="size-3.5" aria-hidden="true" />
           </Button>
@@ -259,8 +271,9 @@ export default function EmailProfileComponent() {
             <Button
               variant="ghost"
               size="icon-xs"
-              onClick={() => setDeleteTarget(profile)}
+              onClick={guarded(() => setDeleteTarget(profile))}
               aria-label={tc("delete")}
+              {...gate.fade("update")}
             >
               <Trash2 className="size-3.5" aria-hidden="true" />
             </Button>
@@ -277,7 +290,8 @@ export default function EmailProfileComponent() {
       actions={
         !isError && !isLoading ? (
           <DocumentListActions
-            onAdd={openAdd}
+            onAdd={guarded(openAdd)}
+            addDisabled={writeDenied}
             addLabel={t("add")}
             hideExportPrint
           />
