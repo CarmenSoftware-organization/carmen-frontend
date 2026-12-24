@@ -158,9 +158,11 @@ function createUnitConversionSchema(tv: TranslationFn, tf: TranslationFn) {
       .number()
       .min(1, tv("minNumber", { field: tf("fromQty"), min: 1 })),
     to_unit_id: z.string(),
+    // อัตราแปลง ไม่ใช่จำนวนนับ — หน่วยที่เล็กกว่าหน่วยปลายทางได้ค่าต่ำกว่า 1
+    // (1 GRAM = 0.001 KG) จึงบังคับแค่ "มากกว่า 0" · backend รับ z.number() เฉย ๆ
     to_unit_qty: z.coerce
       .number()
-      .min(1, tv("minNumber", { field: tf("toQty"), min: 1 })),
+      .gt(0, tv("positive", { field: tf("toQty") })),
     description: z.string(),
     is_default: z.boolean(),
     is_active: z.boolean(),
