@@ -18,7 +18,10 @@ import {
   validateImageFiles,
 } from "@/lib/image-upload";
 import { fileRejectMessage } from "@/lib/image-upload";
-import { SignaturePad, type SignaturePadHandle } from "./signature-pad";
+import {
+  SignaturePad,
+  type SignaturePadHandle,
+} from "@/components/share/signature-pad";
 
 interface SignatureDialogProps {
   readonly open: boolean;

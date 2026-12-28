@@ -2860,6 +2860,14 @@
     "backToHome": "Go to home page"
   },
   "common": {
+    "receiverSignature": {
+      "person": "Receiver {n}",
+      "name": "Receiver name",
+      "sign": "Sign here",
+      "clear": "Clear",
+      "add": "Add another receiver",
+      "remove": "Remove receiver {n}"
+    },
     "itemSingular": "item",
     "itemPlural": "items",
     "slaLeft": "SLA {time} left",
@@ -3421,6 +3429,7 @@
       "CREDIT_NOTE_NO_OPEN_PERIOD": "No inventory period is open, so a credit note cannot be recorded.",
       "SR_ISSUE_PERIOD_NOT_CURRENT": "This requisition is dated in period {period}, but the current period is {current}. Close {current} before issuing.",
       "SR_ISSUE_NOTHING_ISSUED": "No line has an issued quantity. Enter how much was issued, or reject the requisition if nothing can be issued.",
+      "SR_RECEIVER_SIGNATURE_REQUIRED": "The receiver must enter their name and sign before the items can be issued. Press Issue again to open the signing sheet.",
       "SR_ISSUE_INSUFFICIENT_STOCK": "Not enough {product} at {location} to issue on {date}: {on_hand} can be issued, issuing {requested}. The balance from that date on is lowest on {short_on}.",
       "STOCK_OUT_INSUFFICIENT_STOCK": "Not enough {product} at {location} on {date}: {on_hand} can be taken out, {requested} requested. The balance from that date on is lowest on {short_on}.",
       "CREDIT_NOTE_INSUFFICIENT_STOCK": "Not enough {product} at {location} to return on {date}: {on_hand} can be returned, returning {requested}. The balance from that date on is lowest on {short_on}.",
@@ -4775,6 +4784,7 @@
         "recipe_equipment_image": "Equipment image",
         "recipe_equipment_category_image": "Equipment category image",
         "grn_signature": "GRN signature",
+        "sr_receiver_signature": "SR receiver signature",
         "user_avatar": "User avatar",
         "user_signature": "User signature",
         "bu_logo": "Business unit logo",
@@ -7633,6 +7643,12 @@
       "approveConfirm": "Confirm approval of selected items?",
       "issueTitle": "Issue Store Requisition",
       "issueConfirm": "Confirm issuing the requested items?",
+      "receiveTitle": "Receive items",
+      "receiveConfirm": "Confirm receipt",
+      "receiveNoItems": "No line has an issued quantity.",
+      "receivedBy": "Received by",
+      "issuedBy": "Issued by {name}",
+      "signatureOf": "Signature of {name}",
       "rejectTitle": "Reject Store Requisition",
       "rejectConfirm": "This will reject the selected items. Please provide a reason.",
       "sendBackTitle": "Send Back Store Requisition",

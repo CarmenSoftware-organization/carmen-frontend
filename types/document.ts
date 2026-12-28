@@ -8,6 +8,7 @@ export type FileUsageKind =
   | "recipe_equipment_image"
   | "recipe_equipment_category_image"
   | "grn_signature"
+  | "sr_receiver_signature"
   | "user_avatar"
   | "user_signature"
   | "bu_logo"
@@ -36,6 +37,7 @@ export const FILE_USAGE_KINDS: readonly FileUsageKind[] = [
   "recipe_equipment_image",
   "recipe_equipment_category_image",
   "grn_signature",
+  "sr_receiver_signature",
   "user_avatar",
   "user_signature",
   "bu_logo",

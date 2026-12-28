@@ -10,6 +10,7 @@ import {
   countInvalidItems,
   scrollToFirstInvalidField,
 } from "@/lib/form-helpers";
+import type { ReceiverSignature } from "@/components/share/receiver-signature-list";
 import { useDiscardConfirm } from "@/hooks/use-discard-confirm";
 import { useNavigationGuard } from "@/hooks/use-navigation-guard";
 import { useBuCode } from "@/hooks/use-bu-code";
@@ -111,6 +112,9 @@ export function useSrFormActions({
   const [datePattern, setDatePattern] = useState<PendingDatePattern | null>(
     null,
   );
+  // admin เปิดสวิตช์ลายเซ็นหลังหน้านี้โหลดแล้ว — จำจาก error แทนการโหลดใบใหม่ เพราะโหลดใหม่
+  // ทำให้ฟอร์ม remount แล้วจำนวนจ่ายที่กรอกค้างหาย
+  const [signatureDemanded, setSignatureDemanded] = useState(false);
   // คำตอบเรื่องวันที่ที่ถามในกล่องส่งใบ — ใช้เฉพาะตอนวันนี้อยู่นอกงวด active
   const [submitDatePattern, setSubmitDatePattern] =
     useState<SrDatePattern | null>(null);
@@ -314,6 +318,11 @@ export function useSrFormActions({
               return;
             }
             setDatePattern(null);
+            if (
+              err instanceof ApiError &&
+              err.appCode === "SR_RECEIVER_SIGNATURE_REQUIRED"
+            )
+              setSignatureDemanded(true);
             reportApiError(err);
           },
         },
@@ -473,7 +482,8 @@ export function useSrFormActions({
     );
   };
 
-  const handleIssue = () => {
+  /** จ่ายของ — จบเมื่อยิงคำขอออกไปแล้ว (ไม่ใช่เมื่อ backend ตอบ) */
+  const issue = async (receivers?: ReceiverSignature[]) => {
     if (!storeRequisition) return;
     const details: SrStageDetail[] = form
       .getValues("items")
@@ -484,11 +494,20 @@ export function useSrFormActions({
         stage_message: null,
         issued_qty: Number(item.issued_qty) || 0,
       }));
-    runWorkflow(
+    await runWorkflow(
       issueSr,
-      { id: storeRequisition.id, stage_role: STAGE_ROLE.ISSUE, details },
+      {
+        id: storeRequisition.id,
+        stage_role: STAGE_ROLE.ISSUE,
+        details,
+        ...(receivers && { receivers }),
+      },
       t("issued"),
     );
+  };
+
+  const handleIssue = () => {
+    void issue();
   };
 
   const handleReject = (message?: string) => {
@@ -562,6 +581,8 @@ export function useSrFormActions({
     submitIsPending:
       submitSr.isPending || createSr.isPending || updateSr.isPending,
     approveIsPending: approveSr.isPending,
+    needsReceiverSignature:
+      signatureDemanded || !!storeRequisition?.require_receiver_signature,
     issueIsPending: issueSr.isPending,
     rejectIsPending: rejectSr.isPending,
     reviewIsPending: reviewSr.isPending,
@@ -589,6 +610,7 @@ export function useSrFormActions({
     confirmSubmitSr,
     handleApprove,
     handleIssue,
+    handleIssueSigned: issue,
     handleReject,
     handleReview,
     handleCancel,

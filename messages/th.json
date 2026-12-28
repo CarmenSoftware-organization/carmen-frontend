@@ -2860,6 +2860,14 @@
     "backToHome": "ไปหน้าแรก"
   },
   "common": {
+    "receiverSignature": {
+      "person": "ผู้รับคนที่ {n}",
+      "name": "ชื่อผู้รับ",
+      "sign": "เซ็นตรงนี้",
+      "clear": "ล้าง",
+      "add": "เพิ่มผู้เซ็น",
+      "remove": "ลบผู้รับคนที่ {n}"
+    },
     "itemSingular": "รายการ",
     "itemPlural": "รายการ",
     "slaLeft": "SLA เหลือ {time}",
@@ -3421,6 +3429,7 @@
       "CREDIT_NOTE_NO_OPEN_PERIOD": "ไม่มีงวดสินค้าคงคลังที่เปิดอยู่ จึงบันทึกใบลดหนี้ไม่ได้",
       "SR_ISSUE_PERIOD_NOT_CURRENT": "ใบเบิกลงวันที่ในงวด {period} แต่งวดปัจจุบันคือ {current} ต้องปิดงวด {current} ก่อนจึงจะจ่ายของได้",
       "SR_ISSUE_NOTHING_ISSUED": "ยังไม่ได้กรอกจำนวนจ่ายเลยสักบรรทัด กรอกจำนวนที่จ่าย หรือปฏิเสธใบเบิกถ้าจ่ายไม่ได้",
+      "SR_RECEIVER_SIGNATURE_REQUIRED": "ผู้รับของต้องใส่ชื่อและเซ็นก่อนจึงจะจ่ายของได้ กดปุ่ม เบิก อีกครั้งเพื่อเปิดแผ่นเซ็น",
       "SR_ISSUE_INSUFFICIENT_STOCK": "มี {product} ที่ {location} ไม่พอจ่าย ณ วันที่ {date}: จ่ายได้ {on_hand} จะจ่าย {requested} (ยอดตั้งแต่วันนั้นต่ำสุดที่วันที่ {short_on})",
       "STOCK_OUT_INSUFFICIENT_STOCK": "มี {product} ที่ {location} ไม่พอ ณ วันที่ {date}: ตัดออกได้ {on_hand} ต้องการ {requested} (ยอดตั้งแต่วันนั้นต่ำสุดที่วันที่ {short_on})",
       "CREDIT_NOTE_INSUFFICIENT_STOCK": "มี {product} ที่ {location} ไม่พอคืน ณ วันที่ {date}: คืนได้ {on_hand} จะคืน {requested} (ยอดตั้งแต่วันนั้นต่ำสุดที่วันที่ {short_on})",
@@ -4775,6 +4784,7 @@
         "recipe_equipment_image": "รูปอุปกรณ์",
         "recipe_equipment_category_image": "รูปหมวดอุปกรณ์",
         "grn_signature": "ลายเซ็น GRN",
+        "sr_receiver_signature": "ลายเซ็นผู้รับของ SR",
         "user_avatar": "รูปผู้ใช้",
         "user_signature": "ลายเซ็นผู้ใช้",
         "bu_logo": "โลโก้หน่วยธุรกิจ",
@@ -7633,6 +7643,12 @@
       "approveConfirm": "ยืนยันการอนุมัติรายการที่เลือก?",
       "issueTitle": "เบิกสินค้า",
       "issueConfirm": "ยืนยันการเบิกสินค้าตามรายการ?",
+      "receiveTitle": "รับของ",
+      "receiveConfirm": "ยืนยันรับของ",
+      "receiveNoItems": "ยังไม่มีบรรทัดที่กรอกจำนวนจ่าย",
+      "receivedBy": "ผู้รับของ",
+      "issuedBy": "จ่ายโดย {name}",
+      "signatureOf": "ลายเซ็นของ {name}",
       "rejectTitle": "ไม่อนุมัติใบเบิกสินค้า",
       "rejectConfirm": "จะไม่อนุมัติรายการที่เลือก กรุณาระบุเหตุผล",
       "sendBackTitle": "ส่งกลับใบเบิกสินค้า",
