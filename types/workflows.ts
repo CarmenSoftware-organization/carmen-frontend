@@ -149,6 +149,8 @@ export interface Stage {
   available_actions: AvailableActions;
   hide_fields: HideFields;
   is_show_signature?: boolean;
+  /** ขั้น issue ของ SR: ผู้รับต้องใส่ชื่อและเซ็นก่อนจ่ายของ — คนละเรื่องกับช่องเซ็นในแบบพิมพ์ข้างบน */
+  require_receiver_signature?: boolean;
   assigned_users?: User[];
   is_hod?: boolean;
   sla_warning_notification?: SLAWarningNotification;

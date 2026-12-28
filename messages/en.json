@@ -4928,6 +4928,8 @@
       "hidePricePerUnitHint": "Unit price, pricelist and last price show as Hidden",
       "hideTotalPriceHint": "Subtotal, discount, tax and totals show as Hidden",
       "showSignatureHint": "Adds this stage's signature box to the printed form",
+      "requireReceiverSignature": "Require receiver signature",
+      "requireReceiverSignatureHint": "The receiver signs and enters their name before items are issued. Keep this off if this business unit issues from the mobile app, which cannot capture signatures yet.",
       "searchUsers": "Search users...",
       "noUsersFound": "No users found",
       "isHod": "Is HOD",
