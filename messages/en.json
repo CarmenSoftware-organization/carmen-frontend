@@ -3725,6 +3725,8 @@
     "currencyCode": "Currency Code",
     "fromLocation": "Request From",
     "toLocation": "Deliver To (Destination)",
+    "locationFrom": "Location From",
+    "locationTo": "Location To",
     "srDate": "Request Date",
     "expectedDate": "Expected Delivery",
     "requestedQty": "Requested Qty",

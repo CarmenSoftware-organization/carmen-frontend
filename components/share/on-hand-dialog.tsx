@@ -15,6 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Badge } from "@/components/ui/badge";
 import EmptyComponent from "@/components/empty-component";
 import { NameWithSubtext } from "./name-with-sub-text";
 import { LastPriceChip } from "./last-price-chip";
@@ -45,9 +46,19 @@ interface Props {
    * ของหน้านั้น ตัวเลขรวมจึงตรงกัน ไม่ส่ง = งวดปัจจุบันแบบเดิม
    */
   readonly atDate?: string;
+  /** คลังต้นทาง/ปลายทางของใบ (SR) — แถวของคลังนั้นมีป้ายบอกต่อท้ายชื่อ */
+  readonly fromLocationId?: string;
+  readonly toLocationId?: string;
 }
 
-export function OnHandDialog({ open, onOpenChange, productId, atDate }: Props) {
+export function OnHandDialog({
+  open,
+  onOpenChange,
+  productId,
+  atDate,
+  fromLocationId,
+  toLocationId,
+}: Props) {
   const t = useTranslations("procurement.purchaseRequest");
   const tfl = useTranslations("field");
   const tc = useTranslations("common");
@@ -64,8 +75,9 @@ export function OnHandDialog({ open, onOpenChange, productId, atDate }: Props) {
   // useReactTable สั่ง reset หน้า → setState → render → array ใหม่อีก วนไม่จบ
   // animation ปิดไม่เคยจบ หน้าค้าง CPU เต็ม (React Compiler ไม่ช่วย — มันข้าม
   // คอมโพเนนต์ที่เรียก useReactTable)
+  // โชว์เฉพาะคลังที่มีของ — คลังที่ยอดเป็น 0 ไม่ช่วยตอบว่า "ของอยู่ที่ไหนบ้าง"
   const rows = useMemo<OnHandLocationRow[]>(
-    () => data?.locations ?? [],
+    () => (data?.locations ?? []).filter((l) => Number(l.on_hand_qty) > 0),
     [data],
   );
   const totalQty = Number(data?.total_on_hand ?? 0);
@@ -95,15 +107,27 @@ export function OnHandDialog({ open, onOpenChange, productId, atDate }: Props) {
               secondary={row.original.location_code ?? undefined}
             />
           );
-          if (!row.original.location_id) return label;
-          return (
+          const id = row.original.location_id;
+          if (!id) return label;
+          const link = (
             <Link
-              to={`/config/location/${row.original.location_id}`}
+              to={`/config/location/${id}`}
               onClick={() => onOpenChange(false)}
-              className="hover:text-primary focus-visible:text-primary block hover:underline focus-visible:underline"
+              className="hover:text-primary focus-visible:text-primary block min-w-0 hover:underline focus-visible:underline"
             >
               {label}
             </Link>
+          );
+          const isFrom = id === fromLocationId;
+          if (!isFrom && id !== toLocationId) return link;
+          return (
+            // data-slot กัน `rowClamp` ทับ flex — เหตุผลเดียวกับคอลัมน์ประเภทคลัง
+            <div data-slot="location-name" className="flex items-center gap-2">
+              {link}
+              <Badge variant={isFrom ? "info-light" : "success-light"} size="xs">
+                {tfl(isFrom ? "locationFrom" : "locationTo")}
+              </Badge>
+            </div>
           );
         },
         size: 300,
@@ -156,7 +180,7 @@ export function OnHandDialog({ open, onOpenChange, productId, atDate }: Props) {
         },
       },
     ],
-    [tfl, tloc, onOpenChange],
+    [tfl, tloc, onOpenChange, fromLocationId, toLocationId],
   );
 
   const table = useReactTable({
