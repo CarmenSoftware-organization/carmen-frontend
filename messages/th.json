@@ -3725,6 +3725,8 @@
     "currencyCode": "รหัสสกุลเงิน",
     "fromLocation": "ขอเบิกจาก",
     "toLocation": "ส่งไปที่ (ปลายทาง)",
+    "locationFrom": "คลังต้นทาง",
+    "locationTo": "คลังปลายทาง",
     "srDate": "วันที่ขอเบิก",
     "expectedDate": "วันที่คาดว่าจะส่ง",
     "requestedQty": "จำนวนขอ",

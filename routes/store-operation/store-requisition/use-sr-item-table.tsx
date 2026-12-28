@@ -98,6 +98,8 @@ const ProductCell = memo(function ProductCell({
             open={onHandOpen}
             onOpenChange={setOnHandOpen}
             productId={productId}
+            fromLocationId={fromLocationId}
+            toLocationId={toLocationId}
           />
           <OnOrderDialog
             open={onOrderOpen}
