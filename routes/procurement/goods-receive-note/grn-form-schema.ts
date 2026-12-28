@@ -10,7 +10,6 @@ import type {
   ExtraCostDetailPayload,
 } from "@/types/goods-receive-note";
 
-
 function createGrnDetailSchema(tv: TranslationFn, tf: TranslationFn) {
   const base = z.object({
     id: z.string().optional(),
@@ -54,6 +53,12 @@ function createGrnDetailSchema(tv: TranslationFn, tf: TranslationFn) {
     foc_unit_name: z.string().optional(),
     approved_unit_name: z.string().optional(),
     received_unit_name: z.string().optional(),
+    // ที่มาของตัวคูณแปลงหน่วย — แสดงจำนวนตาม inventory unit อย่างเดียว ไม่ส่งไป API
+    // `*_unit_conversion_factor` ของฟอร์มไม่เปลี่ยนตามเมื่อสลับหน่วย จึงต้องรู้ว่าเป็นของหน่วยไหน
+    stored_received_unit_id: z.string().nullable().optional(),
+    stored_foc_unit_id: z.string().nullable().optional(),
+    po_unit_id: z.string().nullable().optional(),
+    po_unit_factor: z.number().optional(),
     // Tax
     tax_profile_id: z.string().nullable().optional(),
     tax_rate: z.coerce.number(),
@@ -324,6 +329,14 @@ export function getDefaultValues(
           foc_unit_name: item?.foc_unit?.name ?? "",
           approved_unit_name: item?.order_unit?.name ?? "",
           received_unit_name: item?.received_unit?.name ?? "",
+          stored_received_unit_id: item?.received_unit?.id ?? null,
+          stored_foc_unit_id: item?.foc_unit?.id ?? null,
+          po_unit_id: detail.purchase_order_detail
+            ? (item?.order_unit?.id ?? null)
+            : null,
+          po_unit_factor: detail.purchase_order_detail
+            ? Number(item?.order_unit_conversion_factor ?? 0)
+            : 0,
           received_qty: item?.received_qty ?? 0,
           received_unit_id: item?.received_unit?.id ?? null,
           received_base_qty: item?.received_base_qty ?? 0,

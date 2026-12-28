@@ -21,6 +21,7 @@ import {
 import { LookupProductUnit } from "@/components/lookup/lookup-product-unit";
 import { useProductUnits, useUnitDecimals } from "@/hooks/use-product-units";
 import type { GrnFormValues } from "../grn-form-schema";
+import { InventoryQtySub } from "./inventory-qty-sub";
 import type { GrnQtyField, GrnUnitField } from "./types";
 
 /** ช่องชื่อหน่วยคู่ของแต่ละช่อง id (แสดงอย่างเดียว ไม่อยู่ใน payload) */
@@ -128,43 +129,59 @@ export function QtyUnitCell({
   });
   const decimals = useUnitDecimals(productId ?? undefined, unitId ?? undefined);
 
+  // ช่อง Order เป็นยอดอ้างอิงจาก PO ไม่ใช่ของที่เข้าสต๊อก จึงไม่แสดงจำนวนที่แปลงแล้ว
+  const inventoryQty = qtyField !== "approved_qty" && (
+    <InventoryQtySub
+      control={form.control}
+      index={index}
+      qtyField={qtyField}
+      disabled={disabled}
+    />
+  );
+
   if (disabled) {
     return (
-      <QtyUnitPlain
-        control={form.control}
-        index={index}
-        qtyField={qtyField}
-        unitField={unitField}
-      />
+      <>
+        <QtyUnitPlain
+          control={form.control}
+          index={index}
+          qtyField={qtyField}
+          unitField={unitField}
+        />
+        {inventoryQty}
+      </>
     );
   }
   return (
-    <InputSuffixField className="w-full" error={!!error}>
-      <InputSuffixQty
-        decimals={decimals}
-        placeholder="0"
-        {...(() => {
-          const { ref, ...field } = form.register(
-            `items.${index}.${qtyField}`,
-            { valueAsNumber: true },
-          );
-          return {
-            ...field,
-            ref: (el: HTMLInputElement | null) => {
-              ref(el);
-              if (inputRef) inputRef.current = el;
-            },
-          };
-        })()}
-      />
-      <InputSuffixAddon>
-        <WatchedProductUnit
-          control={form.control}
-          index={index}
-          unitField={unitField}
+    <>
+      <InputSuffixField className="w-full" error={!!error}>
+        <InputSuffixQty
+          decimals={decimals}
+          placeholder="0"
+          {...(() => {
+            const { ref, ...field } = form.register(
+              `items.${index}.${qtyField}`,
+              { valueAsNumber: true },
+            );
+            return {
+              ...field,
+              ref: (el: HTMLInputElement | null) => {
+                ref(el);
+                if (inputRef) inputRef.current = el;
+              },
+            };
+          })()}
         />
-      </InputSuffixAddon>
-    </InputSuffixField>
+        <InputSuffixAddon>
+          <WatchedProductUnit
+            control={form.control}
+            index={index}
+            unitField={unitField}
+          />
+        </InputSuffixAddon>
+      </InputSuffixField>
+      {inventoryQty}
+    </>
   );
 }
 
