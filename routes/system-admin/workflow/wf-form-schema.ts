@@ -146,6 +146,7 @@ export const wfFormSchema = z.object({
           total_price: z.boolean(),
         }),
         is_show_signature: z.boolean().optional(),
+        require_receiver_signature: z.boolean().optional(),
         assigned_users: z
           .array(
             z.object({

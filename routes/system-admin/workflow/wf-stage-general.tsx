@@ -24,7 +24,7 @@ import {
   FieldSet,
 } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
-import type { Role } from "@/types/workflows";
+import { WORKFLOW_TYPE, type Role } from "@/types/workflows";
 import { getWorkflowCaps } from "@/constant/workflow";
 import type { WorkflowCreateModel } from "./wf-form-schema";
 import { getAllowedRoles } from "./wf-role-colors";
@@ -82,6 +82,10 @@ export function WfStageGeneral({
     getWorkflowCaps(workflowType).canHidePrice &&
     currentRole !== "create" &&
     currentRole !== "purchase";
+
+  // ลายเซ็นผู้รับของมีความหมายเฉพาะขั้นจ่ายของในใบเบิก
+  const receiverSignatureApplicable =
+    workflowType === WORKFLOW_TYPE.SR && currentRole === "issue";
 
   const roleLabelKeys = {
     create: "roleCreate",
@@ -144,6 +148,14 @@ export function WfStageGeneral({
               {stage?.is_show_signature ? tc("yes") : tc("no")}
             </FieldPlainText>
           </Field>
+          {receiverSignatureApplicable && (
+            <Field>
+              <FieldLabel>{t("requireReceiverSignature")}</FieldLabel>
+              <FieldPlainText>
+                {stage?.require_receiver_signature ? tc("yes") : tc("no")}
+              </FieldPlainText>
+            </Field>
+          )}
           {isFirst && (
             <Field>
               <FieldLabel>{t("creatorAccess")}</FieldLabel>
@@ -200,7 +212,16 @@ export function WfStageGeneral({
             render={({ field }) => (
               <Select
                 value={field.value}
-                onValueChange={field.onChange}
+                onValueChange={(value) => {
+                  field.onChange(value);
+                  // สวิตช์นี้ซ่อนเมื่อไม่ใช่ issue — ค่าที่ค้างเปิดจะกลับมามีผลเงียบ ๆ ถ้าเปลี่ยนกลับ
+                  if (value !== "issue")
+                    form.setValue(
+                      `data.stages.${index}.require_receiver_signature`,
+                      false,
+                      { shouldDirty: true },
+                    );
+                }}
                 disabled={isDisabled}
               >
                 <SelectTrigger aria-label={t("stageRole")}>
@@ -357,6 +378,16 @@ export function WfStageGeneral({
             ))
           )}
         </div>
+        {receiverSignatureApplicable && (
+          <StageSwitchRow
+            form={form}
+            id={`${prefix}-require-receiver-signature`}
+            name={`data.stages.${index}.require_receiver_signature`}
+            label={t("requireReceiverSignature")}
+            description={t("requireReceiverSignatureHint")}
+            disabled={isDisabled}
+          />
+        )}
       </FieldSet>
 
       <FieldSeparator />
@@ -410,6 +441,7 @@ type StageSwitchName = Extract<
   | `data.stages.${number}.available_actions.${string}.is_active`
   | `data.stages.${number}.hide_fields.${string}`
   | `data.stages.${number}.is_show_signature`
+  | `data.stages.${number}.require_receiver_signature`
 >;
 
 /**

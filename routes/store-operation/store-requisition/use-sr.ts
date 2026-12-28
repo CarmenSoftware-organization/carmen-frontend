@@ -1,3 +1,4 @@
+import type { ReceiverSignature } from "@/components/share/receiver-signature-list";
 import { useQuery } from "@tanstack/react-query";
 import { useBuCode } from "@/hooks/use-bu-code";
 import { useApiMutation } from "@/hooks/use-api-mutation";
@@ -260,6 +261,8 @@ export interface SrActionPayload {
   sr_date_pattern?: SrDatePattern;
   /** ตอบ `SR_ISSUE_DATE_PATTERN_REQUIRED` ของขั้นจ่ายของ — เรื่องเดียวกันแต่คนละวัน */
   issue_date_pattern?: SrDatePattern;
+  /** ผู้รับที่เซ็นตอนจ่ายของ — เฉพาะขั้นที่ `require_receiver_signature` เปิดอยู่ */
+  receivers?: ReceiverSignature[];
 }
 
 /**

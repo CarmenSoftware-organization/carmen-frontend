@@ -8,6 +8,7 @@ import type { SrFormValues } from "./sr-form-schema";
 import { SrSubmitDialog } from "./sr-submit-dialog";
 import { SrActionDialog } from "./sr-action-dialog";
 import { SrDatePatternDialog } from "./sr-date-pattern-dialog";
+import { SrReceiveDialog } from "./sr-receive-dialog";
 import type { UseSrFormActionsReturn } from "./use-sr-form-actions";
 import { srCommentCrud, useSrPreviousStages } from "./use-sr";
 
@@ -76,6 +77,18 @@ export function SrFormDialogs({
         onDatePatternChange={actions.setSubmitDatePattern}
       />
 
+      {/* ต้องอยู่ก่อน SrDatePatternDialog — กล่องเลือกวันที่เปิดทับแผ่นนี้ */}
+      <SrReceiveDialog
+        open={
+          actions.actionDialog === "issue" && actions.needsReceiverSignature
+        }
+        onOpenChange={(o) => !o && closeActionDialog()}
+        srNo={storeRequisition?.sr_no}
+        items={items}
+        isPending={actions.issueIsPending}
+        onConfirm={actions.handleIssueSigned}
+      />
+
       <SrDatePatternDialog
         open={!!actions.datePattern}
         field={actions.datePattern?.field ?? "sr_date_pattern"}
@@ -101,7 +114,9 @@ export function SrFormDialogs({
       />
 
       <SrActionDialog
-        open={actions.actionDialog === "issue"}
+        open={
+          actions.actionDialog === "issue" && !actions.needsReceiverSignature
+        }
         onOpenChange={(o) => !o && closeActionDialog()}
         title={t("issueTitle")}
         description={t("issueConfirm")}

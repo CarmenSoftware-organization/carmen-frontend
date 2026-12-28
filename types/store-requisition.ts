@@ -15,6 +15,14 @@ export interface WorkflowHistoryEntry {
   current_stage?: string;
 }
 
+/** ผู้รับของที่เซ็นตอนจ่ายของในขั้น issue */
+export interface SrReceiver {
+  name: string;
+  /** ลิงก์ภาพอายุ 1 ชั่วโมง · null = หาไฟล์ไม่ได้ */
+  signature_url: string | null;
+  signed_at: string;
+}
+
 interface SrItemHistoryEntry {
   seq: number;
   name: string;
@@ -83,6 +91,9 @@ export interface StoreRequisition {
   from_location?: EntityRef | null;
   to_location?: EntityRef | null;
   issue_by?: EntityRef | null;
+  /** ขั้นปัจจุบันต้องให้ผู้รับเซ็นก่อนจ่ายไหม (ไม่มีฟิลด์ = backend เก่า = ไม่ต้อง) */
+  require_receiver_signature?: boolean;
+  receivers?: SrReceiver[];
   store_requisition_detail: StoreRequisitionDetail[];
   info: Record<string, unknown>;
   doc_version: number;

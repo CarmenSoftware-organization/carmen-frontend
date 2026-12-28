@@ -31,6 +31,7 @@ import {
 } from "./sr-form-helpers";
 import { useSrFormActions } from "./use-sr-form-actions";
 import { SrItemFields } from "./sr-item-fields";
+import { SrReceiverCard } from "./sr-receiver-card";
 import { SrHeader } from "./sr-header";
 import { SrRequestDetails } from "./sr-request-details";
 import { SrFooter } from "./sr-footer";
@@ -326,6 +327,8 @@ export function StoreRequisitionForm({
           />
         }
       >
+        <SrReceiverCard storeRequisition={storeRequisition} />
+
         <form
           id="store-requisition-form"
           onSubmit={draftSaveHandler(form, actions.onSubmit)}
