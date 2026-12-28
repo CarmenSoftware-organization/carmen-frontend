@@ -17,10 +17,28 @@ const loc = (id: string, on_hand_qty: number) => ({
 const DATA = {
   product_name: "Beef",
   total_on_hand: 17,
-  locations: [loc("a", 10), loc("b", 0), loc("c", 5), loc("d", 2), loc("e", -1)],
+  locations: [
+    loc("a", 10),
+    loc("b", 0),
+    loc("c", 5),
+    loc("d", 2),
+    loc("e", -1),
+  ],
 };
 vi.mock("@/hooks/use-product-on-hand", () => ({
   useProductOnHand: () => ({ data: DATA, isLoading: false }),
+}));
+
+// backend ไม่ส่งคลังแบบ direct มากับยอดคงเหลือ ชื่อจึงมาจาก lookup
+vi.mock("@/hooks/use-lookup-resource", () => ({
+  useLookupResource: (_r: string, o: { selectedIds: string[] }) => ({
+    selectedItems: o.selectedIds.map((id) => ({
+      id,
+      code: `C-${id}`,
+      name: `Store ${id}`,
+      location_type: "direct",
+    })),
+  }),
 }));
 
 const { OnHandDialog } = await import("./on-hand-dialog");
@@ -49,5 +67,28 @@ describe("OnHandDialog — รายชื่อคลัง", () => {
     expect(within(rowOf("Store a")).getByText("Location From")).toBeTruthy();
     expect(within(rowOf("Store c")).getByText("Location To")).toBeTruthy();
     expect(screen.getAllByText(/^Location (From|To)$/)).toHaveLength(2);
+  });
+
+  it("SR: ต้นทางยอด 0 และปลายทางที่ backend ไม่ส่งมา ยังแสดงบนสุดพร้อมป้าย", () => {
+    renderForm(
+      <OnHandDialog
+        open
+        onOpenChange={() => {}}
+        productId="p"
+        fromLocationId="b"
+        toLocationId="x"
+      />,
+    );
+    const rows = screen.getAllByText(/^Store /).map((n) => n.textContent);
+    expect(rows).toEqual([
+      "Store b",
+      "Store x",
+      "Store a",
+      "Store c",
+      "Store d",
+    ]);
+    expect(within(rowOf("Store b")).getByText("Location From")).toBeTruthy();
+    expect(within(rowOf("Store x")).getByText("Location To")).toBeTruthy();
+    expect(within(rowOf("Store x")).getByText("0")).toBeTruthy();
   });
 });
