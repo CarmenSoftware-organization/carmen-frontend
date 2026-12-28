@@ -2862,6 +2862,9 @@
   "common": {
     "receiverSignature": {
       "person": "Receiver {n}",
+      "tab": "No. {n}",
+      "complete": "complete",
+      "incomplete": "incomplete",
       "name": "Receiver name",
       "sign": "Sign here",
       "clear": "Clear",
