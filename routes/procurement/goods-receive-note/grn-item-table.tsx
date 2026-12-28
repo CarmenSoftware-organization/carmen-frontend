@@ -42,6 +42,8 @@ export const mapPoDetailToItems = (
         purchase_order_id: poId,
         purchase_order_no: poNo,
         purchase_order_detail_id: d.id,
+        po_unit_id: d.order_unit_id,
+        po_unit_factor: Number(d.order_unit_conversion_factor ?? 0),
         product_id: d.product_id,
         product_name: d.product_name ?? "",
         // ชื่อท้องถิ่นมากับ PO อยู่แล้ว ไม่ลอกมาด้วย = แถวที่มาจาก PO ไม่มีบรรทัด
@@ -79,6 +81,8 @@ export const mapPoDetailToItems = (
       purchase_order_id: poId,
       purchase_order_no: poNo,
       purchase_order_detail_id: d.id,
+      po_unit_id: d.order_unit_id,
+      po_unit_factor: Number(d.order_unit_conversion_factor ?? 0),
       product_id: d.product_id,
       product_name: d.product_name ?? "",
       product_local_name: d.product_local_name ?? "",
