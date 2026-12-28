@@ -3507,6 +3507,7 @@
       "SALES_CONSUMPTION_POS_NOT_ENABLED": "POS integration is not enabled for this business unit.",
       "POS_SALE_OUTLET_IN_POSTED_SC": "Outlet {outlet} for {date} is already included in a posted Sales Consumption and cannot be overwritten.",
       "STOCK_OUT_VOID_VIA_SALES_CONSUMPTION": "This Stock Out was created by Sales Consumption {sc_no}. Void it from the Sales Consumption instead.",
+      "DOCUMENT_KEPT_AS_EVIDENCE": "This file is a receiver signature on a store requisition and is kept as evidence, so it was not deleted.",
       "DOCUMENT_DELETE_UNSUPPORTED": "This file is shared across business units and is managed in carmen-backstage, so it was not deleted.",
       "DOCUMENT_BULK_DELETE_COUNT_CHANGED": "The number of matching files changed (was {expected}, now {actual}). Check the new count and delete again.",
       "DOCUMENT_BULK_DELETE_TOO_MANY": "{count} files match. You can delete at most {max} at a time. Narrow the filter and try again.",
@@ -4813,6 +4814,7 @@
       "bulkReason": {
         "FILE_NOT_FOUND": "File not found (it may already be deleted)",
         "UNSUPPORTED_REFERENCE_TYPE": "Shared across business units (managed in carmen-backstage), skipped",
+        "KEPT_AS_EVIDENCE": "Receiver signature on a store requisition, kept as evidence",
         "TOMBSTONE_FAILED": "Could not update the source document attachment list, so the file was kept",
         "DELETE_FAILED": "Could not remove the file from storage. Try deleting again."
       },
@@ -7645,6 +7647,7 @@
       "issueConfirm": "Confirm issuing the requested items?",
       "receiveTitle": "Receive items",
       "receiveConfirm": "Confirm receipt",
+      "alreadyMovedStage": "This requisition has already moved to another stage. Showing the latest status.",
       "receiveNoItems": "No line has an issued quantity.",
       "receivedBy": "Received by",
       "issuedBy": "Issued by {name}",

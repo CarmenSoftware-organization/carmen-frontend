@@ -45,7 +45,7 @@ import type { SrFormValues } from "./sr-form-schema";
 import { useLineDimensionsEnabled } from "@/hooks/use-line-dimensions-enabled";
 import { clearDimensionsDirty } from "@/lib/dimension-payload";
 import type { DocumentLineDimensions } from "@/hooks/use-document-line-dimensions";
-import { mapSrItemToPayload } from "./sr-form-helpers";
+import { isRejectedStatus, mapSrItemToPayload } from "./sr-form-helpers";
 import { withFreshDetailVersions } from "@/lib/doc-version";
 
 export type SrActionDialogType =
@@ -485,15 +485,34 @@ export function useSrFormActions({
   /** จ่ายของ — จบเมื่อยิงคำขอออกไปแล้ว (ไม่ใช่เมื่อ backend ตอบ) */
   const issue = async (receivers?: ReceiverSignature[]) => {
     if (!storeRequisition) return;
+    // เน็ตหลุดหลัง backend บันทึกแล้ว ผู้ใช้จะเห็นว่าไม่สำเร็จและกดซ้ำ ซึ่งจะไปเดินขั้นถัดไป
+    // ของ workflow แทน จึงเทียบขั้นสดกับขั้นที่เปิดหน้าไว้ก่อนยิง
+    const fresh = await fetchFreshSr();
+    if (
+      fresh &&
+      fresh.workflow_current_stage !== storeRequisition.workflow_current_stage
+    ) {
+      setActionDialog(null);
+      toast.info(t("alreadyMovedStage"));
+      queryClient.invalidateQueries({
+        queryKey: [QUERY_KEYS.STORE_REQUISITIONS],
+      });
+      return;
+    }
     const details: SrStageDetail[] = form
       .getValues("items")
       .filter((item) => !!item.id)
-      .map((item) => ({
-        id: item.id ?? "",
-        stage_status: "issue",
-        stage_message: null,
-        issued_qty: Number(item.issued_qty) || 0,
-      }));
+      .map((item) => {
+        // มีลายเซ็น = ของที่จ่ายต้องตรงกับรายการที่ผู้รับเห็นตอนเซ็น บรรทัดที่ผู้จ่ายเพิ่ง
+        // reject ไม่อยู่ในแผ่นเซ็น จึงต้องส่งเป็น reject · เส้นทางไม่มีลายเซ็นคงพฤติกรรมเดิม
+        const rejected = !!receivers && isRejectedStatus(item.stage_status);
+        return {
+          id: item.id ?? "",
+          stage_status: rejected ? "reject" : "issue",
+          stage_message: rejected ? item.stage_message || null : null,
+          issued_qty: rejected ? 0 : Number(item.issued_qty) || 0,
+        };
+      });
     await runWorkflow(
       issueSr,
       {

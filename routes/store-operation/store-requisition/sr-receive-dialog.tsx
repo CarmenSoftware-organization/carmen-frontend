@@ -15,9 +15,8 @@ import {
   type ReceiverSignatureListHandle,
 } from "@/components/share/receiver-signature-list";
 import { useQuantityFormatter } from "@/hooks/use-number-formatter";
+import { isRejectedStatus } from "./sr-form-helpers";
 import type { SrFormValues } from "./sr-form-schema";
-
-const isRejected = (status?: string) => !!status?.startsWith("reject");
 
 /**
  * แผ่นรับของ — ผู้จ่ายยื่นเครื่องให้ผู้รับตรวจรายการ ใส่ชื่อ และเซ็น แล้วใบจึงถูกจ่าย
@@ -51,8 +50,8 @@ export function SrReceiveDialog({
 
   const issuedItems = items.filter(
     (item) =>
-      !isRejected(item.stage_status) &&
-      !isRejected(item.current_stage_status) &&
+      !isRejectedStatus(item.stage_status) &&
+      !isRejectedStatus(item.current_stage_status) &&
       Number(item.issued_qty) > 0,
   );
 

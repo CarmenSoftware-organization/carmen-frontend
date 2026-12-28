@@ -3507,6 +3507,7 @@
       "SALES_CONSUMPTION_POS_NOT_ENABLED": "หน่วยธุรกิจนี้ยังไม่ได้เปิดใช้การเชื่อมต่อ POS",
       "POS_SALE_OUTLET_IN_POSTED_SC": "Outlet {outlet} ของวันที่ {date} ถูกรวมใน Sales Consumption ที่ Post แล้ว จึงเขียนทับไม่ได้",
       "STOCK_OUT_VOID_VIA_SALES_CONSUMPTION": "Stock Out นี้ถูกสร้างจาก Sales Consumption {sc_no} กรุณายกเลิกที่ Sales Consumption แทน",
+      "DOCUMENT_KEPT_AS_EVIDENCE": "ไฟล์นี้เป็นลายเซ็นผู้รับของในใบเบิก ต้องเก็บเป็นหลักฐาน จึงไม่ได้ลบ",
       "DOCUMENT_DELETE_UNSUPPORTED": "ไฟล์นี้ใช้ร่วมหลาย BU และจัดการที่ carmen-backstage จึงไม่ได้ลบ",
       "DOCUMENT_BULK_DELETE_COUNT_CHANGED": "จำนวนไฟล์ที่ตรงตัวกรองเปลี่ยนไป (เดิม {expected} ไฟล์ ตอนนี้ {actual} ไฟล์) ตรวจจำนวนใหม่แล้วกดลบอีกครั้ง",
       "DOCUMENT_BULK_DELETE_TOO_MANY": "ตรงตัวกรอง {count} ไฟล์ ลบได้ครั้งละไม่เกิน {max} ไฟล์ กรองให้แคบลงแล้วลองใหม่",
@@ -4813,6 +4814,7 @@
       "bulkReason": {
         "FILE_NOT_FOUND": "ไม่พบไฟล์ (อาจถูกลบไปแล้ว)",
         "UNSUPPORTED_REFERENCE_TYPE": "ไฟล์ที่ใช้ร่วมหลาย BU (จัดการที่ carmen-backstage) จึงข้ามไป",
+        "KEPT_AS_EVIDENCE": "ลายเซ็นผู้รับของในใบเบิก ต้องเก็บเป็นหลักฐาน",
         "TOMBSTONE_FAILED": "แก้รายการแนบของเอกสารต้นทางไม่สำเร็จ จึงไม่ได้ลบไฟล์",
         "DELETE_FAILED": "ลบไฟล์ออกจากที่เก็บไม่สำเร็จ ลองลบอีกครั้ง"
       },
@@ -7645,6 +7647,7 @@
       "issueConfirm": "ยืนยันการเบิกสินค้าตามรายการ?",
       "receiveTitle": "รับของ",
       "receiveConfirm": "ยืนยันรับของ",
+      "alreadyMovedStage": "ใบเบิกนี้ผ่านไปขั้นอื่นแล้ว กำลังแสดงสถานะล่าสุด",
       "receiveNoItems": "ยังไม่มีบรรทัดที่กรอกจำนวนจ่าย",
       "receivedBy": "ผู้รับของ",
       "issuedBy": "จ่ายโดย {name}",

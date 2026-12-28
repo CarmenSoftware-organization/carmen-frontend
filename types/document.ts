@@ -118,6 +118,7 @@ export interface DocumentBulkDeleteFilter {
 export type DocumentBulkDeleteReason =
   | "FILE_NOT_FOUND"
   | "UNSUPPORTED_REFERENCE_TYPE"
+  | "KEPT_AS_EVIDENCE"
   | "TOMBSTONE_FAILED"
   | "DELETE_FAILED";
 
