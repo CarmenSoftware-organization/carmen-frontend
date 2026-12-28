@@ -2862,6 +2862,9 @@
   "common": {
     "receiverSignature": {
       "person": "ผู้รับคนที่ {n}",
+      "tab": "คนที่ {n}",
+      "complete": "ครบแล้ว",
+      "incomplete": "ยังไม่ครบ",
       "name": "ชื่อผู้รับ",
       "sign": "เซ็นตรงนี้",
       "clear": "ล้าง",

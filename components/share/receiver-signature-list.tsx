@@ -5,15 +5,17 @@ import {
   useRef,
   useState,
 } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { CircleCheck, CircleDashed, Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "use-intl";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   SignaturePad,
   type SignaturePadHandle,
 } from "@/components/share/signature-pad";
+import { cn } from "@/lib/utils";
 
 export const MAX_RECEIVERS = 5;
 const MAX_NAME_LENGTH = 100;
@@ -62,7 +64,8 @@ async function toUploadSize(dataUrl: string): Promise<string> {
 }
 
 /**
- * รายชื่อผู้รับของที่เซ็นบนเครื่องนี้ 1–5 คน — แต่ละคนมีช่องชื่อกับช่องเซ็น
+ * รายชื่อผู้รับของที่เซ็นบนเครื่องนี้ 1–5 คน — คนละ tab มีช่องชื่อกับช่องเซ็น
+ * เพิ่มคน = สลับไป tab ใหม่ทันที · ไอคอนบน tab บอกว่าใครยังไม่ครบ เพราะช่องของคนอื่นถูกซ่อน
  *
  * ลายเซ็นอยู่ใน canvas ไม่ได้อยู่ใน state ผู้เรียกจึงดึงค่าผ่าน ref (`getReceivers`) ตอนยืนยัน
  * และรู้ว่าครบหรือยังจาก `onValidChange` · unmount = ลายเซ็นหาย ให้คง component ไว้จนส่งสำเร็จ
@@ -80,6 +83,7 @@ export const ReceiverSignatureList = forwardRef<
   const [rows, setRows] = useState<ReceiverRow[]>([
     { id: 0, name: "", signed: false },
   ]);
+  const [activeId, setActiveId] = useState(0);
 
   const valid = rows.every(isComplete);
   useEffect(() => {
@@ -108,49 +112,104 @@ export const ReceiverSignatureList = forwardRef<
       prev.map((row) => (row.id === id ? { ...row, ...patch } : row)),
     );
 
+  const addRow = () => {
+    const id = nextId.current++;
+    setRows((prev) => [...prev, { id, name: "", signed: false }]);
+    setActiveId(id);
+  };
+
+  const removeRow = (id: number) => {
+    const index = rows.findIndex((row) => row.id === id);
+    const rest = rows.filter((row) => row.id !== id);
+    setRows(rest);
+    setActiveId(rest[Math.min(index, rest.length - 1)].id);
+  };
+
   return (
-    <div className="space-y-4">
+    <Tabs
+      value={String(activeId)}
+      onValueChange={(value) => setActiveId(Number(value))}
+      className="gap-3"
+    >
+      <div className="flex items-center gap-2">
+        <TabsList className="max-w-full min-w-0 group-data-[orientation=horizontal]/tabs:h-11 sm:group-data-[orientation=horizontal]/tabs:h-9">
+          {rows.map((row, index) => {
+            const complete = isComplete(row);
+            const StatusIcon = complete ? CircleCheck : CircleDashed;
+            return (
+              <TabsTrigger
+                key={row.id}
+                value={String(row.id)}
+                className="gap-1 max-sm:px-1.5"
+              >
+                <StatusIcon
+                  aria-hidden="true"
+                  className={cn("size-3.5", complete && "text-success-ink")}
+                />
+                {t("tab", { n: index + 1 })}
+                <span className="sr-only">
+                  {t(complete ? "complete" : "incomplete")}
+                </span>
+              </TabsTrigger>
+            );
+          })}
+        </TabsList>
+        {rows.length < MAX_RECEIVERS && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="max-sm:h-11"
+            disabled={disabled}
+            onClick={addRow}
+          >
+            <Plus aria-hidden="true" />
+            <span className={cn(rows.length > 1 && "max-sm:sr-only")}>
+              {t("add")}
+            </span>
+          </Button>
+        )}
+      </div>
+
       {rows.map((row, index) => {
         const n = index + 1;
         const nameId = `receiver-name-${row.id}`;
         return (
-          <div
+          // forceMount: ลายเซ็นอยู่ใน canvas สลับ tab แล้ว unmount = ลายเซ็นของคนก่อนหาย
+          <TabsContent
             key={row.id}
-            role="group"
-            aria-label={t("person", { n })}
-            className="space-y-3 rounded-lg border p-3"
+            value={String(row.id)}
+            forceMount
+            className="space-y-3 rounded-lg border p-3 data-[state=inactive]:hidden"
           >
-            <div className="flex min-h-8 items-center justify-between gap-2">
-              <span className="text-xs font-semibold">
-                {t("person", { n })}
-              </span>
-              {rows.length > 1 && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={t("remove", { n })}
-                  disabled={disabled}
-                  onClick={() =>
-                    setRows((prev) => prev.filter((r) => r.id !== row.id))
-                  }
-                >
-                  <Trash2 aria-hidden="true" />
-                </Button>
-              )}
-            </div>
             <Field>
               <FieldLabel htmlFor={nameId} required>
                 {t("name")}
               </FieldLabel>
-              <Input
-                id={nameId}
-                value={row.name}
-                maxLength={MAX_NAME_LENGTH}
-                autoComplete="off"
-                disabled={disabled}
-                onChange={(e) => patchRow(row.id, { name: e.target.value })}
-              />
+              <div className="flex items-start gap-2">
+                <div className="flex-1">
+                  <Input
+                    id={nameId}
+                    value={row.name}
+                    maxLength={MAX_NAME_LENGTH}
+                    autoComplete="off"
+                    disabled={disabled}
+                    onChange={(e) => patchRow(row.id, { name: e.target.value })}
+                  />
+                </div>
+                {rows.length > 1 && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={t("remove", { n })}
+                    disabled={disabled}
+                    onClick={() => removeRow(row.id)}
+                  >
+                    <Trash2 aria-hidden="true" />
+                  </Button>
+                )}
+              </div>
             </Field>
             <div className="space-y-1">
               <div className="flex min-h-8 items-center justify-between gap-2">
@@ -180,24 +239,9 @@ export const ReceiverSignatureList = forwardRef<
                 onBeginStroke={() => patchRow(row.id, { signed: true })}
               />
             </div>
-          </div>
+          </TabsContent>
         );
       })}
-      {rows.length < MAX_RECEIVERS && (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={disabled}
-          onClick={() => {
-            const id = nextId.current++;
-            setRows((prev) => [...prev, { id, name: "", signed: false }]);
-          }}
-        >
-          <Plus aria-hidden="true" />
-          {t("add")}
-        </Button>
-      )}
-    </div>
+    </Tabs>
   );
 });
