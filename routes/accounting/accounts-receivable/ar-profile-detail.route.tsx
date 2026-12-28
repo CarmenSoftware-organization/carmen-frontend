@@ -36,6 +36,7 @@ import {
 import { LookupCreditTerm } from "@/components/lookup/lookup-credit-term";
 import { LookupTaxProfile } from "@/components/lookup/lookup-tax-profile";
 import { LookupChartOfAccountById } from "@/components/lookup/lookup-chart-of-account-by-id";
+import { PERMISSIONS } from "@/constant/permissions";
 import { useBuCode } from "@/hooks/use-bu-code";
 import { useCan } from "@/hooks/use-can";
 import { useCreditTerm } from "@/hooks/use-credit-term";
@@ -109,7 +110,11 @@ function ProfileDetail({
 }) {
   const t = useTranslations("accounting.arProfile");
   const navigate = useNavigate();
-  const { canWrite } = useCan();
+  const { can, canWrite: licenseWritable } = useCan();
+  // คีย์เดียวกับที่ gateway ตรวจ: ลูกค้าใหม่ = create · ลูกค้าเดิม (รวมเปิด/ปิดใช้งาน) = update
+  const canWrite =
+    licenseWritable &&
+    can(PERMISSIONS.configuration.customer[customer ? "update" : "create"]);
   const initial = profileDraft(
     customer,
     customer ? readProfileExtension(bu, customer.id) : {},
@@ -547,11 +552,7 @@ function ProfileDetail({
               </CompactSection>
               <div className="grid gap-4 @3xl/ar-profile:grid-cols-2">
                 {(["billing", "mailing"] as const).map((kind) => (
-                  <CompactSection
-                    key={kind}
-                    title={t(`${kind}Address`)}
-                    first
-                  >
+                  <CompactSection key={kind} title={t(`${kind}Address`)} first>
                     <div className="mb-3 flex items-center gap-2">
                       <Checkbox
                         id={`arp-${kind}-same`}

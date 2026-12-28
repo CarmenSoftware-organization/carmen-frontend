@@ -307,12 +307,22 @@ const accountingModuleSections: ModuleDto[] = [
       {
         name: "arProfile",
         path: "/accounts-receivable/profile",
+        // ปุ่มเพิ่ม/แก้/ลบ derive จากคีย์นี้ (คีย์เดียวกับที่ API ลูกค้าตรวจ) ส่วนคนที่ถือแค่
+        // accounting.ar.view (role Accounting ที่ seed ไว้) ยังเปิดดูได้เหมือนเดิม
+        permission: PERMISSIONS.configuration.customer.view,
+        alsoAllow: [
+          {
+            permission: PERMISSIONS.accounting.ar.view,
+            licenseFeature: "accounting.ar",
+          },
+        ],
         licenseFeature: "accounting.ar",
         icon: UserCheck,
       },
       {
         name: "arFolio",
         path: "/accounts-receivable/folio",
+        permission: PERMISSIONS.accounting.ar.view,
         licenseFeature: "accounting.ar",
         icon: BookText,
       },
@@ -331,18 +341,21 @@ const accountingModuleSections: ModuleDto[] = [
       {
         name: "arAdvanceDeposit",
         path: "/accounts-receivable/advance-deposit",
+        permission: PERMISSIONS.accounting.ar.view,
         licenseFeature: "accounting.ar",
         icon: Coins,
       },
       {
         name: "chequeReconciliation",
         path: "/accounts-receivable/cheque-reconciliation",
+        permission: PERMISSIONS.accounting.ar.view,
         licenseFeature: "accounting.ar",
         icon: Landmark,
       },
       {
         name: "outputTax",
         path: "/accounts-receivable/output-tax",
+        permission: PERMISSIONS.accounting.ar.view,
         licenseFeature: "accounting.ar",
         icon: Percent,
       },
@@ -383,6 +396,7 @@ const accountingModuleSections: ModuleDto[] = [
       {
         name: "assetDepreciation",
         path: "/asset/depreciation",
+        permission: PERMISSIONS.accounting.asset.view,
         licenseFeature: "accounting.asset",
         icon: TrendingDown,
       },
