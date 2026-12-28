@@ -31,7 +31,8 @@ export function ExpiryDateCell({
   return (
     <div className="space-y-0.5">
       {disabled ? (
-        <DatePicker value={value ?? undefined} readOnly />
+        // ตัวอ่านของ DatePicker สูงเท่าช่องกรอก (min-h-8) ค่าจึงตกต่ำกว่าช่องอื่นในแถว
+        <DatePicker value={value ?? undefined} readOnly className="min-h-0" />
       ) : (
         <Controller
           control={form.control}
