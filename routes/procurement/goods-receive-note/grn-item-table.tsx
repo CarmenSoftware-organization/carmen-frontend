@@ -221,7 +221,9 @@ export function GrnItemTable({
         po.po_detail?.flatMap((d) => mapPoDetailToItems(d, po.id, po.po_no)) ??
         [],
     );
-    if (items.length > 0) prependItem(items);
+    // แถวจาก PO มีคลังมาแล้ว เริ่มที่จำนวนรับ
+    if (items.length > 0)
+      prependItem(items, { focusName: "items.0.received_qty" });
   };
 
   /**
@@ -300,7 +302,11 @@ export function GrnItemTable({
         }
       : {};
 
-    prependItem({ ...EMPTY_DETAIL, ...carriedLocation });
+    // เริ่มกรอกที่คลังเสมอ — ไม่ระบุ RHF จะโฟกัสช่องแรกที่มันหาเจอเอง
+    prependItem(
+      { ...EMPTY_DETAIL, ...carriedLocation },
+      { focusName: "items.0.location_id" },
+    );
     // ล้างสถานะนำทางของแถวก่อนหน้าทิ้ง — ไม่งั้น lookup ของแถวเดิมเด้งขึ้นมา
     // ทับตอนที่ผู้ใช้กำลังจะเริ่มกรอกแถวใหม่
     setOpenProductId(null);

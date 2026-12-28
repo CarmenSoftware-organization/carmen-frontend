@@ -46,32 +46,47 @@ export function LocationCell({
       control={form.control}
       name={`items.${index}.location_id`}
       render={({ field, fieldState }) => (
-        <LookupUserLocation
-          value={field.value ?? ""}
-          onValueChange={(value) => {
-            if (isManual && value !== field.value) {
-              form.setValue(`items.${index}.product_id`, null, {
-                shouldDirty: true,
-              });
-              form.setValue(`items.${index}.product_name`, "");
-              form.setValue(`items.${index}.product_local_name`, "");
-            }
-            field.onChange(value);
-            if (value) onPicked?.();
-          }}
-          onItemChange={(location) => {
-            form.setValue(`items.${index}.location_name`, location.name ?? "");
-            form.setValue(`items.${index}.location_code`, location.code ?? "");
-            form.setValue(
-              `items.${index}.location_type`,
-              location.location_type ?? "",
-            );
-          }}
-          defaultLabel={locationName || undefined}
-          popoverWidth="w-[26.25rem]"
-          className="h-8 w-full text-xs"
-          error={fieldState.error?.message}
-        />
+        // ให้ RHF โฟกัสช่องคลังได้ (เพิ่มแถวใหม่ / ช่องที่ยังไม่ผ่าน) — lookup ไม่รับ ref
+        <div
+          ref={(el) =>
+            field.ref(
+              el && { focus: () => el.querySelector("button")?.focus() },
+            )
+          }
+        >
+          <LookupUserLocation
+            value={field.value ?? ""}
+            onValueChange={(value) => {
+              if (isManual && value !== field.value) {
+                form.setValue(`items.${index}.product_id`, null, {
+                  shouldDirty: true,
+                });
+                form.setValue(`items.${index}.product_name`, "");
+                form.setValue(`items.${index}.product_local_name`, "");
+              }
+              field.onChange(value);
+              if (value) onPicked?.();
+            }}
+            onItemChange={(location) => {
+              form.setValue(
+                `items.${index}.location_name`,
+                location.name ?? "",
+              );
+              form.setValue(
+                `items.${index}.location_code`,
+                location.code ?? "",
+              );
+              form.setValue(
+                `items.${index}.location_type`,
+                location.location_type ?? "",
+              );
+            }}
+            defaultLabel={locationName || undefined}
+            popoverWidth="w-[26.25rem]"
+            className="h-8 w-full text-xs"
+            error={fieldState.error?.message}
+          />
+        </div>
       )}
     />
   );
