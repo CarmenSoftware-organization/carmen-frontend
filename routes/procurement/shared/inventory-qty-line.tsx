@@ -41,9 +41,15 @@ export function InventoryQtyLine({
   const { defaultBu } = useProfile();
   const { data: units = [] } = useProductUnits(productId || undefined);
 
-  const inventoryUnit = findInventoryUnit(units) ?? fallbackUnit;
-  const inventoryUnitName =
-    inventoryUnit?.name || units.find((u) => u.id === inventoryUnit?.id)?.name;
+  // หน่วยจากเอกสารเชื่อได้เมื่อมี id และสินค้าไม่ได้บอกว่าตัวคูณไม่ใช่ 1 — PO บางทางเก็บ
+  // หน่วยสั่งซื้อไว้ใน base_unit ถ้าเชื่อเลยจะขึ้นชื่อหน่วยผิด
+  const fallbackMaster = units.find((u) => u.id === fallbackUnit?.id);
+  const trustedFallback =
+    fallbackUnit?.id && (fallbackMaster?.conversion ?? 1) === 1
+      ? fallbackUnit
+      : undefined;
+  const inventoryUnit = findInventoryUnit(units) ?? trustedFallback;
+  const inventoryUnitName = inventoryUnit?.name || fallbackMaster?.name;
   const qty = Number(rawQty);
   if (!unitId || !inventoryUnitName || unitId === inventoryUnit?.id)
     return null;
