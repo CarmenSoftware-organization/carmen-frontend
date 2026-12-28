@@ -105,4 +105,53 @@ describe("moduleList → permission ของ leaf", () => {
       assetDepartment: "accounting.config.asset.view",
     });
   });
+
+  /**
+   * เมนูบัญชีที่ไม่ระบุ permission ได้มีแค่สองแบบ: เอกสารที่เดินตาม workflow (workflow ตัดสินว่าใคร
+   * ทำอะไรได้ เหมือน PR / PO / SR) กับ dashboard ที่ยังเป็นข้อมูลตัวอย่าง — หน้าใหม่นอกสองแบบนี้
+   * ที่ลืมใส่ permission ต้องทำให้เทสต์นี้แดง
+   */
+  it("เมนูบัญชีที่ไม่ผ่าน workflow ต้องระบุ permission", () => {
+    const open = leaves()
+      .filter((leaf) =>
+        /^\/(general-ledger|accounts-payable|accounts-receivable|asset)(\/|$)/.test(
+          leaf.path,
+        ),
+      )
+      .filter((leaf) => leaf.permission === undefined)
+      .map((leaf) => leaf.path);
+
+    expect(open.sort()).toEqual(
+      [
+        // dashboard (ข้อมูลตัวอย่าง)
+        "/general-ledger",
+        "/accounts-payable",
+        "/accounts-receivable",
+        "/asset",
+        // เอกสารที่เดินตาม workflow
+        "/general-ledger/journal-voucher",
+        "/accounts-payable/invoice",
+        "/accounts-payable/deposit",
+        "/accounts-payable/debit-note",
+        "/accounts-payable/credit-note",
+        "/accounts-payable/payment",
+        "/accounts-payable/payment-approvals",
+        "/accounts-receivable/invoice",
+        "/accounts-receivable/receipt",
+        "/asset/register",
+        "/asset/disposal",
+      ].sort(),
+    );
+  });
+
+  it("AR Profile คุมด้วยสิทธิ์ลูกค้า แต่คนที่ดู AR ได้ยังเปิดดูได้", () => {
+    const profile = leaves().find(
+      (leaf) => leaf.path === "/accounts-receivable/profile",
+    );
+
+    expect(profile?.permission).toBe("configuration.customer.view");
+    expect(profile?.alsoAllow).toEqual([
+      { permission: "accounting.ar.view", licenseFeature: "accounting.ar" },
+    ]);
+  });
 });

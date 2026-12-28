@@ -46,6 +46,8 @@ export const PERMISSIONS = {
     credit_note_reason: crud("configuration.credit_note_reason"),
     credit_term: crud("configuration.credit_term"),
     currency: crud("configuration.currency"),
+    /** ลูกค้า (AR Profile) — gateway `config_customers` ตรวจคีย์นี้ตอนเขียน */
+    customer: crud("configuration.customer"),
     delivery_point: crud("configuration.delivery_point"),
     department: crud("configuration.department"),
     dimension: crud("configuration.dimension"),
