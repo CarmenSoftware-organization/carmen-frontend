@@ -21,6 +21,7 @@ import {
 import { LookupProductUnit } from "@/components/lookup/lookup-product-unit";
 import { useProductUnits, useUnitDecimals } from "@/hooks/use-product-units";
 import type { GrnFormValues } from "../grn-form-schema";
+import { INVENTORY_QTY_FIELD_CLASS } from "../../shared/inventory-qty-line";
 import { InventoryQtySub } from "./inventory-qty-sub";
 import type { GrnQtyField, GrnUnitField } from "./types";
 
@@ -153,9 +154,7 @@ export function QtyUnitCell({
     );
   }
   return (
-    // โหมดแก้จัดเซลล์กึ่งกลางแนวตั้ง — เว้นบนเท่าบรรทัดเล็กใต้ช่อง (15px) ช่องกรอกจึงอยู่
-    // แนวเดียวกับคอลัมน์อื่นในแถว
-    <div className="has-[>[data-slot=cell-sub]]:pt-3.75">
+    <div className={INVENTORY_QTY_FIELD_CLASS}>
       <InputSuffixField className="w-full" error={!!error}>
         <InputSuffixQty
           decimals={decimals}
