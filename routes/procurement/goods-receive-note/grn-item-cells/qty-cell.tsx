@@ -153,7 +153,9 @@ export function QtyUnitCell({
     );
   }
   return (
-    <>
+    // โหมดแก้จัดเซลล์กึ่งกลางแนวตั้ง — เว้นบนเท่าบรรทัดเล็กใต้ช่อง (15px) ช่องกรอกจึงอยู่
+    // แนวเดียวกับคอลัมน์อื่นในแถว
+    <div className="has-[>[data-slot=cell-sub]]:pt-3.75">
       <InputSuffixField className="w-full" error={!!error}>
         <InputSuffixQty
           decimals={decimals}
@@ -181,7 +183,7 @@ export function QtyUnitCell({
         </InputSuffixAddon>
       </InputSuffixField>
       {inventoryQty}
-    </>
+    </div>
   );
 }
 

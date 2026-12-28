@@ -37,6 +37,19 @@ export function resolveUnitFactor({
   return candidates.find((factor) => factor != null && factor > 0);
 }
 
+/**
+ * หา inventory unit จากรายการหน่วยสั่งซื้อของสินค้า
+ *
+ * API ไม่บอกว่าแถวไหนเป็น inventory unit และเรียงตามชื่อ จึงดูจาก `conversion` = 1
+ * มีหลายหน่วยที่เป็น 1 = แยกไม่ออก คืน undefined ดีกว่าแสดงชื่อหน่วยผิด
+ */
+export function findInventoryUnit(
+  units: readonly ProductUnit[],
+): ProductUnit | undefined {
+  const oneToOne = units.filter((u) => u.conversion === 1);
+  return oneToOne.length === 1 ? oneToOne[0] : undefined;
+}
+
 /** ปัด 2 ตำแหน่งเท่ากับ `calcBaseQty` ของ backend */
 export function toInventoryQty(qty: number, factor: number): number {
   return Math.round(qty * factor * 100) / 100;

@@ -3,7 +3,11 @@ import { CellSub } from "@/components/ui/data-grid/cell-text";
 import { useProductUnits } from "@/hooks/use-product-units";
 import { useProfile } from "@/hooks/use-profile";
 import type { GrnFormValues } from "../grn-form-schema";
-import { resolveUnitFactor, toInventoryQty } from "../grn-inventory-qty";
+import {
+  findInventoryUnit,
+  resolveUnitFactor,
+  toInventoryQty,
+} from "../grn-inventory-qty";
 
 /**
  * บรรทัดเล็กใต้จำนวน "= 60 BTL" — จำนวนที่แปลงเป็น inventory unit แล้ว
@@ -47,8 +51,7 @@ export function InventoryQtySub({
   });
   const { data: units = [] } = useProductUnits(productId || undefined);
 
-  // แถวแรกของ API คือ inventory unit ของสินค้าเสมอ
-  const inventoryUnit = units[0];
+  const inventoryUnit = findInventoryUnit(units);
   const qty = Number(rawQty);
   if (!unitId || !inventoryUnit?.name || unitId === inventoryUnit.id)
     return null;

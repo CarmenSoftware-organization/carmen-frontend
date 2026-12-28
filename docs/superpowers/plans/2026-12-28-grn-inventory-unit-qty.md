@@ -42,17 +42,17 @@
 - Modify: `routes/procurement/goods-receive-note/grn-item-cells/qty-cell.tsx` (`QtyUnitCell`)
 
 **Interfaces:**
-- Consumes: `useProductUnits(productId)` → `ProductUnit[]` (`units[0]` คือ inventory unit เสมอ), `CellSub`
+- Consumes: `useProductUnits(productId)` → `ProductUnit[]` (เรียงตามชื่อ · inventory unit หาด้วย `findInventoryUnit` = หน่วยเดียวที่ `conversion` เป็น 1), `CellSub`
 - Produces: `resolveUnitFactor`, `toInventoryQty`, `<InventoryQtySub control index qtyField unitField disabled />`
 
-- [ ] **Step 1: เพิ่มช่องแสดงผลใน schema** ทุกช่อง optional และไม่ใส่ใน `EMPTY_DETAIL`:
+- [x] **Step 1: เพิ่มช่องแสดงผลใน schema** ทุกช่อง optional และไม่ใส่ใน `EMPTY_DETAIL`:
   `po_unit_id: string | null`, `po_unit_factor: number`, `stored_received_unit_id: string | null`, `stored_foc_unit_id: string | null` พร้อม comment ว่าแสดงอย่างเดียว ไม่ส่ง API
 
-- [ ] **Step 2: เติมค่า**
+- [x] **Step 2: เติมค่า**
   - map จาก API: `stored_*_unit_id` = `item.received_unit?.id` / `item.foc_unit?.id` · `po_unit_id` / `po_unit_factor` = `item.order_unit?.id` / `item.order_unit_conversion_factor` เฉพาะเมื่อมี `detail.purchase_order_detail`
   - `mapPoDetailToItems`: `po_unit_id: d.order_unit_id`, `po_unit_factor: d.order_unit_conversion_factor`
 
-- [ ] **Step 3: เขียนฟังก์ชันล้วนใน `grn-inventory-qty.ts`**
+- [x] **Step 3: เขียนฟังก์ชันล้วนใน `grn-inventory-qty.ts`**
 
 ```ts
 export interface UnitFactorSources {
@@ -70,25 +70,25 @@ export function toInventoryQty(qty: number, factor: number): number; // Math.rou
   ลำดับ: readOnly = stored → po → master · แก้ได้ = po → master → stored
   แหล่ง stored / po ใช้ได้เมื่อ `unitId` ตรงกันและ factor > 0 · master ใช้ `conversion` เมื่อ > 0
 
-- [ ] **Step 4: เขียน `InventoryQtySub`** props `{ control: Control<GrnFormValues>; index: number; qtyField: "received_qty" | "foc_qty"; unitField: "received_unit_id" | "foc_unit_id"; disabled: boolean }`
-  - คืน `null` เมื่อ: ไม่มีสินค้า / หน่วย / `units[0]?.name`, หน่วยเท่ากับ `units[0].id`, จำนวนไม่ใช่เลขบวก, หรือไม่มี factor
+- [x] **Step 4: เขียน `InventoryQtySub`** props `{ control: Control<GrnFormValues>; index: number; qtyField: "received_qty" | "foc_qty"; unitField: "received_unit_id" | "foc_unit_id"; disabled: boolean }`
+  - คืน `null` เมื่อ: ไม่มีสินค้า / หน่วย / ชื่อ inventory unit, หน่วยเท่ากับ inventory unit, จำนวนไม่ใช่เลขบวก, หรือไม่มี factor
   - วาด `<CellSub className="text-right tabular-nums">` ข้อความ `= 60 BTL` จัดเลขด้วย `Intl.NumberFormat` ใช้ `defaultBu?.config?.quantity_format?.locales ?? "en-US"` และ `maximumFractionDigits: 2`
 
-- [ ] **Step 5: วางใน `QtyUnitCell`** ใต้ทั้งโหมดอ่านและช่องกรอก เฉพาะเมื่อ `qtyField !== "approved_qty"` (ช่อง Order ไม่แสดง) · ในช่อง Received จึงอยู่เหนือป้าย AI และคำเตือนรับเกิน
+- [x] **Step 5: วางใน `QtyUnitCell`** ใต้ทั้งโหมดอ่านและช่องกรอก เฉพาะเมื่อ `qtyField !== "approved_qty"` (ช่อง Order ไม่แสดง) · ในช่อง Received จึงอยู่เหนือป้าย AI และคำเตือนรับเกิน
 
-- [ ] **Step 6: ตรวจ**
+- [x] **Step 6: ตรวจ**
   - `bun run typecheck`, `bunx eslint routes/procurement/goods-receive-note`, `bun run test:run routes/procurement` → ผ่านทั้งหมด
   - เบราว์เซอร์: หาใบที่รับเป็นหน่วยอื่น (GRN261000002 รับเป็น KG ซึ่งเป็น inventory unit จึงต้อง**ไม่**แสดง) เทียบเลขกับ Stock Movement · กด Edit แล้วไล่ Review Focus ข้อ 1–5 และบรรทัดจาก PO · จอมือถือ · ธีมสว่างและมืด · **ไม่กด Save / Commit**
 
-- [ ] **Step 7: Commit** `feat(grn): แสดงจำนวนตาม inventory unit ใต้จำนวนที่รับและ FOC`
+- [x] **Step 7: Commit** `feat(grn): แสดงจำนวนตาม inventory unit ใต้จำนวนที่รับและ FOC`
 
 ### Task 2: แนวของค่า Expiry Date
 
 **Files:**
 - Modify: `routes/procurement/goods-receive-note/grn-item-cells/expiry-date-cell.tsx`
 
-- [ ] **Step 1:** ส่ง `className="min-h-0"` ให้ `DatePicker` ตัว `readOnly` พร้อม comment สั้นว่าทำไม
+- [x] **Step 1:** ส่ง `className="min-h-0"` ให้ `DatePicker` ตัว `readOnly` พร้อม comment สั้นว่าทำไม
 
-- [ ] **Step 2: ตรวจ** typecheck + eslint ผ่าน · เบราว์เซอร์ที่ GRN261000002: ขอบบนของค่า Expiry Date ต่างจากช่อง FOC ในแถวเดียวกันไม่เกิน 1px (เดิม 8px) · ดูใบที่มีวันที่และใบที่หมดอายุแล้วด้วย · โหมดแก้ไขหน้าตาเดิม
+- [x] **Step 2: ตรวจ** typecheck + eslint ผ่าน · เบราว์เซอร์ที่ GRN261000002: ขอบบนของค่า Expiry Date ต่างจากช่อง FOC ในแถวเดียวกันไม่เกิน 1px (เดิม 8px) · ดูใบที่มีวันที่และใบที่หมดอายุแล้วด้วย · โหมดแก้ไขหน้าตาเดิม
 
-- [ ] **Step 3: Commit** `fix(grn): ค่า Expiry Date อยู่แนวเดียวกับช่องอื่นในแถว`
+- [x] **Step 3: Commit** `fix(grn): ค่า Expiry Date อยู่แนวเดียวกับช่องอื่นในแถว`
