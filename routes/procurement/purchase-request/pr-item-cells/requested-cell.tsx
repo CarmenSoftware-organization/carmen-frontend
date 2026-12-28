@@ -6,10 +6,13 @@ import {
   InputSuffixField,
   InputSuffixQty,
 } from "@/components/ui/input/input-suffix";
+import { cn } from "@/lib/utils";
 import { useQuantityFormatter } from "@/hooks/use-number-formatter";
 import { useUnitDecimals } from "@/hooks/use-product-units";
 import type { PrFormValues } from "../pr-form-schema";
 import { useIsRowLocked, WatchedProductUnit, QtyUnitPlain } from "./helpers";
+import { INVENTORY_QTY_FIELD_CLASS } from "../../shared/inventory-qty-line";
+import { InventoryQtySub } from "./inventory-qty-sub";
 import { coerceNumberInput } from "@/lib/form-helpers";
 
 export const RequestedCell = memo(function RequestedCell({
@@ -40,53 +43,59 @@ export const RequestedCell = memo(function RequestedCell({
 
   if (isFieldDisabled) {
     return (
-      <QtyUnitPlain
-        control={control}
-        index={index}
-        unitField="requested_unit_id"
-        value={formatQty(productId ? (qty ?? 0) : 0)}
-      />
+      <>
+        <QtyUnitPlain
+          control={control}
+          index={index}
+          unitField="requested_unit_id"
+          value={formatQty(productId ? (qty ?? 0) : 0)}
+        />
+        <InventoryQtySub control={control} index={index} role="requested" />
+      </>
     );
   }
 
   return (
-    <InputSuffixField
-      className="w-full"
-      // errorMessage ไม่ใช่ error — boolean ได้แค่กรอบแดงเปล่า ๆ ส่วน string
-      // ได้ไอคอนเตือน + tooltip บอกเหตุผลด้วย ซึ่งจำเป็นตั้งแต่มีกฎ "ขอ 0 ได้
-      // ก็ต่อเมื่อมี FOC" เพราะทางแก้อยู่คนละคอลัมน์ ไม่มีทางเดาเองได้
-      errorMessage={
-        form.formState.errors.items?.[index]?.requested_qty?.message
-      }
-    >
-      <InputSuffixQty
-        decimals={decimals}
-        placeholder={tfl("qty")}
-        defaultValue={qty ?? undefined}
-        {...form.register(`items.${index}.requested_qty`, {
-          setValueAs: coerceNumberInput,
-        })}
-        onChange={(e) => {
-          const n = e.target.valueAsNumber;
-          form.setValue(
-            `items.${index}.requested_qty`,
-            Number.isNaN(n) ? 0 : n,
-            { shouldDirty: true, shouldValidate: true },
-          );
-        }}
-      />
-      <InputSuffixAddon>
-        <WatchedProductUnit
-          control={control}
-          index={index}
-          unitField="requested_unit_id"
-          isDisabled={false}
-          onExtraChange={(value) => {
-            form.setValue(`items.${index}.foc_unit_id`, value);
-            form.setValue(`items.${index}.approved_unit_id`, value);
+    <div className={cn("w-full", INVENTORY_QTY_FIELD_CLASS)}>
+      <InputSuffixField
+        className="w-full"
+        // errorMessage ไม่ใช่ error — boolean ได้แค่กรอบแดงเปล่า ๆ ส่วน string
+        // ได้ไอคอนเตือน + tooltip บอกเหตุผลด้วย ซึ่งจำเป็นตั้งแต่มีกฎ "ขอ 0 ได้
+        // ก็ต่อเมื่อมี FOC" เพราะทางแก้อยู่คนละคอลัมน์ ไม่มีทางเดาเองได้
+        errorMessage={
+          form.formState.errors.items?.[index]?.requested_qty?.message
+        }
+      >
+        <InputSuffixQty
+          decimals={decimals}
+          placeholder={tfl("qty")}
+          defaultValue={qty ?? undefined}
+          {...form.register(`items.${index}.requested_qty`, {
+            setValueAs: coerceNumberInput,
+          })}
+          onChange={(e) => {
+            const n = e.target.valueAsNumber;
+            form.setValue(
+              `items.${index}.requested_qty`,
+              Number.isNaN(n) ? 0 : n,
+              { shouldDirty: true, shouldValidate: true },
+            );
           }}
         />
-      </InputSuffixAddon>
-    </InputSuffixField>
+        <InputSuffixAddon>
+          <WatchedProductUnit
+            control={control}
+            index={index}
+            unitField="requested_unit_id"
+            isDisabled={false}
+            onExtraChange={(value) => {
+              form.setValue(`items.${index}.foc_unit_id`, value);
+              form.setValue(`items.${index}.approved_unit_id`, value);
+            }}
+          />
+        </InputSuffixAddon>
+      </InputSuffixField>
+      <InventoryQtySub control={control} index={index} role="requested" />
+    </div>
   );
 });

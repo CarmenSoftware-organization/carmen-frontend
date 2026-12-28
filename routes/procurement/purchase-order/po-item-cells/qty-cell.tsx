@@ -15,6 +15,8 @@ import {
 import { useQuantityFormatter } from "@/hooks/use-number-formatter";
 import { useUnitDecimals } from "@/hooks/use-product-units";
 import type { PoFormValues } from "../po-form-schema";
+import { INVENTORY_QTY_FIELD_CLASS } from "../../shared/inventory-qty-line";
+import { InventoryQtySub } from "./inventory-qty-sub";
 import { WatchedProductUnit } from "./unit-cell";
 import { coerceNumberInput } from "@/lib/form-helpers";
 
@@ -111,13 +113,14 @@ export const QtyUnitCell = function QtyUnitCell({
           suffix={unitName}
           suffixClassName="text-right"
         />
+        <InventoryQtySub control={control} index={index} role="order" />
         {showReceived && <ReceivedSubtext control={control} index={index} />}
       </div>
     );
   }
 
   return (
-    <div className="w-full">
+    <div className={cn("w-full", INVENTORY_QTY_FIELD_CLASS)}>
       <InputSuffixField className="w-full" error={invalid}>
         <InputSuffixQty
           decimals={decimals}
@@ -141,6 +144,7 @@ export const QtyUnitCell = function QtyUnitCell({
           />
         </InputSuffixAddon>
       </InputSuffixField>
+      <InventoryQtySub control={control} index={index} role="order" />
       {showReceived && <ReceivedSubtext control={control} index={index} />}
     </div>
   );
@@ -219,13 +223,14 @@ export const FocQtyCell = function FocQtyCell({
           suffix={unitName}
           suffixClassName="text-right"
         />
+        <InventoryQtySub control={control} index={index} role="foc" />
         {receivedSubtext}
       </div>
     );
   }
 
   return (
-    <div className="w-full">
+    <div className={cn("w-full", INVENTORY_QTY_FIELD_CLASS)}>
       <InputSuffixField className="w-full">
         <InputSuffixQty
           decimals={decimals}
@@ -257,6 +262,7 @@ export const FocQtyCell = function FocQtyCell({
           />
         </InputSuffixAddon>
       </InputSuffixField>
+      <InventoryQtySub control={control} index={index} role="foc" />
       {receivedSubtext}
     </div>
   );
