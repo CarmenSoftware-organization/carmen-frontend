@@ -80,7 +80,7 @@ export function AddressView({
             </p>
           ))
         ) : (
-          <p className="text-muted-foreground/70 text-xs">
+          <p className="text-muted-foreground text-xs">
             {t("address.noAddress")}
           </p>
         )}

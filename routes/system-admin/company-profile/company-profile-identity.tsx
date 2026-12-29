@@ -79,8 +79,8 @@ export function IdentityCard({
                 <TooltipTrigger asChild>
                   <button
                     type="button"
-                    aria-label={t("identity.lockedHint")}
-                    className="text-muted-foreground/70 hover:text-foreground -m-1 rounded p-1"
+                    aria-label={`${f.label} — ${t("identity.lockedHint")}`}
+                    className="text-muted-foreground hover:text-foreground focus-visible:ring-ring -m-1.5 rounded p-1.5 outline-none focus-visible:ring-2"
                   >
                     <Lock className="size-3" aria-hidden />
                   </button>
@@ -151,10 +151,14 @@ function BrandImage({
     >
       {url ? (
         <img src={url} alt={label} className={imageClass} loading="lazy" />
-      ) : shape === "round" ? null : (
-        // วงกลม 48px ใส่ "No image" แล้วตัดสองบรรทัด — เส้นประกับ title บอกพอแล้ว
-        <span className="text-muted-foreground/60 text-micro-legal px-1 text-center">
-          {t("noImage")}
+      ) : (
+        // วงกลม 48px ใส่ "No image" แล้วตัดสองบรรทัด — คนมองเห็นใช้เส้นประกับ title
+        // screen reader อ่านเต็มว่าเป็นรูปอะไรที่ยังไม่มี
+        <span className="text-muted-foreground text-micro-legal px-1 text-center">
+          <span className="sr-only">
+            {label}: {t("noImage")}
+          </span>
+          {shape === "landscape" && <span aria-hidden>{t("noImage")}</span>}
         </span>
       )}
     </div>

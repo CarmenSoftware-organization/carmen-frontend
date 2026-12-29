@@ -55,15 +55,17 @@ function AlertDialogContent({
    * Radix โฟกัสให้เฉพาะปุ่ม Cancel — dialog ที่มีปุ่มเดียวจึงเปิดโดยโฟกัสค้างอยู่หลังฉาก
    * screen reader ไม่อ่าน dialog และ Enter กดปุ่มเดิมซ้ำ → ไม่มี Cancel ให้โฟกัส Action แทน
    * แล้วคืนโฟกัสเองตอนปิด: dialog พวกนี้เปิดจาก state ไม่มี Trigger ให้ Radix คืน จึงตกไปที่ body
+   * ตัวที่เปิดหายไปแล้ว (กด Cancel ของฟอร์ม → ยืนยันทิ้ง → หน้ากลับโหมดดู) → ใช้ปุ่มที่หน้า
+   * ประกาศไว้ด้วย `data-focus-fallback`
    */
   const restoreRef = React.useRef<HTMLElement | null>(null);
   const handleOpenAutoFocus = (event: Event) => {
     onOpenAutoFocus?.(event);
+    restoreRef.current = document.activeElement as HTMLElement | null;
     if (event.defaultPrevented) return;
     const content = event.currentTarget as HTMLElement;
     if (content.querySelector('[data-slot="alert-dialog-cancel"]')) return;
     event.preventDefault();
-    restoreRef.current = document.activeElement as HTMLElement | null;
     const action = content.querySelector<HTMLElement>(
       '[data-slot="alert-dialog-action"]',
     );
@@ -74,9 +76,13 @@ function AlertDialogContent({
     onCloseAutoFocus?.(event);
     const previous = restoreRef.current;
     restoreRef.current = null;
-    if (event.defaultPrevented || !previous?.isConnected) return;
+    if (event.defaultPrevented || !previous) return;
+    const target = previous.isConnected
+      ? previous
+      : document.querySelector<HTMLElement>("[data-focus-fallback]");
+    if (!target) return;
     event.preventDefault();
-    previous.focus({ preventScroll: true });
+    target.focus({ preventScroll: true });
   };
 
   return (

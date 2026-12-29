@@ -1,5 +1,6 @@
 import {
   Controller,
+  useFormState,
   type UseFormReturn,
   type FieldPath,
 } from "react-hook-form";
@@ -25,8 +26,16 @@ type FormName = FieldPath<BusinessSettingFormValues>;
 
 export const CONFIG_ENUM_EMPTY = "__config_enum_empty__";
 
-function fieldError(form: Form, name: FormName): string | undefined {
-  let cur: unknown = form.formState.errors;
+/**
+ * ข้อความ error ของช่องเดียว — subscribe ผ่าน `useFormState` ห้ามอ่าน `form.formState.errors`
+ * จาก prop: `form` เป็น reference เดิมตลอด React Compiler จึงใช้ผลเดิมของช่องซ้ำ กด Save แล้ว
+ * โฟกัสเด้งมาที่ช่องแต่ไม่มีกรอบแดงหรือข้อความบอกว่าผิดอะไร
+ */
+function useFieldError(form: Form, name: FormName): string | undefined {
+  // RHF แก้ object `errors` ตัวเดิมตอน revalidate รายช่อง — ให้ compiler จำค่าไว้แล้ว error จะค้าง
+  "use no memo";
+  const { errors } = useFormState({ control: form.control, name });
+  let cur: unknown = errors;
   for (const part of name.split(".")) {
     if (cur && typeof cur === "object") {
       cur = (cur as Record<string, unknown>)[part];
@@ -36,6 +45,43 @@ function fieldError(form: Form, name: FormName): string | undefined {
   }
   const msg = (cur as { message?: unknown } | undefined)?.message;
   return typeof msg === "string" ? msg : undefined;
+}
+
+const descId = (name: string) => `${name}-desc`;
+const errorId = (name: string) => `${name}-error`;
+
+/** id ที่ช่องกรอกต้องอ้างใน `aria-describedby` — error ก่อนคำอธิบาย ไม่มีทั้งคู่ = undefined */
+function describedBy(
+  name: string,
+  description: string | undefined,
+  error: string | undefined,
+): string | undefined {
+  return (
+    [error && errorId(name), description && descId(name)]
+      .filter(Boolean)
+      .join(" ") || undefined
+  );
+}
+
+function FieldErrorText({
+  name,
+  error,
+  className,
+}: {
+  readonly name: string;
+  readonly error: string | undefined;
+  readonly className?: string;
+}) {
+  if (!error) return null;
+  return (
+    <p
+      id={errorId(name)}
+      role="alert"
+      className={cn("text-destructive text-xs", className)}
+    >
+      {error}
+    </p>
+  );
 }
 
 /**
@@ -49,6 +95,7 @@ function EditShell({
   htmlFor,
   fullWidth,
   helperBelow,
+  required,
   children,
 }: {
   readonly label: string;
@@ -56,10 +103,14 @@ function EditShell({
   readonly htmlFor?: string;
   readonly fullWidth?: boolean;
   readonly helperBelow?: boolean;
+  readonly required?: boolean;
   readonly children: React.ReactNode;
 }) {
   const helper = description && (
-    <p className="text-muted-foreground/80 text-micro leading-snug">
+    <p
+      id={htmlFor ? descId(htmlFor) : undefined}
+      className="text-muted-foreground text-micro leading-snug"
+    >
       {description}
     </p>
   );
@@ -70,6 +121,11 @@ function EditShell({
         className="text-foreground text-xs font-semibold"
       >
         {label}
+        {required && (
+          <span aria-hidden className="text-destructive">
+            *
+          </span>
+        )}
       </Label>
       {!helperBelow && helper}
       {children}
@@ -89,6 +145,7 @@ export function EditableField({
   fullWidth,
   mono,
   maxLength,
+  required,
 }: {
   readonly editing: boolean;
   readonly form: Form;
@@ -100,7 +157,10 @@ export function EditableField({
   readonly fullWidth?: boolean;
   readonly mono?: boolean;
   readonly maxLength?: number;
+  /** ช่องที่ schema บังคับ — ขึ้น * และบอก screen reader (ตรวจจริงที่ schema ที่เดียว) */
+  readonly required?: boolean;
 }) {
+  const error = useFieldError(form, name);
   // โหมดดูไม่โชว์ description — ส่วนใหญ่แค่ทวน label ("Hotel Email: Contact email of
   // the hotel") ช่วยตอนกรอก แต่ตอนอ่านเป็นแค่เสียงรบกวน
   if (!editing) {
@@ -113,7 +173,6 @@ export function EditableField({
       />
     );
   }
-  const error = fieldError(form, name);
   // default cap ต่อชนิด — number ไม่ cap (counter ไม่ applicable)
   const resolvedMaxLength =
     maxLength ??
@@ -125,6 +184,7 @@ export function EditableField({
       htmlFor={name}
       fullWidth={fullWidth}
       helperBelow
+      required={required}
     >
       {type === "textarea" ? (
         <Textarea
@@ -132,6 +192,8 @@ export function EditableField({
           maxLength={resolvedMaxLength}
           {...form.register(name)}
           aria-invalid={!!error}
+          aria-required={required}
+          aria-describedby={describedBy(name, description, error)}
           className="min-h-16"
         />
       ) : (
@@ -141,10 +203,12 @@ export function EditableField({
           maxLength={resolvedMaxLength}
           {...form.register(name, { valueAsNumber: type === "number" })}
           aria-invalid={!!error}
+          aria-required={required}
+          aria-describedby={describedBy(name, description, error)}
           className={cn("h-8 text-xs", mono && "font-mono text-xs")}
         />
       )}
-      {error && <p className="text-destructive text-xs">{error}</p>}
+      <FieldErrorText name={name} error={error} />
     </EditShell>
   );
 }
@@ -161,6 +225,8 @@ function SelectControl({
   placeholder,
   id,
   exampleOf,
+  ariaLabel,
+  ariaDescribedBy,
 }: {
   readonly form: Form;
   readonly name: FormName;
@@ -168,6 +234,8 @@ function SelectControl({
   readonly placeholder?: string;
   readonly id?: string;
   readonly exampleOf?: (option: string) => string | null;
+  readonly ariaLabel?: string;
+  readonly ariaDescribedBy?: string;
 }) {
   return (
     <Controller
@@ -181,7 +249,13 @@ function SelectControl({
             : options;
         return (
           <Select value={current || undefined} onValueChange={field.onChange}>
-            <SelectTrigger id={id} size="sm" className="w-full text-sm">
+            <SelectTrigger
+              id={id}
+              size="sm"
+              className="w-full text-sm"
+              aria-label={ariaLabel}
+              aria-describedby={ariaDescribedBy}
+            >
               <SelectValue placeholder={placeholder} />
             </SelectTrigger>
             <SelectContent>
@@ -262,6 +336,7 @@ export function SelectField({
         placeholder={placeholder}
         id={name}
         exampleOf={exampleOf}
+        ariaDescribedBy={describedBy(name, description, undefined)}
       />
     </EditShell>
   );
@@ -301,6 +376,9 @@ export function NumberFormatField({
   /** ตัวอย่างตัวเลขที่จัดรูปแบบตามค่าปัจจุบัน (โหมดดูเท่านั้น) */
   readonly example?: string | null;
 }) {
+  const localesName = `${name}.locales` as FormName;
+  const digitsName = `${name}.minimumIntegerDigits` as FormName;
+  const digitsError = useFieldError(form, digitsName);
   if (!editing) {
     return (
       <SettingField
@@ -312,25 +390,42 @@ export function NumberFormatField({
     );
   }
   return (
-    <EditShell label={label} description={description} helperBelow>
+    <EditShell
+      label={label}
+      description={description}
+      htmlFor={localesName}
+      helperBelow
+    >
       <div className={showDigits ? "grid grid-cols-2 gap-2" : undefined}>
         <SelectControl
           form={form}
-          name={`${name}.locales` as FormName}
+          name={localesName}
+          id={localesName}
           options={localeOptions}
           placeholder={localesPlaceholder}
+          // ป้ายเดียวคุมสองช่อง — ชื่อที่อ่านต้องบอกด้วยว่าเป็นช่องไหน
+          ariaLabel={`${label} — ${localesPlaceholder}`}
+          ariaDescribedBy={describedBy(localesName, description, undefined)}
         />
         {showDigits && (
           <Input
+            id={digitsName}
             type="number"
-            {...form.register(`${name}.minimumIntegerDigits` as FormName, {
-              valueAsNumber: true,
-            })}
+            // "any": ค่าผิดต้องไปถึง schema ไม่ใช่ถูกเบราว์เซอร์กันไว้ (ดู `ConfigNumberField`)
+            step="any"
+            {...form.register(digitsName, { valueAsNumber: true })}
+            aria-label={`${label} — ${digitsPlaceholder}`}
+            aria-invalid={!!digitsError}
+            aria-describedby={
+              describedBy(digitsName, undefined, digitsError) ??
+              describedBy(localesName, description, undefined)
+            }
             placeholder={digitsPlaceholder}
             className="h-8"
           />
         )}
       </div>
+      {showDigits && <FieldErrorText name={digitsName} error={digitsError} />}
     </EditShell>
   );
 }
@@ -365,11 +460,11 @@ export function ConfigNumberField({
   readonly description?: string;
   readonly example?: string | null;
 }) {
+  const name = `config.${index}.value` as FormName;
+  const error = useFieldError(form, name);
   if (!editing) {
     return <SettingField label={label} value={item.value} example={example} />;
   }
-  const name = `config.${index}.value` as FormName;
-  const error = form.formState.errors.config?.[index]?.value?.message;
   return (
     <EditShell
       label={label}
@@ -383,14 +478,11 @@ export function ConfigNumberField({
         inputMode="numeric"
         step="any"
         aria-invalid={error ? true : undefined}
+        aria-describedby={describedBy(name, description, error)}
         {...form.register(name)}
         className="h-8 text-xs tabular-nums"
       />
-      {error && (
-        <p className="text-destructive text-xs" role="alert">
-          {error}
-        </p>
-      )}
+      <FieldErrorText name={name} error={error} />
     </EditShell>
   );
 }
@@ -460,7 +552,8 @@ export function ConfigField({
   const isNumber = item.datatype === "number";
   const isAccountList = item.datatype === "account-list";
   const name = `config.${index}.value` as FormName;
-  const error = form.formState.errors.config?.[index]?.value?.message;
+  const error = useFieldError(form, name);
+  const describes = describedBy(name, description, error);
   const displayLabel = label ?? item.label;
 
   let control: React.ReactNode;
@@ -521,6 +614,7 @@ export function ConfigField({
         render={({ field }) => (
           <Switch
             id={name}
+            aria-describedby={describes}
             checked={field.value === "true"}
             onCheckedChange={(v) => field.onChange(v ? "true" : "false")}
           />
@@ -542,7 +636,12 @@ export function ConfigField({
               }
               disabled={disabled}
             >
-              <SelectTrigger id={name} size="sm" className="w-full text-sm">
+              <SelectTrigger
+                id={name}
+                size="sm"
+                className="w-full text-sm"
+                aria-describedby={describes}
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -566,6 +665,7 @@ export function ConfigField({
           inputMode="decimal"
           step="any"
           aria-invalid={error ? true : undefined}
+          aria-describedby={describes}
           {...form.register(name)}
           className={cn("h-8 tabular-nums", suffix && "pr-8")}
         />
@@ -580,7 +680,14 @@ export function ConfigField({
       </div>
     );
   } else {
-    control = <Input id={name} {...form.register(name)} className="h-8" />;
+    control = (
+      <Input
+        id={name}
+        aria-describedby={describes}
+        {...form.register(name)}
+        className="h-8"
+      />
+    );
   }
 
   // ช่องหนึ่งของ `FieldGrid` — ป้ายบน ค่า/คอนโทรลล่าง (เดิมเป็นแถวเต็มความกว้าง ป้ายชิดซ้าย
@@ -612,13 +719,12 @@ export function ConfigField({
       <div className={cn("max-w-sm", editing ? "mt-1" : "mt-0.5")}>
         {control}
       </div>
-      {editing && error && (
-        <p className="text-destructive mt-1 text-xs" role="alert">
-          {error}
-        </p>
-      )}
+      {editing && <FieldErrorText name={name} error={error} className="mt-1" />}
       {description && (
-        <p className="text-muted-foreground/80 text-micro mt-1 leading-snug">
+        <p
+          id={descId(name)}
+          className="text-muted-foreground text-micro mt-1 leading-snug"
+        >
           {description}
         </p>
       )}
