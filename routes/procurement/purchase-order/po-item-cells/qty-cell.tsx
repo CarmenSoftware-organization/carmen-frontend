@@ -1,3 +1,4 @@
+import { useTranslations } from "use-intl";
 import { cn } from "@/lib/utils";
 import { CELL_SUB_CLASS } from "@/components/ui/data-grid/cell-text";
 import {
@@ -36,6 +37,7 @@ const ReceivedSubtext = function ReceivedSubtext({
   index: number;
 }) {
   "use no memo";
+  const tfl = useTranslations("field");
   const received =
     useWatch({ control, name: `items.${index}.received_qty` }) ?? 0;
   const unitName =
@@ -45,7 +47,7 @@ const ReceivedSubtext = function ReceivedSubtext({
   // ไม่มีบรรทัดคือ "ยังไม่รับ" หรือ "ใบนี้ไม่มีข้อมูลรับของ"
   return (
     <p className={cn(CELL_SUB_CLASS, "text-right tabular-nums")}>
-      {formatQty(Number(received))} {unitName}
+      {tfl("grn")} {formatQty(Number(received))} {unitName}
     </p>
   );
 };
@@ -66,13 +68,14 @@ const FocReceivedSubtext = function FocReceivedSubtext({
   decimals: number;
 }) {
   "use no memo";
+  const tfl = useTranslations("field");
   const received =
     useWatch({ control, name: `items.${index}.foc_received_qty` }) ?? 0;
   const formatQty = useQuantityFormatter(decimals);
   // โชว์ทุกแถวแม้ยังไม่รับ (0) — เหตุผลเดียวกับ ReceivedSubtext
   return (
     <p className={cn(CELL_SUB_CLASS, "text-right tabular-nums")}>
-      {formatQty(Number(received))} {unitName}
+      {tfl("grn")} {formatQty(Number(received))} {unitName}
     </p>
   );
 };

@@ -55,7 +55,8 @@ function InputSuffixField({
       // ไม่มีตัวนี้ = กรอบแดงขึ้นแต่หน้าจอไม่เลื่อนไปหา หาไม่เจอว่าติดตรงไหน
       data-invalid={hasError ? "true" : undefined}
       className={cn(
-        "bg-background flex h-8 items-center overflow-hidden rounded-md border transition-[color,box-shadow]",
+        // พื้นเดียวกับ Input — ช่องที่แก้ได้ต้องไม่ดูเทาเหมือนถูกล็อกเมื่ออยู่ข้างช่องธรรมดา
+        "bg-field flex h-8 items-center overflow-hidden rounded-md border transition-[color,box-shadow]",
         "focus-within:ring-[3px]",
         // กรอบแดงต้องชนะ focus — คลิกเข้าไปแก้แล้วกรอบหายกลายเป็นน้ำเงิน ทำให้
         // ช่องที่ยังกรอกไม่ครบดูเหมือนแก้เสร็จแล้วทั้งที่ยังไม่ได้เลือกอะไรเลย

@@ -54,14 +54,18 @@ export const CommentFooterRow = memo(function CommentFooterRow({
         >
           {renderLeading?.(index)}
         </div>
-        <Input
-          id={`items-${index}-comment`}
-          placeholder={placeholder}
-          maxLength={256}
-          className="w-96 max-w-full min-w-0 text-xs"
-          disabled={isDisabled}
-          {...form.register(`items.${index}.comment`)}
-        />
+        {/* ความกว้างอยู่ที่กล่องนอก — Input ที่มี maxLength มี div ของตัวนับครอบอีกชั้น
+            ซึ่งไม่ยอมหดตามแถว ช่องจึงล้นการ์ดบนจอแคบ */}
+        <div className="w-96 min-w-0">
+          <Input
+            id={`items-${index}-comment`}
+            placeholder={placeholder}
+            maxLength={256}
+            className="text-xs"
+            disabled={isDisabled}
+            {...form.register(`items.${index}.comment`)}
+          />
+        </div>
         <PoInventoryDialog control={form.control} index={index} />
         <PrSourceButton
           sources={detailId ? prSourcesByDetailId.get(detailId) : undefined}
