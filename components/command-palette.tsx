@@ -93,6 +93,8 @@ export function CommandPalette() {
     <CommandDialog
       open={open}
       onOpenChange={setOpen}
+      title={tc("commandPalette")}
+      description={tc("commandPaletteDesc")}
       showCloseButton={false}
       // Spotlight ลอยช่วงบนจอ ไม่ใช่กลางจอ — จุดโฟกัสสายตาเวลาเรียกใช้ด้วยคีย์บอร์ด
       className="top-[22%] translate-y-0 sm:max-w-xl"
