@@ -40,7 +40,7 @@ async function openMenu() {
       onDelete={onDelete}
     />,
   );
-  await userEvent.click(screen.getByRole("button", { name: "rowActions" }));
+  await userEvent.click(screen.getByRole("button", { name: /^rowActions/ }));
 }
 
 /** กดรายการเมนู แล้วคืนคีย์ที่กล่อง "ไม่มีสิทธิ์ใช้งาน" ถูกเรียกด้วย */

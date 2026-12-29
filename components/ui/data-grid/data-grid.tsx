@@ -47,6 +47,8 @@ export interface DataGridProps<TData extends object> {
   className?: string;
   table?: Table<TData>;
   recordCount: number;
+  /** ชื่อตารางที่ screen reader อ่าน — ปกติใช้ชื่อหน้า */
+  ariaLabel?: string;
   children?: ReactNode;
   onRowClick?: (row: TData) => void;
   isLoading?: boolean;
@@ -144,9 +146,7 @@ function DataGridProvider<TData extends object>({
   table,
   ...props
 }: DataGridProps<TData> & { table: Table<TData> }) {
-  const [highlightedRowId, setHighlightedRowId] = useState<string | null>(
-    null,
-  );
+  const [highlightedRowId, setHighlightedRowId] = useState<string | null>(null);
   const contextValue = useMemo(
     () => ({
       props,

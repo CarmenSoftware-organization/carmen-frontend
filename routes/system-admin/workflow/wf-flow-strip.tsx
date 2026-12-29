@@ -7,7 +7,7 @@ import {
 } from "@/components/ui/tooltip";
 import type { Stage, WorkflowDto } from "@/types/workflows";
 import { cn } from "@/lib/utils";
-import { ROLE_ICON } from "./wf-role-colors";
+import { ROLE_ICON, ROLE_LABEL } from "./wf-role-colors";
 
 interface WfFlowStripProps {
   readonly workflow: WorkflowDto;
@@ -35,10 +35,7 @@ export default function WfFlowStrip({ workflow, className }: WfFlowStripProps) {
   const overflow = stages.length - visible.length;
 
   return (
-    <div
-      className={cn("flex min-w-0 items-start gap-2", className)}
-      aria-label={stages.map((s) => s.name).join(" → ")}
-    >
+    <div className={cn("flex min-w-0 items-start gap-2", className)}>
       <span className="text-muted-foreground w-12 shrink-0 text-xs leading-6 tabular-nums">
         {t("listStepCount", { count: stages.length })}
       </span>
@@ -56,7 +53,13 @@ export default function WfFlowStrip({ workflow, className }: WfFlowStripProps) {
         ))}
         {overflow > 0 && (
           <li className="text-muted-foreground shrink-0 text-xs font-semibold tabular-nums">
-            +{overflow}
+            <span aria-hidden="true">+{overflow}</span>
+            <span className="sr-only">
+              {stages
+                .slice(MAX_VISIBLE)
+                .map((s) => s.name)
+                .join(", ")}
+            </span>
           </li>
         )}
       </ol>
@@ -65,6 +68,11 @@ export default function WfFlowStrip({ workflow, className }: WfFlowStripProps) {
 }
 
 function StageChip({ stage }: { readonly stage: Stage }) {
+  const t = useTranslations("systemAdmin.workflow");
+  // ไอคอนเป็นตัวบอก role ตัวเดียวบนชิป — คำเต็มอยู่ใน tooltip และให้ screen reader อ่าน
+  const role = [stage.role && t(ROLE_LABEL[stage.role]), stage.is_hod && "HOD"]
+    .filter(Boolean)
+    .join(" · ");
   const Icon = stage.is_hod
     ? Crown
     : stage.role
@@ -83,11 +91,12 @@ function StageChip({ stage }: { readonly stage: Stage }) {
             aria-hidden="true"
           />
           <span className="max-w-24 truncate">{stage.name}</span>
+          {role && <span className="sr-only">({role})</span>}
         </span>
       </TooltipTrigger>
       <TooltipContent side="top" className="text-xs">
         {stage.name}
-        {stage.is_hod && " · HOD"}
+        {role && ` · ${role}`}
       </TooltipContent>
     </Tooltip>
   );

@@ -109,6 +109,7 @@ function DataGridTableBase({ children }: { children: ReactNode }) {
   return (
     <table
       data-slot="data-grid-table"
+      aria-label={props.ariaLabel}
       className={cn(
         "text-foreground w-full min-w-full caption-bottom text-left align-middle text-xs font-normal rtl:text-right",
         props.tableLayout?.width === "auto" ? "table-auto" : "table-fixed",
@@ -185,9 +186,11 @@ function DataGridTableHeadRowCell<TData>({
   dndStyle?: CSSProperties;
   widthPercent?: number;
 }) {
+  "use no memo"; // reads column.getIsSorted() (mutable TanStack state); opt out of React Compiler
   const { props } = useDataGrid();
 
   const { column } = header;
+  const sorted = column.getIsSorted();
   const isPinned = column.getIsPinned();
   const isLastLeftPinned =
     isPinned === "left" && column.getIsLastColumn("left");
@@ -200,6 +203,9 @@ function DataGridTableHeadRowCell<TData>({
   return (
     <th
       scope="col"
+      aria-sort={
+        sorted ? (sorted === "asc" ? "ascending" : "descending") : undefined
+      }
       key={header.id}
       ref={dndRef}
       style={{
@@ -406,8 +412,7 @@ function DataGridTableBodyRow<TData>({
   dndStyle?: CSSProperties;
 }) {
   "use no memo"; // TanStack table is stable-ref but mutable; opt out of React Compiler
-  const { props, table, highlightedRowId, setHighlightedRowId } =
-    useDataGrid();
+  const { props, table, highlightedRowId, setHighlightedRowId } = useDataGrid();
   const rowHighlight = !!props.tableLayout?.rowHighlight;
   // จำด้วย id ของข้อมูล ไม่ใช่ `row.id` — ค่าเริ่มต้นของ TanStack คือลำดับแถว เปลี่ยนหน้าหรือ
   // เรียงใหม่แล้วไฮไลต์จะค้างที่ตำแหน่งเดิมบนข้อมูลคนละตัว · แถวที่ยังไม่มี id (แถวใหม่ในฟอร์ม)

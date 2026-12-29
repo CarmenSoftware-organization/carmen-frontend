@@ -8,6 +8,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { cn } from "@/lib/utils";
 import type { WorkflowDto } from "@/types/workflows";
 import { useWriteGate } from "../shared/use-write-gate";
 
@@ -37,8 +38,11 @@ export default function WfRowActions({
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label={tc("rowActions")}
-          disabled={isPending}
+          aria-label={`${tc("rowActions")}: ${workflow.name}`}
+          // ไม่ disable ปุ่มระหว่างรอ — เมนูเพิ่งปิดแล้วคืนโฟกัสมาที่นี่ จะหลุดไปต้นหน้า
+          // รายการในเมนูถูก disable ไว้แล้ว กดซ้ำไม่ได้
+          aria-busy={isPending || undefined}
+          className={cn(isPending && "opacity-50")}
           onClick={(e) => e.stopPropagation()}
           onKeyDown={(e) => e.stopPropagation()}
         >
