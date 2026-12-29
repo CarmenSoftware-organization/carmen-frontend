@@ -31,6 +31,8 @@ import { ITEM_HISTORY_STATUS_CONFIG } from "@/constant/item-history";
 import type { PoFormValues } from "./po-form-schema";
 import type { HiddenPriceField } from "@/types/workflows";
 import { getPoHiddenFlags } from "./po-hidden-fields";
+import { BASE_AMOUNT_COL_WIDTH } from "../shared/base-amount-line";
+import { useIsForeignCurrency } from "../shared/use-base-amount";
 import type { FieldArrayWithId } from "react-hook-form";
 
 export type PoItemField = FieldArrayWithId<PoFormValues, "items", "id">;
@@ -149,6 +151,12 @@ export function usePoItemTable({
   // boolean ไม่ใช่ตัว array — ใช้เป็น dep ของ useMemo คอลัมน์ได้นิ่ง ๆ
   const { hidePrice, hideTotal } = getPoHiddenFlags(hiddenFields);
   const showAction = !disabled && !readOnly;
+
+  const isForeignCurrency = useIsForeignCurrency();
+  // boolean ไม่ใช่ตัวสกุลเงิน — คอลัมน์สร้างใหม่เฉพาะตอนข้ามระหว่างสกุลหลักกับต่างประเทศ
+  const isForeign = isForeignCurrency(
+    useWatch({ control: form.control, name: "currency_id" }),
+  );
 
   // แถวแก้ไม่ได้ = ทุกเซลล์เป็นตัวหนังสือ ไม่มี control ให้เผื่อที่
   const viewMode = !showAction;
@@ -272,7 +280,7 @@ export function usePoItemTable({
         accessorKey: "price",
         header: tfl("unitPrice"),
         // โหมดแก้ไขมีช่องติ๊ก Inc VAT อยู่บรรทัดเดียวกับช่องกรอก ต้องกว้างพอทั้งคู่
-        size: viewMode ? 104 : 190,
+        size: viewMode ? (isForeign ? BASE_AMOUNT_COL_WIDTH : 104) : 190,
         meta: rightMeta,
         cell: ({ row }) => (
           <PriceCell
@@ -348,7 +356,7 @@ export function usePoItemTable({
       {
         id: "amount",
         header: tfl("total"),
-        size: 105,
+        size: isForeign ? BASE_AMOUNT_COL_WIDTH : 105,
         meta: {
           headerClassName: "text-right",
           cellClassName: "text-right font-semibold tabular-nums",
@@ -360,6 +368,7 @@ export function usePoItemTable({
             field="total_price"
             isHidden={hideTotal}
             useStored={hidePrice}
+            editable={!viewMode}
           />
         ),
       },
@@ -405,6 +414,7 @@ export function usePoItemTable({
     showAction,
     hidePrice,
     hideTotal,
+    isForeign,
   ]);
 
   return useReactTable({

@@ -15,6 +15,7 @@ import type { PoFormValues } from "./po-form-schema";
 import { HiddenValue } from "@/components/share/hidden-value";
 import type { HiddenPriceField } from "@/types/workflows";
 import { getPoHiddenFlags } from "./po-hidden-fields";
+import { useBaseAmount } from "../shared/use-base-amount";
 import {
   PoActionDialog,
   type StageOption,
@@ -82,6 +83,11 @@ export function PoFooterAction({
 
   const items = useWatch({ control, name: "items" });
   const docCurrencyCode = useWatch({ control, name: "currency_code" }) ?? "";
+  const [exchangeRate, currencyId] = useWatch({
+    control,
+    name: ["exchange_rate", "currency_id"] as const,
+  });
+  const toBaseAmount = useBaseAmount();
 
   // grand summary = ผลรวมของแถว โดยใช้ computeItemPricing ตัวเดียวกับที่ตารางใช้
   // ห้ามคำนวณเองซ้ำ — ส่วนลด/ภาษีอยู่ระดับ location (แต่ละที่คนละเรต และ override
@@ -244,6 +250,13 @@ export function PoFooterAction({
             ),
             emphasis: true,
             suffix: docCurrencyCode,
+            note: hideTotal
+              ? undefined
+              : toBaseAmount({
+                  amount: summary.grandTotal,
+                  rate: exchangeRate,
+                  currencyId,
+                }),
           },
         ]}
       >

@@ -15,6 +15,8 @@ interface SummaryItemConfig {
   emphasis?: boolean; // larger text, used for the final "grand total" item
   valueClassName?: string; // override e.g. text-destructive for discount
   suffix?: ReactNode; // e.g. currency code next to grand total
+  /** ข้อความรองต่อจาก suffix เช่นยอดสกุลหลัก — ปุ่มยุบบนแถบแคบไม่แสดง (ที่ไม่พอ) มีใน popover */
+  note?: ReactNode;
 }
 
 interface SummaryBarProps {
@@ -53,6 +55,11 @@ export function SummaryBar({ items, className }: SummaryBarProps) {
             {item.suffix && (
               <span className="text-muted-foreground font-normal">
                 {item.suffix}
+              </span>
+            )}
+            {item.note && (
+              <span className="text-muted-foreground font-normal">
+                {item.note}
               </span>
             )}
           </div>
@@ -156,6 +163,11 @@ export function SummaryFooterBar({
                     {item.suffix && (
                       <span className="text-muted-foreground ms-1 font-normal">
                         {item.suffix}
+                      </span>
+                    )}
+                    {item.note && (
+                      <span className="text-muted-foreground block font-normal">
+                        {item.note}
                       </span>
                     )}
                   </dd>
