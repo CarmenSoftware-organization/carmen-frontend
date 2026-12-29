@@ -1,4 +1,4 @@
-import { useState, useEffect, memo } from "react";
+import { useState, useEffect, useRef, memo } from "react";
 import type { KeyboardEvent } from "react";
 
 import { useTranslations } from "use-intl";
@@ -27,6 +27,7 @@ const SearchInput = memo(function SearchInput({
   placeholder,
 }: Props) {
   const t = useTranslations("common");
+  const inputRef = useRef<HTMLInputElement>(null);
   const [inputValue, setInputValue] = useState(defaultValue);
 
   useEffect(() => {
@@ -52,6 +53,8 @@ const SearchInput = memo(function SearchInput({
   };
 
   const handleClear = () => {
+    // ปุ่มล้างกลายเป็นปุ่มค้นหาหลังกด — พาโฟกัสกลับช่องให้พิมพ์ต่อได้
+    inputRef.current?.focus();
     setInputValue("");
     onSearch("");
     if (onInputChange) {
@@ -63,7 +66,9 @@ const SearchInput = memo(function SearchInput({
     <div className="flex gap-2">
       <div className={`relative ${containerClassName}`}>
         <Input
+          ref={inputRef}
           name="search"
+          aria-label={placeholder ?? t("search")}
           placeholder={placeholder ?? t("search")}
           value={inputValue}
           onChange={handleInputChange}

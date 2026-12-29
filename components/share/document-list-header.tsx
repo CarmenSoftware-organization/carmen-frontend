@@ -25,7 +25,14 @@ export function DocumentListHeader({
     <div>
       <div className="flex items-center gap-2">
         <ModuleTileIcon />
-        <h1 className="text-lg font-semibold tracking-tight">{title}</h1>
+        {/* รับโฟกัสเมื่อแถวที่เปิด dialog ถูกลบไปแล้ว — ดู AlertDialogContent */}
+        <h1
+          tabIndex={-1}
+          data-focus-fallback
+          className="text-lg font-semibold tracking-tight outline-none"
+        >
+          {title}
+        </h1>
         {mock && <MockBadge />}
         {count !== undefined && count > 0 && (
           <Badge variant="secondary" size="sm" className="tabular-nums">

@@ -47,19 +47,10 @@ export default function WfCard({
 
   return (
     <Card
-      role="button"
-      tabIndex={0}
-      aria-disabled={inactive || undefined}
-      onClick={() => onEdit(item)}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          onEdit(item);
-        }
-      }}
       className={cn(
-        "hover:border-primary/30 focus-visible:ring-ring cursor-pointer gap-0 py-0 transition-colors focus-visible:ring-2",
-        inactive && "bg-muted/30 border-dashed opacity-70 hover:opacity-100",
+        "hover:border-primary/30 has-[[data-card-open]:focus-visible]:ring-ring relative gap-0 py-0 transition-colors has-[[data-card-open]:focus-visible]:ring-2",
+        // ถอยด้วยพื้นกับเส้นประ ไม่ลดความทึบ — ตัวอักษรจะตก AA
+        inactive && "bg-muted/30 border-dashed",
       )}
     >
       <CardHeader className="p-4">
@@ -78,19 +69,23 @@ export default function WfCard({
                   aria-hidden="true"
                 />
               )}
-              <span
+              {/* ปุ่มจริงอยู่ที่ชื่อแล้วขยายเต็มการ์ด — ทั้งใบเป็นปุ่มไม่ได้เพราะมีเมนู ⋯ อยู่ข้างใน */}
+              <button
+                type="button"
+                data-card-open
+                onClick={() => onEdit(item)}
                 className={cn(
-                  "truncate",
+                  "cursor-pointer truncate text-left outline-none after:absolute after:inset-0",
                   inactive && "decoration-muted-foreground/40 line-through",
                 )}
               >
                 {item.name || "..."}
-              </span>
+              </button>
             </CardTitle>
           </div>
         </div>
         <CardAction>
-          <div className="flex items-center gap-1">
+          <div className="relative z-10 flex items-center gap-1">
             <StatusBadge active={item.is_active} />
             {onToggleActive && onDuplicate && onDelete && (
               <WfRowActions

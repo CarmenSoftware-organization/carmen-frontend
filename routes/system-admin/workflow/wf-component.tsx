@@ -25,6 +25,7 @@ import WfCard from "./wf-card";
 import { DeleteDialog } from "@/components/ui/delete-dialog";
 import { ErrorState } from "@/components/ui/error-state";
 import EmptyComponent from "@/components/empty-component";
+import { WfListActionsContext } from "./wf-list-actions";
 import { useWfTable } from "./use-wf-table";
 import { useWfRowMutations } from "./use-wf-row-mutations";
 import { ListPageShell } from "@/components/share/list-page-shell";
@@ -90,13 +91,15 @@ export default function WorkflowComponent({ docType }: WorkflowComponentProps) {
     totalRecords,
     params,
     tableConfig,
-    onEdit: (workflow) =>
+  });
+  const listActions = {
+    onEdit: (workflow: WorkflowDto) =>
       navigate(`/system-admin/workflow/${workflow.id}`, listReturnState()),
     onDelete: setDeleteTarget,
     onToggleActive: toggleActive,
-    onDuplicate: duplicate,
+    onDuplicate: (workflow: WorkflowDto) => duplicate(workflow),
     pendingId,
-  });
+  };
 
   if (error) return <ErrorState error={error} onRetry={() => refetch()} />;
 
@@ -159,22 +162,25 @@ export default function WorkflowComponent({ docType }: WorkflowComponentProps) {
         </>
       )}
       {!isMobile && (
-        <DataGrid
-          table={table}
-          recordCount={totalRecords}
-          isLoading={isLoading}
-          tableLayout={{ headerSticky: true }}
-          emptyMessage={<EmptyComponent />}
-        >
-          <DataGridContainer
-            className={cn("flex flex-col", listGridMaxH(false))}
+        <WfListActionsContext value={listActions}>
+          <DataGrid
+            table={table}
+            recordCount={totalRecords}
+            ariaLabel={t(TITLE_KEY[docType])}
+            isLoading={isLoading}
+            tableLayout={{ headerSticky: true }}
+            emptyMessage={<EmptyComponent />}
           >
-            <DataGridScrollArea>
-              <DataGridTable />
-            </DataGridScrollArea>
-            <DataGridPagination />
-          </DataGridContainer>
-        </DataGrid>
+            <DataGridContainer
+              className={cn("flex flex-col", listGridMaxH(false))}
+            >
+              <DataGridScrollArea>
+                <DataGridTable />
+              </DataGridScrollArea>
+              <DataGridPagination />
+            </DataGridContainer>
+          </DataGrid>
+        </WfListActionsContext>
       )}
 
       <DeleteDialog

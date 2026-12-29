@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { useTranslations, useLocale } from "use-intl";
 import { Lock } from "lucide-react";
@@ -20,6 +21,7 @@ import { formatRelativeTime } from "@/lib/relative-time";
 import { cn } from "@/lib/utils";
 import WfFlowStrip from "./wf-flow-strip";
 import WfScopeLine from "./wf-scope-line";
+import { useWfListActions } from "./wf-list-actions";
 import WfRowActions from "./wf-row-actions";
 
 interface UseWfTableOptions {
@@ -27,11 +29,6 @@ interface UseWfTableOptions {
   totalRecords: number;
   params: ParamsDto;
   tableConfig: ReturnType<typeof useDataGridState>["tableConfig"];
-  onEdit: (workflow: WorkflowDto) => void;
-  onDelete: (workflow: WorkflowDto) => void;
-  onToggleActive: (workflow: WorkflowDto) => void;
-  onDuplicate: (workflow: WorkflowDto) => void;
-  pendingId?: string | null;
 }
 
 export function useWfTable({
@@ -39,122 +36,76 @@ export function useWfTable({
   totalRecords,
   params,
   tableConfig,
-  onEdit,
-  onDelete,
-  onToggleActive,
-  onDuplicate,
-  pendingId,
 }: UseWfTableOptions) {
   const t = useTranslations("systemAdmin.workflow");
   const tfl = useTranslations("field");
   const locale = useLocale();
 
-  const columns: ColumnDef<WorkflowDto>[] = [
-    {
-      accessorKey: "name",
-      header: ({ column }) => (
-        <DataGridColumnHeader column={column} title={tfl("name")} />
-      ),
-      cell: ({ row }) => {
-        const inactive = !row.original.is_active;
-        return (
-          // data-slot: กันไม่ให้ line-clamp-2 ของ DataGrid ทับ flex จนบรรทัดย่อยไปติดชื่อ
-          <div
-            data-slot="wf-name-cell"
-            className="flex flex-col items-start gap-0.5"
-          >
-            <CellAction onClick={() => onEdit(row.original)}>
-              <span
-                className={cn(
-                  "inline-flex items-center gap-1.5",
-                  inactive && "text-muted-foreground",
-                )}
-              >
-                {inactive && (
-                  <Tooltip delayDuration={150}>
-                    <TooltipTrigger asChild>
-                      <Lock
-                        className="size-3 shrink-0"
-                        aria-label={tfl("inactive")}
-                      />
-                    </TooltipTrigger>
-                    <TooltipContent side="top">
-                      {tfl("inactive")}
-                    </TooltipContent>
-                  </Tooltip>
-                )}
-                <span
-                  className={cn(
-                    inactive && "decoration-muted-foreground/40 line-through",
-                  )}
-                >
-                  {row.getValue("name") || "..."}
-                </span>
-              </span>
-            </CellAction>
-            <WfScopeLine workflow={row.original} />
+  // ต้องคงที่ — ดู wf-list-actions.ts
+  const columns = useMemo<ColumnDef<WorkflowDto>[]>(
+    () => [
+      {
+        accessorKey: "name",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title={tfl("name")} />
+        ),
+        cell: ({ row }) => <NameCell workflow={row.original} />,
+      },
+      {
+        id: "flow",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title={t("flow")} />
+        ),
+        cell: ({ row }) => (
+          // div นี้รับ line-clamp-2 ของ DataGrid แทน — ใส่ที่แถบตรง ๆ จะทับ flex
+          <div>
+            <WfFlowStrip workflow={row.original} />
           </div>
-        );
+        ),
+        size: 460,
+        enableSorting: false,
       },
-    },
-    {
-      id: "flow",
-      header: ({ column }) => (
-        <DataGridColumnHeader column={column} title={t("flow")} />
-      ),
-      cell: ({ row }) => (
-        <div className={cn(!row.original.is_active && "opacity-60")}>
-          <WfFlowStrip workflow={row.original} />
-        </div>
-      ),
-      size: 460,
-      enableSorting: false,
-    },
-    {
-      id: "updated",
-      header: ({ column }) => (
-        <DataGridColumnHeader column={column} title={tfl("updated")} />
-      ),
-      cell: ({ row }) => {
-        const updated = row.original.audit?.updated;
-        if (!updated?.at) {
-          return <span className="text-muted-foreground">—</span>;
-        }
-        const relative = formatRelativeTime(updated.at, locale);
-        const absolute = new Date(updated.at).toLocaleString(locale);
-        return (
-          <Tooltip delayDuration={150}>
-            <TooltipTrigger asChild>
-              <div className="flex flex-col gap-0">
-                <span className="text-foreground">{relative}</span>
-                {updated.name && (
-                  <span className="text-muted-foreground truncate text-xs">
-                    {updated.name}
-                  </span>
-                )}
-              </div>
-            </TooltipTrigger>
-            <TooltipContent side="top">
-              {absolute}
-              {updated.name && ` · ${updated.name}`}
-            </TooltipContent>
-          </Tooltip>
-        );
+      {
+        id: "updated",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title={tfl("updated")} />
+        ),
+        cell: ({ row }) => {
+          const updated = row.original.audit?.updated;
+          if (!updated?.at) {
+            return <span className="text-muted-foreground">—</span>;
+          }
+          const relative = formatRelativeTime(updated.at, locale);
+          const absolute = new Date(updated.at).toLocaleString(locale);
+          return (
+            <Tooltip delayDuration={150}>
+              <TooltipTrigger asChild>
+                <div className="flex flex-col gap-0">
+                  <span className="text-foreground">{relative}</span>
+                  {updated.name && (
+                    <span className="text-muted-foreground truncate text-xs">
+                      {updated.name}
+                    </span>
+                  )}
+                </div>
+              </TooltipTrigger>
+              <TooltipContent side="top">
+                {absolute}
+                {updated.name && ` · ${updated.name}`}
+              </TooltipContent>
+            </Tooltip>
+          );
+        },
+        size: 160,
       },
-      size: 160,
-    },
 
-    statusColumn<WorkflowDto>(tfl),
-    customActionColumn<WorkflowDto>(({ row }) => (
-      <WfRowActions
-        workflow={row.original}
-        onToggleActive={onToggleActive}
-        onDuplicate={onDuplicate}
-        onDelete={onDelete}
-        isPending={pendingId === row.original.id}
-      />
-    )),
-  ];
+      statusColumn<WorkflowDto>(tfl),
+      customActionColumn<WorkflowDto>(({ row }) => (
+        <ActionsCell workflow={row.original} />
+      )),
+    ],
+    [t, tfl, locale],
+  );
 
   return useConfigTable<WorkflowDto>({
     data: workflows,
@@ -165,4 +116,54 @@ export function useWfTable({
     hideStatus: true,
     activity: { id: (r) => r.id, label: (r) => r.name },
   });
+}
+
+function NameCell({ workflow }: { readonly workflow: WorkflowDto }) {
+  const tfl = useTranslations("field");
+  const { onEdit } = useWfListActions();
+  const inactive = !workflow.is_active;
+  return (
+    // data-slot: กันไม่ให้ line-clamp-2 ของ DataGrid ทับ flex จนบรรทัดย่อยไปติดชื่อ
+    <div data-slot="wf-name-cell" className="flex flex-col items-start gap-0.5">
+      <CellAction onClick={() => onEdit(workflow)}>
+        <span
+          className={cn(
+            "inline-flex items-center gap-1.5",
+            inactive && "text-muted-foreground",
+          )}
+        >
+          {inactive && (
+            <Tooltip delayDuration={150}>
+              <TooltipTrigger asChild>
+                <Lock className="size-3 shrink-0" aria-hidden="true" />
+              </TooltipTrigger>
+              <TooltipContent side="top">{tfl("inactive")}</TooltipContent>
+            </Tooltip>
+          )}
+          <span
+            className={cn(
+              inactive && "decoration-muted-foreground/40 line-through",
+            )}
+          >
+            {workflow.name || "..."}
+          </span>
+        </span>
+      </CellAction>
+      <WfScopeLine workflow={workflow} />
+    </div>
+  );
+}
+
+function ActionsCell({ workflow }: { readonly workflow: WorkflowDto }) {
+  const { onToggleActive, onDuplicate, onDelete, pendingId } =
+    useWfListActions();
+  return (
+    <WfRowActions
+      workflow={workflow}
+      onToggleActive={onToggleActive}
+      onDuplicate={onDuplicate}
+      onDelete={onDelete}
+      isPending={pendingId === workflow.id}
+    />
+  );
 }
