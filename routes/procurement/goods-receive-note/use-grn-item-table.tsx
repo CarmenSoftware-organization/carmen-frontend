@@ -86,7 +86,6 @@ export function useGrnItemTable({
   // discount/tax จะกลายเป็นช่องกรอกตอนเปิดอ่าน
   const isView = disabled;
   const isForeignCurrency = useIsForeignCurrency();
-  // boolean ไม่ใช่ตัวสกุลเงิน — คอลัมน์สร้างใหม่เฉพาะตอนข้ามระหว่างสกุลหลักกับต่างประเทศ
   const isForeign = isForeignCurrency(
     useWatch({ control: form.control, name: "currency_id" }),
   );
@@ -237,7 +236,7 @@ export function useGrnItemTable({
         id: "price",
         header: tfl("unitPrice"),
         // โหมดแก้ไขมีช่องติ๊ก Inc VAT อยู่บรรทัดเดียวกับช่องกรอก ต้องกว้างพอทั้งคู่
-        size: isView ? (isForeign ? BASE_AMOUNT_COL_WIDTH : 120) : 190,
+        size: isView ? 120 : 190,
         meta: rightMeta,
         cell: ({ row }) => (
           <UnitPriceCell
@@ -302,7 +301,7 @@ export function useGrnItemTable({
       {
         id: "amount",
         header: tfl("total"),
-        size: isForeign ? BASE_AMOUNT_COL_WIDTH : 104,
+        size: 104,
         meta: rightMeta,
         cell: ({ row }) => (
           <GrnAmountCell
@@ -438,14 +437,30 @@ export function useGrnItemTable({
     lockedLines,
     itemFields,
     dimensionsEnabled,
-    isForeign,
     tfl,
     t,
   ]);
 
+  // กว้างขึ้นนอก memo ของ columns — ฟังก์ชัน cell ต้องเป็นตัวเดิม ไม่งั้นสลับสกุลเงินแล้ว
+  // ทุกเซลล์ถูก mount ใหม่ (ช่องราคาที่ autoFocus จะดึงโฟกัสกลับ)
+  const sizedColumns = useMemo(
+    () =>
+      isForeign
+        ? columns.map((col) =>
+            col.id === "price" || col.id === "amount"
+              ? {
+                  ...col,
+                  size: Math.max(col.size ?? 0, BASE_AMOUNT_COL_WIDTH),
+                }
+              : col,
+          )
+        : columns,
+    [columns, isForeign],
+  );
+
   return useReactTable({
     data: itemFields,
-    columns,
+    columns: sizedColumns,
     state: { sorting },
     onSortingChange: setSorting,
     getCoreRowModel: getCoreRowModel(),

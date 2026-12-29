@@ -153,7 +153,6 @@ export function usePoItemTable({
   const showAction = !disabled && !readOnly;
 
   const isForeignCurrency = useIsForeignCurrency();
-  // boolean ไม่ใช่ตัวสกุลเงิน — คอลัมน์สร้างใหม่เฉพาะตอนข้ามระหว่างสกุลหลักกับต่างประเทศ
   const isForeign = isForeignCurrency(
     useWatch({ control: form.control, name: "currency_id" }),
   );
@@ -280,7 +279,7 @@ export function usePoItemTable({
         accessorKey: "price",
         header: tfl("unitPrice"),
         // โหมดแก้ไขมีช่องติ๊ก Inc VAT อยู่บรรทัดเดียวกับช่องกรอก ต้องกว้างพอทั้งคู่
-        size: viewMode ? (isForeign ? BASE_AMOUNT_COL_WIDTH : 104) : 190,
+        size: viewMode ? 104 : 190,
         meta: rightMeta,
         cell: ({ row }) => (
           <PriceCell
@@ -356,7 +355,7 @@ export function usePoItemTable({
       {
         id: "amount",
         header: tfl("total"),
-        size: isForeign ? BASE_AMOUNT_COL_WIDTH : 105,
+        size: 105,
         meta: {
           headerClassName: "text-right",
           cellClassName: "text-right font-semibold tabular-nums",
@@ -414,12 +413,29 @@ export function usePoItemTable({
     showAction,
     hidePrice,
     hideTotal,
-    isForeign,
   ]);
+
+  // กว้างขึ้นนอก memo ของ columns — ฟังก์ชัน cell ต้องเป็นตัวเดิม ไม่งั้นสลับสกุลเงินแล้ว
+  // ทุกเซลล์ถูก mount ใหม่ (ช่องราคาที่ autoFocus จะดึงโฟกัสกลับ)
+  const sizedColumns = useMemo(
+    () =>
+      isForeign
+        ? columns.map((col) =>
+            ("accessorKey" in col && col.accessorKey === "price") ||
+            col.id === "amount"
+              ? {
+                  ...col,
+                  size: Math.max(col.size ?? 0, BASE_AMOUNT_COL_WIDTH),
+                }
+              : col,
+          )
+        : columns,
+    [columns, isForeign],
+  );
 
   return useReactTable({
     data: itemFields,
-    columns,
+    columns: sizedColumns,
     getCoreRowModel: getCoreRowModel(),
     getRowId: (row) => row.id,
     enableRowSelection: showApproveCheckbox,
