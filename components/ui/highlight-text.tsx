@@ -9,21 +9,36 @@
  *
  * @param text - ข้อความเต็มของเซลล์
  * @param query - คำค้นดิบจากช่องค้น
+ * @param matchWords - ไฮไลต์ทีละคำด้วย สำหรับช่องค้นที่จับคู่แยกคำ ("purchase workflow")
  * @example
  * <HighlightText text={row.original.name} query={search} />
  */
 export const HighlightText = ({
   text,
   query,
+  matchWords = false,
 }: {
   readonly text: string;
   readonly query: string;
+  readonly matchWords?: boolean;
 }) => {
   "use no memo";
   if (!text) return null;
   if (!query.trim()) return <>{text}</>;
 
-  const escaped = query.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
+  // ทั้งวลีมาก่อนรายคำ — alternation เลือกตัวซ้ายก่อน วลีที่ติดกันจึงได้แถบเดียวไม่ขาด
+  const terms = matchWords
+    ? [
+        query.trim(),
+        ...query
+          .trim()
+          .split(/[\s/-]+/)
+          .filter(Boolean),
+      ]
+    : [query];
+  const escaped = terms
+    .map((term) => term.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`))
+    .join("|");
   // split ด้วย capturing group → index คี่คือส่วนที่ตรงคำค้นเสมอ
   const parts = text.split(new RegExp(`(${escaped})`, "gi"));
 
