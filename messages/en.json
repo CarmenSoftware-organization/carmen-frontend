@@ -2948,6 +2948,8 @@
     "transferNoItems": "No items",
     "all": "All",
     "skipToContent": "Skip to content",
+    "commandPalette": "Command palette",
+    "commandPaletteDesc": "Search for a page, document, or action.",
     "submit": "Submit",
     "submitting": "Submitting...",
     "issue": "Issue",

@@ -29,7 +29,10 @@ export function LandingChapter({
           มาจากขนาดกับความจาง ไม่ใช่จากสี */}
       <div className="mb-2">
         <div className="flex flex-wrap items-baseline gap-x-2">
-          <span className="text-foreground/25 text-sm font-semibold tabular-nums">
+          <span
+            aria-hidden
+            className="text-foreground/25 text-sm font-semibold tabular-nums"
+          >
             {num}
           </span>
           <h2 className="text-foreground m-0 text-sm font-semibold tracking-tight">

@@ -21,6 +21,18 @@ import { cn } from "@/lib/utils";
 
 const ACCENT = "var(--primary)";
 
+type AriaCurrent = "page" | "true" | undefined;
+
+/** "page" = อยู่หน้านั้นพอดี · "true" = อยู่หน้าที่ซ้อนอยู่ข้างใน (เช่น เปิดเอกสารใบหนึ่งอยู่) */
+function ariaCurrent(
+  isActive: boolean,
+  pathname: string,
+  path: string,
+): AriaCurrent {
+  if (!isActive) return undefined;
+  return pathname === path ? "page" : "true";
+}
+
 /**
  * ตัวห่อของ node หนึ่งตัวในเมนู — `Link` เมื่อเข้าได้ ปุ่มที่เด้ง dialog เมื่อ
  * `locked`/`denied`
@@ -37,8 +49,18 @@ function navAction(
   mod: ModuleWithAccess,
   label: string,
   content: ReactNode,
+  /** ค่า `aria-current` — `undefined` = ไม่ใช่หน้าปัจจุบัน */
+  current: AriaCurrent,
+  /** เหตุผลที่เข้าไม่ได้ ให้ screen reader รู้ก่อนกด */
+  deniedReason: string,
 ): ReactNode {
-  if (!mod.locked && !mod.denied) return <Link to={mod.path}>{content}</Link>;
+  if (!mod.locked && !mod.denied) {
+    return (
+      <Link to={mod.path} aria-current={current}>
+        {content}
+      </Link>
+    );
+  }
   return (
     <button
       type="button"
@@ -50,14 +72,18 @@ function navAction(
         )
       }
       title={label}
-      className="opacity-50"
+      aria-current={current}
+      aria-haspopup="dialog"
+      aria-description={deniedReason}
+      // จางเฉพาะไอคอน — จางทั้งปุ่มทำให้ตัวหนังสือตก WCAG AA ทั้งที่ยังกดได้
+      className="text-muted-foreground [&_svg]:opacity-50"
     >
       {/* กุญแจบอกว่าล็อกเพราะยังไม่ได้ซื้อ ไม่ใช่เพราะไม่มีสิทธิ์ —
           locked ชนะ denied เสมอ (บอกเหตุผลที่แก้ได้ด้วยเงินตรงกว่า) */}
       {mod.locked ? (
         <span className="flex items-center gap-2">
           {content}
-          <Lock className="size-3 shrink-0 opacity-70" aria-hidden />
+          <Lock className="size-3 shrink-0" aria-hidden />
         </span>
       ) : (
         content
@@ -69,6 +95,9 @@ function navAction(
 export function SideMain() {
   const pathname = useLocation().pathname;
   const t = useTranslations("modules");
+  const tDenied = useTranslations("permissionDenied");
+  const deniedReason = (mod: ModuleWithAccess) =>
+    tDenied(mod.locked ? "licenseTitle" : "title");
 
   const activeModule = findActiveModule(pathname);
   const sidebarModule = activeModule;
@@ -92,6 +121,7 @@ export function SideMain() {
       <Link
         to={sidebarModule.path}
         aria-label={t(sidebarModule.name)}
+        aria-current={pathname === sidebarModule.path ? "page" : undefined}
         // shrink-0: SidebarContent เป็น flex-col + overflow-auto — เมนูยาวเกินจอ
         // (เช่น Config) หัวโมดูลจะถูกบีบเหลือ ~12px แล้ว overflow-hidden ตัดไอคอน/ชื่อ
         className={cn(
@@ -186,7 +216,13 @@ export function SideMain() {
                         "group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0",
                       )}
                     >
-                      {navAction(sub, t(sub.name), content)}
+                      {navAction(
+                        sub,
+                        t(sub.name),
+                        content,
+                        ariaCurrent(isActive, pathname, sub.path),
+                        deniedReason(sub),
+                      )}
                     </SidebarMenuButton>
                   </SidebarMenuItem>
 
@@ -229,6 +265,8 @@ export function SideMain() {
                                 {t(child.name)}
                               </span>
                             </>,
+                            ariaCurrent(childActive, pathname, child.path),
+                            deniedReason(child),
                           )}
                         </SidebarMenuButton>
                       </SidebarMenuItem>

@@ -9,6 +9,7 @@ import { KeyboardShortcutsDialog } from "@/components/keyboard-shortcuts-dialog"
 import { LicenseExpiredBanner } from "@/components/license-expired-banner";
 import { MissingDepartmentDialog } from "@/components/missing-department-dialog";
 import { Navbar } from "@/components/navbar/navbar";
+import { useDocumentTitle } from "@/components/navbar/use-document-title";
 import { RouteGuard } from "@/components/route-guard";
 import { SeatQuotaBannerHost } from "@/components/seat-quota-banner";
 import { StorageQuotaBannerHost } from "@/components/storage-quota-banner";
@@ -26,6 +27,7 @@ import { isAppBlocked } from "@/lib/app-status-store";
 export default function RootLayout() {
   // สลับ BU จาก tab อื่น → ล้าง cache ที่นี่ที่เดียว
   useBuSwitchSync();
+  useDocumentTitle();
   // ตัว poll สถานะแอปตัวเดียวของทั้งแอป — ต้องอยู่ก่อน early return (rules of hooks)
   const appStatus = useAppStatus();
   // หน้าที่ไม่อยู่ในโมดูลไหน (profile, notifications) ไม่มีเมนูซ้าย — ไม่วาด sidebar

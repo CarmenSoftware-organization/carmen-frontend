@@ -45,18 +45,50 @@ function AlertDialogOverlay({
 function AlertDialogContent({
   className,
   size = "default",
+  onOpenAutoFocus,
+  onCloseAutoFocus,
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Content> & {
   size?: "default" | "sm";
 }) {
+  /**
+   * Radix โฟกัสให้เฉพาะปุ่ม Cancel — dialog ที่มีปุ่มเดียวจึงเปิดโดยโฟกัสค้างอยู่หลังฉาก
+   * screen reader ไม่อ่าน dialog และ Enter กดปุ่มเดิมซ้ำ → ไม่มี Cancel ให้โฟกัส Action แทน
+   * แล้วคืนโฟกัสเองตอนปิด: dialog พวกนี้เปิดจาก state ไม่มี Trigger ให้ Radix คืน จึงตกไปที่ body
+   */
+  const restoreRef = React.useRef<HTMLElement | null>(null);
+  const handleOpenAutoFocus = (event: Event) => {
+    onOpenAutoFocus?.(event);
+    if (event.defaultPrevented) return;
+    const content = event.currentTarget as HTMLElement;
+    if (content.querySelector('[data-slot="alert-dialog-cancel"]')) return;
+    event.preventDefault();
+    restoreRef.current = document.activeElement as HTMLElement | null;
+    const action = content.querySelector<HTMLElement>(
+      '[data-slot="alert-dialog-action"]',
+    );
+    (action ?? content).focus({ preventScroll: true });
+  };
+
+  const handleCloseAutoFocus = (event: Event) => {
+    onCloseAutoFocus?.(event);
+    const previous = restoreRef.current;
+    restoreRef.current = null;
+    if (event.defaultPrevented || !previous?.isConnected) return;
+    event.preventDefault();
+    previous.focus({ preventScroll: true });
+  };
+
   return (
     <AlertDialogPortal>
       <AlertDialogOverlay />
       <AlertDialogPrimitive.Content
         data-slot="alert-dialog-content"
         data-size={size}
+        onOpenAutoFocus={handleOpenAutoFocus}
+        onCloseAutoFocus={handleCloseAutoFocus}
         className={cn(
-          "bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 group/alert-dialog-content fixed top-[50%] left-[50%] z-50 grid w-full grid-cols-[minmax(0,1fr)] max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border p-6 shadow-lg duration-200 data-[size=sm]:max-w-xs data-[size=default]:sm:max-w-lg",
+          "bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 group/alert-dialog-content fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] grid-cols-[minmax(0,1fr)] gap-4 rounded-lg border p-6 shadow-lg duration-200 data-[size=sm]:max-w-xs data-[size=default]:sm:max-w-lg",
           className,
         )}
         {...props}

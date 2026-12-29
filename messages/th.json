@@ -2948,6 +2948,8 @@
     "transferNoItems": "ไม่มีรายการ",
     "all": "ทั้งหมด",
     "skipToContent": "ข้ามไปที่เนื้อหา",
+    "commandPalette": "ค้นหาและไปยังหน้า",
+    "commandPaletteDesc": "ค้นหาหน้า เอกสาร หรือคำสั่ง",
     "submit": "ส่งเพื่ออนุมัติ",
     "submitting": "กำลังส่ง...",
     "issue": "เบิก",
