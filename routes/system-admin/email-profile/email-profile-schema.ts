@@ -7,36 +7,87 @@ import {
   type EmailProfileAuthType,
 } from "@/types/email-profile";
 
-export const emailProfileSchema = z
-  .object({
-    name: z.string().min(1),
-    enabled: z.boolean(),
-    smtp_auth_type: z.enum(["password", "oauth2_delegated", "oauth2_app"]),
-    smtp_host: z.string().min(1),
-    smtp_port: z.coerce.number().int().min(1).max(65535),
-    smtp_secure: z.boolean(),
-    smtp_username: z.string().min(1),
-    smtp_password: z.string(),
-    oauth_tenant_id: z.string(),
-    oauth_client_id: z.string(),
-    oauth_client_secret: z.string(),
-    from_email: z.string().email(),
-    from_name: z.string(),
-  })
-  .superRefine((v, ctx) => {
-    const required = (path: keyof typeof v) =>
-      ctx.addIssue({ code: "custom", path: [path], message: "Required" });
-    if (v.smtp_auth_type === "password" && !v.smtp_password)
-      required("smtp_password");
-    if (v.smtp_auth_type !== "password" && !v.oauth_client_id.trim())
-      required("oauth_client_id");
-    if (v.smtp_auth_type === "oauth2_app") {
-      if (!v.oauth_tenant_id.trim()) required("oauth_tenant_id");
-      if (!v.oauth_client_secret) required("oauth_client_secret");
-    }
-  });
+type Translate = (
+  key: string,
+  values?: Record<string, string | number>,
+) => string;
 
-export type EmailProfileFormValues = z.infer<typeof emailProfileSchema>;
+/** ช่องที่มีข้อความผิดพลาดของตัวเอง — ป้ายมาจากฟอร์ม เพราะบางช่องชื่อเปลี่ยนตามวิธียืนยันตัวตน */
+export type EmailProfileFieldLabels = Readonly<
+  Record<
+    | "name"
+    | "smtp_host"
+    | "smtp_port"
+    | "smtp_username"
+    | "smtp_password"
+    | "oauth_tenant_id"
+    | "oauth_client_id"
+    | "oauth_client_secret"
+    | "from_email",
+    string
+  >
+>;
+
+/**
+ * schema ของฟอร์มโปรไฟล์ — สร้างจากคำแปล ไม่งั้นช่องที่ว่างขึ้นข้อความดิบของ zod
+ * ("Too small: expected string to have >=1 characters")
+ *
+ * @param tv - ตัวแปล namespace `validation`
+ * @param labels - ป้ายของแต่ละช่องตามที่แสดงบนฟอร์ม
+ */
+export const createEmailProfileSchema = (
+  tv: Translate,
+  labels: EmailProfileFieldLabels,
+) => {
+  const requiredMessage = (path: keyof EmailProfileFieldLabels) =>
+    tv("required", { field: labels[path] });
+  const portMessage = tv("invalidFormat", { field: labels.smtp_port });
+  const portMin = tv("minNumber", { field: labels.smtp_port, min: 1 });
+  const portMax = tv("maxNumber", { field: labels.smtp_port, max: 65535 });
+  return z
+    .object({
+      name: z.string().min(1, requiredMessage("name")),
+      enabled: z.boolean(),
+      smtp_auth_type: z.enum(["password", "oauth2_delegated", "oauth2_app"]),
+      smtp_host: z.string().min(1, requiredMessage("smtp_host")),
+      smtp_port: z.coerce
+        .number(portMessage)
+        .int(portMessage)
+        .min(1, portMin)
+        .max(65535, portMax),
+      smtp_secure: z.boolean(),
+      smtp_username: z.string().min(1, requiredMessage("smtp_username")),
+      smtp_password: z.string(),
+      oauth_tenant_id: z.string(),
+      oauth_client_id: z.string(),
+      oauth_client_secret: z.string(),
+      from_email: z
+        .string()
+        .min(1, requiredMessage("from_email"))
+        .email(tv("invalidEmail")),
+      from_name: z.string(),
+    })
+    .superRefine((v, ctx) => {
+      const required = (path: keyof EmailProfileFieldLabels) =>
+        ctx.addIssue({
+          code: "custom",
+          path: [path],
+          message: requiredMessage(path),
+        });
+      if (v.smtp_auth_type === "password" && !v.smtp_password)
+        required("smtp_password");
+      if (v.smtp_auth_type !== "password" && !v.oauth_client_id.trim())
+        required("oauth_client_id");
+      if (v.smtp_auth_type === "oauth2_app") {
+        if (!v.oauth_tenant_id.trim()) required("oauth_tenant_id");
+        if (!v.oauth_client_secret) required("oauth_client_secret");
+      }
+    });
+};
+
+export type EmailProfileFormValues = z.infer<
+  ReturnType<typeof createEmailProfileSchema>
+>;
 
 export const EMPTY_EMAIL_PROFILE_FORM: EmailProfileFormValues = {
   name: "",

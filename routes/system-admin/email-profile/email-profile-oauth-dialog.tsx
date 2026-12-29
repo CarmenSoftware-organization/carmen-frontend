@@ -121,6 +121,18 @@ export function EmailProfileOAuthDialog({
     }
   };
 
+  // region เดียวที่อยู่ตลอดอายุ dialog — region ที่โผล่มาพร้อมข้อความ screen reader มักไม่อ่าน
+  // (ผิดพลาดใช้ role="alert" ของมันเอง)
+  const announcement = {
+    starting: t("starting"),
+    waiting: copied ? t("copied") : t("waiting"),
+    connected:
+      phase.kind === "connected"
+        ? t("connected", { account: phase.account })
+        : "",
+    failed: "",
+  }[phase.kind];
+
   return (
     <Dialog open onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
@@ -130,6 +142,10 @@ export function EmailProfileOAuthDialog({
             {t("desc", { mailbox: profile.smtp.username })}
           </DialogDescription>
         </DialogHeader>
+
+        <p role="status" className="sr-only">
+          {announcement}
+        </p>
 
         {phase.kind === "starting" && (
           <div className="flex items-center gap-2 py-6 text-xs">
@@ -173,10 +189,7 @@ export function EmailProfileOAuthDialog({
                 {t("openMicrosoft")}
               </a>
             </Button>
-            <p
-              className="text-muted-foreground flex items-center justify-center gap-2 text-xs"
-              aria-live="polite"
-            >
+            <p className="text-muted-foreground flex items-center justify-center gap-2 text-xs">
               <Loader2 className="size-3 animate-spin" aria-hidden="true" />
               {t("waiting")}
             </p>
@@ -184,7 +197,7 @@ export function EmailProfileOAuthDialog({
         )}
 
         {phase.kind === "connected" && (
-          <p className="text-success-ink py-6 text-xs" role="status">
+          <p className="text-success-ink py-6 text-xs">
             {t("connected", { account: phase.account })}
           </p>
         )}

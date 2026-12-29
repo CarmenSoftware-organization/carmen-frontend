@@ -102,7 +102,8 @@ function click(el: HTMLElement): string[] {
 // แถวถูกเรนเดอร์สองชุด (รายการ + ตาราง) และปุ่มลบของโปรไฟล์ค่าเริ่มต้นถูกปิดตาย — หยิบตัวแรกที่กดได้
 const first = (name: string) =>
   screen
-    .getAllByRole("button", { name })
+    // ชื่อปุ่มในแถวต่อท้ายด้วยชื่อโปรไฟล์ ("edit: …")
+    .getAllByRole("button", { name: new RegExp(`^${name}(:|$)`) })
     .find((b) => !(b as HTMLButtonElement).disabled)!;
 const anyDialog = () =>
   ["profile-dialog", "test-dialog", "oauth-dialog", "delete-dialog"].some(

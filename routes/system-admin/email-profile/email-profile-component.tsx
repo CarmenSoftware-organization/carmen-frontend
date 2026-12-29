@@ -171,6 +171,8 @@ export default function EmailProfileComponent() {
     // ลบตัวที่เป็นค่าเริ่มต้นไม่ได้ถ้ายังมีตัวอื่น — ต้องตั้งตัวใหม่ก่อน
     const deleteDisabled = isDefault && profiles.length > 1;
     const isRowTesting = isTesting && testingId === profile.id;
+    // ชื่อปุ่มบอกโปรไฟล์ด้วย — ไม่งั้น screen reader ได้ยิน "Edit" ซ้ำทุกแถว
+    const labelFor = (action: string) => `${action}: ${profile.name}`;
     return {
       profile,
       name: (
@@ -211,6 +213,7 @@ export default function EmailProfileComponent() {
               size="xs"
               onClick={guarded(() => handleSetDefault(profile))}
               disabled={isSaving}
+              aria-label={labelFor(t("setDefault"))}
               {...gate.fade("update")}
             >
               <Star className="size-3" aria-hidden="true" />
@@ -222,6 +225,9 @@ export default function EmailProfileComponent() {
               variant="ghost"
               size="xs"
               onClick={guarded(() => setConnectTarget(profile))}
+              aria-label={labelFor(
+                isOAuthConnected(profile) ? t("reconnect") : t("connect"),
+              )}
               {...gate.fade("update")}
             >
               <Link2 className="size-3" aria-hidden="true" />
@@ -233,7 +239,8 @@ export default function EmailProfileComponent() {
             size="icon-xs"
             onClick={guarded(() => handleTest(profile))}
             disabled={isTesting}
-            aria-label={t("testSend")}
+            aria-label={labelFor(t("testSend"))}
+            aria-busy={isRowTesting || undefined}
             {...gate.fade("update")}
           >
             {isRowTesting ? (
@@ -246,7 +253,7 @@ export default function EmailProfileComponent() {
             variant="ghost"
             size="icon-xs"
             onClick={guarded(() => openEdit(profile))}
-            aria-label={tc("edit")}
+            aria-label={labelFor(tc("edit"))}
             {...gate.fade("update")}
           >
             <Pencil className="size-3.5" aria-hidden="true" />
@@ -254,16 +261,17 @@ export default function EmailProfileComponent() {
           {deleteDisabled ? (
             <Tooltip>
               <TooltipTrigger asChild>
-                <span className="inline-flex" tabIndex={0}>
-                  <Button
-                    variant="ghost"
-                    size="icon-xs"
-                    disabled
-                    aria-label={tc("delete")}
-                  >
-                    <Trash2 className="size-3.5" aria-hidden="true" />
-                  </Button>
-                </span>
+                {/* aria-disabled แทน disabled — โฟกัสได้เอง tooltip ที่บอกเหตุผลจึงขึ้นตอนใช้คีย์บอร์ด */}
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  onClick={guarded(() => {})}
+                  aria-disabled="true"
+                  aria-label={labelFor(tc("delete"))}
+                  className="opacity-50"
+                >
+                  <Trash2 className="size-3.5" aria-hidden="true" />
+                </Button>
               </TooltipTrigger>
               <TooltipContent>{t("cannotDeleteDefaultTooltip")}</TooltipContent>
             </Tooltip>
@@ -272,7 +280,7 @@ export default function EmailProfileComponent() {
               variant="ghost"
               size="icon-xs"
               onClick={guarded(() => setDeleteTarget(profile))}
-              aria-label={tc("delete")}
+              aria-label={labelFor(tc("delete"))}
               {...gate.fade("update")}
             >
               <Trash2 className="size-3.5" aria-hidden="true" />
@@ -301,7 +309,8 @@ export default function EmailProfileComponent() {
       {isError && <ErrorState message={t("loadError")} />}
 
       {!isError && isLoading && (
-        <div className="space-y-2">
+        <div role="status" aria-busy="true" className="space-y-2">
+          <span className="sr-only">{tc("loading")}</span>
           <Skeleton className="h-10 w-full" />
           <Skeleton className="h-10 w-full" />
           <Skeleton className="h-10 w-full" />
@@ -317,7 +326,10 @@ export default function EmailProfileComponent() {
         <div className="@container">
           {/* กล่องแคบ (มือถือ): ซ้อนเป็นรายการ — ตาราง 4 คอลัมน์กว้างขั้นต่ำ ~610px ต้องเลื่อน
               แนวนอนในกรอบ และปุ่มของแถวหลุดไปนอกจอ */}
-          <ul className="bg-card divide-y rounded-xl border @xl:hidden">
+          <ul
+            aria-label={t("title")}
+            className="bg-card divide-y rounded-xl border @xl:hidden"
+          >
             {rows.map(({ profile, name, status, actions }) => (
               <li key={profile.id} className="space-y-1.5 p-3 text-xs">
                 {name}
@@ -333,21 +345,30 @@ export default function EmailProfileComponent() {
           </ul>
 
           <div className="hidden overflow-x-auto rounded-lg border @xl:block">
-            <table className="w-full text-xs">
+            <table aria-label={t("title")} className="w-full text-xs">
               {/* สามคอลัมน์แรกกว้างเท่าเนื้อหา (`w-px` + nowrap) คอลัมน์ปุ่มรับที่เหลือ — เดิมทั้ง
                   สี่คอลัมน์แบ่งที่เท่ากัน บนจอกว้างชื่อ อีเมล และสถานะจึงห่างกันเป็นคืบ */}
               <thead className="bg-muted border-b">
                 <tr>
-                  <th className="h-9 w-px px-3 pr-10 text-left font-medium whitespace-nowrap">
+                  <th
+                    scope="col"
+                    className="h-9 w-px px-3 pr-10 text-left font-medium whitespace-nowrap"
+                  >
                     {t("table.name")}
                   </th>
-                  <th className="h-9 w-px px-3 pr-10 text-left font-medium whitespace-nowrap">
+                  <th
+                    scope="col"
+                    className="h-9 w-px px-3 pr-10 text-left font-medium whitespace-nowrap"
+                  >
                     {t("table.from")}
                   </th>
-                  <th className="h-9 w-px px-3 pr-10 text-left font-medium whitespace-nowrap">
+                  <th
+                    scope="col"
+                    className="h-9 w-px px-3 pr-10 text-left font-medium whitespace-nowrap"
+                  >
                     {t("table.status")}
                   </th>
-                  <th className="h-9 px-3 text-right font-medium">
+                  <th scope="col" className="h-9 px-3 text-right font-medium">
                     {tc("rowActions")}
                   </th>
                 </tr>
@@ -355,9 +376,12 @@ export default function EmailProfileComponent() {
               <tbody>
                 {rows.map(({ profile, name, status, actions }) => (
                   <tr key={profile.id} className="border-b last:border-0">
-                    <td className="px-3 py-2 pr-10 whitespace-nowrap">
+                    <th
+                      scope="row"
+                      className="px-3 py-2 pr-10 text-left font-normal whitespace-nowrap"
+                    >
                       {name}
-                    </td>
+                    </th>
                     <td className="text-muted-foreground px-3 py-2 pr-10 whitespace-nowrap">
                       {profile.from_email}
                     </td>
