@@ -25,6 +25,7 @@ import { PrItemSummary } from "./pr-item-summary";
 import { PrLastReceivingInfo } from "./pr-last-receiving-info";
 import { PrDiscountInput, PrTaxInput } from "./pr-money-fields";
 import { useIsBaseCurrency } from "@/hooks/use-is-base-currency";
+import { BaseAmountLine } from "../shared/base-amount-line";
 
 type ItemField = FieldArrayWithId<PrFormValues, "items", "id">;
 
@@ -375,6 +376,13 @@ export function PrItemExpand({
                   PR_ITEM_PRICELIST_COMPARE_TYPE.MANUAL_INPUT,
                 );
               }}
+            />
+          )}
+          {!hidePrice && (
+            <BaseAmountLine
+              amount={price}
+              rate={exchangeRate}
+              currencyId={watchLineCurrencyId}
             />
           )}
         </Field>
