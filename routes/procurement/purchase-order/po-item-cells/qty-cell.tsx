@@ -165,7 +165,11 @@ export const FocQtyCell = function FocQtyCell({
   const formatQty = useQuantityFormatter(decimals);
   const name = `items.${index}.foc_qty` as const;
 
-  const receivedSubtext = showReceived && (
+  const focReceived =
+    useWatch({ control, name: `items.${index}.foc_received_qty` }) ?? 0;
+  // ไม่ได้สั่งของแถมก็ไม่มีอะไรให้รอรับ — ยกเว้นผู้ขายแถมมาเองและรับเข้าแล้ว
+  const hasFoc = Number(qty) > 0 || Number(focReceived) > 0;
+  const receivedSubtext = showReceived && hasFoc && (
     <ReceivedQtySub
       control={control}
       index={index}
