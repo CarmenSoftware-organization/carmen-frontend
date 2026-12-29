@@ -22,3 +22,22 @@ export function workflowListPath(workflowType: string | undefined): string {
   );
   return docType ? `${WORKFLOW_PATH}/${docType}` : WORKFLOW_PATH;
 }
+
+/**
+ * หน้ารายละเอียดของ workflow — ชนิดเอกสารอยู่ใน URL (`/workflow/purchase-request/<id>`) เมนูซ้ายกับ
+ * breadcrumb จับคู่จาก pathname จึงยังชี้ชนิดที่เปิดอยู่ ไม่เด้งไปที่ "Workflows" ·
+ * path แบบเก่าที่ไม่มีชนิด (`/workflow/<id>`) ยังเปิดได้ `WfEditContent` พามาที่นี่เอง
+ */
+export function workflowDetailPath(
+  workflowType: string | undefined,
+  id: string,
+): string {
+  return `${workflowListPath(workflowType)}/${id}`;
+}
+
+/**
+ * prefix สิทธิ์ของทุกหน้า workflow — ห้ามให้ `FormToolbar` เดาจาก pathname: leaf ของแต่ละชนิดมีแค่
+ * สิทธิ์ `view` (`system_admin.workflow.purchase_request.view`) ต่อเป็น `.update`/`.delete` แล้วไม่มี
+ * ใน catalog ปุ่ม Save/Delete จะไม่ถูกตรวจสิทธิ์เลย
+ */
+export const WORKFLOW_PERMISSION_PREFIX = "system_admin.workflow";

@@ -144,7 +144,7 @@ export default function WfLandingCard({
                 <li key={workflow.id} className="min-w-0">
                   <div className="flex items-baseline gap-2">
                     <Link
-                      to={`${WORKFLOW_PATH}/${workflow.id}`}
+                      to={`${WORKFLOW_PATH}/${docType}/${workflow.id}`}
                       className="focus-visible:ring-ring relative z-10 min-w-0 rounded-sm text-xs font-medium break-words underline-offset-2 outline-none hover:underline focus-visible:ring-2"
                     >
                       {workflow.name}

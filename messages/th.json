@@ -5020,7 +5020,6 @@
       "jvScopeTier4": "ระดับ 4 — รับทั้งหมด: รับใบที่ไม่มี workflow อื่นรองรับ",
       "jvScopeTierHint": "workflow ที่เจาะจงกว่าจะถูกใช้ก่อน workflow ที่กว้างกว่า",
       "typePurchaseOrder": "ใบสั่งซื้อ",
-      "editWorkflow": "แก้ไขลำดับขั้น",
       "listStepCount": "{count} ขั้น",
       "listProductCount": "{count, plural, =0 {ยังไม่ผูกสินค้า} other {สินค้า # รายการ}}",
       "listRuleCount": "กฎ {count} ข้อ",

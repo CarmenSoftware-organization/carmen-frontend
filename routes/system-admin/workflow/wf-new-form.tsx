@@ -3,7 +3,11 @@ import { useForm, useWatch, Controller, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useNavigate } from "react-router";
 import { useListReturn } from "@/hooks/use-list-return";
-import { workflowListPath } from "./wf-list-path";
+import {
+  WORKFLOW_PERMISSION_PREFIX,
+  workflowDetailPath,
+  workflowListPath,
+} from "./wf-list-path";
 import { useTranslations } from "use-intl";
 import { FormPageShell } from "@/components/share/form-page-shell";
 import { FormToolbar } from "@/components/share/form-toolbar";
@@ -192,10 +196,11 @@ export default function WorkflowNewForm({
         toast.success(tt("createSuccess", { entity: t("entity") }));
         const data = res as unknown as { data?: { id?: string } };
         const id = data?.data?.id ?? payload.id;
-        navigate(`/system-admin/workflow/${id}`, {
-          replace: true,
-          ...returnState,
-        });
+        // backend ไม่ตอบ id กลับมา = เปิดใบไม่ได้ ไปหน้ารายการของชนิดนั้นแทน
+        const to = id
+          ? workflowDetailPath(values.workflow_type, id)
+          : workflowListPath(values.workflow_type);
+        navigate(to, { replace: true, ...returnState });
       },
     });
   };
@@ -205,6 +210,7 @@ export default function WorkflowNewForm({
       width="wide"
       header={
         <FormToolbar
+          permissionPrefix={WORKFLOW_PERMISSION_PREFIX}
           entity={t("entity")}
           mode="add"
           formId="new-workflow-form"

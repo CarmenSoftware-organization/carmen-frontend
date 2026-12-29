@@ -94,7 +94,10 @@ export default function WorkflowComponent({ docType }: WorkflowComponentProps) {
   });
   const listActions = {
     onEdit: (workflow: WorkflowDto) =>
-      navigate(`/system-admin/workflow/${workflow.id}`, listReturnState()),
+      navigate(
+        `/system-admin/workflow/${docType}/${workflow.id}`,
+        listReturnState(),
+      ),
     onDelete: setDeleteTarget,
     onToggleActive: toggleActive,
     onDuplicate: (workflow: WorkflowDto) => duplicate(workflow),
@@ -113,7 +116,7 @@ export default function WorkflowComponent({ docType }: WorkflowComponentProps) {
           onAdd={() => {
             if (!gate.pass("create")) return;
             navigate(
-              `/system-admin/workflow/new?type=${docType}`,
+              `/system-admin/workflow/${docType}/new`,
               listReturnState(),
             );
           }}
@@ -143,7 +146,10 @@ export default function WorkflowComponent({ docType }: WorkflowComponentProps) {
                 item={wf}
                 rowNo={rowNumber(useInfiniteScroll ? undefined : params, i)}
                 onEdit={(w) =>
-                  navigate(`/system-admin/workflow/${w.id}`, listReturnState())
+                  navigate(
+                    `/system-admin/workflow/${docType}/${w.id}`,
+                    listReturnState(),
+                  )
                 }
                 onToggleActive={toggleActive}
                 onDuplicate={duplicate}
