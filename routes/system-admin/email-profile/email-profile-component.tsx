@@ -279,6 +279,7 @@ export default function EmailProfileComponent() {
             onClick={guarded(() => handleTest(profile))}
             disabled={isTesting}
             aria-label={labelFor(t("testSend"))}
+            title={t("testSend")}
             aria-busy={isRowTesting || undefined}
             {...gate.fade("update")}
           >

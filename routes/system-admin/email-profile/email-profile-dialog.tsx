@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Switch } from "@/components/ui/switch";
 import { Field, FieldLabel, FieldError } from "@/components/ui/field";
 import { scrollToFirstInvalidField } from "@/lib/form-helpers";
 import {
@@ -40,6 +40,10 @@ import { useServerFieldErrors } from "@/hooks/use-server-field-errors";
 
 const OAUTH_GUIDE_URL =
   "https://github.com/CarmenSoftware-organization/carmen-frontend/blob/main/docs/email-profile-microsoft-oauth2.md";
+
+/** พอร์ตมาตรฐานของการเข้ารหัสแต่ละแบบ — จับคู่ผิดคือสาเหตุที่ส่งไม่ออกบ่อยที่สุด */
+const STARTTLS_PORT = 587;
+const TLS_PORT = 465;
 
 /** โปรไฟล์เดิมเป็น Microsoft 365 และมี client secret เก็บไว้แล้วหรือไม่ */
 function hasStoredSecret(profile?: EmailProfile | null): boolean {
@@ -189,6 +193,22 @@ export function EmailProfileDialog({
   const enabled = form.watch("enabled");
   const smtpHost = form.watch("smtp_host");
   const secure = form.watch("smtp_secure");
+  // ช่องพอร์ตคืนค่าเป็นสตริงระหว่างพิมพ์
+  const port = Number(form.watch("smtp_port"));
+  const portMismatch = port === (secure ? STARTTLS_PORT : TLS_PORT);
+  const fromName = form.watch("from_name").trim();
+  const fromEmail = form.watch("from_email").trim();
+
+  const changeEncryption = (nextSecure: boolean) => {
+    form.setValue("smtp_secure", nextSecure, { shouldDirty: true });
+    // เปลี่ยนพอร์ตตามเฉพาะเมื่อเป็นพอร์ตมาตรฐานของอีกแบบ — พอร์ตที่ผู้ใช้ตั้งเองไม่แตะ
+    if (port === (nextSecure ? STARTTLS_PORT : TLS_PORT)) {
+      form.setValue("smtp_port", nextSecure ? TLS_PORT : STARTTLS_PORT, {
+        shouldDirty: true,
+        shouldValidate: form.formState.isSubmitted,
+      });
+    }
+  };
 
   const authType = form.watch("smtp_auth_type");
   const isOAuth = authType !== "password";
@@ -208,9 +228,14 @@ export function EmailProfileDialog({
       form.setValue("oauth_client_secret", "", { shouldDirty: true });
       setChangingSecret(true);
     }
-    // เติม preset เฉพาะช่องที่ยังว่าง — ไม่เขียนทับค่าที่ผู้ใช้กรอกไว้
+    // เติม preset เฉพาะช่องที่ยังว่าง หรือยังเป็น preset ของ Microsoft อีกแบบ (สลับส่วนตัว ↔
+    // องค์กร) — ไม่เขียนทับค่าที่ผู้ใช้กรอกเอง
     const preset = MICROSOFT_PRESETS[next];
-    if (!form.getValues("smtp_host").trim()) {
+    const host = form.getValues("smtp_host").trim();
+    if (
+      !host ||
+      Object.values(MICROSOFT_PRESETS).some((p) => p.host === host)
+    ) {
       form.setValue("smtp_host", preset.host, { shouldDirty: true });
       form.setValue("smtp_port", preset.port, { shouldDirty: true });
       form.setValue("smtp_secure", false, { shouldDirty: true });
@@ -279,21 +304,42 @@ export function EmailProfileDialog({
           className="flex min-h-0 flex-1 flex-col"
         >
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto border-y px-5 py-4">
-            <Field data-invalid={!!form.formState.errors.name}>
-              <FieldLabel htmlFor="ep-name" required>
-                {t("dialog.profileName")}
-              </FieldLabel>
-              <Input
-                id="ep-name"
-                {...form.register("name")}
-                {...fieldAria("name", "ep-name")}
-                placeholder={t("dialog.namePlaceholder")}
-                disabled={isSaving}
-              />
-              <FieldError id="ep-name-error">
-                {form.formState.errors.name?.message}
-              </FieldError>
-            </Field>
+            <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+              <Field data-invalid={!!form.formState.errors.name}>
+                <FieldLabel htmlFor="ep-name" required>
+                  {t("dialog.profileName")}
+                </FieldLabel>
+                <Input
+                  id="ep-name"
+                  {...form.register("name")}
+                  {...fieldAria("name", "ep-name")}
+                  placeholder={t("dialog.namePlaceholder")}
+                  disabled={isSaving}
+                />
+                <FieldError id="ep-name-error">
+                  {form.formState.errors.name?.message}
+                </FieldError>
+              </Field>
+              <Field className="sm:w-32">
+                <FieldLabel htmlFor="ep-enabled">
+                  {t("table.status")}
+                </FieldLabel>
+                {/* กว้างคงที่ — สลับสถานะแล้วช่องชื่อไม่ขยับ */}
+                <div className="flex min-h-8 items-center gap-2">
+                  <Switch
+                    id="ep-enabled"
+                    checked={enabled}
+                    onCheckedChange={(v) =>
+                      form.setValue("enabled", v, { shouldDirty: true })
+                    }
+                    disabled={isSaving}
+                  />
+                  <span className="text-xs" aria-hidden="true">
+                    {enabled ? t("statusEnabled") : t("statusDisabled")}
+                  </span>
+                </div>
+              </Field>
+            </div>
 
             <section aria-labelledby="ep-sender-section" className="space-y-3">
               <SectionLabel id="ep-sender-section">
@@ -334,6 +380,14 @@ export function EmailProfileDialog({
                   </FieldError>
                 </Field>
               </div>
+              {fromEmail && (
+                <p className="text-muted-foreground text-xs break-words">
+                  {t("dialog.senderPreview")}{" "}
+                  <span className="text-foreground font-medium">
+                    {fromName ? `${fromName} <${fromEmail}>` : fromEmail}
+                  </span>
+                </p>
+              )}
             </section>
 
             <section aria-labelledby="ep-smtp-section" className="space-y-3">
@@ -387,8 +441,11 @@ export function EmailProfileDialog({
                   </p>
                 )}
               </Field>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <Field data-invalid={!!form.formState.errors.smtp_host}>
+              <div className="grid grid-cols-[6rem_minmax(0,1fr)] gap-3 sm:grid-cols-[minmax(0,1fr)_6rem_10rem]">
+                <Field
+                  data-invalid={!!form.formState.errors.smtp_host}
+                  className="col-span-2 sm:col-span-1"
+                >
                   <FieldLabel htmlFor="ep-host" required>
                     {t("dialog.host")}
                   </FieldLabel>
@@ -421,6 +478,43 @@ export function EmailProfileDialog({
                   </FieldError>
                 </Field>
 
+                <Field>
+                  <FieldLabel htmlFor="ep-encryption">
+                    {t("dialog.encryption")}
+                  </FieldLabel>
+                  <Select
+                    value={secure ? "tls" : "starttls"}
+                    onValueChange={(v) => changeEncryption(v === "tls")}
+                    disabled={isSaving}
+                  >
+                    <SelectTrigger
+                      id="ep-encryption"
+                      aria-describedby={
+                        portMismatch ? "ep-encryption-mismatch" : undefined
+                      }
+                      className="w-full"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="starttls">STARTTLS</SelectItem>
+                      <SelectItem value="tls">SSL/TLS</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </Field>
+              </div>
+              {portMismatch && (
+                <p
+                  id="ep-encryption-mismatch"
+                  className="text-warning-ink text-xs"
+                >
+                  {t("dialog.encryptionMismatch", {
+                    port: String(port),
+                    expected: secure ? "STARTTLS" : "SSL/TLS",
+                  })}
+                </p>
+              )}
+              <div className="grid gap-3 sm:grid-cols-2">
                 <Field data-invalid={!!form.formState.errors.smtp_username}>
                   <FieldLabel htmlFor="ep-username" required>
                     {isOAuth ? t("dialog.mailbox") : tfl("username")}
@@ -606,48 +700,7 @@ export function EmailProfileDialog({
                   </>
                 )}
               </div>
-
-              <Field>
-                <div className="flex items-center gap-2">
-                  <Checkbox
-                    id="ep-secure"
-                    aria-describedby="ep-secure-hint"
-                    checked={secure}
-                    onCheckedChange={(v) =>
-                      form.setValue("smtp_secure", v === true, {
-                        shouldDirty: true,
-                      })
-                    }
-                    disabled={isSaving}
-                  />
-                  <FieldLabel htmlFor="ep-secure" className="font-normal">
-                    {t("dialog.secure")}
-                  </FieldLabel>
-                </div>
-                <p
-                  id="ep-secure-hint"
-                  className="text-muted-foreground text-micro"
-                >
-                  {t("dialog.secureHint")}
-                </p>
-              </Field>
             </section>
-
-            <Field>
-              <div className="flex items-center gap-2">
-                <Checkbox
-                  id="ep-enabled"
-                  checked={enabled}
-                  onCheckedChange={(v) =>
-                    form.setValue("enabled", v === true, { shouldDirty: true })
-                  }
-                  disabled={isSaving}
-                />
-                <FieldLabel htmlFor="ep-enabled" className="font-normal">
-                  {t("dialog.enabled")}
-                </FieldLabel>
-              </div>
-            </Field>
           </div>
 
           <DialogFooter className="shrink-0 gap-2 px-5 py-3">

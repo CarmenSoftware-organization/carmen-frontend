@@ -5643,17 +5643,14 @@
       "deleteConfirm": "Delete \"{name}\"? This cannot be undone.",
       "dialog": {
         "namePlaceholder": "e.g. Purchasing",
-        "enabled": "Enabled",
         "smtpSection": "SMTP server",
         "host": "Host",
         "port": "Port",
-        "secure": "Implicit TLS",
         "password": "Password",
         "senderSection": "Sender",
         "fromEmail": "From email",
         "fromName": "From name",
         "profileName": "Profile name",
-        "secureHint": "Turn on for implicit TLS (usually port 465) — port 587 normally uses STARTTLS, so leave it off.",
         "passwordIsSet": "A password is set",
         "changePassword": "Change password",
         "keepPassword": "Keep the stored password",
@@ -5672,7 +5669,10 @@
         "mailbox": "Mailbox (email address)",
         "oauthConnected": "Connected as {account}",
         "oauthNotConnected": "Not connected — use Connect in the profile list",
-        "oauthConnectAfterSave": "Save this profile, then connect the Microsoft account from the list"
+        "oauthConnectAfterSave": "Save this profile, then connect the Microsoft account from the list",
+        "encryption": "Encryption",
+        "encryptionMismatch": "Port {port} normally uses {expected}. If the test email fails, change one of them.",
+        "senderPreview": "Recipients see"
       },
       "test": {
         "title": "Send test email",
