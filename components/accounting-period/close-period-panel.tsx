@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useId, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { CheckCircle2 } from "lucide-react";
 import { useTranslations } from "use-intl";
@@ -12,6 +12,7 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from "@/components/ui/empty";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ErrorState } from "@/components/ui/error-state";
 import { WarningDialog } from "@/components/ui/warning-dialog";
 import { useGlPeriods } from "@/hooks/use-accounting-master";
@@ -57,6 +58,7 @@ export function ClosePeriodPanel({
   const { run, pendingId } = usePeriodAction();
   const [confirm, setConfirm] = useState<PendingConfirm | null>(null);
   const [warning, setWarning] = useState("");
+  const blockedId = useId();
 
   const perms = PERMISSIONS.accounting.config[ledger];
   const canClose = can(perms.close);
@@ -82,7 +84,6 @@ export function ClosePeriodPanel({
   const submit = async () => {
     if (!confirm) return;
     const { period, action } = confirm;
-    setConfirm(null);
     try {
       await run(period.id, ledger, action);
       toast.success(
@@ -92,6 +93,9 @@ export function ClosePeriodPanel({
       );
     } catch (err) {
       setWarning(getUserErrorMessage(err, tErr));
+    } finally {
+      // ปิดหลังข้อมูลใหม่มาแล้ว — ตอนคืนโฟกัสจะรู้ว่าปุ่มเดิมยังกดได้ไหม
+      setConfirm(null);
     }
   };
 
@@ -143,60 +147,76 @@ export function ClosePeriodPanel({
         />
       )}
 
-      <CompactSection title={t("nextTitle")} first>
-        {periodQuery.isLoading ? (
-          <div className="bg-muted h-10 w-48 animate-pulse rounded-md" />
-        ) : next ? (
-          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-            <div className="min-w-0">
-              <div className="text-lg font-semibold tracking-tight">
-                {t("periodLabel", {
-                  period: next.period_number,
-                  year: next.fiscal_year,
-                })}
+      {/* ที่รับโฟกัสเมื่อปุ่มที่เปิดกล่องยืนยันหายไปหรือกดไม่ได้แล้ว */}
+      <div
+        role="group"
+        aria-label={t("nextTitle")}
+        tabIndex={-1}
+        data-focus-fallback
+        className="outline-none"
+      >
+        <CompactSection title={t("nextTitle")} first>
+          {periodQuery.isLoading ? (
+            <div className="bg-muted h-10 w-48 animate-pulse rounded-md" />
+          ) : next ? (
+            <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+              <div className="min-w-0">
+                <div className="text-lg font-semibold tracking-tight">
+                  {t("periodLabel", {
+                    period: next.period_number,
+                    year: next.fiscal_year,
+                  })}
+                </div>
+                <div className="text-muted-foreground font-mono text-xs">
+                  {formatDate(next.start_date, dateFormat)} -{" "}
+                  {formatDate(next.end_date, dateFormat)}
+                </div>
               </div>
-              <div className="text-muted-foreground font-mono text-xs">
-                {formatDate(next.start_date, dateFormat)} -{" "}
-                {formatDate(next.end_date, dateFormat)}
-              </div>
+              {canClose && (
+                <div className="flex min-w-0 flex-col items-start gap-1 @md:items-end">
+                  <Button
+                    aria-describedby={
+                      blockers.length > 0 ? blockedId : undefined
+                    }
+                    disabled={blockers.length > 0 || pendingId === next.id}
+                    onClick={() =>
+                      setConfirm({ period: next, action: "close" })
+                    }
+                  >
+                    <CheckCircle2 />
+                    {t("close")}
+                  </Button>
+                  {blockers.length > 0 && (
+                    <p id={blockedId} className="text-warning-ink text-xs">
+                      {t("waitingFor", {
+                        modules: blockers
+                          .map((m) => LEDGER_LABEL[m])
+                          .join(" / "),
+                        period: next.period_number,
+                      })}
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
-            {canClose && (
-              <div className="flex min-w-0 flex-col items-start gap-1 @md:items-end">
-                <Button
-                  disabled={blockers.length > 0 || pendingId === next.id}
-                  onClick={() => setConfirm({ period: next, action: "close" })}
-                >
-                  <CheckCircle2 />
-                  {t("close")}
-                </Button>
-                {blockers.length > 0 && (
-                  <p className="text-warning-ink text-xs">
-                    {t("waitingFor", {
-                      modules: blockers.map((m) => LEDGER_LABEL[m]).join(" / "),
-                      period: next.period_number,
-                    })}
-                  </p>
-                )}
-              </div>
-            )}
-          </div>
-        ) : ready ? (
-          <p className="text-muted-foreground text-sm">
-            {t("allClosed")}
-            {canGenerateYear && (
-              <>
-                {" "}
-                <Link
-                  to="/system-admin/period"
-                  className="text-primary font-semibold underline-offset-2 hover:underline"
-                >
-                  {t("createNextYear")}
-                </Link>
-              </>
-            )}
-          </p>
-        ) : null}
-      </CompactSection>
+          ) : ready ? (
+            <p className="text-muted-foreground text-sm">
+              {t("allClosed")}
+              {canGenerateYear && (
+                <>
+                  {" "}
+                  <Link
+                    to="/system-admin/period"
+                    className="text-primary font-semibold underline-offset-2 hover:underline"
+                  >
+                    {t("createNextYear")}
+                  </Link>
+                </>
+              )}
+            </p>
+          ) : null}
+        </CompactSection>
+      </div>
 
       <CompactSection
         title={t("historyTitle")}
@@ -222,8 +242,12 @@ export function ClosePeriodPanel({
         )}
       </CompactSection>
 
-      <WarningDialog
+      {/* ต้องยกเลิกได้ — ห้ามใช้ WarningDialog ซึ่งมีปุ่มเดียวและ Esc ไม่ปิด */}
+      <ConfirmDialog
         open={!!confirm}
+        onOpenChange={(open) => {
+          if (!open) setConfirm(null);
+        }}
         title={
           confirm
             ? t(
@@ -243,7 +267,8 @@ export function ClosePeriodPanel({
               )
             : ""
         }
-        confirmLabel={confirm?.action === "close" ? t("close") : t("reopen")}
+        confirmText={confirm?.action === "reopen" ? t("reopen") : t("close")}
+        isPending={pendingId !== null}
         onConfirm={() => void submit()}
       />
       <WarningDialog
