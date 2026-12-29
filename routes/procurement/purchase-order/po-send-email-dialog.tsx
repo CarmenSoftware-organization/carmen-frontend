@@ -490,6 +490,9 @@ export function PoSendEmailDialog({
                 </FieldLabel>
                 <RichTextEditor
                   id="pse-body"
+                  ariaLabel={t("body")}
+                  ariaRequired
+                  ariaDescribedBy={bodyError ? "pse-body-error" : undefined}
                   value={body}
                   onChange={(html) => {
                     isBodyDirtyRef.current = true;
@@ -501,7 +504,11 @@ export function PoSendEmailDialog({
                   ariaInvalid={bodyError}
                   disabled={sendEmail.isPending}
                 />
-                {bodyError && <FieldError>{t("bodyRequired")}</FieldError>}
+                {bodyError && (
+                  <FieldError id="pse-body-error">
+                    {t("bodyRequired")}
+                  </FieldError>
+                )}
               </Field>
 
               <Field orientation="horizontal">
