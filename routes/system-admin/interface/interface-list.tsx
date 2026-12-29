@@ -162,8 +162,16 @@ function connectionState({
   return configured ? "off" : "unset";
 }
 
+/** รวม id ให้ `aria-labelledby` / `aria-describedby` — ไม่มีสักตัว = ไม่ใส่ attribute */
+function idRefs(
+  ...ids: readonly (string | false | null | undefined)[]
+): string | undefined {
+  return ids.filter(Boolean).join(" ") || undefined;
+}
+
 export default function InterfaceList() {
   const t = useTranslations("systemAdmin.interface");
+  const tc = useTranslations("common");
   const { dateTimeFormat } = useProfile();
   const { entitlementOf, canReadConfig } = useInterfaceEntitlement();
   const { can } = useCan();
@@ -189,7 +197,12 @@ export default function InterfaceList() {
       )}
 
       {!isError && isLoading && (
-        <div className="@container divide-y rounded-lg border">
+        <div
+          role="status"
+          aria-busy="true"
+          className="@container divide-y rounded-lg border"
+        >
+          <span className="sr-only">{tc("loading")}</span>
           {[0, 1].map((i) => (
             <div key={i} className={ROW_GRID}>
               <Skeleton className="size-2 rounded-full" />
@@ -268,9 +281,23 @@ export default function InterfaceList() {
                       ? null
                       : (detail ??
                         (brand.noConnection ? null : t("notConfigured")));
+                    // ชื่อลิงก์ = brand + สถานะ รายละเอียดที่เหลือเป็นคำอธิบาย — ปล่อยให้คิดจากเนื้อหา
+                    // ทั้งแถวแล้ว screen reader อ่าน URL กับเวลาแก้ไขติดกันเป็นชื่อลิงก์ยาว ๆ
+                    // · อ้างช่องของจอกว้างได้แม้ตอนจอแคบซ่อนอยู่ (aria-describedby อ่านของที่ซ่อนได้)
+                    const rowId = `${headingId}-${brand.key}`;
+                    const isExpired = entitlement === "expired";
                     return (
                       <li key={brand.key}>
                         <Link
+                          aria-labelledby={idRefs(
+                            `${rowId}-name`,
+                            isExpired && `${rowId}-expired`,
+                            statusLabel && `${rowId}-status`,
+                          )}
+                          aria-describedby={idRefs(
+                            detailText && `${rowId}-detail`,
+                            updated && `${rowId}-updated`,
+                          )}
                           to={`/system-admin/interface/${category.key}/${brand.key}`}
                           className={cn(
                             ROW_GRID,
@@ -280,17 +307,25 @@ export default function InterfaceList() {
                           <StatusDot state={state} />
                           <span className="flex min-w-0 flex-col">
                             <span className="flex min-w-0 items-center gap-2">
-                              <span className="truncate text-xs font-medium">
+                              <span
+                                id={`${rowId}-name`}
+                                className="truncate text-xs font-medium"
+                              >
                                 {t(`${category.key}.brand.${brand.key}`)}
                               </span>
-                              {entitlement === "expired" && (
-                                <Badge variant="warning-light" size="xs">
+                              {isExpired && (
+                                <Badge
+                                  id={`${rowId}-expired`}
+                                  variant="warning-light"
+                                  size="xs"
+                                >
                                   {t("expiredBadge")}
                                 </Badge>
                               )}
                             </span>
                             {statusLabel && (
                               <span
+                                id={`${rowId}-status`}
                                 className={cn(
                                   "text-xs",
                                   state === "on"
@@ -313,6 +348,7 @@ export default function InterfaceList() {
                             )}
                           </span>
                           <span
+                            id={`${rowId}-detail`}
                             className={cn(
                               "hidden min-w-0 truncate text-xs @xl:block",
                               detail
@@ -324,7 +360,10 @@ export default function InterfaceList() {
                             <span className="sr-only">{detailLabel}: </span>
                             {detailText ?? "—"}
                           </span>
-                          <span className="hidden min-w-0 @xl:block">
+                          <span
+                            id={`${rowId}-updated`}
+                            className="hidden min-w-0 @xl:block"
+                          >
                             <span className="sr-only">{t("updated")}: </span>
                             <AuditCell
                               entry={updated}
