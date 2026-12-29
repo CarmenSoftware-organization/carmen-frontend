@@ -1,12 +1,13 @@
 import { z } from "zod";
 import type { RoleDetail } from "@/types/role";
 
-export const roleSchema = z.object({
-  application_role_name: z.string().min(1, "Name is required"),
-  permissions: z.array(z.string()),
-});
+export const createRoleSchema = (nameRequired: string) =>
+  z.object({
+    application_role_name: z.string().min(1, nameRequired),
+    permissions: z.array(z.string()),
+  });
 
-export type RoleFormValues = z.infer<typeof roleSchema>;
+export type RoleFormValues = z.infer<ReturnType<typeof createRoleSchema>>;
 
 export const EMPTY_FORM: RoleFormValues = {
   application_role_name: "",

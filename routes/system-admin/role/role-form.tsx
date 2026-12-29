@@ -3,7 +3,7 @@ import { useWatch, Controller, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslations } from "use-intl";
 import { Input } from "@/components/ui/input";
-import { Field, FieldError } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { DeleteDialog } from "@/components/ui/delete-dialog";
 import { DiscardDialog } from "@/components/ui/discard-dialog";
 import { useEntityForm } from "@/hooks/use-entity-form";
@@ -23,7 +23,7 @@ import { RoleHero } from "./role-form-hero";
 import { PermissionPicker } from "./permission-picker";
 import { useRolePrint } from "./use-role-print";
 import {
-  roleSchema,
+  createRoleSchema,
   getDefaultValues,
   grantedPermissionIds,
   type RoleFormValues,
@@ -40,6 +40,7 @@ export function RoleForm({ role }: RoleFormProps) {
   const t = useTranslations("systemAdmin.role");
   const tt = useTranslations("toast");
   const tfl = useTranslations("field");
+  const tv = useTranslations("validation");
   const createRole = useCreateRole();
   const updateRole = useUpdateRole();
   const deleteRole = useDeleteRole();
@@ -54,7 +55,9 @@ export function RoleForm({ role }: RoleFormProps) {
   const f = useEntityForm<RoleFormValues>({
     entity: role,
     serverFieldErrors: { ROLE_NAME_ALREADY_EXISTS: "application_role_name" },
-    resolver: zodResolver(roleSchema) as Resolver<RoleFormValues>,
+    resolver: zodResolver(
+      createRoleSchema(tv("required", { field: t("name") })),
+    ) as Resolver<RoleFormValues>,
     defaultValues,
     listPath: LIST_PATH,
     isPending,
@@ -153,22 +156,26 @@ export function RoleForm({ role }: RoleFormProps) {
                 <SettingField label={t("name")} value={watchedName} />
               ) : (
                 <Field data-invalid={!!errors.application_role_name}>
-                  <label
-                    htmlFor="role-name"
-                    className="text-foreground text-xs font-semibold"
-                  >
+                  <FieldLabel htmlFor="role-name" required>
                     {t("name")}
-                  </label>
+                  </FieldLabel>
                   <Input
                     id="role-name"
                     placeholder={t("namePlaceholder")}
                     className="h-9"
                     disabled={isDisabled}
                     maxLength={100}
+                    aria-required="true"
+                    aria-invalid={!!errors.application_role_name}
+                    aria-describedby={
+                      errors.application_role_name
+                        ? "role-name-error"
+                        : undefined
+                    }
                     {...form.register("application_role_name")}
                   />
                   {errors.application_role_name?.message && (
-                    <FieldError>
+                    <FieldError id="role-name-error">
                       {errors.application_role_name.message}
                     </FieldError>
                   )}
