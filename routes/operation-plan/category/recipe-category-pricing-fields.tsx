@@ -9,6 +9,7 @@ import {
   MARKER_CLASS,
   SEGMENT_COLOR,
 } from "./recipe-category-price-breakdown";
+import { useFormErrors } from "@/hooks/use-form-errors";
 
 interface RecipeCategoryPricingFieldsProps {
   readonly form: UseFormReturn<RecipeCategoryFormValues>;
@@ -131,8 +132,9 @@ function PercentField({
   /** มีค่า = โหมดอ่าน: แสดงค่าแบบคงที่ ไม่ผูก register */
   readonly readValue?: number;
 }) {
-  const error = form.formState.errors[name as keyof RecipeCategoryFormValues]
-    ?.message as string | undefined;
+  const errors = useFormErrors(form.control);
+  const error = errors[name as keyof RecipeCategoryFormValues]?.message as
+    string | undefined;
   const isRead = readValue !== undefined;
   const unset = isRead && readValue <= 0;
 

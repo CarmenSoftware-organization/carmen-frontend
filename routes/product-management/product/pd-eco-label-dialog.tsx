@@ -27,6 +27,7 @@ import {
 } from "./use-product-eco-label";
 import type { TranslationFn } from "@/lib/i18n-schema";
 import type { ProductEcoLabel } from "@/types/product-eco-label";
+import { useFormErrors } from "@/hooks/use-form-errors";
 
 function createProductEcoLabelSchema(tv: TranslationFn, tf: TranslationFn) {
   return z
@@ -96,6 +97,7 @@ export function ProductEcoLabelDialog({
     ) as Resolver<ProductEcoLabelFormValues>,
     defaultValues: EMPTY_FORM,
   });
+  const errors = useFormErrors(form.control);
 
   useEffect(() => {
     if (open) {
@@ -187,7 +189,7 @@ export function ProductEcoLabelDialog({
                       disabled={isPending}
                       placeholder={t("selectEcoLabel")}
                       className="h-8 w-full text-xs"
-                      error={form.formState.errors.master_eco_label_id?.message}
+                      error={errors.master_eco_label_id?.message}
                       modal
                     />
                   )}
@@ -203,7 +205,7 @@ export function ProductEcoLabelDialog({
                   placeholder={t("certificateNoPlaceholder")}
                   className="h-8"
                   disabled
-                  error={form.formState.errors.certificate_no?.message}
+                  error={errors.certificate_no?.message}
                   maxLength={50}
                   {...form.register("certificate_no")}
                 />
@@ -222,7 +224,7 @@ export function ProductEcoLabelDialog({
                         disabled={isPending}
                         placeholder={tc("selectDate")}
                         className="h-8 w-full text-xs"
-                        error={form.formState.errors.issued_date?.message}
+                        error={errors.issued_date?.message}
                       />
                     )}
                   />
@@ -239,7 +241,7 @@ export function ProductEcoLabelDialog({
                         disabled={isPending}
                         placeholder={tc("selectDate")}
                         className="h-8 w-full text-xs"
-                        error={form.formState.errors.expiry_date?.message}
+                        error={errors.expiry_date?.message}
                       />
                     )}
                   />

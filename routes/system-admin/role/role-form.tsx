@@ -28,6 +28,7 @@ import {
   grantedPermissionIds,
   type RoleFormValues,
 } from "./role-form-schema";
+import { useFormErrors } from "@/hooks/use-form-errors";
 
 interface RoleFormProps {
   readonly role?: RoleDetail;
@@ -59,6 +60,7 @@ export function RoleForm({ role }: RoleFormProps) {
     isPending,
   });
   const { form, isAdd, isEdit, isDisabled } = f;
+  const errors = useFormErrors(form.control);
   const { printRole } = useRolePrint();
 
   /* Live watches — subscribe only to specific fields */
@@ -150,9 +152,7 @@ export function RoleForm({ role }: RoleFormProps) {
               {f.mode === "view" ? (
                 <SettingField label={t("name")} value={watchedName} />
               ) : (
-                <Field
-                  data-invalid={!!form.formState.errors.application_role_name}
-                >
+                <Field data-invalid={!!errors.application_role_name}>
                   <label
                     htmlFor="role-name"
                     className="text-foreground text-xs font-semibold"
@@ -167,9 +167,9 @@ export function RoleForm({ role }: RoleFormProps) {
                     maxLength={100}
                     {...form.register("application_role_name")}
                   />
-                  {form.formState.errors.application_role_name?.message && (
+                  {errors.application_role_name?.message && (
                     <FieldError>
-                      {form.formState.errors.application_role_name.message}
+                      {errors.application_role_name.message}
                     </FieldError>
                   )}
                 </Field>

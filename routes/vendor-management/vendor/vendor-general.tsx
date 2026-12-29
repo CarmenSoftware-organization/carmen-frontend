@@ -15,6 +15,7 @@ import { FieldGrid } from "@/components/share/compact-section";
 import { useChartOfAccountById } from "@/hooks/use-chart-of-account";
 import type { VendorFormValues } from "./vendor-form-schema";
 import { VendorRatingInput, VendorRatingStars } from "./vendor-rating";
+import { useFormErrors } from "@/hooks/use-form-errors";
 
 interface VendorGeneralProps {
   readonly form: ReturnType<typeof useForm<VendorFormValues>>;
@@ -22,6 +23,7 @@ interface VendorGeneralProps {
 }
 
 export function VendorGeneral({ form, isDisabled }: VendorGeneralProps) {
+  const errors = useFormErrors(form.control);
   const t = useTranslations("vendorManagement.vendor");
   const tfl = useTranslations("field");
   const isView = isDisabled && !form.formState.isSubmitting;
@@ -62,7 +64,7 @@ export function VendorGeneral({ form, isDisabled }: VendorGeneralProps) {
               id="vendor-name"
               placeholder={t("namePlaceholder")}
               disabled={isDisabled}
-              error={form.formState.errors.name?.message}
+              error={errors.name?.message}
               maxLength={100}
               {...form.register("name")}
             />
@@ -84,7 +86,7 @@ export function VendorGeneral({ form, isDisabled }: VendorGeneralProps) {
               id="vendor-code"
               placeholder={t("codePlaceholder")}
               disabled={isDisabled}
-              error={form.formState.errors.code?.message}
+              error={errors.code?.message}
               maxLength={10}
               {...form.register("code")}
             />
@@ -152,7 +154,7 @@ export function VendorGeneral({ form, isDisabled }: VendorGeneralProps) {
             id="vendor-tax-no"
             placeholder={t("taxNoPlaceholder")}
             disabled={isDisabled}
-            error={form.formState.errors.tax_no?.message}
+            error={errors.tax_no?.message}
             maxLength={20}
             autoComplete="off"
             className="tabular-nums"
@@ -172,7 +174,7 @@ export function VendorGeneral({ form, isDisabled }: VendorGeneralProps) {
             id="vendor-branch-no"
             placeholder={t("branchNoPlaceholder")}
             disabled={isDisabled}
-            error={form.formState.errors.branch_no?.message}
+            error={errors.branch_no?.message}
             maxLength={10}
             autoComplete="off"
             className="tabular-nums"
