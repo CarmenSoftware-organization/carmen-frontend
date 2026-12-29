@@ -77,9 +77,14 @@ function AlertDialogContent({
     const previous = restoreRef.current;
     restoreRef.current = null;
     if (event.defaultPrevented || !previous) return;
-    const target = previous.isConnected
-      ? previous
-      : document.querySelector<HTMLElement>("[data-focus-fallback]");
+    // ปุ่มที่เปิดยังอยู่แต่ถูก disable (เช่นปิดงวดแล้วงวดถัดไปต้องรอโมดูลอื่น) รับโฟกัสไม่ได้
+    // หรือโฟกัสหลุดไปที่ body ก่อนเปิด (dialog นี้เปิดต่อจากอีกใบที่ปุ่มถูก disable ระหว่างรอ)
+    const target =
+      previous !== document.body &&
+      previous.isConnected &&
+      !previous.matches(":disabled")
+        ? previous
+        : document.querySelector<HTMLElement>("[data-focus-fallback]");
     if (!target) return;
     event.preventDefault();
     target.focus({ preventScroll: true });

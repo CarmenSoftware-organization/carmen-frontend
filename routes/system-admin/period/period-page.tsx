@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Plus } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -57,9 +57,12 @@ export default function PeriodPage() {
     new Date().getFullYear(),
   );
   const [generatingYear, setGeneratingYear] = useState(false);
-  const [newYearInput, setNewYearInput] = useState<number>(
-    new Date().getFullYear() + 1,
+  // เก็บเป็นข้อความ — แปลงเป็นเลขตอนพิมพ์จะลบช่องให้ว่างแล้วพิมพ์ใหม่ไม่ได้
+  const [newYearInput, setNewYearInput] = useState(
+    String(new Date().getFullYear() + 1),
   );
+  const generateButtonRef = useRef<HTMLButtonElement>(null);
+  const [isGenerating, setIsGenerating] = useState(false);
   const [warning, setWarning] = useState("");
 
   const years = useMemo(() => {
@@ -69,24 +72,29 @@ export default function PeriodPage() {
   }, [periodQuery.data]);
 
   const generate = async () => {
+    if (isGenerating) return;
+    const fiscalYear = Number(newYearInput);
+    setIsGenerating(true);
     try {
       if (!buCode) throw new Error("Select a business unit first");
       const res = await httpClient.post(
         `${API_ENDPOINTS.GL_PERIODS(buCode)}/years`,
-        { fiscal_year: newYearInput },
+        { fiscal_year: fiscalYear },
       );
       if (!res.ok)
         throw await ApiError.from(res, "Unable to generate fiscal year");
       await queryClient.invalidateQueries({
         queryKey: ["accounting-master", "gl-periods", buCode],
       });
-      setSelectedYear(newYearInput);
-      toast.success(`13 periods generated for FY ${newYearInput}`);
+      setSelectedYear(fiscalYear);
+      toast.success(`13 periods generated for FY ${fiscalYear}`);
       setGeneratingYear(false);
     } catch (err) {
       setWarning(
         err instanceof Error ? err.message : "Unable to generate fiscal year",
       );
+    } finally {
+      setIsGenerating(false);
     }
   };
 
@@ -96,8 +104,15 @@ export default function PeriodPage() {
       description={t("desc")}
       toolbar={
         isEmpty || active !== "gl" ? undefined : (
-          <div className="flex items-center gap-2">
-            <span className="text-muted-foreground text-xs font-medium">
+          <div
+            role="group"
+            aria-labelledby="period-fiscal-year"
+            className="flex items-center gap-2"
+          >
+            <span
+              id="period-fiscal-year"
+              className="text-muted-foreground text-xs font-medium"
+            >
               {t("fiscalYear")}
             </span>
             <div className="flex gap-1">
@@ -105,6 +120,7 @@ export default function PeriodPage() {
                 <Button
                   key={y}
                   size="sm"
+                  aria-pressed={selectedYear === y}
                   variant={selectedYear === y ? "default" : "outline"}
                   className="h-8 font-mono text-xs"
                   onClick={() => setSelectedYear(y)}
@@ -121,6 +137,7 @@ export default function PeriodPage() {
           inventory.actions
         ) : (
           <Button
+            ref={generateButtonRef}
             size="sm"
             {...glGate.fade("create")}
             onClick={() => {
@@ -163,7 +180,14 @@ export default function PeriodPage() {
       )}
 
       <Dialog open={generatingYear} onOpenChange={setGeneratingYear}>
-        <DialogContent className="@container max-h-[90dvh] overflow-y-auto sm:max-w-md">
+        <DialogContent
+          className="@container max-h-[90dvh] overflow-y-auto sm:max-w-md"
+          // เปิดจาก state ไม่มี Trigger — Radix คืนโฟกัสเองไม่ได้
+          onCloseAutoFocus={(e) => {
+            e.preventDefault();
+            generateButtonRef.current?.focus();
+          }}
+        >
           <DialogHeader>
             <DialogTitle>Generate Fiscal Year Periods</DialogTitle>
             <DialogDescription>
@@ -171,29 +195,41 @@ export default function PeriodPage() {
               period for the specified year.
             </DialogDescription>
           </DialogHeader>
-          <div className="py-2">
-            <Field>
-              <FieldLabel htmlFor="fiscal-year-input" required>
-                Fiscal Year (e.g. 2027)
-              </FieldLabel>
-              <FieldInput
-                id="fiscal-year-input"
-                type="number"
-                value={newYearInput}
-                onChange={(e) =>
-                  setNewYearInput(
-                    Number(e.target.value) || new Date().getFullYear() + 1,
-                  )
-                }
-              />
-            </Field>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setGeneratingYear(false)}>
-              Cancel
-            </Button>
-            <Button onClick={() => void generate()}>Generate</Button>
-          </DialogFooter>
+          {/* form = กด Enter ในช่องปีแล้วสร้างได้ */}
+          <form
+            className="contents"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void generate();
+            }}
+          >
+            <div className="py-2">
+              <Field>
+                <FieldLabel htmlFor="fiscal-year-input" required>
+                  Fiscal Year (e.g. 2027)
+                </FieldLabel>
+                <FieldInput
+                  id="fiscal-year-input"
+                  type="number"
+                  required
+                  value={newYearInput}
+                  onChange={(e) => setNewYearInput(e.target.value)}
+                />
+              </Field>
+            </div>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setGeneratingYear(false)}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={isGenerating}>
+                Generate
+              </Button>
+            </DialogFooter>
+          </form>
         </DialogContent>
       </Dialog>
 

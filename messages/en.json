@@ -161,6 +161,7 @@
     "colClosedAt": "Closed at",
     "statusClosed": "Closed",
     "statusLocked": "Locked",
+    "statusOpen": "Open",
     "reopenGlFirst": "Re-open GL for this period first",
     "loadError": "Unable to load periods",
     "actionBlocked": "Action blocked",

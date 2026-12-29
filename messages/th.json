@@ -161,6 +161,7 @@
     "colClosedAt": "ปิดเมื่อ",
     "statusClosed": "ปิดแล้ว",
     "statusLocked": "ล็อกแล้ว",
+    "statusOpen": "เปิดอยู่",
     "reopenGlFirst": "เปิด GL งวดนี้ก่อน",
     "loadError": "โหลดงวดบัญชีไม่สำเร็จ",
     "actionBlocked": "ดำเนินการไม่ได้",

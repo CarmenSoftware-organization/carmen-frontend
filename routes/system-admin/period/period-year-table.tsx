@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { getCoreRowModel, useReactTable } from "@tanstack/react-table";
+import { Check } from "lucide-react";
 import { useTranslations } from "use-intl";
 import { ConfigMasterGrid } from "@/components/share/config-master-grid";
 import { indexColumn } from "@/components/ui/data-grid/columns";
@@ -40,6 +41,7 @@ interface PeriodYearTableProps {
 export function PeriodYearTable({ ledger, year }: PeriodYearTableProps) {
   "use no memo";
   const t = useTranslations("systemAdmin.accountingPeriod");
+  const tc = useTranslations("closePeriod");
   const periodQuery = useGlPeriods();
   const licensedModules = useLicensedPeriodModules();
 
@@ -121,17 +123,26 @@ export function PeriodYearTable({ ledger, year }: PeriodYearTableProps) {
                   return <span className="text-muted-foreground">—</span>;
                 return (
                   <div className="flex flex-wrap items-center gap-1">
-                    {licensedModules.map((mod) => (
-                      <StatusDotBadge
-                        key={mod}
-                        size="xs"
-                        tone={
-                          m[mod]?.status === "closed" ? "warning" : "success"
-                        }
-                      >
-                        {MODULE_BADGE[mod]}
-                      </StatusDotBadge>
-                    ))}
+                    {licensedModules.map((mod) => {
+                      const closed = m[mod]?.status === "closed";
+                      const status = tc(closed ? "statusClosed" : "statusOpen");
+                      return (
+                        <span
+                          key={mod}
+                          title={`${MODULE_BADGE[mod]} — ${status}`}
+                        >
+                          <StatusDotBadge
+                            size="xs"
+                            tone={closed ? "warning" : "success"}
+                          >
+                            {MODULE_BADGE[mod]}
+                            {/* สีจุดอย่างเดียวแยกเปิด/ปิดไม่ได้สำหรับคนตาบอดสี */}
+                            {closed && <Check aria-hidden="true" />}
+                            <span className="sr-only">{status}</span>
+                          </StatusDotBadge>
+                        </span>
+                      );
+                    })}
                   </div>
                 );
               },
@@ -139,7 +150,7 @@ export function PeriodYearTable({ ledger, year }: PeriodYearTableProps) {
           ]
         : []),
     ],
-    [ledger, licensedModules, t],
+    [ledger, licensedModules, t, tc],
   );
 
   const { gridRef, gridWidth, ...responsive } = useMasterGridLayout(columns, {
@@ -172,7 +183,10 @@ export function PeriodYearTable({ ledger, year }: PeriodYearTableProps) {
   }
 
   return (
-    <div className="flex min-w-0 flex-col gap-3">
+    <section
+      aria-label={`${t("fiscalYear")} ${year}`}
+      className="flex min-w-0 flex-col gap-3"
+    >
       {periodQuery.isError && (
         <ErrorState
           error={periodQuery.error}
@@ -194,6 +208,6 @@ export function PeriodYearTable({ ledger, year }: PeriodYearTableProps) {
         titleColumn="period_number"
         isLoading={periodQuery.isLoading}
       />
-    </div>
+    </section>
   );
 }
