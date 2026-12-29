@@ -5643,17 +5643,14 @@
       "deleteConfirm": "ลบ \"{name}\"? การดำเนินการนี้ไม่สามารถย้อนกลับได้",
       "dialog": {
         "namePlaceholder": "เช่น ฝ่ายจัดซื้อ",
-        "enabled": "เปิดใช้งาน",
         "smtpSection": "เซิร์ฟเวอร์ SMTP",
         "host": "โฮสต์",
         "port": "พอร์ต",
-        "secure": "Implicit TLS",
         "password": "รหัสผ่าน",
         "senderSection": "ผู้ส่ง",
         "fromEmail": "อีเมลผู้ส่ง",
         "fromName": "ชื่อผู้ส่ง",
         "profileName": "ชื่อโปรไฟล์",
-        "secureHint": "เปิดเมื่อใช้ implicit TLS (มักเป็นพอร์ต 465) — พอร์ต 587 ปกติใช้ STARTTLS จึงปิดไว้",
         "passwordIsSet": "ตั้งรหัสผ่านไว้แล้ว",
         "changePassword": "เปลี่ยนรหัสผ่าน",
         "keepPassword": "ใช้รหัสผ่านเดิม",
@@ -5672,7 +5669,10 @@
         "mailbox": "Mailbox (อีเมล)",
         "oauthConnected": "เชื่อมต่อแล้วกับ {account}",
         "oauthNotConnected": "ยังไม่เชื่อมต่อ — กดเชื่อมต่อจากรายการโปรไฟล์",
-        "oauthConnectAfterSave": "บันทึกโปรไฟล์ก่อน แล้วเชื่อมต่อบัญชี Microsoft จากรายการ"
+        "oauthConnectAfterSave": "บันทึกโปรไฟล์ก่อน แล้วเชื่อมต่อบัญชี Microsoft จากรายการ",
+        "encryption": "การเข้ารหัส",
+        "encryptionMismatch": "พอร์ต {port} ปกติใช้คู่กับ {expected} ถ้าส่งทดสอบไม่ผ่าน ให้เปลี่ยนอย่างใดอย่างหนึ่ง",
+        "senderPreview": "ผู้รับจะเห็น"
       },
       "test": {
         "title": "ส่งอีเมลทดสอบ",

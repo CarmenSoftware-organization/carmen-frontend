@@ -95,7 +95,8 @@ export const EMPTY_EMAIL_PROFILE_FORM: EmailProfileFormValues = {
   smtp_auth_type: "password",
   smtp_host: "",
   smtp_port: 587,
-  smtp_secure: true,
+  // พอร์ต 587 คู่กับ STARTTLS — true ใช้กับพอร์ต 465
+  smtp_secure: false,
   smtp_username: "",
   smtp_password: "",
   oauth_tenant_id: "",
