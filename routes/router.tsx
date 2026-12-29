@@ -861,6 +861,18 @@ export const router = createBrowserRouter([
                 lazy: () =>
                   import("./system-admin/workflow/workflow-new.route"),
               },
+              // ชนิดเอกสารอยู่ใน path ให้เมนูซ้ายกับ breadcrumb ชี้ชนิดที่เปิดอยู่ · `workflow/:id`
+              // ข้างล่างคือลิงก์เก่า ตัวหน้าพาไป path ที่มีชนิดเอง
+              {
+                path: "workflow/:docType/new",
+                lazy: () =>
+                  import("./system-admin/workflow/workflow-new.route"),
+              },
+              {
+                path: "workflow/:docType/:id",
+                lazy: () =>
+                  import("./system-admin/workflow/workflow-edit.route"),
+              },
               {
                 path: "workflow/:id",
                 lazy: () =>

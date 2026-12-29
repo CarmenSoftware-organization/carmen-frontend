@@ -125,7 +125,7 @@ const PAGES = [
     resource: "system_admin.workflow",
     label: "newWorkflow",
     page: <WorkflowComponent docType="purchase-request" />,
-    target: ["/system-admin/workflow/new?type=purchase-request", undefined],
+    target: ["/system-admin/workflow/purchase-request/new", undefined],
   },
 ] as const;
 

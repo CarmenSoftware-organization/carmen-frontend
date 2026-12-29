@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 import { useTranslations } from "use-intl";
 import type { Stage, User } from "@/types/workflows";
-import { getWorkflowCaps, getWorkflowTypeLabels } from "@/constant/workflow";
+import { getWorkflowCaps } from "@/constant/workflow";
 import { WORKFLOW_TYPE } from "@/types/workflows";
 import { cn } from "@/lib/utils";
 import type { WorkflowCreateModel } from "./wf-form-schema";
@@ -124,17 +124,10 @@ export default function WfInsights({
       .map((i) => i.stageIndex),
   );
 
-  const typeLabels = getWorkflowTypeLabels(t);
   // เฉพาะค่าที่ไม่มีที่ไหนในหน้าบอกอยู่แล้ว — เวลารวม จำนวนผู้อนุมัติ และจำนวนขั้นอยู่ที่หัวราง
-  // จำนวนกฎกับสินค้าอยู่บนแท็บ · ชนิดอยู่บนหัวหน้าตอนดู โผล่ที่นี่ตอนแก้ (หัวหน้าซ่อน badge ทั้งแถว)
-  // และแก้ไม่ได้เพราะล็อกหลังสร้าง (role ของทุก stage ผูกกับชนิด)
+  // จำนวนกฎกับสินค้าอยู่บนแท็บ ชนิดอยู่บนหัวหน้า · ลายเซ็นจาก PR ตอนแก้เป็นช่องติ๊กบนหัวหน้าแล้ว
   const facts: [string, string][] = [];
-  if (!readOnly)
-    facts.push([
-      t("workflowType"),
-      workflowType ? (typeLabels[workflowType] ?? workflowType) : "—",
-    ]);
-  if (workflowType === WORKFLOW_TYPE.PO)
+  if (readOnly && workflowType === WORKFLOW_TYPE.PO)
     facts.push([
       t("inheritSignatureFromPr"),
       inheritSignatureFromPr ? tc("yes") : tc("no"),

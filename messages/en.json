@@ -5020,7 +5020,6 @@
       "jvScopeTier4": "Level 4 — catch-all: receives vouchers no other workflow covers",
       "jvScopeTierHint": "A narrower workflow wins over a broader one.",
       "typePurchaseOrder": "Purchase Order",
-      "editWorkflow": "Edit Workflow",
       "listStepCount": "{count, plural, one {# step} other {# steps}}",
       "listProductCount": "{count, plural, =0 {No products} one {# product} other {# products}}",
       "listRuleCount": "{count, plural, one {# routing rule} other {# routing rules}}",

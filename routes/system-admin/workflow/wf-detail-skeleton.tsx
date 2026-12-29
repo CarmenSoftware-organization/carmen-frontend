@@ -1,5 +1,7 @@
+import { DOC_HEADER_CARD } from "@/components/loader/doc-page-skeleton";
 import { FormPageShell } from "@/components/share/form-page-shell";
 import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 
 const STAGE_ROWS = 5;
 const TABLE_ROWS = 5;
@@ -14,7 +16,12 @@ export function WfDetailSkeleton() {
     <FormPageShell
       width="wide"
       header={
-        <div className="flex items-center justify-between gap-2">
+        <div
+          className={cn(
+            DOC_HEADER_CARD,
+            "flex items-center justify-between gap-2",
+          )}
+        >
           <div className="flex items-center gap-2">
             <Skeleton className="size-5 rounded-md" />
             <Skeleton className="h-6 w-40" />
