@@ -4,6 +4,7 @@ import { Field, FieldLabel, FieldInput } from "@/components/ui/field";
 import { CompactSection, FieldGrid } from "@/components/share/compact-section";
 import { EqTextField } from "./eq-text-field";
 import type { EquipmentFormValues } from "./eq-form-schema";
+import { useFormErrors } from "@/hooks/use-form-errors";
 
 interface EqQuantitySectionProps {
   readonly form: UseFormReturn<EquipmentFormValues>;
@@ -93,8 +94,9 @@ function NumberField({
   readonly label: string;
   readonly isDisabled: boolean;
 }) {
-  const error = form.formState.errors[name as keyof EquipmentFormValues]
-    ?.message as string | undefined;
+  const errors = useFormErrors(form.control);
+  const error = errors[name as keyof EquipmentFormValues]?.message as
+    string | undefined;
   return (
     <Field>
       <FieldLabel htmlFor={id} className="w-full justify-end">

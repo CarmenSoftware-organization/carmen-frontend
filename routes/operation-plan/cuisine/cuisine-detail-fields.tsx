@@ -11,6 +11,7 @@ import { KeyValueInput } from "@/components/ui/key-value-input";
 import { CompactSection, FieldGrid } from "@/components/share/compact-section";
 import { SettingField } from "@/components/share/setting-field";
 import type { CuisineFormValues } from "./cuisine-form-schema";
+import { useFormErrors } from "@/hooks/use-form-errors";
 
 type TagFieldName = "popular_dishes" | "key_ingredients";
 
@@ -26,10 +27,11 @@ export function CuisineDetailFields({
   isDisabled,
   isView,
 }: CuisineDetailFieldsProps) {
+  const errors = useFormErrors(form.control);
   const t = useTranslations("operationPlan.cuisine");
   const tfl = useTranslations("field");
 
-  const infoErrors = form.formState.errors.info;
+  const infoErrors = errors.info;
   const infoError = Array.isArray(infoErrors)
     ? infoErrors.find((e) => e?.key?.message)?.key?.message
     : undefined;

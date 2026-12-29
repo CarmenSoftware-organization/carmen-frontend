@@ -15,6 +15,7 @@ import {
   TextField,
   ToggleField,
 } from "./interface-fields";
+import { useFormErrors } from "@/hooks/use-form-errors";
 
 export const accountingSchema = z.object({
   enabled: z.boolean(),
@@ -81,6 +82,7 @@ export function AccountingFields({
   readonly hidePosting?: boolean;
   readonly hideInvoiceValue?: boolean;
 }) {
+  const errors = useFormErrors(form.control);
   const t = useTranslations("systemAdmin.interface");
   const ta = useTranslations("systemAdmin.interface.accounting");
   const connection = !hideConnection && (
@@ -95,7 +97,7 @@ export function AccountingFields({
           label={t("endpoint")}
           field={form.register("endpoint")}
           viewValue={form.watch("endpoint")}
-          error={form.formState.errors.endpoint?.message}
+          error={errors.endpoint?.message}
           placeholder="https://gl.example.com"
         />
       </FieldGrid>
@@ -113,14 +115,14 @@ export function AccountingFields({
           label={ta("defaultAccountCode")}
           field={form.register("default_account_code")}
           viewValue={form.watch("default_account_code")}
-          error={form.formState.errors.default_account_code?.message}
+          error={errors.default_account_code?.message}
           placeholder="1000"
         />
         <TextField
           label={ta("defaultDepartmentCode")}
           field={form.register("default_department_code")}
           viewValue={form.watch("default_department_code")}
-          error={form.formState.errors.default_department_code?.message}
+          error={errors.default_department_code?.message}
           placeholder="D1"
         />
         {!hideInvoiceValue && (
@@ -128,7 +130,7 @@ export function AccountingFields({
             label={ta("defaultInvoiceValue")}
             field={form.register("default_invoice_value")}
             viewValue={form.watch("default_invoice_value")}
-            error={form.formState.errors.default_invoice_value?.message}
+            error={errors.default_invoice_value?.message}
             placeholder="0"
           />
         )}

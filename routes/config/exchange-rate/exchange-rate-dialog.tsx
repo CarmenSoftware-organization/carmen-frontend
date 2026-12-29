@@ -46,6 +46,7 @@ import {
 } from "./exchange-rate-form-schema";
 import { useProfile } from "@/hooks/use-profile";
 import type { ExchangeRateItem } from "@/types/exchange-rate";
+import { useFormErrors } from "@/hooks/use-form-errors";
 
 interface ExchangeRateDialogEditProps {
   readonly mode: "edit";
@@ -92,6 +93,7 @@ function EditForm({
     resolver: zodResolver(schema) as Resolver<ExchangeRateFormValues>,
     defaultValues: EMPTY_FORM,
   });
+  const errors = useFormErrors(form.control);
 
   useEffect(() => {
     if (item) {
@@ -186,7 +188,7 @@ function EditForm({
               step={0.0001}
               className="h-9 text-right text-base tabular-nums"
               disabled={isPending}
-              error={form.formState.errors.exchange_rate?.message}
+              error={errors.exchange_rate?.message}
               {...form.register("exchange_rate", { valueAsNumber: true })}
             />
           </Field>
@@ -283,6 +285,7 @@ function CreateForm({
     resolver: zodResolver(schema) as Resolver<ManualExchangeRateFormValues>,
     defaultValues: { ...EMPTY_MANUAL_FORM, at_date: new Date().toISOString() },
   });
+  const errors = useFormErrors(form.control);
 
   const onSubmit = (values: ManualExchangeRateFormValues) => {
     createRate.mutate(
@@ -319,7 +322,7 @@ function CreateForm({
                   onValueChange={field.onChange}
                   disabled={isPending}
                   excludeIds={excludeCurrencyIds}
-                  error={form.formState.errors.currency_id?.message}
+                  error={errors.currency_id?.message}
                 />
               )}
             />
@@ -338,7 +341,7 @@ function CreateForm({
                   placeholder={tfl("pickDate")}
                   className="h-8 w-full text-xs"
                   includeTime
-                  error={form.formState.errors.at_date?.message}
+                  error={errors.at_date?.message}
                 />
               )}
             />
@@ -355,7 +358,7 @@ function CreateForm({
               placeholder="1.0000"
               className="h-8 text-right tabular-nums"
               disabled={isPending}
-              error={form.formState.errors.exchange_rate?.message}
+              error={errors.exchange_rate?.message}
               {...form.register("exchange_rate", { valueAsNumber: true })}
             />
           </Field>

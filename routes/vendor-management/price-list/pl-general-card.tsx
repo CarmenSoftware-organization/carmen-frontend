@@ -18,6 +18,7 @@ import { SettingField } from "@/components/share/setting-field";
 import type { PriceList, PriceListStatus } from "@/types/price-list";
 import type { PriceListFormValues } from "./pl-form-schema";
 import { PlPeriodCell } from "./pl-period-cell";
+import { useFormErrors } from "@/hooks/use-form-errors";
 
 type PlStatus = PriceListStatus;
 
@@ -44,6 +45,7 @@ export function PLGeneralCard({
   t,
   ts,
 }: PLGeneralCardProps) {
+  const errors = useFormErrors(form.control);
   // อยู่ในการ์ดหัว (ribbon ของ FormToolbar) ทรงเดียวกับหัวเอกสาร PR — ไม่มีการ์ด General แยก
   // โหมดดู: ข้อความล้วน FieldGrid dense (2 คอลัมน์ตั้งแต่กล่องแคบสุด) · โหมดแก้: FieldGrid ปกติ
   if (isView)
@@ -71,7 +73,7 @@ export function PLGeneralCard({
               id="pl-name"
               placeholder={t("namePlaceholder")}
               disabled={isDisabled}
-              error={form.formState.errors.name?.message}
+              error={errors.name?.message}
               maxLength={100}
               {...form.register("name")}
             />
@@ -98,7 +100,7 @@ export function PLGeneralCard({
                 disabled={isDisabled}
                 className="w-full"
                 defaultLabel={priceList?.vendor?.name ?? undefined}
-                error={form.formState.errors.vendor_id?.message}
+                error={errors.vendor_id?.message}
               />
             )}
           />
@@ -123,7 +125,7 @@ export function PLGeneralCard({
                 onValueChange={field.onChange}
                 disabled={isDisabled}
                 fullWidth
-                error={form.formState.errors.currency_id?.message}
+                error={errors.currency_id?.message}
               />
             )}
           />
@@ -160,7 +162,7 @@ export function PLGeneralCard({
                   disabled={isDisabled}
                   className="w-full"
                   placeholder={tfl("pickDate")}
-                  error={form.formState.errors.effective_from_date?.message}
+                  error={errors.effective_from_date?.message}
                 />
               )}
             />
@@ -180,7 +182,7 @@ export function PLGeneralCard({
                   className="w-full"
                   placeholder={tfl("pickDate")}
                   fromDate={watchedFrom ? new Date(watchedFrom) : undefined}
-                  error={form.formState.errors.effective_to_date?.message}
+                  error={errors.effective_to_date?.message}
                 />
               )}
             />
@@ -220,7 +222,7 @@ export function PLGeneralCard({
                 onValueChange={field.onChange}
                 disabled={isDisabled}
                 placeholder={tfl("selectStatus")}
-                error={form.formState.errors.status?.message}
+                error={errors.status?.message}
               >
                 <SelectContent>
                   {PRICE_LIST_STATUS_OPTIONS.map((opt) => (

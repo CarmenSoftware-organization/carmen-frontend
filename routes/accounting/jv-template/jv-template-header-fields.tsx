@@ -27,6 +27,7 @@ import {
   type JvTemplateFormValues,
 } from "./jv-template-form-schema";
 import { jvTemplateTypeLabel, periodLabel } from "./jv-template-labels";
+import { useFormErrors } from "@/hooks/use-form-errors";
 
 type Form = UseFormReturn<JvTemplateFormValues>;
 
@@ -80,9 +81,9 @@ export function JvTemplateHeaderFields({
   readonly typeChoices: JvTemplateType[] | null;
   readonly onTypeChange: (type: JvTemplateType) => void;
 }) {
+  const errors = useFormErrors(form.control);
   const t = useTranslations("accounting.jvTemplate");
   const tfl = useTranslations("field");
-  const { errors } = form.formState;
   const v = useWatch({ control: form.control });
   const type = v.template_type ?? "";
 
@@ -242,12 +243,12 @@ function ScheduleSection({
   readonly isView: boolean;
   readonly isDisabled: boolean;
 }) {
+  const errors = useFormErrors(form.control);
   const t = useTranslations("accounting.jvTemplate");
   const tfl = useTranslations("field");
   const { dateFormat } = useProfile();
   const { options: prefixOptions, isLoading: prefixLoading } =
     useGlJvPrefixOptions();
-  const { errors } = form.formState;
   const v = useWatch({ control: form.control });
   const amount = (n: number | null | undefined) =>
     n == null ? "" : formatCurrency(n);

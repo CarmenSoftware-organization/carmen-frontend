@@ -9,6 +9,7 @@ import { getSpotCheckMethodLabel } from "@/constant/spot-check-method";
 import { CardLabel, GlassCard, PlainText } from "@/components/share/glass-card";
 import type { SpotCheckFormValues } from "./sc-form-schema";
 import { ScMethodPicker } from "./sc-method-picker";
+import { useFormErrors } from "@/hooks/use-form-errors";
 
 const LABEL_CLASS = cn(
   "text-muted-foreground text-micro-legal font-semibold tracking-[0.1em] uppercase",
@@ -33,6 +34,7 @@ export function ScGeneralFields({
   isView,
   hideLocation,
 }: ScGeneralFieldsProps) {
+  const errors = useFormErrors(form.control);
   const t = useTranslations("inventoryManagement.spotCheck");
   const tfl = useTranslations("field");
   const method = useWatch({ control: form.control, name: "method" });
@@ -45,7 +47,7 @@ export function ScGeneralFields({
       <CardLabel>{tfl("general")}</CardLabel>
 
       {/* Method radio cards */}
-      <Field data-invalid={!!form.formState.errors.method}>
+      <Field data-invalid={!!errors.method}>
         <FieldLabel className={LABEL_CLASS}>
           {tfl("method")}
           {!view && <span className="text-destructive">*</span>}
@@ -65,13 +67,13 @@ export function ScGeneralFields({
             )}
           />
         )}
-        <FieldError>{form.formState.errors.method?.message}</FieldError>
+        <FieldError>{errors.method?.message}</FieldError>
       </Field>
 
       {/* Location + items + min_value */}
       <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
         {!hideLocation && (
-          <Field data-invalid={!!form.formState.errors.location_id}>
+          <Field data-invalid={!!errors.location_id}>
             <FieldLabel htmlFor="sc-location" className={LABEL_CLASS}>
               {tfl("location")}
               {!view && <span className="text-destructive">*</span>}
@@ -92,14 +94,12 @@ export function ScGeneralFields({
                 )}
               />
             )}
-            <FieldError>
-              {form.formState.errors.location_id?.message}
-            </FieldError>
+            <FieldError>{errors.location_id?.message}</FieldError>
           </Field>
         )}
 
         {(method === "random" || method === "high_value") && (
-          <Field data-invalid={!!form.formState.errors.items}>
+          <Field data-invalid={!!errors.items}>
             <FieldLabel htmlFor="sc-items" className={LABEL_CLASS}>
               {tfl("items")}
               {!view && <span className="text-destructive">*</span>}
@@ -118,12 +118,12 @@ export function ScGeneralFields({
                 {...form.register("items", { valueAsNumber: true })}
               />
             )}
-            <FieldError>{form.formState.errors.items?.message}</FieldError>
+            <FieldError>{errors.items?.message}</FieldError>
           </Field>
         )}
 
         {method === "high_value" && (
-          <Field data-invalid={!!form.formState.errors.min_value}>
+          <Field data-invalid={!!errors.min_value}>
             <FieldLabel htmlFor="sc-min-value" className={LABEL_CLASS}>
               {tfl("minValue")}
               {!view && <span className="text-destructive">*</span>}
@@ -143,14 +143,14 @@ export function ScGeneralFields({
                 {...form.register("min_value", { valueAsNumber: true })}
               />
             )}
-            <FieldError>{form.formState.errors.min_value?.message}</FieldError>
+            <FieldError>{errors.min_value?.message}</FieldError>
           </Field>
         )}
       </div>
 
       {/* Description */}
       <div className="mt-3">
-        <Field data-invalid={!!form.formState.errors.description}>
+        <Field data-invalid={!!errors.description}>
           <FieldLabel htmlFor="sc-description" className={LABEL_CLASS}>
             {tfl("description")}
           </FieldLabel>
@@ -167,7 +167,7 @@ export function ScGeneralFields({
               {...form.register("description")}
             />
           )}
-          <FieldError>{form.formState.errors.description?.message}</FieldError>
+          <FieldError>{errors.description?.message}</FieldError>
         </Field>
       </div>
     </GlassCard>
