@@ -9,7 +9,10 @@ import {
 import type { PrFormValues } from "../pr-form-schema";
 import { useIsRowLocked } from "./helpers";
 import { HiddenValue } from "@/components/share/hidden-value";
-import { BaseAmountLine } from "../../shared/base-amount-line";
+import {
+  BASE_AMOUNT_FIELD_CLASS,
+  BaseAmountLine,
+} from "../../shared/base-amount-line";
 
 export const AmountCell = memo(function AmountCell({
   control,
@@ -70,7 +73,7 @@ export const AmountCell = memo(function AmountCell({
   }
 
   return (
-    <div className="flex flex-col items-end gap-0.5">
+    <div className={BASE_AMOUNT_FIELD_CLASS}>
       <InputSuffixField className="w-full">
         <InputSuffixInput
           readOnly
