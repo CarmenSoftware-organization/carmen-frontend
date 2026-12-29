@@ -1,3 +1,6 @@
+import { useLocation } from "react-router";
+import { resolveListPath } from "@/hooks/use-list-return";
+import { WORKFLOW_LIST_PATHS, workflowListPath } from "./wf-list-path";
 import { useTranslations } from "use-intl";
 import { useWorkflowById } from "@/hooks/use-workflow";
 import { useUserAll } from "@/hooks/use-user";
@@ -17,6 +20,7 @@ export function WfEditContent({ id }: { id: string }) {
   } = useWorkflowById(id);
   // ต้องได้ user/product ครบ — picker ของ workflow ยังเลือกจากทะเบียนทั้งก้อน
   // (ต้นไม้สินค้า / assign all) ช่วง 4b จะเปลี่ยนเป็นแบบโหลดทีละหน้า
+  const { state } = useLocation();
   const { data: userData, isLoading: userLoading } = useUserAll();
   const { data: productData, isLoading: productLoading } = useProductAll();
 
@@ -57,7 +61,7 @@ export function WfEditContent({ id }: { id: string }) {
         error={wfError}
         notFoundMessage={t("notFound")}
         onRetry={() => wfRefetch()}
-        backTo="/system-admin/workflow"
+        backTo={resolveListPath(WORKFLOW_LIST_PATHS, state)}
       />
     );
   // อ่าน data ไม่ได้ = ห้ามเปิดฟอร์ม ไม่งั้นกด Save แล้วทับ stages จริงด้วยของว่าง
@@ -65,7 +69,10 @@ export function WfEditContent({ id }: { id: string }) {
     return (
       <ErrorState
         message={t("incompatibleData")}
-        backTo="/system-admin/workflow"
+        backTo={resolveListPath(
+          workflowListPath(workflow.workflow_type),
+          state,
+        )}
       />
     );
 

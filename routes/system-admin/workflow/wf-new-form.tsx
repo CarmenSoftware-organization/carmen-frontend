@@ -3,6 +3,7 @@ import { useForm, useWatch, Controller, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useNavigate } from "react-router";
 import { useListReturn } from "@/hooks/use-list-return";
+import { workflowListPath } from "./wf-list-path";
 import { useTranslations } from "use-intl";
 import { FormPageShell } from "@/components/share/form-page-shell";
 import { FormToolbar } from "@/components/share/form-toolbar";
@@ -57,7 +58,7 @@ export default function WorkflowNewForm({
   lockedType,
 }: WorkflowNewFormProps = {}) {
   const navigate = useNavigate();
-  const { toList, returnState } = useListReturn("/system-admin/workflow");
+  const { toList, returnState } = useListReturn(workflowListPath(lockedType));
   const createWorkflow = useCreateWorkflow();
   const isPending = createWorkflow.isPending;
   const t = useTranslations("systemAdmin.workflow");

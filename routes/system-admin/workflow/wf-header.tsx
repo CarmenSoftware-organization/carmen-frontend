@@ -21,6 +21,7 @@ import { dispatchPermissionDenied } from "@/components/permission-denied-dialog"
 import { useCan } from "@/hooks/use-can";
 import { usePermissionPrefix } from "@/hooks/use-permission-prefix";
 import { buildPermissionKey, isKnownPermission } from "@/constant/permissions";
+import { workflowListPath } from "./wf-list-path";
 import { useDeleteWorkflow } from "./use-wf-mutations";
 import { useWorkflowEditAvailability } from "./use-wf-availability";
 import { useWfRowMutations } from "./use-wf-row-mutations";
@@ -44,7 +45,9 @@ export function WfHeader({
   onCancel,
   formId,
 }: WfHeaderProps) {
-  const { toList } = useListReturn("/system-admin/workflow");
+  const { toList, returnState } = useListReturn(
+    workflowListPath(workflow.workflow_type),
+  );
   const navigate = useNavigate();
   const deleteWorkflow = useDeleteWorkflow();
   const { pendingId, duplicate } = useWfRowMutations();
@@ -184,7 +187,9 @@ export function WfHeader({
       dispatchPermissionDenied(createPermission);
       return;
     }
-    void duplicate(workflow, (id) => navigate(`/system-admin/workflow/${id}`));
+    void duplicate(workflow, (id) =>
+      navigate(`/system-admin/workflow/${id}`, returnState),
+    );
   };
 
   return (
