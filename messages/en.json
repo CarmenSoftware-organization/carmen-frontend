@@ -4511,32 +4511,37 @@
     "landing": {
       "kicker": "The control room",
       "title": "System Admin",
-      "lede": "What the rest of Carmen Blue runs on — periods, permissions, approval workflows, connections and settings, grouped into chapters by what they do.",
+      "lede": "What the rest of Carmen Blue runs on — periods, permissions, approval workflows, messages, connections and settings, grouped into chapters by what they do.",
       "chapters": {
         "business": {
           "kicker": "Business Unit",
           "title": "Who we are",
           "lede": "The identity of this business unit as printed on documents, and the defaults every new document starts from."
         },
-        "access": {
-          "kicker": "Access & Identity",
-          "title": "Who can do what",
-          "lede": "Roles say what a job may see and do; users are the people who hold them."
-        },
         "process": {
           "kicker": "Process & Lifecycle",
           "title": "How work moves",
           "lede": "The periods you post into, the order documents are approved in, and the files kept alongside the system."
+        },
+        "access": {
+          "kicker": "Access & Identity",
+          "title": "Who can do what",
+          "lede": "Roles say what a job may see and do; users are the people who hold them."
         },
         "observe": {
           "kicker": "Observability",
           "title": "What's happening",
           "lede": "Who signed in and out, and who changed what on which document."
         },
+        "messages": {
+          "kicker": "Alerts & Email",
+          "title": "What we send",
+          "lede": "The wording of alerts and emails, and the address emails go out from."
+        },
         "config": {
           "kicker": "System Configuration",
           "title": "Wiring it together",
-          "lede": "Connections to outside systems, the wording of alerts and emails, and the shape of document numbers."
+          "lede": "Connections to outside systems, and the shape of document numbers."
         }
       },
       "modules": {
@@ -4595,6 +4600,10 @@
         "emailTemplate": {
           "name": "Email Messages",
           "one": "Reusable subject and message templates for emailing purchase orders and pricing requests to vendors."
+        },
+        "period": {
+          "name": "Period",
+          "one": "Accounting periods per ledger, and the inventory periods stock is posted into."
         }
       }
     },
