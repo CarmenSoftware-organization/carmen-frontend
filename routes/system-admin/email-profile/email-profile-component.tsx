@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { DeleteDialog } from "@/components/ui/delete-dialog";
 import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
+import { StatusDotBadge } from "@/components/ui/status-dot-badge";
 import {
   Tooltip,
   TooltipContent,
@@ -18,12 +19,21 @@ import {
   authTypeOf,
   isOAuthConnected,
   type EmailProfile,
+  type EmailProfileAuthType,
 } from "@/types/email-profile";
 import { EmailProfileOAuthDialog } from "./email-profile-oauth-dialog";
 import { EmailProfileDialog } from "./email-profile-dialog";
 import { EmailProfileTestDialog } from "./email-profile-test-dialog";
 import { useEmailProfiles } from "@/hooks/use-email-profiles";
 import { useWriteGate } from "../shared/use-write-gate";
+import { cn } from "@/lib/utils";
+
+/** วิธีล็อกอินเข้าเซิร์ฟเวอร์ — ข้อความชุดเดียวกับตัวเลือกในฟอร์ม */
+const AUTH_LABEL_KEY = {
+  password: "dialog.authPassword",
+  oauth2_delegated: "dialog.authMicrosoftPersonal",
+  oauth2_app: "dialog.authMicrosoft365",
+} as const satisfies Record<EmailProfileAuthType, string>;
 
 /**
  * หน้าตั้งค่าโปรไฟล์อีเมลผู้ส่งของหน่วยธุรกิจ — สร้าง/แก้/ลบ/ตั้งค่าเริ่มต้น และทดสอบส่ง
@@ -178,32 +188,61 @@ export default function EmailProfileComponent() {
       name: (
         // ตัดบรรทัดได้เฉพาะในรายการแบบซ้อน — ในตารางคอลัมน์กว้างเท่าเนื้อหา (`w-px`) ถ้ายอมให้
         // ตัด คอลัมน์จะหดเหลือเท่าชิ้นที่กว้างสุดแล้วป้ายตกบรรทัดทั้งที่จอมีที่
-        <div className="flex flex-wrap items-center gap-1.5 @xl:flex-nowrap">
+        <div className="flex flex-wrap items-center gap-1.5 @min-[75rem]:flex-nowrap">
           <span className="font-medium">{profile.name}</span>
           {isDefault && (
             <Badge variant="success-light" size="xs">
               {t("defaultBadge")}
             </Badge>
           )}
-          {authTypeOf(profile) !== "password" && (
-            <Badge variant="secondary" size="xs">
-              {authTypeOf(profile) === "oauth2_app"
-                ? t("badgeMicrosoft365")
-                : t("badgeMicrosoft")}
-            </Badge>
-          )}
-          {authTypeOf(profile) === "oauth2_delegated" &&
-            !isOAuthConnected(profile) && (
-              <Badge variant="warning-light" size="xs">
-                {t("badgeNotConnected")}
-              </Badge>
-            )}
         </div>
       ),
+      // ที่ผู้ขายเห็นในกล่องจดหมาย: ชื่อผู้ส่งนำ ที่อยู่ตาม (ไม่ตั้งชื่อ = เห็นแค่ที่อยู่)
+      sender: (
+        <>
+          {profile.from_name && (
+            <div
+              className="@min-[75rem]:max-w-72 @min-[75rem]:truncate"
+              title={profile.from_name}
+            >
+              {profile.from_name}
+            </div>
+          )}
+          <div
+            className={cn(
+              "break-all @min-[75rem]:max-w-72 @min-[75rem]:truncate",
+              profile.from_name && "text-muted-foreground",
+            )}
+            title={profile.from_email}
+          >
+            {profile.from_email}
+          </div>
+        </>
+      ),
+      server: (
+        <>
+          <div className="truncate font-mono" title={profile.smtp.host}>
+            {profile.smtp.host
+              ? `${profile.smtp.host}:${profile.smtp.port}`
+              : "—"}
+          </div>
+          <div className="text-muted-foreground truncate">
+            {t(AUTH_LABEL_KEY[authTypeOf(profile)])}
+          </div>
+        </>
+      ),
       status: (
-        <Badge variant={profile.enabled ? "default" : "secondary"}>
-          {profile.enabled ? t("statusEnabled") : t("statusDisabled")}
-        </Badge>
+        <div className="flex flex-wrap items-center gap-1 @min-[75rem]:flex-col @min-[75rem]:items-start">
+          <StatusDotBadge tone={profile.enabled ? "success" : "neutral"}>
+            {profile.enabled ? t("statusEnabled") : t("statusDisabled")}
+          </StatusDotBadge>
+          {authTypeOf(profile) === "oauth2_delegated" &&
+            !isOAuthConnected(profile) && (
+              <StatusDotBadge tone="warning">
+                {t("badgeNotConnected")}
+              </StatusDotBadge>
+            )}
+        </div>
       ),
       actions: (
         <div className="flex items-center justify-end gap-1">
@@ -311,9 +350,8 @@ export default function EmailProfileComponent() {
       {!isError && isLoading && (
         <div role="status" aria-busy="true" className="space-y-2">
           <span className="sr-only">{tc("loading")}</span>
-          <Skeleton className="h-10 w-full" />
-          <Skeleton className="h-10 w-full" />
-          <Skeleton className="h-10 w-full" />
+          <Skeleton className="h-9 w-full rounded-xl" />
+          <Skeleton className="h-12 w-full rounded-xl" />
         </div>
       )}
 
@@ -324,18 +362,18 @@ export default function EmailProfileComponent() {
       {!isError && !isLoading && profiles.length > 0 && (
         // `@container`: ตาราง ↔ รายการแบบซ้อน ตัดสินจากความกว้างของกล่องนี้ ไม่ใช่ของจอ
         <div className="@container">
-          {/* กล่องแคบ (มือถือ): ซ้อนเป็นรายการ — ตาราง 4 คอลัมน์กว้างขั้นต่ำ ~610px ต้องเลื่อน
-              แนวนอนในกรอบ และปุ่มของแถวหลุดไปนอกจอ */}
+          {/* กล่องแคบ: ซ้อนเป็นรายการ — ตาราง 5 คอลัมน์ไม่พอที่ ปุ่มของแถวจะหลุดไปนอกจอ */}
           <ul
             aria-label={t("title")}
-            className="bg-card divide-y rounded-xl border @xl:hidden"
+            className="bg-card divide-y rounded-xl border @min-[75rem]:hidden"
           >
-            {rows.map(({ profile, name, status, actions }) => (
+            {rows.map(({ profile, name, sender, server, status, actions }) => (
               <li key={profile.id} className="space-y-1.5 p-3 text-xs">
                 {name}
-                <p className="text-muted-foreground break-all">
-                  {profile.from_email}
-                </p>
+                <div className="grid gap-x-5 gap-y-1.5 @xl:grid-cols-2">
+                  <div className="min-w-0">{sender}</div>
+                  <div className="min-w-0">{server}</div>
+                </div>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   {status}
                   {actions}
@@ -344,53 +382,66 @@ export default function EmailProfileComponent() {
             ))}
           </ul>
 
-          <div className="hidden overflow-x-auto rounded-lg border @xl:block">
+          <div className="bg-card hidden overflow-x-auto rounded-xl border @min-[75rem]:block">
             <table aria-label={t("title")} className="w-full text-xs">
-              {/* สามคอลัมน์แรกกว้างเท่าเนื้อหา (`w-px` + nowrap) คอลัมน์ปุ่มรับที่เหลือ — เดิมทั้ง
-                  สี่คอลัมน์แบ่งที่เท่ากัน บนจอกว้างชื่อ อีเมล และสถานะจึงห่างกันเป็นคืบ */}
+              {/* ทุกคอลัมน์กว้างเท่าเนื้อหา (`w-px` + nowrap) ยกเว้นเซิร์ฟเวอร์ที่รับที่เหลือและตัดด้วย … */}
               <thead className="bg-muted border-b">
                 <tr>
                   <th
                     scope="col"
-                    className="h-9 w-px px-3 pr-10 text-left font-medium whitespace-nowrap"
+                    className="h-9 w-px px-3 pr-6 text-left font-medium whitespace-nowrap"
                   >
                     {t("table.name")}
                   </th>
                   <th
                     scope="col"
-                    className="h-9 w-px px-3 pr-10 text-left font-medium whitespace-nowrap"
+                    className="h-9 w-px px-3 pr-6 text-left font-medium whitespace-nowrap"
                   >
                     {t("table.from")}
                   </th>
                   <th
                     scope="col"
-                    className="h-9 w-px px-3 pr-10 text-left font-medium whitespace-nowrap"
+                    className="h-9 min-w-48 px-3 pr-6 text-left font-medium"
+                  >
+                    {t("table.server")}
+                  </th>
+                  <th
+                    scope="col"
+                    className="h-9 w-px px-3 pr-6 text-left font-medium whitespace-nowrap"
                   >
                     {t("table.status")}
                   </th>
-                  <th scope="col" className="h-9 px-3 text-right font-medium">
+                  <th
+                    scope="col"
+                    className="h-9 w-px px-3 text-right font-medium whitespace-nowrap"
+                  >
                     {tc("rowActions")}
                   </th>
                 </tr>
               </thead>
               <tbody>
-                {rows.map(({ profile, name, status, actions }) => (
-                  <tr key={profile.id} className="border-b last:border-0">
-                    <th
-                      scope="row"
-                      className="px-3 py-2 pr-10 text-left font-normal whitespace-nowrap"
-                    >
-                      {name}
-                    </th>
-                    <td className="text-muted-foreground px-3 py-2 pr-10 whitespace-nowrap">
-                      {profile.from_email}
-                    </td>
-                    <td className="px-3 py-2 pr-10 whitespace-nowrap">
-                      {status}
-                    </td>
-                    <td className="px-3 py-2">{actions}</td>
-                  </tr>
-                ))}
+                {rows.map(
+                  ({ profile, name, sender, server, status, actions }) => (
+                    <tr key={profile.id} className="border-b last:border-0">
+                      <th
+                        scope="row"
+                        className="px-3 py-2 pr-6 text-left font-normal whitespace-nowrap"
+                      >
+                        {name}
+                      </th>
+                      <td className="px-3 py-2 pr-6 whitespace-nowrap">
+                        {sender}
+                      </td>
+                      <td className="w-full max-w-0 px-3 py-2 pr-6">
+                        {server}
+                      </td>
+                      <td className="px-3 py-2 pr-6 whitespace-nowrap">
+                        {status}
+                      </td>
+                      <td className="px-3 py-2 whitespace-nowrap">{actions}</td>
+                    </tr>
+                  ),
+                )}
               </tbody>
             </table>
           </div>
