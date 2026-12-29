@@ -3,6 +3,7 @@ import { AlertDialog as AlertDialogPrimitive } from "radix-ui";
 
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { useRestoreFocus } from "@/components/ui/use-restore-focus";
 
 function AlertDialog({
   ...props
@@ -54,20 +55,12 @@ function AlertDialogContent({
   /**
    * Radix โฟกัสให้เฉพาะปุ่ม Cancel — dialog ที่มีปุ่มเดียวจึงเปิดโดยโฟกัสค้างอยู่หลังฉาก
    * screen reader ไม่อ่าน dialog และ Enter กดปุ่มเดิมซ้ำ → ไม่มี Cancel ให้โฟกัส Action แทน
-   * แล้วคืนโฟกัสเองตอนปิด: dialog พวกนี้เปิดจาก state ไม่มี Trigger ให้ Radix คืน จึงตกไปที่ body
-   * ตัวที่เปิดหายไปแล้ว (กด Cancel ของฟอร์ม → ยืนยันทิ้ง → หน้ากลับโหมดดู) → ใช้ปุ่มที่หน้า
-   * ประกาศไว้ด้วย `data-focus-fallback` (มีหลายตัว = เอาตัวสุดท้าย ซึ่งอยู่ลึก/เจาะจงกว่าหัวหน้า list)
-   * เปิดจากรายการในเมนู → รายการหายไปพร้อมเมนู จึงจำปุ่มที่เปิดเมนูไว้ (Radix ผูกไว้ที่ aria-labelledby)
+   * แล้วคืนโฟกัสเองตอนปิด — กติกาอยู่ที่ `useRestoreFocus`
    */
-  const restoreRef = React.useRef<HTMLElement | null>(null);
-  const menuTriggerIdRef = React.useRef<string | null>(null);
+  const { capture, restore } = useRestoreFocus();
   const handleOpenAutoFocus = (event: Event) => {
     onOpenAutoFocus?.(event);
-    restoreRef.current = document.activeElement as HTMLElement | null;
-    menuTriggerIdRef.current =
-      restoreRef.current
-        ?.closest('[role="menu"]')
-        ?.getAttribute("aria-labelledby") ?? null;
+    capture();
     if (event.defaultPrevented) return;
     const content = event.currentTarget as HTMLElement;
     if (content.querySelector('[data-slot="alert-dialog-cancel"]')) return;
@@ -80,27 +73,7 @@ function AlertDialogContent({
 
   const handleCloseAutoFocus = (event: Event) => {
     onCloseAutoFocus?.(event);
-    const previous = restoreRef.current;
-    restoreRef.current = null;
-    const menuTrigger = menuTriggerIdRef.current
-      ? document.getElementById(menuTriggerIdRef.current)
-      : null;
-    menuTriggerIdRef.current = null;
-    if (event.defaultPrevented || !previous) return;
-    // ปุ่มที่เปิดยังอยู่แต่ถูก disable (เช่นปิดงวดแล้วงวดถัดไปต้องรอโมดูลอื่น) รับโฟกัสไม่ได้
-    // หรือโฟกัสหลุดไปที่ body ก่อนเปิด (dialog นี้เปิดต่อจากอีกใบที่ปุ่มถูก disable ระหว่างรอ)
-    const origin = menuTrigger ?? previous;
-    const next =
-      origin !== document.body &&
-      origin.isConnected &&
-      !origin.matches(":disabled")
-        ? origin
-        : Array.from(
-            document.querySelectorAll<HTMLElement>("[data-focus-fallback]"),
-          ).at(-1);
-    if (!next) return;
-    event.preventDefault();
-    next.focus({ preventScroll: true });
+    restore(event);
   };
 
   return (

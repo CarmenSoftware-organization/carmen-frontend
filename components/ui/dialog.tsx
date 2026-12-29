@@ -4,12 +4,15 @@ import { Dialog as DialogPrimitive } from "radix-ui";
 
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { useRestoreFocus } from "@/components/ui/use-restore-focus";
 
 function DialogCloseX() {
   return (
     <DialogPrimitive.Close
       data-slot="dialog-close"
-      className={"ring-offset-background focus:ring-ring data-[state=open]:bg-accent data-[state=open]:text-muted-foreground absolute top-4 right-4 cursor-pointer rounded-sm opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"}
+      className={
+        "ring-offset-background focus:ring-ring data-[state=open]:bg-accent data-[state=open]:text-muted-foreground absolute top-4 right-4 cursor-pointer rounded-sm opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+      }
     >
       <XIcon />
       <span className="sr-only">Close</span>
@@ -161,10 +164,12 @@ function DialogContent({
   children,
   showCloseButton = true,
   onOpenAutoFocus,
+  onCloseAutoFocus,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean;
 }) {
+  const { capture, restore } = useRestoreFocus();
   // dialog ที่กำหนด padding เอง (p-0 + header/body/footer ของตัวเอง) จัดเลย์เอาต์เองอยู่แล้ว
   // — ปักปุ่ม footer ให้เฉพาะ dialog ที่ใช้ padding ปกติ
   const ownsLayout = /(^|\s)(?:[a-z0-9-]+:)*p[xytblr]?-/.test(className ?? "");
@@ -191,7 +196,7 @@ function DialogContent({
         data-slot="dialog-content"
         data-layout={layout}
         className={cn(
-          "bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-[50%] left-[50%] z-50 grid w-full grid-cols-[minmax(0,1fr)] max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border p-6 shadow-lg duration-200 outline-none sm:max-w-lg",
+          "bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] grid-cols-[minmax(0,1fr)] gap-4 rounded-lg border p-6 shadow-lg duration-200 outline-none sm:max-w-lg",
           // ยาวเกินจอ → เนื้อหาเลื่อนในกรอบ ส่วน DialogHeader / DialogFooter ปักบน/ล่าง (sticky)
           "group/dialog max-h-[calc(100dvh-2rem)] overflow-y-auto",
           // แยก header/body/footer ได้ → กรอบไม่เลื่อนเอง ให้ DialogBody เลื่อนแทน
@@ -199,6 +204,8 @@ function DialogContent({
           className,
         )}
         onOpenAutoFocus={(event) => {
+          // ก่อน handler ของผู้เรียก — บาง dialog ย้ายโฟกัสเข้าช่องของตัวเองในนั้น
+          capture();
           onOpenAutoFocus?.(event);
           if (event.defaultPrevented || ownsLayout) return;
           // ปุ่ม X อยู่ใน header ซึ่งมาก่อนช่องกรอกใน DOM — focus แรกต้องข้ามไปช่องแรกเหมือนเดิม
@@ -210,6 +217,15 @@ function DialogContent({
             event.preventDefault();
             first.focus();
           }
+        }}
+        onCloseAutoFocus={(event) => {
+          onCloseAutoFocus?.(event);
+          // ผู้เรียกย้ายโฟกัสไปที่อื่นเองแล้วตอนปิด — ไม่แย่งคืน
+          if (document.activeElement !== document.body) {
+            event.preventDefault();
+            return;
+          }
+          restore(event);
         }}
         {...props}
       >
