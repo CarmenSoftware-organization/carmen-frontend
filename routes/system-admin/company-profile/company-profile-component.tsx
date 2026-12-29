@@ -348,6 +348,7 @@ export default function CompanyProfileComponent() {
                     editing={editing}
                     form={form}
                     name="name"
+                    required
                     label={t("fields.name")}
                     description={t("fields.nameDesc")}
                     displayValue={data.name}

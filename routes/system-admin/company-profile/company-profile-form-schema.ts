@@ -9,11 +9,6 @@ import type {
 } from "@/types/business-unit";
 import { SEEDED_ITEMS } from "./company-profile-config-registry";
 
-const numberFormatSchema = z.object({
-  locales: z.string(),
-  minimumIntegerDigits: z.coerce.number().int(),
-});
-
 const configItemSchema = z.object({
   key: z.string(),
   label: z.string(),
@@ -31,6 +26,15 @@ export function createBusinessSettingSchema(
       (v) => v === "" || z.string().email().safeParse(v).success,
       tv("invalidEmail"),
     );
+
+  // ข้อความเดียวทุกกรณี (ว่าง/ทศนิยม/ไม่ใช่ตัวเลข) — ไม่ใส่แล้วผู้ใช้เห็นข้อความดิบของ zod
+  const digitsMessage = tv("invalidFormat", {
+    field: tf("minimumIntegerDigits"),
+  });
+  const numberFormatSchema = z.object({
+    locales: z.string(),
+    minimumIntegerDigits: z.coerce.number(digitsMessage).int(digitsMessage),
+  });
 
   return z.object({
     code: z.string().min(1, tv("required", { field: tf("code") })),
