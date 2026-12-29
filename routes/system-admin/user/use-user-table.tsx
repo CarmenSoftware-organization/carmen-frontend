@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import {
   type ColumnDef,
   getCoreRowModel,
@@ -53,50 +54,71 @@ export function useUserTable({
   "use no memo";
   const tfl = useTranslations("field");
   const deleteGate = useDeleteGate();
-  const sizes = columnSizes(containerWidth);
+  const {
+    name: nameSize,
+    email: emailSize,
+    department: departmentSize,
+  } = columnSizes(containerWidth);
 
-  const columns: ColumnDef<User>[] = [
-    selectColumn<User>(),
-    indexColumn<User>(params),
-    {
-      accessorKey: "firstname",
-      header: ({ column }) => (
-        <DataGridColumnHeader column={column} title={tfl("name")} />
-      ),
-      cell: ({ row }) => (
-        <CellAction onClick={() => onEdit(row.original)}>
-          {row.original.firstname} {row.original.lastname}
-        </CellAction>
-      ),
-      size: sizes.name,
-    },
-    {
-      accessorKey: "email",
-      header: ({ column }) => (
-        <DataGridColumnHeader column={column} title={tfl("email")} />
-      ),
-      // อีเมลไม่มีจุดตัดคำ — ยาวเกินคอลัมน์ให้ตัดด้วย … และดูเต็มได้จาก title
-      cell: ({ row }) => (
-        <span className="block truncate" title={row.original.email}>
-          {row.original.email}
-        </span>
-      ),
-      size: sizes.email,
-    },
-    {
-      id: "department",
-      accessorFn: (row) =>
-        row.department?.code
-          ? `${row.department.code} — ${row.department.name}`
-          : (row.department?.name ?? ""),
-      header: ({ column }) => (
-        <DataGridColumnHeader column={column} title={tfl("department")} />
-      ),
-      size: sizes.department,
-      meta: { grow: true },
-    },
-    actionColumn<User>(onDelete, deleteGate),
-  ];
+  // จำ columns ไว้: ชุดใหม่ทุก render ทำให้ทุกเซลล์ถูกสร้างใหม่ (ฟังก์ชัน cell คือชนิดของ component)
+  // ปุ่ม ⋯ ที่เปิดกล่องลบจึงหายไปจากหน้า ปิดกล่องแล้วโฟกัสตกไปที่หัวหน้าแทนที่จะกลับแถวเดิม
+  const columns = useMemo<ColumnDef<User>[]>(
+    () => [
+      selectColumn<User>(),
+      indexColumn<User>(params),
+      {
+        accessorKey: "firstname",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title={tfl("name")} />
+        ),
+        cell: ({ row }) => (
+          <CellAction onClick={() => onEdit(row.original)}>
+            {row.original.firstname} {row.original.lastname}
+          </CellAction>
+        ),
+        size: nameSize,
+      },
+      {
+        accessorKey: "email",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title={tfl("email")} />
+        ),
+        // อีเมลไม่มีจุดตัดคำ — ยาวเกินคอลัมน์ให้ตัดด้วย … และดูเต็มได้จาก title
+        cell: ({ row }) => (
+          <span className="block truncate" title={row.original.email}>
+            {row.original.email}
+          </span>
+        ),
+        size: emailSize,
+      },
+      {
+        id: "department",
+        accessorFn: (row) =>
+          row.department?.code
+            ? `${row.department.code} — ${row.department.name}`
+            : (row.department?.name ?? ""),
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title={tfl("department")} />
+        ),
+        size: departmentSize,
+        meta: { grow: true },
+      },
+      actionColumn<User>(onDelete, {
+        ...deleteGate,
+        rowLabel: (user) => `${user.firstname} ${user.lastname}`,
+      }),
+    ],
+    [
+      params,
+      tfl,
+      nameSize,
+      emailSize,
+      departmentSize,
+      deleteGate,
+      onEdit,
+      onDelete,
+    ],
+  );
 
   return useReactTable({
     data: users,

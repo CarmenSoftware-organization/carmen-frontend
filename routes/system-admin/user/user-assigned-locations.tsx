@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { Controller, useWatch, type UseFormReturn } from "react-hook-form";
-import { ListFilter, MapPin } from "lucide-react";
+import { ListChecks, ListFilter, MapPin } from "lucide-react";
 import { useTranslations } from "use-intl";
 import {
   type ColumnDef,
@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/data-grid/data-grid";
 import { DataGridTable } from "@/components/ui/data-grid/data-grid-table";
 import { DataGridColumnHeader } from "@/components/ui/data-grid/data-grid-column-header";
+import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { HighlightText } from "@/components/ui/highlight-text";
 import { lookupIcon } from "@/components/ui/status-icon-label";
@@ -34,6 +35,7 @@ import { useElementWidth } from "@/hooks/use-element-width";
 import { useLocationAll } from "@/hooks/use-location";
 import type { UserLocation } from "@/types/user";
 import { CompactSection } from "@/components/share/compact-section";
+import { PendingChanges } from "./user-assigned-changes";
 import { EmptyState } from "./user-assigned-ui";
 import type { UserAssignedFormValues } from "./user-assigned-form-schema";
 
@@ -73,7 +75,9 @@ const fromAssigned = (l: UserLocation): LocationRow => ({
 
 interface LocationsSectionProps {
   readonly form: UseFormReturn<UserAssignedFormValues>;
-  readonly isDisabled: boolean;
+  readonly isView: boolean;
+  readonly isPending: boolean;
+  readonly initialIds: string[];
   readonly userLocations: UserLocation[];
 }
 
@@ -89,7 +93,9 @@ interface LocationsSectionProps {
  */
 export function LocationsSection({
   form,
-  isDisabled,
+  isView,
+  isPending,
+  initialIds,
   userLocations,
 }: LocationsSectionProps) {
   const tu = useTranslations("systemAdmin.user");
@@ -97,21 +103,26 @@ export function LocationsSection({
   // ชื่อชนิดคลังมาจาก namespace เดียวกับที่ LocationTypeLabel ใช้ในคอลัมน์ประเภท
   // ของตารางข้างล่าง — dropdown กับคอลัมน์จะได้ไม่เรียกของอย่างเดียวกันคนละชื่อ
   const tloc = useTranslations("config.location");
+  const tfl = useTranslations("field");
   const [typeFilter, setTypeFilter] = useState<INVENTORY_TYPE | "all">("all");
   // useWatch ไม่ใช่ form.watch — React Compiler memo ค่าจาก form.watch ไว้ ตัวเลขหัว section
   // จึงค้างที่ค่าตอนเปิดหน้า ไม่ขยับตามที่ติ๊ก (ทั้งรายแถวและติ๊กหัวคอลัมน์)
-  const assignedCount = useWatch({
+  const assignedIds = useWatch({
     control: form.control,
     name: "location_ids",
-  }).length;
+  });
 
   // ทะเบียนคลังทั้ง BU ยิงตอนกด Edit เท่านั้น — คนเปิดดูเฉย ๆ ไม่ต้องเสีย
   const { data: allLocationsData, isLoading } = useLocationAll(undefined, {
-    enabled: !isDisabled,
+    enabled: !isView,
   });
 
   const rows = useMemo<LocationRow[]>(() => {
-    if (isDisabled) return userLocations.map(fromAssigned);
+    // เรียงตามรหัสเหมือนทะเบียนในโหมดแก้ — กด Edit แล้วแถวเดิมยังอยู่แถว ๆ เดิม
+    if (isView)
+      return userLocations
+        .map(fromAssigned)
+        .sort((a, b) => a.code.localeCompare(b.code));
     return (allLocationsData ?? []).map((l) => ({
       id: l.id,
       code: l.code,
@@ -119,7 +130,7 @@ export function LocationsSection({
       type: l.location_type,
       is_active: l.is_active,
     }));
-  }, [isDisabled, userLocations, allLocationsData]);
+  }, [isView, userLocations, allLocationsData]);
 
   const groupedLocations = (() => {
     const m = new Map<INVENTORY_TYPE, LocationRow[]>();
@@ -157,7 +168,7 @@ export function LocationsSection({
         value={typeFilter}
         onValueChange={(v) => setTypeFilter(v as INVENTORY_TYPE | "all")}
       >
-        <SelectTrigger className="text-xs">
+        <SelectTrigger className="text-xs" aria-label={tfl("locationType")}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -199,11 +210,17 @@ export function LocationsSection({
       description={tu("locationsDesc")}
       // หัว section นับ "คลังของคนนี้" เสมอ ไม่ใช่จำนวนแถวในตาราง — ตอนแก้
       // ตารางโชว์ทั้ง BU ตัวเลขจะกระโดดเป็นหลักร้อยทั้งที่ยังไม่ได้ติ๊กอะไร
-      count={assignedCount}
+      count={assignedIds.length}
+      first
+      action={
+        !isView && <PendingChanges initial={initialIds} current={assignedIds} />
+      }
     >
       <LocationsView
         form={form}
-        isDisabled={isDisabled}
+        isView={isView}
+        isPending={isPending}
+        assignedIds={assignedIds}
         isLoading={isLoading}
         allRows={rows}
         visibleLocations={visibleLocations}
@@ -216,7 +233,7 @@ export function LocationsSection({
 /**
  * ชุดคอลัมน์ตามความกว้างของกล่องตาราง (รวมช่องติ๊ก 40px ของโหมดแก้ไว้ในงบแล้ว)
  *
- * - `full`  ≥ 590px: # 32 · รหัส 100 · ชื่อ 180 · ประเภท 120 · สถานะ 110↔ = 542 (+40 = 582)
+ * - `full`  ≥ 600px: # 44 · รหัส 100 · ชื่อ 180 · ประเภท 120 · สถานะ 110↔ = 554 (+40 = 594)
  * - `mid`   ≥ 440px: รหัส 100 · ชื่อ 180 · สถานะ 110↔ = 390 (+40 = 430) — ประเภทยังกรองได้จาก dropdown
  * - `narrow` < 440px: ชื่อ 130↔ (รหัสอยู่ใต้ชื่อ) · สถานะ 96 = 226 (+40 = 266 = กล่องที่จอ 390)
  *
@@ -224,7 +241,7 @@ export function LocationsSection({
  * แก้ `size` ของคอลัมน์เมื่อไรต้องคิดตัวเลขชุดนี้ใหม่
  */
 function columnTier(width: number | undefined): "full" | "mid" | "narrow" {
-  if (width === undefined || width >= 590) return "full";
+  if (width === undefined || width >= 600) return "full";
   return width >= 440 ? "mid" : "narrow";
 }
 
@@ -235,7 +252,9 @@ function columnTier(width: number | undefined): "full" | "mid" | "narrow" {
 
 interface LocationsViewProps {
   readonly form: UseFormReturn<UserAssignedFormValues>;
-  readonly isDisabled: boolean;
+  readonly isView: boolean;
+  readonly isPending: boolean;
+  readonly assignedIds: string[];
   readonly isLoading: boolean;
   readonly allRows: LocationRow[];
   readonly visibleLocations: LocationRow[];
@@ -252,7 +271,9 @@ interface LocationsViewProps {
  */
 function LocationsView({
   form,
-  isDisabled,
+  isView,
+  isPending,
+  assignedIds,
   isLoading,
   allRows,
   visibleLocations,
@@ -261,7 +282,13 @@ function LocationsView({
   "use no memo"; // TanStack table เป็น ref นิ่งแต่ mutate ตัวเอง — ดู routes/CLAUDE.md
   const tu = useTranslations("systemAdmin.user");
   const tfl = useTranslations("field");
+  const tc = useTranslations("common");
+  const tl = useTranslations("lookup");
   const [search, setSearch] = useState("");
+  // จำชุดที่ติ๊กไว้ ณ ตอนกดปุ่ม ไม่ใช่ค่าสด — เอาติ๊กออกแล้วแถวต้องยังอยู่ให้ติ๊กกลับได้
+  const [assignedOnly, setAssignedOnly] = useState<ReadonlySet<string> | null>(
+    null,
+  );
   const [sorting, setSorting] = useState<SortingState>([]);
   // เลือกชุดคอลัมน์จากความกว้างของกล่องตารางเอง (ไม่ใช่ของจอ) — การ์ดนี้กว้างครึ่งจอบนจอใหญ่
   // และเต็มจอบนจอเล็ก · undefined (ยังไม่ได้วัด) = ชุดเต็ม
@@ -272,13 +299,18 @@ function LocationsView({
   // ค้นทั้งรหัสและชื่อ คนจำได้อย่างใดอย่างหนึ่ง
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return visibleLocations;
-    return visibleLocations.filter(
+    // ออกจากโหมดแก้แล้วตัวกรองนี้ไม่มีความหมาย (โหมดดูมีแต่คลังที่ผูกอยู่แล้ว)
+    const base =
+      assignedOnly && !isView
+        ? visibleLocations.filter((loc) => assignedOnly.has(loc.id))
+        : visibleLocations;
+    if (!q) return base;
+    return base.filter(
       (loc) =>
         loc.code.toLowerCase().includes(q) ||
         loc.name.toLowerCase().includes(q),
     );
-  }, [visibleLocations, search]);
+  }, [visibleLocations, search, assignedOnly, isView]);
 
   const columns = useMemo<ColumnDef<LocationRow>[]>(() => {
     const assignColumn: ColumnDef<LocationRow> = {
@@ -301,7 +333,7 @@ function LocationsView({
             return (
               <Checkbox
                 checked={checked}
-                disabled={visibleIds.length === 0}
+                disabled={isPending || visibleIds.length === 0}
                 aria-label={tu("selectAllVisibleLocations")}
                 onCheckedChange={() => {
                   if (allVisible) {
@@ -331,7 +363,8 @@ function LocationsView({
             return (
               <Checkbox
                 checked={checked}
-                aria-label={row.original.name}
+                disabled={isPending}
+                aria-label={`${row.original.code} ${row.original.name}`}
                 onCheckedChange={(next) =>
                   field.onChange(
                     next
@@ -356,7 +389,7 @@ function LocationsView({
         header: "#",
         cell: ({ row }) => row.index + 1,
         enableSorting: false,
-        size: 32,
+        size: 44,
         meta: {
           headerClassName: "text-center",
           cellClassName: "text-center text-muted-foreground",
@@ -424,8 +457,8 @@ function LocationsView({
       },
     ];
 
-    return isDisabled ? base : [assignColumn, ...base];
-  }, [tfl, tu, rows, search, isDisabled, form.control, tier]);
+    return isView ? base : [assignColumn, ...base];
+  }, [tfl, tu, rows, search, isView, isPending, form.control, tier]);
 
   const table = useReactTable({
     data: rows,
@@ -452,6 +485,7 @@ function LocationsView({
       <div className="flex flex-wrap items-center gap-2">
         <SearchInput
           defaultValue={search}
+          placeholder={tl("search", { entity: tfl("location") })}
           containerClassName="w-full sm:w-64"
           inputClassName="h-8 placeholder:text-xs"
           onInputChange={setSearch}
@@ -459,12 +493,31 @@ function LocationsView({
         />
         {/* ตัวกรองอยู่ติดช่องค้น ไม่ถูกดันไปขวาสุดของแถว (กติกาข้อ 12) */}
         {filters}
+        {!isView && (
+          <Button
+            type="button"
+            size="sm"
+            variant={assignedOnly ? "secondary" : "outline"}
+            aria-pressed={!!assignedOnly}
+            onClick={() =>
+              setAssignedOnly((on) => (on ? null : new Set(assignedIds)))
+            }
+          >
+            <ListChecks aria-hidden="true" />
+            {tu("assignedOnly")}
+          </Button>
+        )}
       </div>
+      {/* ค้น/กรองแล้วแถวเปลี่ยนโดยโฟกัสอยู่ที่ช่องค้น — บอกจำนวนที่เหลือให้ screen reader */}
+      <p role="status" className="sr-only">
+        {isLoading ? tc("loading") : tu("nLocations", { count: rows.length })}
+      </p>
       <div ref={setGridBox}>
         <DataGrid
           table={table}
           recordCount={rows.length}
           isLoading={isLoading}
+          ariaLabel={tu("locationsTitle")}
           tableLayout={{ headerSticky: true }}
           emptyMessage={
             // ยังไม่ผูกคลังเลย กับ กรองแล้วไม่เหลือ แก้คนละวิธี — ข้อความจึงต้องต่างกัน
@@ -486,7 +539,9 @@ function LocationsView({
           {/* จำกัดความสูงแล้วให้เลื่อนในกล่อง — โหมดแก้โชว์คลังทั้ง BU ปล่อยยาว
             ตามจำนวนแถวจะดันปุ่ม Save กับ section อื่นหลุดจอไปเลย · หัวตาราง
             sticky ไว้ ไม่งั้นเลื่อนไปกลางตารางแล้วไม่รู้ว่าคอลัมน์ไหนคืออะไร */}
-          <DataGridContainer className="flex max-h-96 flex-col">
+          {/* จอกว้าง (การ์ดนี้อยู่ข้างข้อมูลผู้ใช้) สูงตามจอ ลบหัวหน้า/แถบบน/แถบล่างราว 21rem — เห็นคลังได้
+            มากขึ้นโดยปุ่ม Save ยังอยู่ในจอ */}
+          <DataGridContainer className="flex max-h-96 flex-col @5xl/user:max-h-[max(24rem,calc(100dvh-21rem))]">
             <DataGridScrollArea>
               <DataGridTable />
             </DataGridScrollArea>

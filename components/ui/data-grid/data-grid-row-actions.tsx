@@ -39,13 +39,20 @@ interface DataGridRowActionsProps {
   readonly deleteDisabledTitle?: string;
   /** ข้อความของเมนูลบแทน `common.delete` (เช่น "ยกเลิก (โมฆะ)") — ไม่ส่ง = ใช้ "ลบ" เดิม */
   readonly deleteLabel?: string;
+  /** ชื่อของแถว ต่อท้ายชื่อปุ่ม ⋯ ให้ screen reader แยกปุ่มของแต่ละแถวได้ — ไม่ส่ง = ชื่อเดิม */
+  readonly rowLabel?: string;
   /**
    * เปิดเมนู Activity ของแถวนี้ — ไม่ส่ง = ไม่มีเมนู
    *
    * เปิดเฉพาะตารางที่ backend บันทึกกิจกรรมให้จริง (ดู activity-registry.ts ฝั่ง
    * micro-business) เปิดให้ตารางที่ไม่มีในทะเบียนจะได้เมนูที่กดแล้วว่างเปล่า
    */
-  readonly activity?: { id: string; label?: string; disabled?: boolean; disabledTitle?: string };
+  readonly activity?: {
+    id: string;
+    label?: string;
+    disabled?: boolean;
+    disabledTitle?: string;
+  };
 }
 
 /**
@@ -81,6 +88,7 @@ export function DataGridRowActions({
   writeDisabledTitle,
   deleteDisabledTitle,
   deleteLabel,
+  rowLabel,
   activity,
 }: DataGridRowActionsProps) {
   const tc = useTranslations("common");
@@ -102,8 +110,14 @@ export function DataGridRowActions({
     <div className="flex justify-end">
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon-xs" aria-label={tc("rowActions")}>
-            <MoreHorizontal />
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            aria-label={
+              rowLabel ? `${tc("rowActions")}: ${rowLabel}` : tc("rowActions")
+            }
+          >
+            <MoreHorizontal aria-hidden="true" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">

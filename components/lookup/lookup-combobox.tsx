@@ -135,6 +135,8 @@ interface LookupComboboxProps<T> {
   readonly id?: string;
   /** id ของข้อความ error/คำอธิบายใต้ช่อง — ผูกเป็น `aria-describedby` ของ trigger */
   readonly ariaDescribedBy?: string;
+  /** ชื่อช่องเมื่อไม่มี label ให้ผูกด้วย `id` — ปุ่มอ่านเป็น "ชื่อช่อง: ค่าที่เลือก" */
+  readonly ariaLabel?: string;
 }
 
 export function LookupCombobox<T>({
@@ -181,6 +183,7 @@ export function LookupCombobox<T>({
   resizeKey,
   id,
   ariaDescribedBy,
+  ariaLabel,
   fitContent = false,
 }: LookupComboboxProps<T>) {
   const [uncontrolledOpen, setUncontrolledOpen] = useState(
@@ -299,6 +302,11 @@ export function LookupCombobox<T>({
                 ref={triggerRef}
                 id={id}
                 variant="outline"
+                aria-label={
+                  ariaLabel
+                    ? `${ariaLabel}: ${selectedLabel ?? resolvedPlaceholder}`
+                    : undefined
+                }
                 aria-describedby={ariaDescribedBy}
                 aria-expanded={open}
                 aria-invalid={!!error}

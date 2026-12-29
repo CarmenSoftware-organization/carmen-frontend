@@ -103,7 +103,9 @@ export function WfHandoverDialog({
             <div key={keyOf(row)} className="rounded-lg border p-3">
               <div className="mb-2 flex flex-wrap items-center gap-2 text-sm">
                 <span className="font-medium">{row.workflow_name}</span>
-                <span className="text-muted-foreground">›</span>
+                <span className="text-muted-foreground" aria-hidden="true">
+                  ›
+                </span>
                 <span>{row.stage}</span>
                 {row.in_progress_documents > 0 && (
                   <Badge variant="secondary" size="sm">
@@ -118,7 +120,10 @@ export function WfHandoverDialog({
                 }
                 disabled={isPending}
               >
-                <SelectTrigger className="h-9">
+                <SelectTrigger
+                  className="h-9"
+                  aria-label={`${row.workflow_name} › ${row.stage}: ${t("pickReplacement")}`}
+                >
                   <SelectValue placeholder={t("pickReplacement")} />
                 </SelectTrigger>
                 <SelectContent>

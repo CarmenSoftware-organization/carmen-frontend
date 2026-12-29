@@ -97,7 +97,7 @@ function getPinningStyles<TData>(column: Column<TData>): CSSProperties {
 
 function DataGridTableBase({ children }: { children: ReactNode }) {
   "use no memo"; // TanStack table is stable-ref but mutable; opt out of React Compiler
-  const { props, table } = useDataGrid();
+  const { props, table, isLoading } = useDataGrid();
   // คอลัมน์ grow เป็น % — จอแคบกว่าผลรวม size มันจะยุบเหลือ 0 จึงล็อกขั้นต่ำไว้ที่
   // ผลรวม size แล้วให้ ScrollArea เลื่อนแนวนอนแทน
   const growMinWidth =
@@ -110,6 +110,7 @@ function DataGridTableBase({ children }: { children: ReactNode }) {
     <table
       data-slot="data-grid-table"
       aria-label={props.ariaLabel}
+      aria-busy={isLoading || undefined}
       className={cn(
         "text-foreground w-full min-w-full caption-bottom text-left align-middle text-xs font-normal rtl:text-right",
         props.tableLayout?.width === "auto" ? "table-auto" : "table-fixed",
