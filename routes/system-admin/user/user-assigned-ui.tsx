@@ -20,8 +20,8 @@ export function UserAvatar({ first, last, avatarUrl }: UserAvatarProps) {
       firstname={first}
       lastname={last}
       avatarUrl={avatarUrl}
-      className="border-border/60 size-16 shrink-0 border"
-      fallbackClassName="bg-muted text-foreground text-lg font-semibold tracking-wide"
+      className="border-border/60 size-11 shrink-0 border"
+      fallbackClassName="bg-muted text-foreground text-sm font-semibold tracking-wide"
     />
   );
 }

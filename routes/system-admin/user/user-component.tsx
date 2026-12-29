@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { listReturnState } from "@/hooks/use-list-return";
 import { Download, MoreHorizontal, Printer } from "lucide-react";
@@ -127,6 +127,13 @@ export default function UserComponent() {
     ? grid.totalRecords
     : (data?.paginate?.total ?? 0);
 
+  // ต้องเป็นตัวเดิมข้าม render — `useUserTable` จำ columns ไว้โดยอิงตัวนี้
+  const openUser = useCallback(
+    (user: User) =>
+      navigate(`/system-admin/user/${user.user_id}`, listReturnState()),
+    [navigate],
+  );
+
   // ตารางเลือกขนาดคอลัมน์จากความกว้างของกล่องตัวเอง (ลบขอบ 1px สองข้างของ DataGridContainer)
   const [setGridBox, gridBoxWidth] = useElementWidth();
   const table = useUserTable({
@@ -134,8 +141,7 @@ export default function UserComponent() {
     totalRecords,
     params,
     tableConfig,
-    onEdit: (user) =>
-      navigate(`/system-admin/user/${user.user_id}`, listReturnState()),
+    onEdit: openUser,
     onDelete: setDeleteTarget,
     containerWidth: gridBoxWidth == null ? undefined : gridBoxWidth - 2,
   });
@@ -154,6 +160,7 @@ export default function UserComponent() {
             variant="outline"
             onClick={exportCsv}
             disabled={isBusy}
+            aria-busy={isBusy}
             className="hidden sm:inline-flex"
           >
             {isBusy ? (
@@ -218,26 +225,32 @@ export default function UserComponent() {
           />
         ) : users.length > 0 ? (
           <>
-            <div className="grid grid-cols-1 gap-3">
+            <ul aria-label={t("title")} className="grid grid-cols-1 gap-3">
               {users.map((u, i) => (
-                <UserCard
-                  rowNo={rowNumber(useInfiniteScroll ? undefined : params, i)}
-                  key={u.user_id}
-                  item={u}
-                  onEdit={(user) =>
-                    navigate(
-                      `/system-admin/user/${user.user_id}`,
-                      listReturnState(),
-                    )
-                  }
-                  onDelete={setDeleteTarget}
-                />
+                <li key={u.user_id}>
+                  <UserCard
+                    rowNo={rowNumber(useInfiniteScroll ? undefined : params, i)}
+                    item={u}
+                    onEdit={openUser}
+                    onDelete={setDeleteTarget}
+                  />
+                </li>
               ))}
-            </div>
+            </ul>
             {grid.hasMore && (
-              <div ref={grid.sentinelRef} className="flex justify-center py-4">
+              <div
+                ref={grid.sentinelRef}
+                role="status"
+                className="flex justify-center py-4"
+              >
                 {grid.isLoadingMore && (
-                  <Loader2 className="text-muted-foreground size-5 animate-spin" />
+                  <>
+                    <Loader2
+                      aria-hidden="true"
+                      className="text-muted-foreground size-5 animate-spin"
+                    />
+                    <span className="sr-only">{tc("loading")}</span>
+                  </>
                 )}
               </div>
             )}
@@ -251,6 +264,7 @@ export default function UserComponent() {
             table={table}
             recordCount={totalRecords}
             isLoading={isLoading}
+            ariaLabel={t("title")}
             tableLayout={{ headerSticky: true }}
             emptyMessage={<EmptyComponent />}
           >

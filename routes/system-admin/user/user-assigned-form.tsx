@@ -6,7 +6,6 @@ import { useTranslations } from "use-intl";
 import { DiscardDialog } from "@/components/ui/discard-dialog";
 import { useDiscardConfirm } from "@/hooks/use-discard-confirm";
 import { useNavigationGuard } from "@/hooks/use-navigation-guard";
-import { SECTION_PAIR } from "@/components/share/compact-section";
 import { toast } from "sonner";
 import { scrollToFirstInvalidField } from "@/lib/form-helpers";
 import { useUpdateUser } from "@/hooks/use-user";
@@ -20,7 +19,8 @@ import {
 } from "./user-assigned-form-schema";
 import { UserAvatar } from "./user-assigned-ui";
 import { RolesSection } from "./user-assigned-roles";
-import { DepartmentsSection } from "./user-assigned-departments";
+import { DetailsSection } from "./user-assigned-details";
+import { USER_LAYOUT } from "./user-assigned-layout";
 import { LocationsSection } from "./user-assigned-locations";
 import { FormPageShell } from "@/components/share/form-page-shell";
 import { FormToolbar } from "@/components/share/form-toolbar";
@@ -61,7 +61,6 @@ export function UserAssignedForm({ user }: UserAssignedFormProps) {
   });
 
   const isPending = updateUser.isPending;
-  const isDisabled = isView || isPending;
 
   const onSubmit = async (values: UserAssignedFormValues) => {
     const payload = buildUserPatch(initialValues, values);
@@ -146,13 +145,7 @@ export function UserAssignedForm({ user }: UserAssignedFormProps) {
           badges={
             <StatusBadge active={user.user.is_active} className="shrink-0" />
           }
-          subtitle={
-            <span className="flex flex-wrap items-center gap-x-2">
-              <span className="break-all">{user.user.email}</span>
-              <span aria-hidden="true">·</span>
-              <span>@{user.user.username}</span>
-            </span>
-          }
+          subtitle={<span className="break-all">{user.user.email}</span>}
           onBack={handleBack}
           onCancel={handleCancel}
           onEdit={() => setMode("edit")}
@@ -164,31 +157,41 @@ export function UserAssignedForm({ user }: UserAssignedFormProps) {
           role ให้เลือก กดบันทึกตอนไม่มี role เลยเงียบสนิทเพราะปุ่มชี้ไปที่ไม่มีอยู่ */}
       <form
         id="user-assigned-form"
+        className={USER_LAYOUT.container}
         onSubmit={form.handleSubmit(onSubmit, () =>
           scrollToFirstInvalidField(),
         )}
       >
-        <DepartmentsSection
-          first
-          form={form}
-          isDisabled={isDisabled}
-          departmentName={user.department?.name}
-        />
-
-        {/* บทบาท | คลัง — สองหมวดที่เป็นรายการยาวพอกัน วางเคียงกันบนจอกว้าง (การ์ดสูงเท่ากัน) */}
-        <div className={SECTION_PAIR}>
-          <RolesSection
-            form={form}
-            isView={isView}
-            isDisabled={isDisabled}
-            count={roleCount}
-            assignedRoles={user.application_roles}
-          />
-          <LocationsSection
-            form={form}
-            isDisabled={isDisabled}
-            userLocations={user.locations}
-          />
+        {/* ซ้าย: เป็นใคร ถือบทบาทอะไร · ขวา: เข้าคลังไหนได้ — จอแคบเรียงลงมา */}
+        <div className={USER_LAYOUT.grid}>
+          <div className={USER_LAYOUT.aside}>
+            <div className="flex">
+              <DetailsSection
+                form={form}
+                user={user}
+                isView={isView}
+                isPending={isPending}
+              />
+            </div>
+            <RolesSection
+              form={form}
+              isView={isView}
+              isPending={isPending}
+              count={roleCount}
+              initialIds={initialValues.role_ids}
+              currentIds={watchedRoleIds}
+              assignedRoles={user.application_roles}
+            />
+          </div>
+          <div className={USER_LAYOUT.main}>
+            <LocationsSection
+              form={form}
+              isView={isView}
+              isPending={isPending}
+              initialIds={initialValues.location_ids}
+              userLocations={user.locations}
+            />
+          </div>
         </div>
       </form>
 

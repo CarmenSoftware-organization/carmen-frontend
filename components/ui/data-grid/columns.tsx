@@ -134,6 +134,12 @@ export function statusColumn<T>(
   };
 }
 
+/** หัวคอลัมน์เมนู ⋯ — ตาเห็นว่างเหมือนเดิม แต่ screen reader ได้ชื่อคอลัมน์ */
+function ActionColumnHeader() {
+  const tc = useTranslations("common");
+  return <span className="sr-only">{tc("rowActions")}</span>;
+}
+
 export interface ActionColumnActivity<T> {
   id: (row: T) => string | undefined;
   label?: (row: T) => string | undefined;
@@ -158,13 +164,15 @@ export function actionColumn<T>(
     deleteDisabledTitle?: (item: T) => string | undefined;
     /** ข้อความเมนูลบแทน "ลบ" (เช่น void) — ไม่ส่ง = เดิม */
     deleteLabel?: string;
+    /** ชื่อของแถวสำหรับปุ่ม ⋯ (screen reader) — ไม่ส่ง = ทุกแถวชื่อเดียวกันแบบเดิม */
+    rowLabel?: (item: T) => string | undefined;
     activity?: ActionColumnActivity<T>;
     edit?: ActionColumnEdit<T>;
   },
 ): ColumnDef<T> {
   return {
     id: "action",
-    header: () => "",
+    header: () => <ActionColumnHeader />,
     cell: ({ row }) => {
       const activityId = options?.activity?.id(row.original);
       const edit = options?.edit;
@@ -178,6 +186,7 @@ export function actionColumn<T>(
           writeDisabledTitle={options?.writeDisabledTitle}
           deleteDisabledTitle={options?.deleteDisabledTitle?.(row.original)}
           deleteLabel={options?.deleteLabel}
+          rowLabel={options?.rowLabel?.(row.original)}
           activity={
             activityId
               ? {
@@ -253,7 +262,7 @@ export function customActionColumn<T>(
 ): ColumnDef<T> {
   return {
     id: "action",
-    header: () => "",
+    header: () => <ActionColumnHeader />,
     cell,
     enableSorting: false,
     size: 60,

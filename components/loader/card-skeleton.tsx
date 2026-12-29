@@ -1,3 +1,4 @@
+import { useTranslations } from "use-intl";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardHeader, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
@@ -35,11 +36,14 @@ interface CardSkeletonGridProps {
 }
 
 export function CardSkeletonGrid({ count = 8 }: CardSkeletonGridProps) {
+  const tc = useTranslations("common");
   return (
     <div
       className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+      role="status"
       aria-busy="true"
     >
+      <span className="sr-only">{tc("loading")}</span>
       {Array.from({ length: count }, (_, i) => (
         <CardSkeletonItem key={i} />
       ))}

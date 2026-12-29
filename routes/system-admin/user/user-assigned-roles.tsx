@@ -5,10 +5,21 @@ import { PagedChecklist } from "@/components/lookup/paged-checklist";
 import { cn } from "@/lib/utils";
 import type { Role } from "@/types/role";
 import { useRole } from "../shared/use-role";
-import { CompactSection, FieldGrid } from "@/components/share/compact-section";
+import { CompactSection } from "@/components/share/compact-section";
 import type { UserRoleAssignment } from "@/types/user";
+import { useProfile } from "@/hooks/use-profile";
+import { formatDate } from "@/lib/date-utils";
+import { PendingChanges } from "./user-assigned-changes";
 import { EmptyState } from "./user-assigned-ui";
 import type { UserAssignedFormValues } from "./user-assigned-form-schema";
+
+/** คำอธิบายที่แค่ทวนชื่อ ("HOD" → "HOD role") ไม่บอกอะไรเพิ่ม — ไม่แสดง (กติกาข้อ 9) */
+function usefulDescription(name: string, description?: string | null) {
+  const text = description?.trim();
+  if (!text) return undefined;
+  const plain = text.toLowerCase().replace(/\s+role$/, "");
+  return plain === name.trim().toLowerCase() ? undefined : text;
+}
 
 /* ------------------------------------------------------------------ */
 /* RoleToggleCard — single role pickable card                          */
@@ -27,6 +38,7 @@ function RoleToggleCard({
   disabled,
   onChange,
 }: RoleToggleCardProps) {
+  const description = usefulDescription(role.name, role.description);
   return (
     <button
       type="button"
@@ -53,9 +65,9 @@ function RoleToggleCard({
         >
           {role.name}
         </p>
-        {role.description && (
+        {description && (
           <p className="text-muted-foreground text-micro line-clamp-1">
-            {role.description}
+            {description}
           </p>
         )}
       </div>
@@ -82,8 +94,11 @@ interface RolesSectionProps {
   readonly form: UseFormReturn<UserAssignedFormValues>;
   /** โหมดดู — แสดงเฉพาะบทบาทที่ถืออยู่ ไม่ใช่รายการให้ติ๊กที่ถูก disable */
   readonly isView: boolean;
-  readonly isDisabled: boolean;
+  readonly isPending: boolean;
   readonly count: number;
+  /** บทบาทตอนเปิดฟอร์ม กับที่เลือกอยู่ — ใช้บอกส่วนต่างที่ยังไม่บันทึก */
+  readonly initialIds: string[];
+  readonly currentIds: string[];
   /** บทบาทที่มากับตัวผู้ใช้ (มีชื่อกับคำอธิบายครบ) — ใช้ในโหมดดู ไม่ต้องยิงทะเบียนบทบาท */
   readonly assignedRoles: readonly UserRoleAssignment[];
 }
@@ -96,40 +111,63 @@ const ROLE_LIST_CLASS =
 export function RolesSection({
   form,
   isView,
-  isDisabled,
+  isPending,
   count,
+  initialIds,
+  currentIds,
   assignedRoles,
 }: RolesSectionProps) {
   const t = useTranslations("systemAdmin.user");
   const tc = useTranslations("common");
+  const tl = useTranslations("lookup");
+  const tsr = useTranslations("systemAdmin.role");
+  const { dateFormat } = useProfile();
 
   let body;
   if (isView && assignedRoles.length === 0) {
     body = (
       <EmptyState
         icon={Shield}
-        title={t("noRolesAvailable")}
-        desc={t("noRolesAvailableDesc")}
+        title={t("noRolesAssigned")}
+        desc={t("noRolesAssignedDesc")}
       />
     );
   } else if (isView) {
-    // โหมดดู: เฉพาะบทบาทที่ถืออยู่ เป็นช่องของกริด (ชื่อ + คำอธิบาย) ไม่มีกรอบ — เดิมโชว์ทะเบียน
+    // โหมดดู: เฉพาะบทบาทที่ถืออยู่ หนึ่งแถวต่อบทบาท (ชื่อ · ตั้งแต่เมื่อไร) — เดิมโชว์ทะเบียน
     // บทบาททั้ง BU แบบ disabled ให้ไล่หาเองว่าแถวไหนติ๊ก และต้องยิงทะเบียนทั้งที่แค่เปิดดู
     body = (
-      <FieldGrid>
-        {assignedRoles.map((role) => (
-          <div key={role.application_role_id} className="min-w-0">
-            <div className="text-xs font-medium break-words">
-              {role.application_role_name}
-            </div>
-            {role.application_role_description && (
-              <div className="text-muted-foreground mt-0.5 line-clamp-2 text-xs">
-                {role.application_role_description}
+      <ul className="divide-border/60 -my-2 divide-y">
+        {assignedRoles.map((role) => {
+          const description = usefulDescription(
+            role.application_role_name,
+            role.application_role_description,
+          );
+          return (
+            <li
+              key={role.application_role_id}
+              className="flex items-baseline justify-between gap-3 py-2 text-xs"
+            >
+              <div className="min-w-0">
+                <div className="font-medium break-words">
+                  {role.application_role_name}
+                </div>
+                {description && (
+                  <div className="text-muted-foreground mt-0.5 line-clamp-2">
+                    {description}
+                  </div>
+                )}
               </div>
-            )}
-          </div>
-        ))}
-      </FieldGrid>
+              {role.assigned_at && (
+                <span className="text-muted-foreground shrink-0 tabular-nums">
+                  {t("roleSince", {
+                    date: formatDate(role.assigned_at, dateFormat),
+                  })}
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
     );
   } else {
     body = (
@@ -139,7 +177,7 @@ export function RolesSection({
         render={({ field }) => (
           // กว้างไม่เกิน 42rem: แถวของบทบาทมีชื่อชิดซ้าย เครื่องหมายติ๊กชิดขวา — ปล่อยเต็มการ์ด
           // บนจอกว้างแล้วติ๊กอยู่ห่างจากชื่อเป็นพันพิกเซล
-          <div className="max-w-2xl">
+          <div role="group" aria-label={tsr("title")} className="max-w-2xl">
             {/* การ์ดแสดงสถานะติ๊กเองจึงปิด badge — role ที่ assign ไว้แต่ยังไม่อยู่ในหน้าที่โหลด
                 (ปิดใช้งาน/หลังหน้าแรก) PagedChecklist ปักไว้บนสุดให้เห็นและเอาออกได้ */}
             <PagedChecklist<Role>
@@ -148,16 +186,17 @@ export function RolesSection({
               getLabel={(r) => r.name}
               value={field.value ?? []}
               onChange={field.onChange}
-              disabled={isDisabled}
+              disabled={isPending}
               showSelectedBadges={false}
               maxHeight={360}
+              searchPlaceholder={tl("search", { entity: tsr("entity") })}
               estimateSize={52}
               className={ROLE_LIST_CLASS}
               renderItem={(role, checked, toggle) => (
                 <RoleToggleCard
                   role={role}
                   checked={checked}
-                  disabled={isDisabled}
+                  disabled={isPending}
                   onChange={() => toggle()}
                 />
               )}
@@ -182,9 +221,12 @@ export function RolesSection({
 
   return (
     <CompactSection
-      title={t("assignRoles")}
+      title={tsr("title")}
       description={t("assignRolesDesc")}
       count={count}
+      action={
+        !isView && <PendingChanges initial={initialIds} current={currentIds} />
+      }
     >
       {body}
     </CompactSection>

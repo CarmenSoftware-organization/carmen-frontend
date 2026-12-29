@@ -141,6 +141,8 @@ export function PagedChecklist<T>({
 
       <Command
         shouldFilter={false}
+        // ชื่อของช่องค้น — cmdk ผูก label นี้กับ input ให้ ไม่ส่ง = ช่องมีแต่ placeholder
+        label={searchPlaceholder ?? tc("search")}
         className={cn("h-auto rounded-md border bg-transparent", className)}
       >
         <CommandInput
@@ -149,7 +151,10 @@ export function PagedChecklist<T>({
           onValueChange={setSearch}
         />
         {isLoading ? (
-          <div className="text-muted-foreground px-3 py-2 text-xs">
+          <div
+            role="status"
+            className="text-muted-foreground px-3 py-2 text-xs"
+          >
             {tc("loading")}
           </div>
         ) : (
