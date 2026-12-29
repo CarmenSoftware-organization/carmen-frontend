@@ -6,6 +6,10 @@ import { formatCurrency } from "@/lib/currency-utils";
 import { cn } from "@/lib/utils";
 import type { PoFormValues } from "../po-form-schema";
 import { HiddenValue } from "@/components/share/hidden-value";
+import {
+  BASE_AMOUNT_FIELD_CLASS,
+  BaseAmountLine,
+} from "../../shared/base-amount-line";
 
 interface CellProps {
   readonly form: UseFormReturn<PoFormValues>;
@@ -15,6 +19,22 @@ interface CellProps {
   /** stage ซ่อน `price_per_unit` — badge แทนราคา และไม่เปิดช่องกรอก */
   readonly isHidden?: boolean;
 }
+
+/** ราคาต่อหน่วยเป็นสกุลหลัก — แยก component ให้ช่องกรอกไม่ถูก render ซ้ำตามเรตหัวใบ */
+const PriceBaseLine = memo(function PriceBaseLine({
+  form,
+  index,
+}: {
+  form: UseFormReturn<PoFormValues>;
+  index: number;
+}) {
+  "use no memo";
+  const [price, rate, currencyId] = useWatch({
+    control: form.control,
+    name: [`items.${index}.price`, "exchange_rate", "currency_id"] as const,
+  });
+  return <BaseAmountLine amount={price} rate={rate} currencyId={currencyId} />;
+});
 
 const PricePlain = memo(function PricePlain({
   form,
@@ -27,8 +47,10 @@ const PricePlain = memo(function PricePlain({
   const price =
     useWatch({ control: form.control, name: `items.${index}.price` }) ?? 0;
   const isTaxIncluded =
-    useWatch({ control: form.control, name: `items.${index}.is_tax_included` }) ??
-    false;
+    useWatch({
+      control: form.control,
+      name: `items.${index}.is_tax_included`,
+    }) ?? false;
   return (
     <PriceWithIncVat isTaxIncluded={isTaxIncluded}>
       {formatCurrency(price)}
@@ -52,22 +74,30 @@ export const PriceCell = memo(function PriceCell({
     );
   }
   if (disabled || readOnly) {
-    return <PricePlain form={form} index={index} />;
+    return (
+      <>
+        <PricePlain form={form} index={index} />
+        <PriceBaseLine form={form} index={index} />
+      </>
+    );
   }
   return (
-    <div className="flex items-center gap-2">
-      {/* Inc VAT — แก้ได้เท่ากับช่องราคา (ซ่อน/อ่านอย่างเดียว = ติ๊กไม่ได้) */}
-      <Controller
-        control={form.control}
-        name={`items.${index}.is_tax_included`}
-        render={({ field }) => (
-          <IncVatToggle
-            checked={field.value ?? false}
-            onCheckedChange={field.onChange}
-          />
-        )}
-      />
-      <PriceInput form={form} index={index} />
+    <div className={BASE_AMOUNT_FIELD_CLASS}>
+      <div className="flex items-center gap-2">
+        {/* Inc VAT — แก้ได้เท่ากับช่องราคา (ซ่อน/อ่านอย่างเดียว = ติ๊กไม่ได้) */}
+        <Controller
+          control={form.control}
+          name={`items.${index}.is_tax_included`}
+          render={({ field }) => (
+            <IncVatToggle
+              checked={field.value ?? false}
+              onCheckedChange={field.onChange}
+            />
+          )}
+        />
+        <PriceInput form={form} index={index} />
+      </div>
+      <PriceBaseLine form={form} index={index} />
     </div>
   );
 });

@@ -31,6 +31,8 @@ import { ITEM_HISTORY_STATUS_CONFIG } from "@/constant/item-history";
 import type { PoFormValues } from "./po-form-schema";
 import type { HiddenPriceField } from "@/types/workflows";
 import { getPoHiddenFlags } from "./po-hidden-fields";
+import { BASE_AMOUNT_COL_WIDTH } from "../shared/base-amount-line";
+import { useIsForeignCurrency } from "../shared/use-base-amount";
 import type { FieldArrayWithId } from "react-hook-form";
 
 export type PoItemField = FieldArrayWithId<PoFormValues, "items", "id">;
@@ -149,6 +151,11 @@ export function usePoItemTable({
   // boolean ไม่ใช่ตัว array — ใช้เป็น dep ของ useMemo คอลัมน์ได้นิ่ง ๆ
   const { hidePrice, hideTotal } = getPoHiddenFlags(hiddenFields);
   const showAction = !disabled && !readOnly;
+
+  const isForeignCurrency = useIsForeignCurrency();
+  const isForeign = isForeignCurrency(
+    useWatch({ control: form.control, name: "currency_id" }),
+  );
 
   // แถวแก้ไม่ได้ = ทุกเซลล์เป็นตัวหนังสือ ไม่มี control ให้เผื่อที่
   const viewMode = !showAction;
@@ -360,6 +367,7 @@ export function usePoItemTable({
             field="total_price"
             isHidden={hideTotal}
             useStored={hidePrice}
+            editable={!viewMode}
           />
         ),
       },
@@ -407,9 +415,27 @@ export function usePoItemTable({
     hideTotal,
   ]);
 
+  // กว้างขึ้นนอก memo ของ columns — ฟังก์ชัน cell ต้องเป็นตัวเดิม ไม่งั้นสลับสกุลเงินแล้ว
+  // ทุกเซลล์ถูก mount ใหม่ (ช่องราคาที่ autoFocus จะดึงโฟกัสกลับ)
+  const sizedColumns = useMemo(
+    () =>
+      isForeign
+        ? columns.map((col) =>
+            ("accessorKey" in col && col.accessorKey === "price") ||
+            col.id === "amount"
+              ? {
+                  ...col,
+                  size: Math.max(col.size ?? 0, BASE_AMOUNT_COL_WIDTH),
+                }
+              : col,
+          )
+        : columns,
+    [columns, isForeign],
+  );
+
   return useReactTable({
     data: itemFields,
-    columns,
+    columns: sizedColumns,
     getCoreRowModel: getCoreRowModel(),
     getRowId: (row) => row.id,
     enableRowSelection: showApproveCheckbox,

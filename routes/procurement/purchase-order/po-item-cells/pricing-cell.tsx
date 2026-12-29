@@ -4,6 +4,10 @@ import { formatCurrency } from "@/lib/currency-utils";
 import type { PoFormValues } from "../po-form-schema";
 import { computeItemPricing } from "../po-item-pricing";
 import { HiddenValue } from "@/components/share/hidden-value";
+import {
+  BASE_AMOUNT_FIELD_CLASS,
+  BaseAmountLine,
+} from "../../shared/base-amount-line";
 
 export const ComputedPricingCell = function ComputedPricingCell({
   control,
@@ -11,6 +15,7 @@ export const ComputedPricingCell = function ComputedPricingCell({
   field: displayField,
   isHidden = false,
   useStored = false,
+  editable = false,
 }: {
   control: Control<PoFormValues>;
   index: number;
@@ -24,9 +29,15 @@ export const ComputedPricingCell = function ComputedPricingCell({
   isHidden?: boolean;
   /** ราคาต่อหน่วยถูกซ่อน — โชว์ยอดที่ backend ส่งมา ไม่คำนวณจากราคา 0 ปลอม */
   useStored?: boolean;
+  /** แถวอยู่ในโหมดแก้ (เซลล์จัดกึ่งกลางแนวตั้ง) — ยอดต้องอยู่แนวเดียวกับช่องกรอก */
+  editable?: boolean;
 }) {
   "use no memo";
   const item = useWatch({ control, name: `items.${index}` });
+  const [rate, currencyId] = useWatch({
+    control,
+    name: ["exchange_rate", "currency_id"] as const,
+  });
   const { subtotal, discountAmount, netAmount, taxAmount, totalPrice } =
     computeItemPricing(item);
   const values = useStored
@@ -51,10 +62,21 @@ export const ComputedPricingCell = function ComputedPricingCell({
       </span>
     );
   }
-  return (
+  const amount = (
     <span className="block text-right tabular-nums">
       {formatCurrency(values[displayField])}
     </span>
+  );
+  if (displayField !== "total_price") return amount;
+  return (
+    <div className={editable ? BASE_AMOUNT_FIELD_CLASS : undefined}>
+      {amount}
+      <BaseAmountLine
+        amount={values.total_price}
+        rate={rate}
+        currencyId={currencyId}
+      />
+    </div>
   );
 };
 

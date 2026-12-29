@@ -8,6 +8,7 @@ import { useEntitiesByIds } from "@/hooks/use-entities-by-ids";
 import type { Currency } from "@/types/currency";
 import type { GrnFormValues } from "./grn-form-schema";
 import { GrnFooterAction } from "./grn-footer-action";
+import { useBaseAmount } from "../shared/use-base-amount";
 
 interface GrnSummaryFooterProps {
   readonly form: UseFormReturn<GrnFormValues>;
@@ -35,6 +36,11 @@ export function GrnSummaryFooter({
 
   const items = useWatch({ control: form.control, name: "items" }) ?? [];
   const currencyId = useWatch({ control: form.control, name: "currency_id" });
+  const exchangeRate = useWatch({
+    control: form.control,
+    name: "exchange_rate",
+  });
+  const toBaseAmount = useBaseAmount();
   const currencyName =
     useWatch({ control: form.control, name: "currency_name" }) ?? "";
 
@@ -85,6 +91,11 @@ export function GrnSummaryFooter({
           value: formatCurrency(summary.grandTotal),
           emphasis: true,
           suffix: currencyCode,
+          note: toBaseAmount({
+            amount: summary.grandTotal,
+            rate: exchangeRate,
+            currencyId,
+          }),
         },
       ]}
     >
