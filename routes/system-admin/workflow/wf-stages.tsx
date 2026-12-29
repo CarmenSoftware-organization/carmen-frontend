@@ -45,7 +45,7 @@ export function WfStages({
   }) as Stage | undefined;
 
   return (
-    <div className="pt-4">
+    <div>
       <div className="@container min-w-0">
         {fields.length === 0 ? (
           <p className="text-muted-foreground py-10 text-center text-xs">

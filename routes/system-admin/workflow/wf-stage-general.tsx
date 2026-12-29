@@ -134,7 +134,7 @@ export function WfStageGeneral({
     // ชื่อ role และ SLA อยู่บนหัวของขั้นแล้ว (มาร์กเกอร์ + บรรทัดรอง) — ที่นี่เหลือแค่ค่าที่หัวไม่ได้บอก
     // วางใน grid สองคอลัมน์ชุดเดียว ช่องที่ไม่เกี่ยวกับขั้นนี้หายไปโดยแถวไม่เหลื่อมกัน
     return (
-      <div className="@container pt-4">
+      <div className="@container">
         <FieldGroup className="grid grid-cols-1 gap-x-6 gap-y-5 @md:grid-cols-2">
           <Field>
             <FieldLabel>{t("availableActions")}</FieldLabel>

@@ -265,10 +265,10 @@ export function WfDetail({
               onValueChange={setActiveTab}
               className="flex flex-1 flex-col"
             >
-              <div className="bg-muted/20 border-b px-4 pt-2 md:px-6">
+              <div className="bg-muted/20 border-b px-4 pt-2">
                 <TabsList
                   variant="line"
-                  className="h-auto gap-4 bg-transparent p-0"
+                  className="h-auto max-w-full flex-wrap justify-start gap-x-4 gap-y-0 bg-transparent p-0 *:flex-none group-data-[orientation=horizontal]/tabs:h-auto"
                 >
                   <TabsTrigger value="overview" className="relative py-2.5">
                     {t("overview")}
@@ -322,7 +322,7 @@ export function WfDetail({
                 </TabsList>
               </div>
 
-              <div className="flex-1 p-4 md:p-6">
+              <div className="flex-1 p-4">
                 <TabsContent value="overview" className="mt-0 outline-none">
                   <div className="space-y-6">
                     {isEditing && (
@@ -332,6 +332,7 @@ export function WfDetail({
                     )}
                     <WfInsights
                       stages={watchedStages ?? []}
+                      users={users}
                       productCount={watchedProducts?.length ?? 0}
                       routingRules={watchedRoutingRules ?? []}
                       workflowType={watchedType}
