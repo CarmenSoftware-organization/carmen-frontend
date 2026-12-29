@@ -10,6 +10,9 @@ export const VIZ_WRAP =
 /**
  * สีเดียวที่ภาพจำลองใช้ได้ — docs/DESIGN.md: "no second brand color exists"
  * การ์ดแยกกันด้วยไอคอน ชื่อ และตัวภาพ ไม่ใช่สี
+ *
+ * ทำสีอ่อนด้วย `color-mix(in oklab, …)` เท่านั้น — `in oklch` ไล่ hue ไปหา hue 0 ของ `--card`
+ * ด้วย น้ำเงินจึงกลายเป็นชมพูม่วง
  */
 export const VIZ_ACCENT = "var(--primary)";
 
@@ -58,7 +61,7 @@ export function ListViz({
                 className="block size-3.5 shrink-0 rounded-full"
                 style={{
                   background:
-                    "color-mix(in oklch, var(--primary), var(--card) 70%)",
+                    "color-mix(in oklab, var(--primary), var(--card) 70%)",
                 }}
               />
             ) : (
@@ -71,7 +74,7 @@ export function ListViz({
               className="text-micro-floor shrink-0 rounded-sm px-1.5 py-0.5 font-semibold tracking-wider uppercase"
               style={{
                 background:
-                  "color-mix(in oklch, var(--primary), var(--card) 80%)",
+                  "color-mix(in oklab, var(--primary), var(--card) 80%)",
                 color: VIZ_ACCENT,
               }}
             >

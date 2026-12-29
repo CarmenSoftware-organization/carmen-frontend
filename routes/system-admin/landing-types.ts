@@ -4,6 +4,7 @@ import {
   BellRing,
   Building2,
   Cable,
+  CalendarRange,
   Folder,
   Gauge,
   Mail,
@@ -21,6 +22,7 @@ export type { LucideIcon };
 export type VisualKey =
   | "roles"
   | "assign"
+  | "period"
   | "workflows"
   | "docs"
   | "userActivity"
@@ -42,13 +44,18 @@ export type ModuleDef = {
 };
 
 export type ChapterDef = {
-  readonly key: "business" | "access" | "process" | "observe" | "config";
+  readonly key:
+    "business" | "process" | "access" | "observe" | "messages" | "config";
   readonly modules: readonly ModuleDef[];
 };
 
 /**
  * ทุกหน้าในเมนูซ้ายของ System Admin ต้องมีการ์ดที่นี่ — เพิ่มหน้าใหม่ใน `constant/module-list.ts`
  * แล้วเพิ่มที่นี่ด้วย (ลูกของ Workflow ไม่นับ: หน้า Workflow มี landing ของตัวเอง)
+ *
+ * ขนาดและลำดับของหมวดมีผลกับ layout: หมวดตัดข้ามคอลัมน์ไม่ได้ หมวดที่ยาวกว่าเพื่อน (เคยมีหมวด
+ * 5 ใบ) จะดันความสูงของทุกคอลัมน์จนจอกว้างเหลือคอลัมน์เปล่า จึงคุมไว้หมวดละ 2–3 ใบ และวางหมวด
+ * 2 ใบ (access, observe) ติดกันให้ซ้อนในคอลัมน์เดียวได้ — ลำดับ 3-3-2-2-3-2 เต็มจอทั้ง 2–6 คอลัมน์
  */
 export const CHAPTERS: readonly ChapterDef[] = [
   {
@@ -75,6 +82,29 @@ export const CHAPTERS: readonly ChapterDef[] = [
     ],
   },
   {
+    key: "process",
+    modules: [
+      {
+        key: "period",
+        visualKey: "period",
+        href: "/system-admin/period",
+        icon: CalendarRange,
+      },
+      {
+        key: "workflows",
+        visualKey: "workflows",
+        href: "/system-admin/workflow",
+        icon: Workflow,
+      },
+      {
+        key: "docs",
+        visualKey: "docs",
+        href: "/system-admin/document",
+        icon: Folder,
+      },
+    ],
+  },
+  {
     key: "access",
     modules: [
       {
@@ -88,23 +118,6 @@ export const CHAPTERS: readonly ChapterDef[] = [
         visualKey: "assign",
         href: "/system-admin/user",
         icon: Users,
-      },
-    ],
-  },
-  {
-    key: "process",
-    modules: [
-      {
-        key: "workflows",
-        visualKey: "workflows",
-        href: "/system-admin/workflow",
-        icon: Workflow,
-      },
-      {
-        key: "docs",
-        visualKey: "docs",
-        href: "/system-admin/document",
-        icon: Folder,
       },
     ],
   },
@@ -126,14 +139,8 @@ export const CHAPTERS: readonly ChapterDef[] = [
     ],
   },
   {
-    key: "config",
+    key: "messages",
     modules: [
-      {
-        key: "interface",
-        visualKey: "interface",
-        href: "/system-admin/interface",
-        icon: Cable,
-      },
       {
         key: "notifyTemplate",
         visualKey: "notify",
@@ -151,6 +158,17 @@ export const CHAPTERS: readonly ChapterDef[] = [
         visualKey: "emailTemplate",
         href: "/system-admin/email-template",
         icon: MailOpen,
+      },
+    ],
+  },
+  {
+    key: "config",
+    modules: [
+      {
+        key: "interface",
+        visualKey: "interface",
+        href: "/system-admin/interface",
+        icon: Cable,
       },
       {
         key: "code",

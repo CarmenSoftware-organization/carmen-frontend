@@ -19,13 +19,14 @@ A landing page must **show only real things**:
 7. **Illustrations use lines instead of text** — no made-up names, document numbers, times or
    percentages. Labels inside an illustration must match the real page, and the illustration must
    depict the same subject as the page (Running Code = a document-number pattern, not a terminal).
-   Helpers: `Line`, `ListViz` in `routes/system-admin/landing-visuals.tsx`.
+   Helpers: `Line`, `ListViz` in `components/share/landing/landing-viz.tsx`. Tints use
+   `color-mix(in oklab, …)`; `in oklch` turns the blue pink.
 8. **Compact page header** — page name + tagline. No half-screen hero, no table of contents
    repeating the headings below.
 
 ## Layout when groups differ in height
 
-(System Admin: 6 chapters with 2–5 cards each.) An `auto-fit` grid leaves blank space under the
+(System Admin: 6 chapters with 2–3 cards each.) An `auto-fit` grid leaves blank space under the
 short groups, and the last row leaves empty cells when the group count does not divide evenly by the
 columns. Use CSS multi-column instead — groups flow down one column at a time, in order.
 
@@ -44,6 +45,10 @@ columns. Use CSS multi-column instead — groups flow down one column at a time,
   (the third card showing up in the next column with no heading).
 - Columns can therefore differ in height (groups cannot be split) — acceptable, because groups have
   no frame; they are not the paired cards of rule 4.
+- **Keep groups about the same length** (2–3 cards). A group cannot be split, so one long group sets
+  the height of every column and the browser then needs fewer columns: a 5-card chapter left a third
+  of a 2550px screen empty. Split the long group; put the short ones next to each other so they can
+  share a column.
 - Expected: card width around 280–400px at every screen size (System Admin: 1 / 2 / 3 / 4 / 6
   columns at 390 / 768 / 1366 / 1920 / 3840).
 
