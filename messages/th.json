@@ -3547,6 +3547,16 @@
       "AR_RECEIPT_REJECT_REASON_REQUIRED": "ต้องระบุเหตุผลในการปฏิเสธเอกสารนี้"
     }
   },
+  "richTextEditor": {
+    "formatting": "จัดรูปแบบข้อความ",
+    "bold": "ตัวหนา",
+    "italic": "ตัวเอียง",
+    "strikethrough": "ขีดฆ่า",
+    "bulletList": "รายการแบบจุด",
+    "numberedList": "รายการแบบตัวเลข",
+    "link": "ลิงก์",
+    "linkHint": "พิมพ์ที่อยู่เว็บ (https://…) เลือกข้อความนั้น แล้วกดปุ่มลิงก์"
+  },
   "validation": {
     "invalidFormat": "รูปแบบ{field}ไม่ถูกต้อง",
     "required": "กรุณากรอก{field}",
@@ -5710,7 +5720,8 @@
         "defaultCcPlaceholder": "procurement@hotel.com, finance@hotel.com",
         "note": "หมายเหตุ",
         "enabled": "เปิดใช้งาน",
-        "insertIntoSubject": "แทรกในหัวเรื่อง"
+        "insertIntoSubject": "แทรกในหัวเรื่อง",
+        "inserted": "แทรก {variable} แล้ว"
       }
     }
   },

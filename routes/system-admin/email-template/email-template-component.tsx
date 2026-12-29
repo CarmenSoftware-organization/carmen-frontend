@@ -117,6 +117,8 @@ export default function EmailTemplateComponent() {
   // ชิ้นส่วนของหนึ่งข้อความ — ใช้ทั้งในตาราง (กล่องกว้าง) และรายการแบบซ้อน (กล่องแคบ)
   const rows = templates.map((template) => {
     const isDefault = defaults[template.doc_type] === template.id;
+    // ชื่อปุ่มบอกข้อความด้วย — ไม่งั้น screen reader ได้ยิน "Edit" ซ้ำทุกแถว
+    const labelFor = (action: string) => `${action}: ${template.name}`;
     return {
       template,
       isDefault,
@@ -135,6 +137,7 @@ export default function EmailTemplateComponent() {
               size="xs"
               onClick={guarded(() => handleSetDefault(template))}
               disabled={isSaving}
+              aria-label={labelFor(t("setDefault"))}
               {...gate.fade("update")}
             >
               <Star className="size-3" aria-hidden="true" />
@@ -148,7 +151,7 @@ export default function EmailTemplateComponent() {
               setEditing(template);
               setDialogOpen(true);
             })}
-            aria-label={tc("edit")}
+            aria-label={labelFor(tc("edit"))}
             {...gate.fade("update")}
           >
             <Pencil className="size-3.5" aria-hidden="true" />
@@ -157,7 +160,7 @@ export default function EmailTemplateComponent() {
             variant="ghost"
             size="icon-xs"
             onClick={guarded(() => setDeleteTarget(template))}
-            aria-label={tc("delete")}
+            aria-label={labelFor(tc("delete"))}
             {...gate.fade("update")}
           >
             <Trash2 className="size-3.5" aria-hidden="true" />
@@ -185,7 +188,8 @@ export default function EmailTemplateComponent() {
       {isError && <ErrorState message={t("loadError")} />}
 
       {!isError && isLoading && (
-        <div className="space-y-2">
+        <div role="status" aria-busy="true" className="space-y-2">
+          <span className="sr-only">{tc("loading")}</span>
           <Skeleton className="h-10 w-full" />
           <Skeleton className="h-10 w-full" />
           <Skeleton className="h-10 w-full" />
@@ -202,7 +206,10 @@ export default function EmailTemplateComponent() {
         <div className="@container">
           {/* กล่องแคบ (มือถือ): ซ้อนเป็นรายการ — ตาราง 5 คอลัมน์กว้างขั้นต่ำ ~890px ต้องเลื่อนแนวนอนในกรอบ
               และปุ่มของแถวหลุดไปนอกจอ */}
-          <ul className="bg-card divide-y rounded-xl border @4xl:hidden">
+          <ul
+            aria-label={t("title")}
+            className="bg-card divide-y rounded-xl border @4xl:hidden"
+          >
             {rows.map(({ template, isDefault, subject, status, actions }) => (
               <li key={template.id} className="space-y-1.5 p-3 text-xs">
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -236,26 +243,41 @@ export default function EmailTemplateComponent() {
           </ul>
 
           <div className="hidden overflow-x-auto rounded-lg border @4xl:block">
-            <table className="w-full text-xs">
+            <table aria-label={t("title")} className="w-full text-xs">
               {/* ชื่อ เอกสาร สถานะ และปุ่ม กว้างเท่าเนื้อหา (`w-px` + nowrap) · หัวเรื่องเป็นข้อความยาว
                   จึงเป็นคอลัมน์เดียวที่ยืดหด: รับที่เหลือและตัดด้วย … เมื่อไม่พอ (`max-w-0` ทำให้เซลล์
                   ไม่ดันตารางให้กว้างตามข้อความ) เดิมห้าคอลัมน์แบ่งที่เหลือกันเอง ชื่อกับเอกสารจึงห่างกัน
                   เป็นคืบบนจอกว้าง ส่วนที่ 1366px หัวเรื่องถูกจำกัดไว้ 256px ทั้งที่มีที่ */}
               <thead className="bg-muted border-b">
                 <tr>
-                  <th className="h-9 w-px px-3 pr-10 text-left font-medium whitespace-nowrap">
+                  <th
+                    scope="col"
+                    className="h-9 w-px px-3 pr-10 text-left font-medium whitespace-nowrap"
+                  >
                     {t("table.name")}
                   </th>
-                  <th className="h-9 w-px px-3 pr-10 text-left font-medium whitespace-nowrap">
+                  <th
+                    scope="col"
+                    className="h-9 w-px px-3 pr-10 text-left font-medium whitespace-nowrap"
+                  >
                     {t("table.docType")}
                   </th>
-                  <th className="h-9 min-w-40 px-3 pr-10 text-left font-medium">
+                  <th
+                    scope="col"
+                    className="h-9 min-w-40 px-3 pr-10 text-left font-medium"
+                  >
                     {t("table.subject")}
                   </th>
-                  <th className="h-9 w-px px-3 pr-10 text-left font-medium whitespace-nowrap">
+                  <th
+                    scope="col"
+                    className="h-9 w-px px-3 pr-10 text-left font-medium whitespace-nowrap"
+                  >
                     {t("table.status")}
                   </th>
-                  <th className="h-9 w-px px-3 text-right font-medium whitespace-nowrap">
+                  <th
+                    scope="col"
+                    className="h-9 w-px px-3 text-right font-medium whitespace-nowrap"
+                  >
                     {tc("rowActions")}
                   </th>
                 </tr>
@@ -264,7 +286,10 @@ export default function EmailTemplateComponent() {
                 {rows.map(
                   ({ template, isDefault, subject, status, actions }) => (
                     <tr key={template.id} className="border-b last:border-0">
-                      <td className="px-3 py-2 pr-10 whitespace-nowrap">
+                      <th
+                        scope="row"
+                        className="px-3 py-2 pr-10 text-left font-normal whitespace-nowrap"
+                      >
                         <div className="flex items-center gap-1.5">
                           <span className="font-medium">{template.name}</span>
                           {isDefault && (
@@ -281,7 +306,7 @@ export default function EmailTemplateComponent() {
                             {template.note}
                           </p>
                         )}
-                      </td>
+                      </th>
                       <td className="px-3 py-2 pr-10 whitespace-nowrap">
                         {t(`docType.${template.doc_type}`)}
                       </td>

@@ -439,6 +439,7 @@ export function RfpSendEmailDialog({
                     สิ่งที่เห็นตรงนี้คือสิ่งที่ถูกส่งออกไปจริง */}
                 <RichTextEditor
                   id="rse-body"
+                  ariaLabel={t("body")}
                   value={currentBody}
                   onChange={setBody}
                   placeholders={EMAIL_PLACEHOLDERS.rfp}

@@ -3547,6 +3547,16 @@
       "AR_RECEIPT_REJECT_REASON_REQUIRED": "A reason is required to reject this document"
     }
   },
+  "richTextEditor": {
+    "formatting": "Formatting",
+    "bold": "Bold",
+    "italic": "Italic",
+    "strikethrough": "Strikethrough",
+    "bulletList": "Bullet list",
+    "numberedList": "Numbered list",
+    "link": "Link",
+    "linkHint": "Type a web address (https://…), select it, then press Link"
+  },
   "validation": {
     "invalidFormat": "{field} has an invalid format",
     "required": "{field} is required",
@@ -5710,7 +5720,8 @@
         "defaultCcPlaceholder": "procurement@hotel.com, finance@hotel.com",
         "note": "Note",
         "enabled": "Enabled",
-        "insertIntoSubject": "Insert into subject"
+        "insertIntoSubject": "Insert into subject",
+        "inserted": "Inserted {variable}"
       }
     }
   },

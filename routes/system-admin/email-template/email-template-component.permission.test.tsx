@@ -79,7 +79,9 @@ function click(el: HTMLElement): string[] {
   return seen;
 }
 // แถวถูกเรนเดอร์สองชุด (รายการสำหรับกล่องแคบ + ตารางสำหรับกล่องกว้าง) — หยิบตัวแรกพอ
-const first = (name: string) => screen.getAllByRole("button", { name })[0];
+// ชื่อปุ่มในแถวต่อท้ายด้วยชื่อข้อความ ("edit: …")
+const first = (name: string) =>
+  screen.getAllByRole("button", { name: new RegExp(`^${name}(:|$)`) })[0];
 
 beforeEach(() => {
   vi.clearAllMocks();
