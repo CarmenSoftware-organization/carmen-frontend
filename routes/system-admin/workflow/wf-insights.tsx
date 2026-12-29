@@ -1,28 +1,20 @@
 import type { ReactNode } from "react";
 import {
   ArrowRight,
-  Bell,
   CircleAlert,
   CircleCheck,
-  Crown,
   TriangleAlert,
 } from "lucide-react";
 import { useTranslations } from "use-intl";
-import type { Stage } from "@/types/workflows";
+import type { Stage, User } from "@/types/workflows";
 import { getWorkflowCaps, getWorkflowTypeLabels } from "@/constant/workflow";
 import { WORKFLOW_TYPE } from "@/types/workflows";
 import { cn } from "@/lib/utils";
 import type { WorkflowCreateModel } from "./wf-form-schema";
-import { ROLE_ICON, ROLE_LABEL } from "./wf-role-colors";
-import { formatCycleTime } from "./wf-sla-utils";
+import { WfStageMatrix } from "./wf-stage-matrix";
 import { validateWorkflow } from "./wf-validate";
 import { ROUTING_ISSUE_KEY, routingRuleIssue } from "./wf-routing-utils";
-import {
-  ACTIONS,
-  computeWorkflowInsights,
-  type ActionKey,
-  type StageRow,
-} from "./wf-insights-utils";
+import { computeWorkflowInsights } from "./wf-insights-utils";
 
 type RoutingRule = WorkflowCreateModel["data"]["routing_rules"][number];
 
@@ -33,6 +25,8 @@ export type InsightsTarget =
 
 interface WfInsightsProps {
   readonly stages: Stage[];
+  /** รายชื่อผู้ใช้ปัจจุบัน — เติมชื่อกับรูปให้คนที่ถูก assign ไว้ในขั้น */
+  readonly users: readonly User[];
   readonly routingRules?: RoutingRule[];
   readonly productCount?: number;
   readonly workflowType?: string;
@@ -53,13 +47,6 @@ interface Check {
   readonly target: InsightsTarget;
 }
 
-const ACTION_LABEL: Record<ActionKey, string> = {
-  submit: "actionSubmit",
-  approve: "actionApprove",
-  reject: "actionReject",
-  sendback: "actionSendBack",
-};
-
 const TARGET_LABEL: Record<InsightsTarget["tab"], string> = {
   stages: "stages",
   routing: "routing",
@@ -68,6 +55,7 @@ const TARGET_LABEL: Record<InsightsTarget["tab"], string> = {
 
 export default function WfInsights({
   stages,
+  users,
   routingRules = [],
   productCount = 0,
   workflowType,
@@ -137,52 +125,36 @@ export default function WfInsights({
   );
 
   const typeLabels = getWorkflowTypeLabels(t);
-  // แถว fact ชุดเดียวของทั้ง workflow — ชื่อกับคำอธิบายอยู่บนหัวหน้าแล้ว ส่วนเส้นทางทีละขั้นอยู่ที่ราง
-  // ชนิดล็อกหลังสร้างเสมอ (role ของทุก stage ผูกกับชนิด) จึงเป็นแค่ข้อความ ไม่มีช่องให้แก้ — ตอนดูเฉย ๆ
-  // หัวหน้าแสดงชนิดไว้แล้ว โผล่ที่นี่เฉพาะตอนแก้ (หัวหน้าซ่อน badge ทั้งแถว)
-  const facts: [string, string][] = [
-    ...(readOnly
-      ? []
-      : ([
-          [
-            t("workflowType"),
-            workflowType ? (typeLabels[workflowType] ?? workflowType) : "—",
-          ],
-        ] as [string, string][])),
-    [t("statCycleTime"), formatCycleTime(insights.totalCycleMinutes) || "—"],
-    [t("statApprovers"), insights.stats.approverStages.toLocaleString()],
-    [t("statHod"), insights.stats.hodStages.toLocaleString()],
-    [t("statTotalUsers"), insights.stats.totalUsers.toLocaleString()],
-    [t("statRoutingRules"), routingRules.length.toLocaleString()],
-    ...(getWorkflowCaps(workflowType).hasProducts
-      ? ([[t("statProducts"), productCount.toLocaleString()]] as [
-          string,
-          string,
-        ][])
-      : []),
-    ...(workflowType === WORKFLOW_TYPE.PO
-      ? ([
-          [
-            t("inheritSignatureFromPr"),
-            inheritSignatureFromPr ? tc("yes") : tc("no"),
-          ],
-        ] as [string, string][])
-      : []),
-  ];
+  // เฉพาะค่าที่ไม่มีที่ไหนในหน้าบอกอยู่แล้ว — เวลารวม จำนวนผู้อนุมัติ และจำนวนขั้นอยู่ที่หัวราง
+  // จำนวนกฎกับสินค้าอยู่บนแท็บ · ชนิดอยู่บนหัวหน้าตอนดู โผล่ที่นี่ตอนแก้ (หัวหน้าซ่อน badge ทั้งแถว)
+  // และแก้ไม่ได้เพราะล็อกหลังสร้าง (role ของทุก stage ผูกกับชนิด)
+  const facts: [string, string][] = [];
+  if (!readOnly)
+    facts.push([
+      t("workflowType"),
+      workflowType ? (typeLabels[workflowType] ?? workflowType) : "—",
+    ]);
+  if (workflowType === WORKFLOW_TYPE.PO)
+    facts.push([
+      t("inheritSignatureFromPr"),
+      inheritSignatureFromPr ? tc("yes") : tc("no"),
+    ]);
   const showChecks = checks.length > 0 || !readOnly;
 
   return (
-    <div className="@container space-y-8 pt-4">
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-4 @md:grid-cols-4">
-        {facts.map(([label, value]) => (
-          <div key={label} className="min-w-0 space-y-1">
-            <dt className="text-muted-foreground truncate text-xs">{label}</dt>
-            <dd className="text-foreground text-xs font-medium tabular-nums">
-              {value}
-            </dd>
-          </div>
-        ))}
-      </dl>
+    <div className="@container space-y-6">
+      {facts.length > 0 && (
+        <dl className="grid grid-cols-1 gap-x-6 gap-y-3 @md:grid-cols-2">
+          {facts.map(([label, value]) => (
+            <div key={label} className="min-w-0 space-y-1">
+              <dt className="text-muted-foreground text-xs">{label}</dt>
+              <dd className="text-foreground text-xs font-medium tabular-nums">
+                {value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
 
       {showChecks && (
         <Section
@@ -224,9 +196,10 @@ export default function WfInsights({
         </Section>
       )}
 
-      <Section title={t("insightsMatrix")}>
-        <StageMatrix
+      <Section title={t("insightsMatrix")} hint={t("insightsMatrixHint")}>
+        <WfStageMatrix
           rows={insights.stageRows}
+          users={users}
           noUsersStages={noUsersStages}
           onSelectStage={
             onNavigate
@@ -241,19 +214,22 @@ export default function WfInsights({
 
 function Section({
   title,
+  hint,
   aside,
   children,
 }: {
   readonly title: string;
+  readonly hint?: string;
   readonly aside?: ReactNode;
   readonly children: ReactNode;
 }) {
   return (
     <section className="space-y-3">
       <div className="flex items-baseline justify-between gap-3">
-        <h3 className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
-          {title}
-        </h3>
+        <div className="space-y-0.5">
+          <h3 className="text-foreground text-sm font-semibold">{title}</h3>
+          {hint && <p className="text-muted-foreground text-xs">{hint}</p>}
+        </div>
         {aside}
       </div>
       {children}
@@ -304,157 +280,5 @@ function CheckRow({
         <div className="flex items-start gap-2.5 px-3 py-2.5">{content}</div>
       )}
     </li>
-  );
-}
-
-function StageMatrix({
-  rows,
-  noUsersStages,
-  onSelectStage,
-}: {
-  readonly rows: StageRow[];
-  readonly noUsersStages: Set<number | undefined>;
-  readonly onSelectStage?: (index: number) => void;
-}) {
-  const t = useTranslations("systemAdmin.workflow");
-  const th = "text-muted-foreground px-2 py-2 text-xs font-medium";
-  // คอลัมน์ "ซ่อน" ที่ว่างทั้งคอลัมน์ไม่บอกอะไร — โผล่เฉพาะเมื่อมีขั้นที่ซ่อนฟิลด์จริง
-  const showHidden = rows.some((r) => r.hidePrice || r.hideTotal);
-
-  return (
-    <div className="space-y-2">
-      <div className="overflow-x-auto rounded-lg border">
-        <table className="w-full min-w-[40rem] text-xs">
-          <thead className="bg-muted/40 border-b">
-            <tr>
-              <th className={cn(th, "pl-3 text-left")}>
-                {t("insightsColStage")}
-              </th>
-              <th className={cn(th, "text-left")}>{t("insightsColUsers")}</th>
-              <th className={cn(th, "text-left")}>SLA</th>
-              {ACTIONS.map((action) => (
-                <th key={action} className={cn(th, "text-center")}>
-                  {t(ACTION_LABEL[action])}
-                </th>
-              ))}
-              {showHidden && (
-                <th className={cn(th, "pr-3 text-left")}>
-                  {t("insightsColHidden")}
-                </th>
-              )}
-            </tr>
-          </thead>
-          <tbody className="divide-y">
-            {rows.map((row) => {
-              const RoleIcon = ROLE_ICON[row.role];
-              const hidden = [
-                row.hidePrice && t("insightsHiddenPrice"),
-                row.hideTotal && t("insightsHiddenTotal"),
-              ].filter(Boolean);
-              return (
-                <tr key={`${row.index}-${row.name}`}>
-                  <td className="py-2 pr-2 pl-3">
-                    <div className="flex min-w-0 items-center gap-2">
-                      {RoleIcon && (
-                        <RoleIcon
-                          className="text-muted-foreground size-3.5 shrink-0"
-                          aria-label={t(ROLE_LABEL[row.role])}
-                        />
-                      )}
-                      {onSelectStage ? (
-                        <button
-                          type="button"
-                          className="truncate font-medium hover:underline"
-                          onClick={() => onSelectStage(row.index)}
-                        >
-                          {row.name}
-                        </button>
-                      ) : (
-                        <span className="truncate font-medium">{row.name}</span>
-                      )}
-                    </div>
-                  </td>
-                  <td className="px-2 py-2 tabular-nums">
-                    {row.isHod ? (
-                      <Crown
-                        className="text-warning-ink size-3.5"
-                        aria-label={t("isHod")}
-                      />
-                    ) : noUsersStages.has(row.index) ? (
-                      <span className="text-destructive inline-flex items-center gap-1 font-medium">
-                        <CircleAlert className="size-3.5" />0
-                      </span>
-                    ) : (
-                      row.userCount
-                    )}
-                  </td>
-                  <td className="px-2 py-2 tabular-nums">
-                    {row.slaLabel ? (
-                      row.slaLabel
-                    ) : (
-                      <span className="text-muted-foreground/60">—</span>
-                    )}
-                  </td>
-                  {ACTIONS.map((action) => {
-                    const cell = row.actions[action];
-                    return (
-                      <td key={action} className="px-2 py-2 text-center">
-                        {cell.active ? (
-                          <span className="inline-flex items-center gap-1.5">
-                            <span
-                              className="bg-primary inline-block size-2 rounded-full"
-                              aria-label={t(ACTION_LABEL[action])}
-                            />
-                            {cell.recipients > 0 && (
-                              <span
-                                className="text-muted-foreground inline-flex items-center gap-0.5 tabular-nums"
-                                title={t("insightsRecipients", {
-                                  count: cell.recipients,
-                                })}
-                              >
-                                <Bell className="size-3" />
-                                {cell.recipients}
-                              </span>
-                            )}
-                          </span>
-                        ) : (
-                          <span className="text-muted-foreground/40">–</span>
-                        )}
-                      </td>
-                    );
-                  })}
-                  {showHidden && (
-                    <td className="py-2 pr-3 pl-2">
-                      {hidden.length > 0 ? (
-                        hidden.join(" · ")
-                      ) : (
-                        <span className="text-muted-foreground/40">—</span>
-                      )}
-                    </td>
-                  )}
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-      <p className="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
-        <span className="inline-flex items-center gap-1.5">
-          <span
-            aria-hidden="true"
-            className="bg-primary inline-block size-2 rounded-full"
-          />
-          {t("insightsLegendActive")}
-        </span>
-        <span className="inline-flex items-center gap-1">
-          <Bell className="size-3" aria-hidden="true" />
-          {t("insightsLegendRecipients")}
-        </span>
-        <span className="inline-flex items-center gap-1">
-          <Crown className="text-warning-ink size-3" aria-hidden="true" />
-          {t("isHod")}
-        </span>
-      </p>
-    </div>
   );
 }

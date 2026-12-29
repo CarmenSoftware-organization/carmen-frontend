@@ -3,6 +3,7 @@ import {
   type Role,
   type Stage,
   type SlaUnit,
+  type User,
 } from "@/types/workflows";
 import { formatStageSla } from "./wf-sla-utils";
 
@@ -13,14 +14,18 @@ const UNIT_TO_MINUTES: Record<SlaUnit, number> = {
 };
 
 export type ActionKey = "submit" | "approve" | "reject" | "sendback";
-export type RecipientKey =
-  "requestor" | "current_approve" | "next_step" | "previous_step";
+export type RecipientKey = "requestor" | "next_step" | "previous_step";
 
 export interface StageActionCell {
   readonly active: boolean;
-  /** จำนวนผู้รับแจ้งเตือนที่เปิดอยู่ของปุ่มนี้ (requestor / current approver / next step / previous step) */
-  readonly recipients: number;
+  /** ผู้รับแจ้งเตือนที่เปิดอยู่ของปุ่มนี้ — ไม่มี template = ระบบไม่ส่งให้จริง */
+  readonly recipients: readonly {
+    readonly key: RecipientKey;
+    readonly hasTemplate: boolean;
+  }[];
 }
+
+export type StageUser = Pick<User, "user_id"> & Partial<User>;
 
 /** หนึ่งแถวของตาราง stage ในแท็บภาพรวม — ไม่รวมขั้นสุดท้าย (Completed) ที่ไม่มีปุ่มหรือ SLA */
 export interface StageRow {
@@ -30,7 +35,7 @@ export interface StageRow {
   readonly minutes: number;
   /** ป้าย SLA ตามที่ตั้งไว้ ("24h") — รูปเดียวกับรางด้านซ้าย */
   readonly slaLabel: string;
-  readonly userCount: number;
+  readonly users: readonly StageUser[];
   readonly isHod: boolean;
   readonly actions: Record<ActionKey, StageActionCell>;
   /** null = ขั้นนี้ซ่อนฟิลด์ไม่ได้ (create/purchase หรือใบเบิก SR ที่ไม่มียอด) */
@@ -39,10 +44,7 @@ export interface StageRow {
 }
 
 export interface QuickStats {
-  readonly totalStages: number;
   readonly approverStages: number;
-  readonly totalUsers: number;
-  readonly hodStages: number;
 }
 
 export interface WorkflowInsights {
@@ -51,18 +53,16 @@ export interface WorkflowInsights {
   readonly stats: QuickStats;
 }
 
-export const ACTIONS: readonly ActionKey[] = [
-  "submit",
-  "approve",
-  "reject",
-  "sendback",
-];
-const RECIPIENTS: readonly RecipientKey[] = [
-  "requestor",
-  "current_approve",
-  "next_step",
-  "previous_step",
-];
+/**
+ * ผู้รับที่แต่ละปุ่มใช้จริง ชุดเดียวกับแท็บ Notifications ของขั้น — ข้อมูลเก่ามีช่องอื่นเปิดค้าง
+ * (`current_approve` ที่เลิกใช้แล้ว, `next_step` ของ reject) นับรวมแล้วจะบอกจำนวนเกินจริง
+ */
+const RECIPIENTS: Record<ActionKey, readonly RecipientKey[]> = {
+  submit: ["requestor", "next_step"],
+  approve: ["requestor", "next_step"],
+  reject: ["requestor", "previous_step"],
+  sendback: ["requestor", "next_step"],
+};
 
 const stageMinutes = (stage: Stage): number => {
   const value = Number(stage.sla);
@@ -90,23 +90,36 @@ export function computeWorkflowInsights(
       getWorkflowCaps(workflowType).canHidePrice &&
       stage.role !== "create" &&
       stage.role !== "purchase";
-    const actions = Object.fromEntries(
-      ACTIONS.map((action) => {
-        const a = stage.available_actions?.[action];
-        const active = a?.is_active === true;
-        const recipients = active
-          ? RECIPIENTS.filter((r) => a?.recipients?.[r]?.is_active).length
-          : 0;
-        return [action, { active, recipients }];
-      }),
-    ) as Record<ActionKey, StageActionCell>;
+    const cell = (action: ActionKey): StageActionCell => {
+      const a = stage.available_actions?.[action];
+      // ขั้นสร้างมีแค่ submit — ปุ่มอื่นที่เปิดค้างในข้อมูลเก่าไม่มีผล
+      const active =
+        a?.is_active === true && (index > 0 || action === "submit");
+      const recipients = active
+        ? RECIPIENTS[action]
+            .filter((key) => a?.recipients?.[key]?.is_active)
+            .map((key) => ({
+              key,
+              hasTemplate:
+                !!a?.recipients?.[key]?.notification_channel?.app
+                  ?.notification_template_id,
+            }))
+        : [];
+      return { active, recipients };
+    };
+    const actions: Record<ActionKey, StageActionCell> = {
+      submit: cell("submit"),
+      approve: cell("approve"),
+      reject: cell("reject"),
+      sendback: cell("sendback"),
+    };
     return {
       index,
       name: stage.name || `#${index + 1}`,
       role: stage.role,
       minutes: stageMinutes(stage),
       slaLabel: formatStageSla(stage),
-      userCount: stage.assigned_users?.length ?? 0,
+      users: (stage.assigned_users ?? []) as StageUser[],
       isHod: stage.is_hod === true,
       actions,
       hidePrice: canHide ? stage.hide_fields?.price_per_unit === true : null,
@@ -115,13 +128,7 @@ export function computeWorkflowInsights(
   });
 
   const stats: QuickStats = {
-    totalStages: safe.length,
     approverStages: middle.filter((s) => s.role === "approve").length,
-    totalUsers: safe.reduce(
-      (sum, s) => sum + (s.assigned_users?.length ?? 0),
-      0,
-    ),
-    hodStages: middle.filter((s) => s.is_hod === true).length,
   };
 
   return {
