@@ -5180,6 +5180,16 @@
       "stageFormErrors": "Some stage fields are invalid",
       "landing": {
         "count": "{count, plural, =0 {No workflows yet} one {# workflow} other {# workflows}}",
+        "more": "+{count} more",
+        "inactive": "Inactive",
+        "noApproval": "No approval step",
+        "loadError": "Couldn't load the steps",
+        "groups": {
+          "purchasing": "Purchasing and stores",
+          "payables": "Payables and receivables",
+          "ledger": "Journal and assets",
+          "other": "Notifications"
+        },
         "cards": {
           "workflowPurchaseRequest": "Approval steps a purchase request passes before it becomes an order.",
           "workflowPurchaseOrder": "Approval steps before a purchase order goes to the vendor.",
