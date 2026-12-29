@@ -1,5 +1,9 @@
 import { useCallback, useMemo, useRef, useState } from "react";
-import { type FieldArrayWithId, type UseFormReturn } from "react-hook-form";
+import {
+  useWatch,
+  type FieldArrayWithId,
+  type UseFormReturn,
+} from "react-hook-form";
 import { useTranslations } from "use-intl";
 import {
   type ColumnDef,
@@ -30,6 +34,8 @@ import {
   ReceivedQtyCell,
   UnitPriceCell,
 } from "./grn-item-cells";
+import { BASE_AMOUNT_COL_WIDTH } from "../shared/base-amount-line";
+import { useIsForeignCurrency } from "../shared/use-base-amount";
 import { GrnItemDimensions } from "./grn-item-cells/item-dimensions";
 import { useDocumentLineDimensionsContext } from "@/hooks/use-document-line-dimensions";
 
@@ -79,6 +85,11 @@ export function useGrnItemTable({
   // ไม่ใช่ตรงข้าม ใส่ `!` เมื่อไรคอลัมน์จะใช้ความกว้างโหมดอ่านตอนกด Edit และ
   // discount/tax จะกลายเป็นช่องกรอกตอนเปิดอ่าน
   const isView = disabled;
+  const isForeignCurrency = useIsForeignCurrency();
+  // boolean ไม่ใช่ตัวสกุลเงิน — คอลัมน์สร้างใหม่เฉพาะตอนข้ามระหว่างสกุลหลักกับต่างประเทศ
+  const isForeign = isForeignCurrency(
+    useWatch({ control: form.control, name: "currency_id" }),
+  );
 
   const qtyRefs = useRef(
     new Map<string, React.RefObject<HTMLInputElement | null>>(),
@@ -226,13 +237,14 @@ export function useGrnItemTable({
         id: "price",
         header: tfl("unitPrice"),
         // โหมดแก้ไขมีช่องติ๊ก Inc VAT อยู่บรรทัดเดียวกับช่องกรอก ต้องกว้างพอทั้งคู่
-        size: isView ? 120 : 190,
+        size: isView ? (isForeign ? BASE_AMOUNT_COL_WIDTH : 120) : 190,
         meta: rightMeta,
         cell: ({ row }) => (
           <UnitPriceCell
             form={form}
             index={row.index}
             disabled={disabled || isLocked(row.index)}
+            isView={isView}
             autoFocus={row.id === autoFocusPriceId}
             onCommit={() => qtyRefFor(row.id).current?.focus()}
           />
@@ -290,7 +302,7 @@ export function useGrnItemTable({
       {
         id: "amount",
         header: tfl("total"),
-        size: 104,
+        size: isForeign ? BASE_AMOUNT_COL_WIDTH : 104,
         meta: rightMeta,
         cell: ({ row }) => (
           <GrnAmountCell
@@ -298,6 +310,7 @@ export function useGrnItemTable({
             index={row.index}
             field="totalPrice"
             bold
+            editable={!isView}
           />
         ),
       },
@@ -425,6 +438,7 @@ export function useGrnItemTable({
     lockedLines,
     itemFields,
     dimensionsEnabled,
+    isForeign,
     tfl,
     t,
   ]);
