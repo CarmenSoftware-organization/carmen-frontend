@@ -5598,8 +5598,6 @@
       }
     },
     "emailProfile": {
-      "badgeMicrosoft": "Microsoft",
-      "badgeMicrosoft365": "Microsoft 365",
       "badgeNotConnected": "Not connected",
       "connect": "Connect",
       "reconnect": "Reconnect",
@@ -5629,6 +5627,7 @@
       "table": {
         "name": "Name",
         "from": "From",
+        "server": "Server",
         "status": "Status"
       },
       "defaultBadge": "Default",
@@ -5690,12 +5689,6 @@
       "add": "Add message",
       "empty": "No email messages yet. Add one so the send dialog starts from your own wording.",
       "loadError": "Could not load email messages",
-      "table": {
-        "name": "Name",
-        "docType": "Document",
-        "subject": "Subject",
-        "status": "Status"
-      },
       "docType": {
         "po": "Purchase order",
         "rfp": "Request for pricing"
@@ -5722,7 +5715,8 @@
         "enabled": "Enabled",
         "insertIntoSubject": "Insert into subject",
         "inserted": "Inserted {variable}"
-      }
+      },
+      "unknownVariable": "This document has no such variable, so it is sent as typed"
     }
   },
   "vendorManagement": {

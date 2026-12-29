@@ -15,8 +15,8 @@ const save = vi.hoisted(() => vi.fn());
 const templates = vi.hoisted(
   () =>
     [
-      { id: "t-1", name: "PO default", doc_type: "purchase_order" },
-      { id: "t-2", name: "PO second", doc_type: "purchase_order" },
+      { id: "t-1", name: "PO default", doc_type: "po" },
+      { id: "t-2", name: "PO second", doc_type: "po" },
     ].map((t) => ({
       ...t,
       enabled: true,

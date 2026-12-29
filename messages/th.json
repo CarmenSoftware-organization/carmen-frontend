@@ -5598,8 +5598,6 @@
       }
     },
     "emailProfile": {
-      "badgeMicrosoft": "Microsoft",
-      "badgeMicrosoft365": "Microsoft 365",
       "badgeNotConnected": "ยังไม่เชื่อมต่อ",
       "connect": "เชื่อมต่อ",
       "reconnect": "เชื่อมต่อใหม่",
@@ -5629,6 +5627,7 @@
       "table": {
         "name": "ชื่อ",
         "from": "จาก",
+        "server": "เซิร์ฟเวอร์",
         "status": "สถานะ"
       },
       "defaultBadge": "ค่าเริ่มต้น",
@@ -5690,12 +5689,6 @@
       "add": "เพิ่มข้อความ",
       "empty": "ยังไม่มีข้อความอีเมล เพิ่มไว้เพื่อให้กล่องส่งเอกสารเริ่มจากข้อความของคุณเอง",
       "loadError": "โหลดข้อความอีเมลไม่สำเร็จ",
-      "table": {
-        "name": "ชื่อ",
-        "docType": "เอกสาร",
-        "subject": "หัวเรื่อง",
-        "status": "สถานะ"
-      },
       "docType": {
         "po": "ใบสั่งซื้อ",
         "rfp": "คำขอรายการราคา"
@@ -5722,7 +5715,8 @@
         "enabled": "เปิดใช้งาน",
         "insertIntoSubject": "แทรกในหัวเรื่อง",
         "inserted": "แทรก {variable} แล้ว"
-      }
+      },
+      "unknownVariable": "เอกสารนี้ไม่มีตัวแปรนี้ ข้อความจะถูกส่งไปตามที่พิมพ์"
     }
   },
   "vendorManagement": {

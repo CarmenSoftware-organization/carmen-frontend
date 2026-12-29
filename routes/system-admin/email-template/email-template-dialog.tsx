@@ -52,6 +52,8 @@ interface EmailTemplateDialogProps {
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
   readonly template?: EmailTemplate | null;
+  /** ชนิดเอกสารตั้งต้นเมื่อสร้างใหม่ (ไม่ส่ง = PO) */
+  readonly docType?: EmailDocType;
   readonly onSave: (template: EmailTemplate) => void;
   readonly isSaving: boolean;
 }
@@ -69,6 +71,7 @@ export function EmailTemplateDialog({
   open,
   onOpenChange,
   template,
+  docType: initialDocType,
   onSave,
   isSaving,
 }: EmailTemplateDialogProps) {
@@ -91,11 +94,13 @@ export function EmailTemplateDialog({
 
   useEffect(() => {
     if (open) {
-      form.reset(toEmailTemplateFormValues(template ?? undefined));
+      form.reset(
+        toEmailTemplateFormValues(template ?? undefined, initialDocType),
+      );
       setPreviewing(false);
       setInserted("");
     }
-  }, [open, template, form]);
+  }, [open, template, initialDocType, form]);
 
   const submit = form.handleSubmit(
     (values) =>
