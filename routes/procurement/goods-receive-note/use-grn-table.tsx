@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import type { ColumnDef, VisibilityState } from "@tanstack/react-table";
 import { useTranslations } from "use-intl";
 import { DataGridColumnHeader } from "@/components/ui/data-grid/data-grid-column-header";
@@ -95,6 +95,13 @@ export function useGrnTable({
   });
   const { dateFormat, dateTimeFormat } = useProfile();
   const tfl = useTranslations("field");
+  const tc = useTranslations("common");
+  // backend ลบให้เฉพาะ draft (GRN_ONLY_DRAFT_DELETABLE) — ปิดปุ่มตั้งแต่ต้น ดีกว่าให้ยืนยันแล้วค่อยเด้ง error
+  const deleteDisabledTitle = useCallback(
+    (r: GoodsReceiveNote) =>
+      (r.doc_status || "draft") === "draft" ? undefined : tc("deleteOnlyDraft"),
+    [tc],
+  );
   // คอลัมน์วันที่ใบแจ้งหนี้ถูกซ่อน (กล่องแคบ หรือผู้ใช้ปิดเอง) → ซ้อนใต้เลขใบแจ้งหนี้แทน
   const invoiceDateColumn =
     showInvoiceDate && userVisibility.invoice_date !== false;
@@ -342,6 +349,7 @@ export function useGrnTable({
     tableConfig: responsiveTableConfig,
     onDelete,
     hideStatus: true,
+    deleteDisabledTitle,
     activity: { id: (r) => r.id, label: (r) => r.grn_no },
   });
 }

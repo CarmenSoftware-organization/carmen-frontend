@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useTranslations } from "use-intl";
 import type { ColumnDef, VisibilityState } from "@tanstack/react-table";
 import { DataGridColumnHeader } from "@/components/ui/data-grid/data-grid-column-header";
 import { CellAction } from "@/components/ui/cell-action";
 import { useConfigTable } from "@/components/ui/data-grid/use-config-table";
-import type { CreditNote } from "@/types/credit-note";
+import { CN_STATUS, type CreditNote } from "@/types/credit-note";
 import type { ParamsDto } from "@/types/params";
 import type { useDataGridState } from "@/hooks/use-data-grid-state";
 import { useProfile } from "@/hooks/use-profile";
@@ -103,6 +103,13 @@ export function useCnTable({
     updated_at: false,
   });
   const tfl = useTranslations("field");
+  const tc = useTranslations("common");
+  // backend ลบให้เฉพาะ draft (CREDIT_NOTE_ONLY_DRAFT_DELETABLE) — ปิดปุ่มตั้งแต่ต้น ดีกว่าให้ยืนยันแล้วค่อยเด้ง error
+  const deleteDisabledTitle = useCallback(
+    (r: CreditNote) =>
+      r.doc_status === CN_STATUS.DRAFT ? undefined : tc("deleteOnlyDraft"),
+    [tc],
+  );
   const { dateFormat, dateTimeFormat } = useProfile();
   // คอลัมน์วันที่ถูกซ่อน (กล่องแคบ หรือผู้ใช้ปิดเอง) → ซ้อนใต้เลขของมันแทน
   const grnDateColumn = showGrnDate && userVisibility.grn_date !== false;
@@ -395,6 +402,7 @@ export function useCnTable({
     tableConfig: responsiveTableConfig,
     onDelete,
     hideStatus: true,
+    deleteDisabledTitle,
     activity: { id: (r) => r.id, label: (r) => r.cn_no },
   });
 }
