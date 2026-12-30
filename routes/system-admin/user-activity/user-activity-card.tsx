@@ -1,9 +1,9 @@
 import { CalendarDays } from "lucide-react";
 import { PersonAvatar } from "@/components/share/person-avatar";
 import { useProfile } from "@/hooks/use-profile";
-import { ClientLabel } from "./client-label";
-import { formatIp } from "./describe-client";
-import { getActorName, useActionText } from "./activity-text";
+import { ClientLabel } from "../shared/client-label";
+import { formatIp } from "../shared/describe-client";
+import { getActorName, useActionText } from "../shared/activity-text";
 import { ActivityActionLabel } from "../shared/activity-action-label";
 import { formatDate } from "@/lib/date-utils";
 import { getLogCreatedAt, type ActivityLog } from "@/types/activity-log";

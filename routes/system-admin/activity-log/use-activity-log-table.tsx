@@ -5,24 +5,16 @@ import { useTranslations } from "use-intl";
 import { DataGridColumnHeader } from "@/components/ui/data-grid/data-grid-column-header";
 import { useConfigTable } from "@/components/ui/data-grid/use-config-table";
 import { ActivityActionLabel } from "../shared/activity-action-label";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { useEntityLabel } from "../shared/activity-entity-label";
+import { getActorName, useActionText } from "../shared/activity-text";
+import { formatIp } from "../shared/describe-client";
+import { getRecordName } from "./activity-record";
+import { useChangeSummary } from "./use-activity-text";
 import { useProfile } from "@/hooks/use-profile";
 import { formatDate } from "@/lib/date-utils";
 import { getLogCreatedAt, type ActivityLog } from "@/types/activity-log";
 import type { ParamsDto } from "@/types/params";
 import type { useDataGridState } from "@/hooks/use-data-grid-state";
-
-function formatEntityType(value: string): string {
-  if (!value) return "";
-  return value
-    .split("_")
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-    .join(" ");
-}
 
 interface UseActivityLogTableOptions {
   logs: ActivityLog[];
@@ -36,28 +28,19 @@ interface UseActivityLogTableOptions {
 /**
  * ขั้นของคอลัมน์ตามความกว้างของกล่องตาราง (ไม่ใช่ของจอ — sidebar พับ/กางได้)
  *
- * คอลัมน์สั้นกว้างคงที่ Description (ข้อความยาวตัวเดียวของตาราง) รับที่เหลือ (`meta.grow`)
- * ตารางจึงกว้างขั้นต่ำเท่าผลรวม `size` ซึ่งนับคอลัมน์ select (55) ที่หน้านี้ไม่ได้เรนเดอร์ด้วย:
+ * คอลัมน์สั้นกว้างคงที่ "สิ่งที่เปลี่ยน" รับที่เหลือ (`meta.grow`) ขั้นต่ำของตารางคือผลรวม `size`
+ * ซึ่งนับคอลัมน์ select (55) กับลำดับ (60) ด้วย:
  *
- * - ครบ: 55+60+110+100+170+140+220+90+125 = 1070
- * - ไม่มี Record ID: 980
- * - ไม่มี Record ID และ IP Address: 855
- * - ไม่มี Record ID, IP Address และ Description (User ยืดแทน ขั้นต่ำ 170): 635
- *   (กล่องที่จอ 768 = 662)
+ * - ครบ: 55+60+110+110+170+200+220+125 = 1050
+ * - ไม่มี IP Address: 925
+ * - ไม่มี IP Address และสิ่งที่เปลี่ยน (รายการยืดแทน ขั้นต่ำ 150): 655 (กล่องที่จอ 768 = 662)
  *
- * จุดเปลี่ยนขั้นตั้งสูงกว่าผลรวมโดยตั้งใจ ให้ Description ได้ที่ราว 230–245px ก่อนคอลัมน์รองจะ
- * กลับมา · Record ID ซ่อนก่อนเพราะโชว์ได้แค่ 8 ตัวแรกของ uuid · Description ซ่อนที่ขั้นแคบสุด
- * เพราะเนื้อหาส่วนใหญ่ซ้ำกับ Action + Record Type ("update on tb_…")
  * คอลัมน์ที่ซ่อนถูกถอดออกจากรายการคอลัมน์ ไม่ใช่ปิดผ่าน columnVisibility เพราะสถานะนั้นเป็นของ
  * เมนู Toggle Columns ของผู้ใช้ · ของที่ซ่อนยังดูได้: คลิกแถวเปิดแผงรายละเอียด
  */
 function columnTier(width: number | undefined) {
   const w = width ?? Number.POSITIVE_INFINITY;
-  return {
-    showRecordId: w >= 1080,
-    showIpAddress: w >= 1000,
-    showDescription: w >= 880,
-  };
+  return { showIpAddress: w >= 1060, showDetails: w >= 930 };
 }
 
 export function useActivityLogTable({
@@ -70,8 +53,10 @@ export function useActivityLogTable({
   "use no memo";
   const t = useTranslations("systemAdmin.activityLog");
   const { dateFormat } = useProfile();
-  const { showRecordId, showIpAddress, showDescription } =
-    columnTier(containerWidth);
+  const actionText = useActionText();
+  const entityLabel = useEntityLabel();
+  const changeSummary = useChangeSummary();
+  const { showIpAddress, showDetails } = columnTier(containerWidth);
 
   const columns: ColumnDef<ActivityLog>[] = [
     {
@@ -100,25 +85,19 @@ export function useActivityLogTable({
         <DataGridColumnHeader column={column} title={t("action")} />
       ),
       cell: ({ row }) => (
-        <ActivityActionLabel action={row.getValue("action")} />
+        <ActivityActionLabel
+          action={row.original.action}
+          label={actionText(row.original.action)}
+        />
       ),
       meta: { headerTitle: t("action") },
-      size: 100,
+      size: 110,
     },
     {
       id: "actor_user",
       // ชื่อมาจากคนละฐานกับ log — backend เรียงให้ไม่ได้ (400)
       enableSorting: false,
-      accessorFn: (row) => {
-        const parts = [
-          row.actor_firstname,
-          row.actor_middlename,
-          row.actor_lastname,
-        ].filter(Boolean);
-        return parts.length > 0
-          ? parts.join(" ")
-          : (row.actor_username ?? row.actor_id ?? "");
-      },
+      accessorFn: (row) => getActorName(row) || (row.actor_id ?? ""),
       header: ({ column }) => (
         <DataGridColumnHeader column={column} title={t("user")} />
       ),
@@ -140,64 +119,60 @@ export function useActivityLogTable({
           </div>
         );
       },
-      // กล่องแคบสุดไม่มี Description — User เป็นตัวรับที่เหลือแทน
-      meta: { headerTitle: t("user"), grow: !showDescription },
+      meta: { headerTitle: t("user") },
       size: 170,
     },
     {
       accessorKey: "entity_type",
       header: ({ column }) => (
-        <DataGridColumnHeader column={column} title={t("entityType")} />
-      ),
-      cell: ({ row }) => (
-        <span className="text-xs">
-          {formatEntityType(row.getValue("entity_type")) || "—"}
-        </span>
-      ),
-      meta: { headerTitle: t("entityType") },
-      size: 140,
-    },
-    {
-      accessorKey: "description",
-      header: ({ column }) => (
-        <DataGridColumnHeader column={column} title={t("description")} />
+        <DataGridColumnHeader column={column} title={t("record")} />
       ),
       cell: ({ row }) => {
-        const desc: string = row.getValue("description") ?? "";
+        const type = entityLabel(row.original.entity_type) || "—";
+        const name = getRecordName(row.original);
         return (
-          <Tooltip delayDuration={300}>
-            <TooltipTrigger asChild>
-              <span className="text-muted-foreground block cursor-default truncate text-xs">
-                {desc || "—"}
-              </span>
-            </TooltipTrigger>
-            {desc.length > 40 && (
-              <TooltipContent side="top" className="max-w-[20rem]">
-                <p className="text-xs leading-snug">{desc}</p>
-              </TooltipContent>
+          <div data-slot="cell-stack" className="min-w-0 leading-tight">
+            <p className="truncate text-xs" title={type}>
+              {type}
+            </p>
+            {name && (
+              <p className={cn(CELL_SUB_CLASS, "truncate")} title={name}>
+                {name}
+              </p>
             )}
-          </Tooltip>
+          </div>
         );
       },
-      // ตัดตามความกว้างจริงของคอลัมน์ ไม่ใช่ที่ 18rem ตายตัว — `size` คือขั้นต่ำ
-      meta: { headerTitle: t("description"), grow: true },
-      size: 220,
+      // กล่องแคบสุดไม่มี "สิ่งที่เปลี่ยน" — คอลัมน์นี้เป็นตัวรับที่เหลือแทน
+      meta: { headerTitle: t("record"), grow: !showDetails },
+      size: showDetails ? 200 : 150,
     },
     {
-      accessorKey: "entity_id",
+      id: "details",
+      // สรุปจาก old/new ฝั่งหน้าจอ ไม่ใช่คอลัมน์ใน DB จึงเรียงไม่ได้
+      enableSorting: false,
+      accessorFn: (row) => changeSummary(row).text,
       header: ({ column }) => (
-        <DataGridColumnHeader column={column} title={t("entityId")} />
+        <DataGridColumnHeader column={column} title={t("details")} />
       ),
       cell: ({ row }) => {
-        const id: string = row.getValue("entity_id") ?? "";
+        const { text, muted } = changeSummary(row.original);
+        const full = changeSummary(row.original, Number.POSITIVE_INFINITY).text;
         return (
-          <span className={cn(CELL_SUB_CLASS, "block truncate")}>
-            {id ? `${id.slice(0, 8)}…` : "—"}
+          <span
+            data-slot="details"
+            className={cn(
+              "block truncate text-xs",
+              (muted || !text) && "text-muted-foreground",
+            )}
+            title={full || undefined}
+          >
+            {text || "—"}
           </span>
         );
       },
-      meta: { headerTitle: t("entityId") },
-      size: 90,
+      meta: { headerTitle: t("details"), grow: true },
+      size: 220,
     },
     {
       accessorKey: "ip_address",
@@ -205,8 +180,8 @@ export function useActivityLogTable({
         <DataGridColumnHeader column={column} title={t("ipAddress")} />
       ),
       cell: ({ row }) => (
-        <span className={CELL_SUB_CLASS}>
-          {row.getValue("ip_address") || "—"}
+        <span className={cn(CELL_SUB_CLASS, "tabular-nums")}>
+          {formatIp(row.original.ip_address) || "—"}
         </span>
       ),
       meta: { headerTitle: t("ipAddress") },
@@ -215,9 +190,8 @@ export function useActivityLogTable({
   ];
 
   const hidden = new Set<string>();
-  if (!showRecordId) hidden.add("entity_id");
   if (!showIpAddress) hidden.add("ip_address");
-  if (!showDescription) hidden.add("description");
+  if (!showDetails) hidden.add("details");
   const visibleColumns = columns.filter((c) => {
     const key = "accessorKey" in c ? String(c.accessorKey) : c.id;
     return !key || !hidden.has(key);

@@ -1,18 +1,16 @@
 import { CalendarDays, FileText, Globe } from "lucide-react";
 import { PersonAvatar } from "@/components/share/person-avatar";
 import { useProfile } from "@/hooks/use-profile";
+import { cn } from "@/lib/utils";
 import { ActivityActionLabel } from "../shared/activity-action-label";
+import { useEntityLabel } from "../shared/activity-entity-label";
+import { getActorName, useActionText } from "../shared/activity-text";
+import { formatIp } from "../shared/describe-client";
+import { getRecordName } from "./activity-record";
+import { useChangeSummary } from "./use-activity-text";
 import { formatDate } from "@/lib/date-utils";
 import { getLogCreatedAt, type ActivityLog } from "@/types/activity-log";
 import { ListCardRowNo } from "@/components/share/list-card";
-
-function formatEntityType(value: string): string {
-  if (!value) return "";
-  return value
-    .split("_")
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-    .join(" ");
-}
 
 interface ActivityLogCardProps {
   log: ActivityLog;
@@ -24,12 +22,12 @@ interface ActivityLogCardProps {
 export function ActivityLogCard({ log, rowNo, onClick }: ActivityLogCardProps) {
   const { dateFormat } = useProfile();
 
-  const actorName =
-    [log.actor_firstname, log.actor_middlename, log.actor_lastname]
-      .filter(Boolean)
-      .join(" ") ||
-    log.actor_username ||
-    "—";
+  const actionText = useActionText();
+  const entityLabel = useEntityLabel();
+  const summary = useChangeSummary()(log);
+  const actorName = getActorName(log) || "—";
+  const recordName = getRecordName(log);
+  const ip = formatIp(log.ip_address);
 
   return (
     <div
@@ -48,7 +46,10 @@ export function ActivityLogCard({ log, rowNo, onClick }: ActivityLogCardProps) {
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <ListCardRowNo rowNo={rowNo} />
-          <ActivityActionLabel action={log.action} />
+          <ActivityActionLabel
+            action={log.action}
+            label={actionText(log.action)}
+          />
         </div>
         <div className="text-muted-foreground flex items-center gap-1">
           <CalendarDays className="size-3 shrink-0" aria-hidden="true" />
@@ -82,27 +83,32 @@ export function ActivityLogCard({ log, rowNo, onClick }: ActivityLogCardProps) {
             aria-hidden="true"
           />
           <span className="truncate text-xs">
-            {formatEntityType(log.entity_type) || "—"}
+            {[entityLabel(log.entity_type), recordName]
+              .filter(Boolean)
+              .join(" · ") || "—"}
           </span>
         </div>
 
-        {log.description && (
-          <p className="text-muted-foreground text-micro line-clamp-2 pl-[1.125rem]">
-            {log.description}
+        {summary.text && (
+          <p
+            className={cn(
+              "text-micro line-clamp-2 pl-[1.125rem]",
+              summary.muted && "text-muted-foreground",
+            )}
+          >
+            {summary.text}
           </p>
         )}
       </div>
 
       {/* Footer: IP */}
-      {log.ip_address && (
+      {ip && (
         <div className="flex items-center gap-1.5 border-t pt-1">
           <Globe
             className="text-muted-foreground size-3 shrink-0"
             aria-hidden="true"
           />
-          <span className="text-muted-foreground text-micro">
-            {log.ip_address}
-          </span>
+          <span className="text-muted-foreground text-micro">{ip}</span>
         </div>
       )}
     </div>

@@ -1,5 +1,4 @@
 import { Fragment, useState } from "react";
-import { Loader2 } from "lucide-react";
 import { useTranslations } from "use-intl";
 import {
   HistoryTimeline,
@@ -16,18 +15,12 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  useActivityLogByRecord,
-  useActivityLogDetail,
-} from "@/hooks/use-activity-log";
+import { useActivityLogByRecord } from "@/hooks/use-activity-log";
 import { useProfile } from "@/hooks/use-profile";
 import { formatDate, formatElapsed } from "@/lib/date-utils";
-import {
-  getLogCreatedAt,
-  type ActivityChildChange,
-  type ActivityFieldChange,
-  type ActivityLog,
-} from "@/types/activity-log";
+import { getLogCreatedAt, type ActivityLog } from "@/types/activity-log";
+import { ActivityChanges } from "./activity-changes";
+import { humanize } from "./activity-format";
 
 /**
  * action → key หัวข้อใน namespace `history` (action นอกรายการนี้ตกไปที่ humanize)
@@ -76,98 +69,6 @@ const ALERT_ACTIONS = new Set([
   "file_delete",
 ]);
 
-/**
- * ฟิลด์ที่ไม่เอามาแสดง
- * - updated_at/updated_by_id/doc_version: ขยับทุกครั้งที่บันทึก ไม่ได้บอกว่าผู้ใช้
- *   แก้อะไร (ตรงกับ HOUSEKEEPING_FIELDS ฝั่ง backend ที่ไม่นับใน `has_changes`)
- * - history/workflow_history: JSON ก้อนใหญ่ที่ระบบเขียนเอง อ่านไม่รู้เรื่องใน diff
- *   และประวัติ workflow มีหน้าเฉพาะของมันอยู่แล้ว
- */
-const HIDDEN_FIELDS = new Set([
-  "updated_at",
-  "updated_by_id",
-  "doc_version",
-  "history",
-  "workflow_history",
-]);
-
-const ROW_NAME_FIELDS = [
-  "product_name",
-  "product_local_name",
-  "name",
-  "product_code",
-  "location_name",
-  "description",
-];
-
-function humanize(value: string): string {
-  return value
-    .split("_")
-    .filter(Boolean)
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(" ");
-}
-
-/**
- * ชื่อตารางลูก → หัวข้อที่ผู้ใช้อ่านรู้เรื่อง เช่น `tb_purchase_request_detail`
- * → `Detail` โดยตัด `tb_` และชื่อเอกสารแม่ที่ซ้ำอยู่ข้างหน้าออก (ผู้ใช้ไม่รู้จัก
- * ชื่อตารางจริง และรู้อยู่แล้วว่ากำลังดูเอกสารใบไหน)
- * @param relation - ชื่อ relation จาก diff
- * @param entityType - entity_type ของ log ใช้ตัดคำนำหน้าที่ซ้ำ
- * @returns หัวข้อของบล็อกตารางลูก
- */
-function relationLabel(relation: string, entityType: string): string {
-  const parent = entityType.replace(/^tb_/, "");
-  const name = relation.replace(/^tb_/, "");
-  const stripped = name.startsWith(`${parent}_`)
-    ? name.slice(parent.length + 1)
-    : name;
-  return humanize(stripped || name);
-}
-
-function formatValue(value: unknown): string {
-  if (value === null || value === undefined || value === "") return "—";
-  if (typeof value === "object") return JSON.stringify(value);
-  return String(value);
-}
-
-/**
- * ชื่อเรียกแถวลูกให้คนอ่านรู้ว่าเป็นแถวไหน เช่น `#2 · Coffee Beans`
- * diff ของแถวที่ถูกแก้ให้มาแค่ id กับฟิลด์ที่เปลี่ยน จึงต้องหาแถวจริงใน snapshot
- * มาตั้งชื่อ ไม่งั้นผู้ใช้เห็นแค่ตัวเลขที่เปลี่ยนโดยไม่รู้ว่าของรายการไหน
- * @param row - แถวจาก snapshot (undefined ได้ถ้าหาไม่เจอ)
- * @param fallbackId - id ของแถว ใช้เมื่อไม่มีฟิลด์ชื่อให้อ่าน
- * @returns ข้อความสั้นสำหรับหัวแถว
- */
-function rowLabelOf(
-  row: Record<string, unknown> | undefined,
-  fallbackId: string,
-): string {
-  const sequence = row?.sequence_no;
-  const name = ROW_NAME_FIELDS.map((key) => row?.[key]).find(
-    (value) => typeof value === "string" && value.trim(),
-  );
-  const parts: string[] = [];
-  if (sequence !== null && sequence !== undefined && sequence !== "")
-    parts.push(`#${String(sequence)}`);
-  if (name) parts.push(String(name));
-  return parts.length ? parts.join(" · ") : fallbackId.slice(0, 8);
-}
-
-function indexRows(
-  snapshot: Record<string, unknown> | null,
-  relation: string,
-): Map<string, Record<string, unknown>> {
-  const rows = snapshot?.[relation];
-  const byId = new Map<string, Record<string, unknown>>();
-  if (!Array.isArray(rows)) return byId;
-  for (const row of rows) {
-    if (row && typeof row === "object" && typeof row.id === "string")
-      byId.set(row.id, row as Record<string, unknown>);
-  }
-  return byId;
-}
-
 function actorNameOf(log: ActivityLog): string {
   const fullName = [
     log.actor_firstname,
@@ -201,137 +102,6 @@ function fileNameOf(log: ActivityLog): string | null {
 function otherTitleOf(log: ActivityLog): string | null {
   if (log.action?.toLowerCase() !== "other") return null;
   return log.description?.trim() || null;
-}
-
-function FieldChangeRow({ change }: { change: ActivityFieldChange }) {
-  return (
-    <div className="text-micro grid grid-cols-[minmax(0,9rem)_1fr] gap-2 py-0.5">
-      <span className="text-muted-foreground truncate" title={change.field}>
-        {humanize(change.field)}
-      </span>
-      <span className="min-w-0 break-words">
-        <span className="text-muted-foreground line-through">
-          {formatValue(change.old)}
-        </span>
-        <span className="mx-1">→</span>
-        <span className="font-medium">{formatValue(change.new)}</span>
-      </span>
-    </div>
-  );
-}
-
-function RowMarkLine({ mark, label }: { mark: string; label: string }) {
-  return (
-    <p className="text-micro py-0.5">
-      <span className="text-muted-foreground mr-1">{mark}</span>
-      {label}
-    </p>
-  );
-}
-
-function ChildChangeBlock({
-  child,
-  label,
-  rowsById,
-}: {
-  child: ActivityChildChange;
-  label: string;
-  rowsById: Map<string, Record<string, unknown>>;
-}) {
-  const t = useTranslations("activity");
-  const counts = [
-    { label: t("added"), n: child.added.length },
-    { label: t("removed"), n: child.removed.length },
-    { label: t("updated"), n: child.updated.length },
-  ].filter((c) => c.n > 0);
-
-  // แถวที่เหลือแต่ฟิลด์ที่ซ่อนอยู่แล้ว = ไม่มีอะไรให้ดู
-  const updated = child.updated
-    .map((row) => ({
-      ...row,
-      fields: row.fields.filter((f) => !HIDDEN_FIELDS.has(f.field)),
-    }))
-    .filter((row) => row.fields.length > 0);
-
-  return (
-    <div className="space-y-1">
-      <p className="text-micro font-semibold">
-        {label}{" "}
-        <span className="text-muted-foreground font-normal">
-          {counts.map((c) => `${c.label} ${c.n}`).join(" · ")}
-        </span>
-      </p>
-
-      {child.added.map((row, i) => (
-        <RowMarkLine
-          key={`added-${String(row.id ?? i)}`}
-          mark="+"
-          label={rowLabelOf(row, String(row.id ?? ""))}
-        />
-      ))}
-
-      {child.removed.map((row, i) => (
-        <RowMarkLine
-          key={`removed-${String(row.id ?? i)}`}
-          mark="−"
-          label={rowLabelOf(row, String(row.id ?? ""))}
-        />
-      ))}
-
-      {updated.map((row) => (
-        <div key={row.id} className="border-muted border-l-2 pl-2">
-          <p className="text-micro font-medium">
-            {rowLabelOf(rowsById.get(row.id), row.id)}
-          </p>
-          {row.fields.map((f) => (
-            <FieldChangeRow key={f.field} change={f} />
-          ))}
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function ActivityChanges({ logId }: { logId: string }) {
-  const t = useTranslations("activity");
-  const { data, isLoading, isError } = useActivityLogDetail(logId);
-
-  if (isLoading)
-    return (
-      <p className="text-muted-foreground text-micro flex items-center gap-2 py-2">
-        <Loader2 className="size-3 animate-spin" />
-      </p>
-    );
-
-  if (isError || !data)
-    return <p className="text-destructive text-micro py-2">{t("loadError")}</p>;
-
-  const fields = data.changes.fields.filter((f) => !HIDDEN_FIELDS.has(f.field));
-
-  if (!fields.length && !data.changes.children.length)
-    return (
-      <p className="text-muted-foreground text-micro py-2">{t("noChanges")}</p>
-    );
-
-  return (
-    <div className="space-y-2 py-2">
-      {fields.length > 0 && (
-        <div>
-          {fields.map((f) => (
-            <FieldChangeRow key={f.field} change={f} />
-          ))}
-        </div>
-      )}
-      {data.changes.children.map((child) => (
-        <ChildChangeBlock
-          key={child.relation}
-          child={child}
-          label={relationLabel(child.relation, data.entity_type)}
-          rowsById={indexRows(data.new_data, child.relation)}
-        />
-      ))}
-    </div>
-  );
 }
 
 interface ActivitySheetProps {
