@@ -414,6 +414,7 @@ export const httpJournalVoucherRepository: JournalVoucherRepository = {
       allowed_actions: Array.isArray(raw.allowed_actions)
         ? raw.allowed_actions
         : [],
+      can_amend: raw.can_amend === true,
       workflow_id: raw.workflow_id ?? null,
       workflow_name: raw.workflow_name ?? null,
       workflow_current_stage: raw.workflow_current_stage ?? null,

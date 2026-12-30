@@ -52,6 +52,42 @@ describe("httpJournalVoucherRepository", () => {
     ]);
   });
 
+  it("carries can_amend from the detail API into the edit capability", async () => {
+    const detail = (canAmend: unknown) =>
+      vi.mocked(httpClient.get).mockImplementation(async (url: string) =>
+        mockResponse(
+          url.includes("cost-centers")
+            ? { data: [] }
+            : {
+                data: {
+                  id: "44444444-4444-4444-4444-444444444444",
+                  jv_status: "posted",
+                  source: "manual",
+                  can_amend: canAmend,
+                  tb_gl_jv_detail: [],
+                },
+              },
+        ),
+      );
+
+    detail(true);
+    const amendable = await httpJournalVoucherRepository.get(
+      "CARMEN-AVG",
+      "44444444-4444-4444-4444-444444444444",
+    );
+    expect(amendable?.can_amend).toBe(true);
+    expect(amendable?.capabilities?.can_edit_accounting_fields).toBe(true);
+
+    // ไม่ส่งมา (backend เก่า) หรือไม่ใช่ true ตรง ๆ = แก้ไม่ได้
+    detail(undefined);
+    const frozen = await httpJournalVoucherRepository.get(
+      "CARMEN-AVG",
+      "44444444-4444-4444-4444-444444444444",
+    );
+    expect(frozen?.can_amend).toBe(false);
+    expect(frozen?.capabilities?.can_edit_accounting_fields).toBe(false);
+  });
+
   describe("create", () => {
     it("constructs payload matching Swagger GlJvCreateRequestDto specification", async () => {
       vi.mocked(httpClient.get).mockImplementation(async (url: string) => {

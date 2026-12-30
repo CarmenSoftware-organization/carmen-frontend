@@ -768,6 +768,8 @@
       "aiSuggest": "AI Suggest",
       "log": "Log",
       "draftSaved": "Draft saved",
+      "postedAmended": "Voucher saved — the ledger was updated",
+      "postedAmendNotice": "This voucher is already posted. Saving changes the ledger balances right away; the voucher number stays the same.",
       "submitted": "Voucher submitted for approval",
       "submittedPosted": "Voucher posted",
       "submittedInReview": "Voucher sent for approval",

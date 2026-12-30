@@ -93,6 +93,16 @@ export function sourceLinksForJournal(
   ];
 }
 
+/**
+ * ใบที่ลงบัญชีแล้วแต่ยังแก้ได้ — backend เป็นผู้ตัดสิน (`can_amend`): BU ที่ไม่เปิด workflow
+ * ของ gl_jv ให้ผู้ที่มีสิทธิ์ update แก้ใบ manual ที่ลงบัญชีแล้วได้ ยอดในบัญชีปรับตามทันทีที่บันทึก
+ */
+export function isAmendablePostedJournal(
+  journal: Pick<JournalVoucher, "jv_status" | "can_amend">,
+): boolean {
+  return journal.jv_status === "posted" && journal.can_amend === true;
+}
+
 export function journalVoucherCapabilities(
   journal: JournalVoucher,
 ): JournalVoucherCapabilities {
@@ -105,7 +115,9 @@ export function journalVoucherCapabilities(
   const hasRealNo = !!journal.jv_no && !isDraftDocNo(journal.jv_no);
   return {
     can_edit_accounting_fields:
-      !generated && editableStatuses.has(journal.jv_status),
+      !generated &&
+      (editableStatuses.has(journal.jv_status) ||
+        isAmendablePostedJournal(journal)),
     can_submit: !generated && journal.jv_status === "draft",
     can_approve: allowed.includes("approve"),
     can_reject: allowed.includes("reject"),

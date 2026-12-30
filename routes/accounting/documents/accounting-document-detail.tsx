@@ -140,6 +140,7 @@ import {
 } from "../journal-voucher/use-journal-voucher";
 import type { JournalVoucherInput } from "@/types/journal-voucher";
 import {
+  isAmendablePostedJournal,
   isSourceGenerated,
   journalVoucherCapabilities,
   sourceLinksForJournal,
@@ -320,7 +321,10 @@ export default function AccountingDocumentDetail() {
   // ใบใหม่ยังไม่มี capabilities ของตัวเอง: บันทึกได้เมื่อสร้างได้ · ใบเดิมเข้าโหมดแก้ไขได้
   // ก็ต่อเมื่อผ่าน can_edit_accounting_fields มาแล้ว
   const jvCanSave = id !== "new" || jvAccess.canCreate;
-  const jvCanSubmit = jvCanSave && jvAccess.canSubmit;
+  // ใบที่ลงบัญชีแล้วแต่ backend ยอมให้แก้ (BU ไม่เปิด workflow ของ gl_jv) — บันทึกแล้วยอดในบัญชี
+  // ปรับทันที จึงไม่มีขั้น Submit และต้องเดบิต = เครดิตก่อนบันทึก
+  const isPostedAmend = !!journal && isAmendablePostedJournal(journal);
+  const jvCanSubmit = jvCanSave && jvAccess.canSubmit && !isPostedAmend;
   const sourceLink = journal
     ? sourceLinksForJournal(journal).find((link) => link.href)
     : undefined;
@@ -410,7 +414,7 @@ export default function AccountingDocumentDetail() {
     !isJournalVoucher ||
     isNew ||
     (journal?.source_type === "manual" &&
-      journal.jv_status === "draft" &&
+      (journal.jv_status === "draft" || isPostedAmend) &&
       journalCapabilities?.can_edit_accounting_fields !== false);
   const isLineView = isView || !canEditAccountingLines;
   const editActivatedAtRef = useRef(0);
@@ -919,26 +923,26 @@ export default function AccountingDocumentDetail() {
         toast.error("กรุณาระบุ Rate มากกว่า 0 ให้ครบทุกบรรทัด");
         return;
       }
-      if (
-        intent === "submit" &&
-        dimensionRuleQueries.some((query) => query.isPending)
-      ) {
-        toast.error("กรุณารอโหลดกฎ Dimension ก่อน Submit");
+      // แก้ใบที่ลงบัญชีแล้ว: การบันทึกคือการลงบัญชีใหม่ จึงตรวจเท่ากับ Submit แต่ไม่มีขั้น submit ต่อ
+      const isPosting = intent === "submit" || isPostedAmend;
+      const postingStep = isPostedAmend ? "บันทึก" : " Submit";
+      if (isPosting && dimensionRuleQueries.some((query) => query.isPending)) {
+        toast.error(`กรุณารอโหลดกฎ Dimension ก่อน${postingStep}`);
         return;
       }
       if (
-        intent === "submit" &&
+        isPosting &&
         (dimensionQuery.isError ||
           dimensionValuesQuery.isError ||
           dimensionRuleQueries.some((query) => query.isError))
       ) {
         toast.error(
-          "ยังโหลด Dimension master ไม่สำเร็จ กรุณาลองใหม่ก่อน Submit",
+          `ยังโหลด Dimension master ไม่สำเร็จ กรุณาลองใหม่ก่อน${postingStep}`,
         );
         return;
       }
       if (
-        intent === "submit" &&
+        isPosting &&
         lines.some(
           (line) =>
             (accountById.get(line.account)?.dimension_required &&
@@ -957,12 +961,12 @@ export default function AccountingDocumentDetail() {
         )
       ) {
         setSubmitAttempted(true);
-        toast.error("กรุณาระบุ Dimension ที่บังคับก่อน Submit");
+        toast.error(`กรุณาระบุ Dimension ที่บังคับก่อน${postingStep}`);
         return;
       }
-      if (intent === "submit" && !isBalanced) {
+      if (isPosting && !isBalanced) {
         toast.error(
-          `ยอด Base Debit (${totalBaseDebit.toFixed(2)}) และ Base Credit (${totalBaseCredit.toFixed(2)}) ต้องสมดุลก่อน Submit`,
+          `ยอด Base Debit (${totalBaseDebit.toFixed(2)}) และ Base Credit (${totalBaseCredit.toFixed(2)}) ต้องสมดุลก่อน${postingStep}`,
         );
         return;
       }
@@ -1022,7 +1026,7 @@ export default function AccountingDocumentDetail() {
           throw new Error("Invalid voucher ID received from server");
         }
         let submittedStatus: string | undefined;
-        if (intent === "submit")
+        if (intent === "submit" && !isPostedAmend)
           submittedStatus = (
             await submitJournal.mutateAsync({
               id: targetId,
@@ -1031,13 +1035,15 @@ export default function AccountingDocumentDetail() {
           ).data.jv_status;
         setMode("view");
         toast.success(
-          intent === "draft"
-            ? t("draftSaved")
-            : submittedStatus === "posted"
-              ? t("submittedPosted")
-              : submittedStatus === "scheduled"
-                ? t("submittedScheduled")
-                : t("submittedInReview"),
+          isPostedAmend
+            ? t("postedAmended")
+            : intent === "draft"
+              ? t("draftSaved")
+              : submittedStatus === "posted"
+                ? t("submittedPosted")
+                : submittedStatus === "scheduled"
+                  ? t("submittedScheduled")
+                  : t("submittedInReview"),
         );
         navigate(`${config.path}/${targetId}`, { replace: true });
       } catch (error) {
@@ -1505,11 +1511,17 @@ export default function AccountingDocumentDetail() {
                     (isJournalVoucher
                       ? !jvCanSave ||
                         createJournal.isPending ||
-                        updateJournal.isPending
+                        updateJournal.isPending ||
+                        (isPostedAmend && !isBalanced)
                       : !isBalanced)
                   }
                   title={
                     isPeriodLocked ? "Period is closed or locked" : undefined
+                  }
+                  aria-describedby={
+                    isPostedAmend && !isBalanced
+                      ? "journal-balance-status"
+                      : undefined
                   }
                 >
                   <Save className="size-4" aria-hidden="true" />
@@ -1758,6 +1770,18 @@ export default function AccountingDocumentDetail() {
           void handleSave(intent === "draft" ? "draft" : "submit");
         }}
       >
+        {isPostedAmend && !isView && (
+          <div
+            role="note"
+            className="flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200"
+          >
+            <AlertTriangle
+              className="size-4 shrink-0 text-amber-600 dark:text-amber-400"
+              aria-hidden="true"
+            />
+            <span>{t("postedAmendNotice")}</span>
+          </div>
+        )}
         {isJournalVoucher && !isView && coaData && coaData.length === 0 && (
           <div className="flex flex-col gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950 sm:flex-row sm:items-center sm:justify-between dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
             <div className="flex items-center gap-2">
@@ -1795,7 +1819,7 @@ export default function AccountingDocumentDetail() {
           >
             <Field>
               <FieldLabel>{t("prefix")}</FieldLabel>
-              {config.kind === "journalVoucher" && !isView ? (
+              {config.kind === "journalVoucher" && !isView && !isPostedAmend ? (
                 <FieldSelect
                   value={values.prefix}
                   onValueChange={(prefix) =>
@@ -1924,7 +1948,7 @@ export default function AccountingDocumentDetail() {
                       id="schedule-post"
                       aria-label={t("schedulePost")}
                       checked={values.schedulePost}
-                      disabled={isView}
+                      disabled={isView || isPostedAmend}
                       onCheckedChange={(checked) =>
                         setValues((current) => ({
                           ...current,
@@ -1944,7 +1968,7 @@ export default function AccountingDocumentDetail() {
                             scheduleDate,
                           }))
                         }
-                        readOnly={isView}
+                        readOnly={isView || isPostedAmend}
                         hideClear
                         className="ml-auto w-28"
                       />
@@ -1961,7 +1985,7 @@ export default function AccountingDocumentDetail() {
                       id="auto-reverse"
                       aria-label={t("autoReverse")}
                       checked={values.autoReverse}
-                      disabled={isView}
+                      disabled={isView || isPostedAmend}
                       onCheckedChange={(checked) =>
                         setValues((current) => ({
                           ...current,
@@ -1981,7 +2005,7 @@ export default function AccountingDocumentDetail() {
                             reverseDate,
                           }))
                         }
-                        readOnly={isView}
+                        readOnly={isView || isPostedAmend}
                         hideClear
                         className="ml-auto w-28"
                       />
