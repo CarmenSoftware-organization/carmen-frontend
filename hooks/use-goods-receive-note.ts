@@ -16,6 +16,7 @@ import type {
   GrnStockMovement,
 } from "@/types/goods-receive-note";
 import type { ParamsDto, PaginatedResponse } from "@/types/params";
+import { keepSameBu } from "@/lib/keep-same-bu";
 import { CACHE_DYNAMIC, CACHE_NORMAL } from "@/lib/cache-config";
 
 /**
@@ -30,7 +31,7 @@ import { CACHE_DYNAMIC, CACHE_NORMAL } from "@/lib/cache-config";
  */
 export function useGoodsReceiveNote(
   params?: ParamsDto,
-  options?: { enabled?: boolean },
+  options?: { enabled?: boolean; keepPrevious?: boolean },
 ) {
   const buCode = useBuCode();
 
@@ -45,6 +46,7 @@ export function useGoodsReceiveNote(
     },
     ...CACHE_DYNAMIC,
     enabled: !!buCode && (options?.enabled ?? true),
+    placeholderData: options?.keepPrevious ? keepSameBu(buCode) : undefined,
   });
 }
 

@@ -15,6 +15,7 @@ import type {
   CnStockMovement,
 } from "@/types/credit-note";
 import type { ParamsDto, PaginatedResponse } from "@/types/params";
+import { keepSameBu } from "@/lib/keep-same-bu";
 import { CACHE_DYNAMIC } from "@/lib/cache-config";
 
 /**
@@ -28,7 +29,7 @@ import { CACHE_DYNAMIC } from "@/lib/cache-config";
  */
 export function useCreditNote(
   params?: ParamsDto,
-  options?: { enabled?: boolean },
+  options?: { enabled?: boolean; keepPrevious?: boolean },
 ) {
   const buCode = useBuCode();
 
@@ -43,6 +44,7 @@ export function useCreditNote(
     },
     ...CACHE_DYNAMIC,
     enabled: !!buCode && (options?.enabled ?? true),
+    placeholderData: options?.keepPrevious ? keepSameBu(buCode) : undefined,
   });
 }
 
@@ -193,7 +195,8 @@ export function useCnStockMovements(
       const res = await httpClient.get(
         API_ENDPOINTS.CREDIT_NOTE_STOCK_MOVEMENTS(buCode!, cnId!),
       );
-      if (!res.ok) throw await ApiError.from(res, "Failed to fetch stock movements");
+      if (!res.ok)
+        throw await ApiError.from(res, "Failed to fetch stock movements");
       const json = await res.json();
       return json.data as CnStockMovement;
     },
