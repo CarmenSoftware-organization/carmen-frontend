@@ -25,11 +25,14 @@ export const columnSkeletons = {
   badge: <Skeleton className="h-3 w-12 rounded-full" />,
 };
 
-export function selectColumn<T>(): ColumnDef<T> {
+/** @param rowLabel - ชื่อเต็มของช่องติ๊กแต่ละแถว เช่น "เลือก a.pdf" — ไม่ส่ง = ทุกแถวชื่อ "เลือกแถว" */
+export function selectColumn<T>(rowLabel?: (item: T) => string): ColumnDef<T> {
   return {
     id: "select",
     header: () => <DataGridTableRowSelectAll />,
-    cell: ({ row }) => <DataGridTableRowSelect row={row} />,
+    cell: ({ row }) => (
+      <DataGridTableRowSelect row={row} label={rowLabel?.(row.original)} />
+    ),
     enableSorting: false,
     enableHiding: false,
     enableResizing: false,

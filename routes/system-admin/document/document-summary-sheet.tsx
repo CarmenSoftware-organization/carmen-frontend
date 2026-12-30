@@ -6,6 +6,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { useRestoreFocus } from "@/components/ui/use-restore-focus";
 import { Progress } from "@/components/ui/progress";
 import { formatFileSize } from "@/lib/format-file-size";
 import { documentReferenceLabel } from "@/routes/system-admin/shared/document-reference-labels";
@@ -44,10 +45,16 @@ export default function DocumentSummarySheet({
   const t = useTranslations("systemAdmin.document.summary");
   const tm = useTranslations("modules");
   const directUpload = t("directUpload");
+  const { capture, restore } = useRestoreFocus();
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="w-full overflow-y-auto sm:max-w-md">
+      <SheetContent
+        className="w-full overflow-y-auto sm:max-w-md"
+        // เปิดจาก state ไม่มี trigger ของ Radix — ไม่จำเองโฟกัสจะตกไปที่ body ตอนปิด
+        onOpenAutoFocus={capture}
+        onCloseAutoFocus={restore}
+      >
         <SheetHeader className="pr-12">
           <SheetTitle>{t("title")}</SheetTitle>
           <SheetDescription>{t("description")}</SheetDescription>
@@ -89,6 +96,8 @@ export default function DocumentSummarySheet({
                       </span>
                     </span>
                     <Progress
+                      // % อยู่เป็นข้อความข้างล่างแล้ว
+                      aria-hidden="true"
                       value={percent}
                       variant="primary"
                       className="h-1.5"

@@ -20,36 +20,35 @@ export function DocumentMeasureButton() {
   const rateLimited =
     measure.error instanceof ApiError && measure.error.statusCode === 429;
 
-  const button = (
-    <Button
-      variant="outline"
-      size="sm"
-      className="w-full"
-      disabled={measure.isPending || rateLimited}
-      onClick={() =>
-        measure.mutate(undefined, {
-          onError: (error) => {
-            if (!(error instanceof ApiError && error.statusCode === 429)) {
-              toast.error(t("measureFailed"));
-            }
-          },
-        })
-      }
-    >
-      <RefreshCw
-        className={measure.isPending ? "animate-spin" : undefined}
-        aria-hidden
-      />
-      {t("measureNow")}
-    </Button>
-  );
+  const blocked = measure.isPending || rateLimited;
 
-  if (!rateLimited) return <span>{button}</span>;
+  // aria-disabled แทน disabled: ปุ่มที่ถูกปิดระหว่างวัดทำให้โฟกัสหลุด และคนใช้คีย์บอร์ด
+  // เข้าไปอ่านเหตุผลใน tooltip ไม่ได้ · โครงเดียวทุกสถานะ ปุ่มจึงไม่ถูกใส่ใหม่
   return (
-    <Tooltip>
+    <Tooltip open={rateLimited ? undefined : false}>
       <TooltipTrigger asChild>
-        {/* ปุ่ม disabled ไม่ยิง pointer event — span รับ hover/focus แทนให้ tooltip ขึ้น */}
-        <span tabIndex={0}>{button}</span>
+        <Button
+          variant="outline"
+          size="sm"
+          className="aria-disabled:opacity-50"
+          aria-disabled={blocked || undefined}
+          onClick={() => {
+            if (blocked) return;
+            measure.mutate(undefined, {
+              onError: (error) => {
+                if (!(error instanceof ApiError && error.statusCode === 429)) {
+                  toast.error(t("measureFailed"));
+                }
+              },
+            });
+          }}
+        >
+          <RefreshCw
+            className={measure.isPending ? "animate-spin" : undefined}
+            aria-hidden
+          />
+          {t("measureNow")}
+        </Button>
       </TooltipTrigger>
       <TooltipContent>{t("measureTooSoon")}</TooltipContent>
     </Tooltip>

@@ -52,6 +52,7 @@ export function DocumentPreviewView({
   className,
 }: DocumentPreviewViewProps) {
   "use no memo";
+  const t = useTranslations("systemAdmin.document");
   const { dateFormat } = useProfile();
   const listRef = useRef<HTMLUListElement>(null);
   const rows = table.getRowModel().rows;
@@ -89,6 +90,7 @@ export function DocumentPreviewView({
     >
       <ul
         ref={listRef}
+        aria-label={t("title")}
         className="divide-y overflow-y-auto border-r"
         onKeyDown={(e) => {
           if (e.key === "ArrowDown" || e.key === "ArrowUp") {
@@ -114,7 +116,7 @@ export function DocumentPreviewView({
                   disabled={!row.getCanSelect()}
                   checked={row.getIsSelected()}
                   onCheckedChange={(v) => row.toggleSelected(!!v)}
-                  aria-label={doc.originalName}
+                  aria-label={t("selectFile", { name: doc.originalName })}
                 />
               )}
               <button
@@ -183,6 +185,7 @@ export function DocumentPreviewPane({
 }: DocumentPreviewPaneProps) {
   const t = useTranslations("systemAdmin.document");
   const tfl = useTranslations("field");
+  const tc = useTranslations("common");
   const { dateFormat } = useProfile();
   const kind = getPreviewKind(doc.contentType);
   const { data: blob, isLoading, isError } = useDocumentBlob(doc.fileToken);
@@ -216,6 +219,9 @@ export function DocumentPreviewPane({
 
   return (
     <section className="flex min-h-0 flex-col" aria-label={doc.originalName}>
+      <p role="status" className="sr-only">
+        {isLoading ? tc("loading") : isError ? t("preview.failed") : ""}
+      </p>
       <div className="bg-muted/40 relative flex min-h-0 flex-1 items-center justify-center overflow-hidden">
         {isLoading ? (
           <Loader2 className="text-muted-foreground size-6 animate-spin" />
@@ -286,6 +292,10 @@ export function DocumentPreviewPane({
             )}
           </div>
         </div>
+        {/* เหตุผลเป็นข้อความ — title บนปุ่มที่ปิดอยู่ คีย์บอร์ดกับจอสัมผัสอ่านไม่ได้ */}
+        {canDelete && doc.delete_blocked && (
+          <p className="text-muted-foreground text-xs">{t("deleteBlocked")}</p>
+        )}
         <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-1.5 text-xs sm:grid-cols-[auto_minmax(0,1fr)_auto_minmax(0,1fr)]">
           <dt className="text-muted-foreground">{tfl("type")}</dt>
           <dd>{t(labelKey)}</dd>
@@ -330,7 +340,13 @@ function TextPreview({ blob }: { readonly blob: Blob }) {
     return <Loader2 className="text-muted-foreground size-6 animate-spin" />;
   const cut = text.length > TEXT_PREVIEW_MAX_CHARS;
   return (
-    <div className="bg-background size-full overflow-auto">
+    <div
+      // เลื่อนด้วยคีย์บอร์ดได้
+      role="region"
+      aria-label={t("preview.content")}
+      tabIndex={0}
+      className="bg-background focus-visible:ring-ring size-full overflow-auto outline-none focus-visible:ring-2 focus-visible:ring-inset"
+    >
       <pre className="p-4 font-mono text-xs leading-relaxed break-all whitespace-pre-wrap">
         {cut ? text.slice(0, TEXT_PREVIEW_MAX_CHARS) : text}
       </pre>

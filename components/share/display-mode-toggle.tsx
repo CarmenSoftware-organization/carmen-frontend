@@ -41,6 +41,8 @@ export function DisplayModeToggle<M extends DisplayMode>({
   const tc = useTranslations("common");
   return (
     <div
+      role="group"
+      aria-label={tc("aria.displayMode")}
       className={cn("hidden items-center rounded-md border md:flex", className)}
     >
       {modes.map((mode) => {
