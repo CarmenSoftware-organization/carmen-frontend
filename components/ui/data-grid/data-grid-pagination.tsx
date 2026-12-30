@@ -16,6 +16,7 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
   ChevronsRightIcon,
+  type LucideIcon,
 } from "lucide-react";
 
 interface DataGridPaginationProps {
@@ -75,6 +76,43 @@ function buildPageRange(
   if (pageCount > 1) pages.push(pageCount - 1);
 
   return pages;
+}
+
+interface PageStepButtonProps {
+  label: string;
+  icon: LucideIcon;
+  /** อยู่สุดทางแล้ว (หน้าแรก/หน้าสุดท้าย) — กดไม่ได้ */
+  atEdge: boolean;
+  onClick: () => void;
+}
+
+/**
+ * ปุ่มเลื่อนหน้า — สุดทางแล้วใช้ `aria-disabled` แทน `disabled`
+ *
+ * กด "หน้าถัดไป" จนถึงหน้าสุดท้าย ปุ่มที่โฟกัสอยู่จะถูกปิด ถ้าใช้ `disabled` จริง browser
+ * ทิ้งโฟกัสไปต้นหน้า · `tabIndex=-1` ให้ Tab ข้ามปุ่มที่สุดทางเหมือนเดิม โดยไม่ดึงโฟกัส
+ * ออกจากปุ่มที่เพิ่งกด · จางเฉพาะไอคอน ไม่ใช่ทั้งปุ่ม กรอบโฟกัสจึงยังชัด
+ */
+function PageStepButton({
+  label,
+  icon: Icon,
+  atEdge,
+  onClick,
+}: PageStepButtonProps) {
+  return (
+    <Button
+      type="button"
+      size="icon-sm"
+      variant="outline"
+      className="border-border/40 aria-disabled:bg-muted aria-disabled:text-muted-foreground size-6 aria-disabled:pointer-events-none aria-disabled:[&_svg]:opacity-50"
+      onClick={atEdge ? undefined : onClick}
+      aria-disabled={atEdge || undefined}
+      tabIndex={atEdge ? -1 : undefined}
+      aria-label={label}
+    >
+      <Icon className="size-3" aria-hidden="true" />
+    </Button>
+  );
 }
 
 function DataGridPagination({
@@ -176,27 +214,19 @@ function DataGridPagination({
       {/* Right: page navigation */}
       {pageCount > 1 && (
         <div className="flex items-center gap-1">
-          <Button
-            size="icon-sm"
-            variant="outline"
-            className="border-border/40 size-6"
+          <PageStepButton
+            label={t("firstPage")}
+            icon={ChevronsLeftIcon}
+            atEdge={!table.getCanPreviousPage()}
             onClick={() => table.setPageIndex(0)}
-            disabled={!table.getCanPreviousPage()}
-            aria-label={t("firstPage")}
-          >
-            <ChevronsLeftIcon className="size-3" />
-          </Button>
+          />
 
-          <Button
-            size="icon-sm"
-            variant="outline"
-            className="border-border/40 size-6"
+          <PageStepButton
+            label={t("previousPage")}
+            icon={ChevronLeftIcon}
+            atEdge={!table.getCanPreviousPage()}
             onClick={() => table.previousPage()}
-            disabled={!table.getCanPreviousPage()}
-            aria-label={t("previousPage")}
-          >
-            <ChevronLeftIcon className="size-3" />
-          </Button>
+          />
 
           <div className="flex items-center gap-1">
             {pages.map((page) => {
@@ -233,27 +263,19 @@ function DataGridPagination({
             })}
           </div>
 
-          <Button
-            size="icon-sm"
-            variant="outline"
-            className="border-border/40 size-6"
+          <PageStepButton
+            label={t("nextPage")}
+            icon={ChevronRightIcon}
+            atEdge={!table.getCanNextPage()}
             onClick={() => table.nextPage()}
-            disabled={!table.getCanNextPage()}
-            aria-label={t("nextPage")}
-          >
-            <ChevronRightIcon className="size-3" />
-          </Button>
+          />
 
-          <Button
-            size="icon-sm"
-            variant="outline"
-            className="border-border/40 size-6"
+          <PageStepButton
+            label={t("lastPage")}
+            icon={ChevronsRightIcon}
+            atEdge={!table.getCanNextPage()}
             onClick={() => table.setPageIndex(pageCount - 1)}
-            disabled={!table.getCanNextPage()}
-            aria-label={t("lastPage")}
-          >
-            <ChevronsRightIcon className="size-3" />
-          </Button>
+          />
         </div>
       )}
 
