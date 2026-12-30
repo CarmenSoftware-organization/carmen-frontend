@@ -46,10 +46,8 @@ import {
   StatusTile,
   WidgetParamsBadges,
 } from "@/components/dashboard-widget/widget-status";
-import {
-  statusMeta,
-  statusOf,
-} from "@/components/dashboard-widget/status-meta";
+import { statusOf } from "@/components/dashboard-widget/status-meta";
+import { lookupIcon } from "@/components/ui/status-icon-label";
 import { cn } from "@/lib/utils";
 import {
   Tooltip as UiTooltip,
@@ -120,14 +118,24 @@ const CHART_COLORS = [
 /** หมวดที่เกินชุดสี — เทาทั้งหมด ไม่วนสีเดิม (สีซ้ำ = อ่านว่าเป็นหมวดเดียวกัน) */
 const REST_COLOR = "var(--muted-foreground)";
 
+/**
+ * สีของสถานะจากตารางเดียวกับ `StatusChip` · undefined = ไม่ใช่มิติสถานะ หรือสถานะที่ตาราง
+ * ไม่รู้จัก — ให้ผู้เรียกใช้ชุดสีปกติ ห้ามคืนเทากลาง ๆ ไม่งั้นหลายสถานะจะเป็นสีเดียวกัน
+ */
+function statusColor(
+  dimension: string | undefined,
+  label: string,
+): string | undefined {
+  return dimension === "status" ? lookupIcon(label)?.color : undefined;
+}
+
 /** สีของชิ้นวงกลม: สถานะใช้สีเดียวกับชิปสถานะทั้งแอป ที่เหลือไล่ตามชุดสี เกินแล้วเป็นเทา */
 function sliceColor(
   dimension: string | undefined,
   label: string,
   index: number,
 ): string {
-  if (dimension === "status") return `var(${statusMeta(label).cssVar})`;
-  return CHART_COLORS[index] ?? REST_COLOR;
+  return statusColor(dimension, label) ?? CHART_COLORS[index] ?? REST_COLOR;
 }
 
 /**
@@ -135,9 +143,7 @@ function sliceColor(
  * ยกเว้นสถานะ ซึ่งสีมีความหมายทั้งแอป
  */
 function barColor(dimension: string | undefined, label: string): string {
-  return dimension === "status"
-    ? `var(${statusMeta(label).cssVar})`
-    : CHART_COLORS[0];
+  return statusColor(dimension, label) ?? CHART_COLORS[0];
 }
 
 /** สัดส่วนที่ปัดแล้วเป็น 0 แต่มีค่าจริง แสดง "<1%" — "0%" ข้างยอดหลักแสนอ่านว่าไม่มี */
