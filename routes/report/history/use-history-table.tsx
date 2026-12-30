@@ -1,5 +1,5 @@
 import { useTranslations } from "use-intl";
-import type { ColumnDef } from "@tanstack/react-table";
+import type { ColumnDef, VisibilityState } from "@tanstack/react-table";
 import { StatusChip } from "@/components/ui/status-chip";
 import {
   REPORT_FORMAT_LABELS,
@@ -11,14 +11,33 @@ import { indexColumn } from "@/components/ui/data-grid/columns";
 import { useProfile } from "@/hooks/use-profile";
 import { formatDate } from "@/lib/date-utils";
 
+/**
+ * ความกว้างขั้นต่ำของกล่องที่แสดงคอลัมน์ครบ — สูงกว่าผลรวม size ของทุกคอลัมน์ (822)
+ * แคบกว่านี้ซ่อนรูปแบบกับจำนวนแถว ซึ่งยังดูได้จากโหมดการ์ด
+ */
+const FULL_COLUMNS_MIN_WIDTH = 830;
+
+/**
+ * คอลัมน์ที่แสดงตามความกว้างของกล่องตาราง
+ *
+ * @param containerWidth - ความกว้างด้านในกล่อง · `undefined` (ยังไม่ได้วัด) = แสดงครบ
+ */
+export function historyColumnVisibility(
+  containerWidth: number | undefined,
+): VisibilityState {
+  const showAll =
+    containerWidth === undefined || containerWidth >= FULL_COLUMNS_MIN_WIDTH;
+  return { format: showAll, row_count: showAll };
+}
+
 export function useHistoryTable(): ColumnDef<ReportHistory>[] {
   const t = useTranslations("reportHistory");
   const { dateTimeFormat } = useProfile();
 
   // ชื่อรายงานรับความกว้างที่เหลือ ที่เหลือคงที่ — แบ่งตามสัดส่วนเดิม Format/Rows ยืดถึง 484px ที่ 4K
-  // tablet budget: # 48 + ชื่อ 180 (ขั้นต่ำของ grow) + วันที่ 170 + ประเภท 140 + รูปแบบ 80 + สถานะ 130 + แถว 80 = 828
-  // วันที่ 170: "2026-11-30 11:57:13" กว้าง 126px + padding 24 = 150 เผื่อรูปแบบ hh:mm:ss AM
-  // เกิน 662px ของ tablet แล้ว — ตารางเลื่อนแนวนอนได้ใน DataGridScrollArea
+  // ครบทุกคอลัมน์: # 48 + ชื่อ 180 (ขั้นต่ำของ grow) + วันที่ 174 + ประเภท 130 + รูปแบบ 80 + สถานะ 130 + แถว 80 = 822
+  // tablet (งบ 662): ซ่อนรูปแบบกับแถว เหลือ 662
+  // วันที่ 174: รูปแบบ hh:mm:ss PM กว้าง 148px + padding 24 = 172
   return [
     indexColumn<ReportHistory>(),
     {
@@ -54,7 +73,7 @@ export function useHistoryTable(): ColumnDef<ReportHistory>[] {
           {formatDate(getValue<string | undefined>(), dateTimeFormat) || "-"}
         </span>
       ),
-      size: 170,
+      size: 174,
     },
     {
       accessorKey: "report_type",
@@ -64,7 +83,7 @@ export function useHistoryTable(): ColumnDef<ReportHistory>[] {
           {getValue<string>()}
         </span>
       ),
-      size: 140,
+      size: 130,
     },
     {
       accessorKey: "format",
