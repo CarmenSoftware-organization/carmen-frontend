@@ -17,7 +17,11 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
-import { useActivityLog, useExportActivityLog } from "@/hooks/use-activity-log";
+import {
+  ACTIVITY_EXPORT_MAX_ROWS,
+  useActivityLog,
+  useExportActivityLog,
+} from "@/hooks/use-activity-log";
 import { useDataGridState } from "@/hooks/use-data-grid-state";
 import { ErrorState } from "@/components/ui/error-state";
 import EmptyComponent from "@/components/empty-component";
@@ -28,6 +32,7 @@ import { useUser } from "@/hooks/use-user";
 import type { User } from "@/types/workflows";
 import { getUserFullName } from "@/components/lookup/lookup-user";
 import { cn } from "@/lib/utils";
+import { dayRangeToUtc } from "../shared/day-range";
 import { useActivityLogTable } from "./use-activity-log-table";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { ActivityLogCard } from "./activity-log-card";
@@ -42,6 +47,8 @@ import { useExportErrorToast } from "@/hooks/use-export-error-toast";
 import { ListPageShell } from "@/components/share/list-page-shell";
 import { useElementWidth } from "@/hooks/use-element-width";
 import { listGridMaxH } from "@/components/share/list-grid-max-h";
+import { formatDate } from "@/lib/date-utils";
+import { useProfile } from "@/hooks/use-profile";
 import { rowNumber } from "@/lib/row-number";
 
 type DisplayMode = "list" | "grid";
@@ -116,7 +123,11 @@ export default function ActivityLogComponent() {
   const tc = useTranslations("common");
   const exportErrorToast = useExportErrorToast();
   const tfl = useTranslations("field");
-  const { exportActivityLog, isExporting } = useExportActivityLog();
+  const { exportActivityLog, isExporting } = useExportActivityLog({
+    sheetName: "Activity Logs",
+    fileNamePrefix: "activity-log",
+  });
+  const { dateFormat } = useProfile();
 
   // action/entity_type เป็น literal string (ไม่ใช่ i18n key) จึงห่อ custom ·
   // actor_id เป็น control "entity" แบบ bareIds — เหมือน
@@ -126,6 +137,13 @@ export default function ActivityLogComponent() {
   // toClause/filterParam (ดู queryParams ข้างล่าง)
   const activityLogFilterFields = useMemo<FilterFieldDef[]>(
     () => [
+      {
+        key: "created_at",
+        section: "listView.sectionDate",
+        control: "date-range",
+        fieldKey: "created_at",
+        labelKey: "field.date",
+      },
       {
         key: "action",
         section: "listView.sectionDocument",
@@ -181,6 +199,9 @@ export default function ActivityLogComponent() {
     if (lf.values.action) p.action = lf.values.action;
     if (lf.values.entity_type) p.entity_type = lf.values.entity_type;
     if (lf.values.actor_id) p.actor_id = lf.values.actor_id;
+    Object.assign(p, dayRangeToUtc(lf.values.created_at));
+    // ชื่อผู้ใช้ไม่ใช่คอลัมน์ในตาราง log — ลิงก์หรือ view เก่าที่ยังเรียงตามนี้จะได้ 400
+    if (params.sort?.includes("actor_user")) p.sort = "-created_at";
     return p;
   })();
 
@@ -206,7 +227,12 @@ export default function ActivityLogComponent() {
       const count = await exportActivityLog({
         params: queryParams,
         columns: [
-          { header: tfl("date"), value: (r) => getLogCreatedAt(r), width: 18 },
+          {
+            header: tfl("date"),
+            value: (r) =>
+              formatDate(getLogCreatedAt(r), `${dateFormat} HH:mm:ss`),
+            width: 20,
+          },
           { header: tfl("action"), value: (r) => r.action, width: 12 },
           {
             header: tfl("entityType"),
@@ -237,6 +263,10 @@ export default function ActivityLogComponent() {
       });
       if (count === 0) {
         toast.warning(tc("exportNoData"));
+        return;
+      }
+      if (totalRecords > ACTIVITY_EXPORT_MAX_ROWS) {
+        toast.warning(tc("exportPartial", { count, total: totalRecords }));
         return;
       }
       toast.success(tc("exportSuccess", { count }));

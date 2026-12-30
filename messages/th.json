@@ -3001,6 +3001,7 @@
     "allStatus": "สถานะทั้งหมด",
     "exporting": "กำลังส่งออก...",
     "exportSuccess": "ส่งออก {count} รายการแล้ว",
+    "exportPartial": "ส่งออก {count, number} จาก {total, number} รายการ ตามลำดับที่แสดง กรองตามวันที่เพื่อส่งออกส่วนที่เหลือ",
     "exportFailed": "ส่งออกไม่สำเร็จ",
     "exportNoData": "ไม่มีข้อมูลให้ส่งออก",
     "aria": {
@@ -4900,8 +4901,7 @@
       "notRecorded": "ไม่ได้บันทึกไว้",
       "requestId": "รหัสคำขอ",
       "showUser": "ดูกิจกรรมทั้งหมดของคนนี้",
-      "searchEmail": "ค้นหาด้วยอีเมล",
-      "exportPartial": "ส่งออก {count, number} จาก {total, number} รายการ ตามลำดับที่แสดง กรองตามวันที่เพื่อส่งออกส่วนที่เหลือ"
+      "searchEmail": "ค้นหาด้วยอีเมล"
     },
     "activityLog": {
       "entity": "บันทึกกิจกรรม",

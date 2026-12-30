@@ -3001,6 +3001,7 @@
     "allStatus": "All Status",
     "exporting": "Exporting...",
     "exportSuccess": "Exported {count} records",
+    "exportPartial": "Exported {count, number} of {total, number} records, in the order shown. Filter by date to export the rest.",
     "exportFailed": "Export failed",
     "exportNoData": "No data to export",
     "aria": {
@@ -4900,8 +4901,7 @@
       "notRecorded": "Not recorded",
       "requestId": "Request ID",
       "showUser": "Show all activity for this user",
-      "searchEmail": "Search by email",
-      "exportPartial": "Exported {count, number} of {total, number} records, in the order shown. Filter by date to export the rest."
+      "searchEmail": "Search by email"
     },
     "activityLog": {
       "entity": "Activity Log",
