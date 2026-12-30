@@ -115,6 +115,24 @@ const CHART_COLORS = [
   "var(--chart-5)",
 ];
 
+/** ป้ายบนแกน — ไม่ตั้ง fill แล้ว recharts ใช้ #666 ซึ่งจางเกินอ่านใน dark mode (~2.9:1) */
+const AXIS_TICK = { fontSize: 10, fill: "var(--muted-foreground)" };
+
+/**
+ * กล่องข้อมูลตอนชี้กราฟ — ค่าตั้งต้นของ recharts เป็นพื้นขาวทั้งสองธีม แต่หัวกล่องรับสี
+ * ตัวอักษรจากหน้า (อ่อนใน dark mode) จึงแทบมองไม่เห็น · ข้อความใช้สีกลาง ไม่ใช่สีของ series
+ */
+const TOOLTIP_STYLE = {
+  contentStyle: {
+    fontSize: "0.6875rem",
+    color: "var(--popover-foreground)",
+    backgroundColor: "var(--popover)",
+    borderColor: "var(--border)",
+    borderRadius: "var(--radius)",
+  },
+  itemStyle: { color: "var(--popover-foreground)" },
+};
+
 /** หมวดที่เกินชุดสี — เทาทั้งหมด ไม่วนสีเดิม (สีซ้ำ = อ่านว่าเป็นหมวดเดียวกัน) */
 const REST_COLOR = "var(--muted-foreground)";
 
@@ -833,8 +851,11 @@ export function PieCard({ widget, moduleName, subTileFor }: WidgetCardProps) {
                     ))}
                   </Pie>
                   <Tooltip
-                    formatter={(v: number) => [labels.withUnit(v, unit), ""]}
-                    contentStyle={{ fontSize: "0.6875rem" }}
+                    formatter={(v: number, name: string) => [
+                      labels.withUnit(v, unit),
+                      name,
+                    ]}
+                    {...TOOLTIP_STYLE}
                   />
                 </PieChart>
               </ResponsiveContainer>
@@ -941,8 +962,10 @@ export function BarCard({ widget, moduleName, subTileFor }: WidgetCardProps) {
                   interval={0}
                 />
                 <Tooltip
+                  // ชุดเดียว ไม่มีชื่อ series — ตัด ":" ที่ recharts คั่นไว้ออก
+                  separator=""
                   formatter={(v: number) => [labels.withUnit(v, unit), ""]}
-                  contentStyle={{ fontSize: "0.6875rem" }}
+                  {...TOOLTIP_STYLE}
                   cursor={{ fill: "var(--muted)", opacity: 0.4 }}
                 />
                 <Bar
@@ -1023,13 +1046,13 @@ export function LineCard({ widget, moduleName, subTileFor }: WidgetCardProps) {
                 />
                 <XAxis
                   dataKey="date"
-                  tick={{ fontSize: 10 }}
+                  tick={AXIS_TICK}
                   tickLine={false}
                   axisLine={false}
                   tickFormatter={(v: string) => v.slice(5)}
                 />
                 <YAxis
-                  tick={{ fontSize: 10 }}
+                  tick={AXIS_TICK}
                   tickLine={false}
                   axisLine={false}
                   // เดิม width 40 + margin ซ้าย -16 เหลือที่ให้ป้ายแค่ ~24px ป้าย "0.75" จึงถูกตัด
@@ -1038,8 +1061,10 @@ export function LineCard({ widget, moduleName, subTileFor }: WidgetCardProps) {
                   allowDecimals={!allIntegers}
                 />
                 <Tooltip
+                  // ชุดเดียว ไม่มีชื่อ series — ตัด ":" ที่ recharts คั่นไว้ออก
+                  separator=""
                   formatter={(v: number) => [labels.withUnit(v, unit), ""]}
-                  contentStyle={{ fontSize: "0.6875rem" }}
+                  {...TOOLTIP_STYLE}
                   cursor={{ stroke: "var(--muted)", strokeWidth: 1 }}
                 />
                 {isArea ? (
@@ -1210,7 +1235,7 @@ export function MatrixBarCard({
                   />
                   <Tooltip
                     formatter={(v: number, name: string) => [fmt(v), name]}
-                    contentStyle={{ fontSize: "0.6875rem" }}
+                    {...TOOLTIP_STYLE}
                     cursor={{ fill: "var(--muted)", opacity: 0.4 }}
                   />
                   {series.map((s) => (
@@ -1306,13 +1331,13 @@ export function MatrixLineCard({
                   />
                   <XAxis
                     dataKey="name"
-                    tick={{ fontSize: 10 }}
+                    tick={AXIS_TICK}
                     tickLine={false}
                     axisLine={false}
                     tickFormatter={tickOf}
                   />
                   <YAxis
-                    tick={{ fontSize: 10 }}
+                    tick={AXIS_TICK}
                     tickLine={false}
                     axisLine={false}
                     width={yAxisWidth}
@@ -1320,7 +1345,7 @@ export function MatrixLineCard({
                   />
                   <Tooltip
                     formatter={(v: number, name: string) => [fmt(v), name]}
-                    contentStyle={{ fontSize: "0.6875rem" }}
+                    {...TOOLTIP_STYLE}
                     cursor={{ stroke: "var(--muted)", strokeWidth: 1 }}
                   />
                   {series.map((s) =>
