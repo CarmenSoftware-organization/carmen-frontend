@@ -5,17 +5,26 @@ import { CellAction } from "@/components/ui/cell-action";
 import { useConfigTable } from "@/components/ui/data-grid/use-config-table";
 import { columnSkeletons } from "@/components/ui/data-grid/columns";
 import type { RunningCode } from "@/types/running-code";
-import { exampleSegments } from "./running-code-config";
+import { exampleSegments, restartRule } from "./running-code-config";
 import { isDefaultNote } from "./running-code-labels";
 import {
   RunningCodeExample,
   RunningCodeTypeText,
+  useRestartText,
   useRunningCodeTypeLabel,
 } from "./running-code-cells";
 import type { ParamsDto } from "@/types/params";
 import type { useDataGridState } from "@/hooks/use-data-grid-state";
 
+/**
+ * กล่องกว้างเท่านี้ขึ้นไปจึงมีคอลัมน์ "เริ่มนับใหม่" — ผลรวม size เมื่อมีครบคือ 900
+ * เผื่อให้ Note เหลือที่อ่านออก · แคบกว่านี้งบไม่พอ (ดู comment ที่ Note)
+ */
+const RESTART_MIN_WIDTH = 1000;
+
 interface UseRunningCodeTableOptions {
+  /** ความกว้างกล่องตารางที่วัดได้ — ยังไม่วัด = ใช้ชุดกล่องกว้าง */
+  containerWidth?: number;
   runningCodes: RunningCode[];
   totalRecords: number;
   params: ParamsDto;
@@ -31,11 +40,15 @@ export function useRunningCodeTable({
   tableConfig,
   onEdit,
   onDelete,
+  containerWidth,
 }: UseRunningCodeTableOptions) {
   const tfl = useTranslations("field");
   const t = useTranslations("systemAdmin.runningCode");
   const now = new Date();
   const typeLabel = useRunningCodeTypeLabel();
+  const restartText = useRestartText();
+  const showRestart =
+    (containerWidth ?? Number.POSITIVE_INFINITY) >= RESTART_MIN_WIDTH;
 
   const columns: ColumnDef<RunningCode>[] = [
     {
@@ -79,6 +92,30 @@ export function useRunningCodeTable({
       size: 210,
       meta: { headerTitle: t("example"), skeleton: columnSkeletons.text },
     },
+    ...(showRestart
+      ? [
+          {
+            id: "restart",
+            header: () => t("restartLabel"),
+            enableSorting: false,
+            cell: ({ row }) => {
+              const text = restartText(restartRule(row.original.config));
+              return text ? (
+                <span className="block truncate" title={text}>
+                  {text}
+                </span>
+              ) : (
+                <span className="text-muted-foreground/60">—</span>
+              );
+            },
+            size: 240,
+            meta: {
+              headerTitle: t("restartLabel"),
+              skeleton: columnSkeletons.text,
+            },
+          } satisfies ColumnDef<RunningCode>,
+        ]
+      : []),
     {
       accessorKey: "note",
       header: ({ column }) => (

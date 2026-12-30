@@ -5249,12 +5249,12 @@
       "add": "Add Running Code",
       "deleteTitle": "Delete Running Code",
       "deleteConfirm": "Are you sure you want to delete running code \"{name}\"? This action cannot be undone.",
-      "typePlaceholder": "e.g. purchase_request",
+      "typePlaceholder": "e.g. PURCHASE-REQUEST",
       "notePlaceholder": "Optional note",
       "config": "value",
-      "init": "Init Running Code",
-      "initializing": "Initializing...",
-      "initSuccess": "Running code initialized successfully",
+      "init": "Add missing defaults",
+      "initializing": "Adding...",
+      "initSuccess": "All default formats are in place. Existing ones were not changed.",
       "example": "Example",
       "previewLabel": "Document numbers will look like this",
       "addPart": "Add part",
@@ -5301,6 +5301,17 @@
         "taxInvoiceCreditNote": "Tax Invoice Credit Note",
         "taxInvoiceDebitNote": "Tax Invoice Debit Note",
         "taxInvoiceReceipt": "Tax Invoice Receipt"
+      },
+      "restartLabel": "Starts over",
+      "partKind": "Part {no}",
+      "sequenceRequired": "The format needs exactly one Sequence part.",
+      "restart": {
+        "day": "Every day",
+        "month": "Every month",
+        "year": "Every year",
+        "never": "Never",
+        "per": "Per {value}",
+        "periodPer": "{period}, per {value}"
       }
     },
     "accountingPeriod": {

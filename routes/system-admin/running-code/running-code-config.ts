@@ -202,3 +202,49 @@ export function exampleCode(
   if (!parsed || parsed.parts.length === 0) return null;
   return previewCode(parsed.parts, now);
 }
+
+export type RestartPeriod = "day" | "month" | "year";
+
+export interface RestartRule {
+  /** รอบที่เลขกลับไปเริ่ม 1 — `null` = ไม่มีวันที่ในเลข จึงไม่ตัดรอบตามเวลา */
+  period: RestartPeriod | null;
+  /** ค่าจากข้อมูลที่แยกชุดเลข เช่น `PRODUCT-CAT` = แต่ละหมวดนับของตัวเอง */
+  per: string[];
+}
+
+/**
+ * เลขลำดับเริ่มนับใหม่เมื่อไร
+ *
+ * backend ไม่มีค่าตั้ง "รอบ" แยกต่างหาก — มันหาเลขล่าสุดเฉพาะใบที่ส่วนอื่นของเลข
+ * เหมือนกันทุกตัว (`reserveDocumentNumbers`) เลขจึงเริ่มใหม่ทันทีที่วันที่หรือค่าจาก
+ * ข้อมูลในเลขเปลี่ยน อ่านจากส่วนประกอบได้ตรง ๆ
+ *
+ * คืน `null` เมื่อบอกไม่ได้: config อ่านไม่ออก · ไม่มีเลขลำดับ · รูปแบบวันที่ที่วนซ้ำ
+ * (เช่น `MM` เดี่ยว ๆ ที่ธันวาปีนี้กับปีหน้าเป็นชุดเดียวกัน) · `now()` ที่ตัวช่วยไม่รู้จัก
+ */
+export function restartRule(
+  config: Record<string, unknown> | undefined | null,
+): RestartRule | null {
+  const parts = parseConfig(config)?.parts;
+  if (!parts || countRunning(parts) !== 1) return null;
+  if (parts.some((p) => p.kind === "text" && p.text?.startsWith("now("))) {
+    return null;
+  }
+  const per = parts.flatMap((p) =>
+    p.kind === "token" && p.token ? [p.token] : [],
+  );
+  const pattern = parts
+    .filter((p) => p.kind === "date")
+    .map((p) => p.pattern ?? "")
+    .join(" ");
+  if (!pattern) return { period: null, per };
+  const [year, month, day] = ["yy", "MM", "dd"].map((u) => pattern.includes(u));
+  if (!year || (day && !month)) return null;
+  if (day) return { period: "day", per };
+  return { period: month ? "month" : "year", per };
+}
+
+/** จำนวนส่วนที่เป็นเลขลำดับ — backend รับเฉพาะ config ที่มีหนึ่งส่วนพอดี */
+export function countRunning(parts: CodePart[]): number {
+  return parts.filter((p) => p.kind === "running").length;
+}

@@ -5249,12 +5249,12 @@
       "add": "เพิ่มรหัสลำดับ",
       "deleteTitle": "ลบรหัสลำดับ",
       "deleteConfirm": "คุณแน่ใจหรือไม่ว่าต้องการลบรหัสลำดับ \"{name}\"? การดำเนินการนี้ไม่สามารถย้อนกลับได้",
-      "typePlaceholder": "เช่น purchase_request",
+      "typePlaceholder": "เช่น PURCHASE-REQUEST",
       "notePlaceholder": "หมายเหตุ (ไม่บังคับ)",
       "config": "ตั้งค่า",
-      "init": "สร้างรหัสลำดับเริ่มต้น",
-      "initializing": "กำลังสร้าง...",
-      "initSuccess": "สร้างรหัสลำดับเริ่มต้นสำเร็จ",
+      "init": "เติมค่าเริ่มต้นที่ขาด",
+      "initializing": "กำลังเติม...",
+      "initSuccess": "มีรูปแบบเริ่มต้นครบแล้ว รายการเดิมไม่ถูกเปลี่ยน",
       "example": "ตัวอย่าง",
       "previewLabel": "เลขที่เอกสารจะออกมาแบบนี้",
       "addPart": "เพิ่มส่วน",
@@ -5301,6 +5301,17 @@
         "taxInvoiceCreditNote": "ใบลดหนี้ (ใบกำกับภาษี)",
         "taxInvoiceDebitNote": "ใบเพิ่มหนี้ (ใบกำกับภาษี)",
         "taxInvoiceReceipt": "ใบกำกับภาษี/ใบเสร็จรับเงิน"
+      },
+      "restartLabel": "เริ่มนับใหม่",
+      "partKind": "ส่วนที่ {no}",
+      "sequenceRequired": "รูปแบบต้องมีส่วน \"เลขลำดับ\" หนึ่งส่วนพอดี",
+      "restart": {
+        "day": "ทุกวัน",
+        "month": "ทุกเดือน",
+        "year": "ทุกปี",
+        "never": "ไม่เริ่มใหม่",
+        "per": "แยกตาม{value}",
+        "periodPer": "{period} แยกตาม{value}"
       }
     },
     "accountingPeriod": {
