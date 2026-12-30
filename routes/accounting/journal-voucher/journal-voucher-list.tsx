@@ -26,7 +26,9 @@ import { listGridMaxH } from "@/components/share/list-grid-max-h";
 import { DocumentListActions } from "@/components/share/document-list-actions";
 import { ListToolbar } from "@/components/list-filter/list-toolbar";
 import { SaveViewDialog } from "@/components/list-filter/save-view-dialog";
+import { dispatchPermissionDenied } from "@/components/permission-denied-dialog";
 import { LIST_PAGE_KEYS } from "@/constant/list-page-keys";
+import { PERMISSIONS } from "@/constant/permissions";
 import { cn } from "@/lib/utils";
 import type { FilterFieldDef } from "@/types/list-filter";
 import type { JournalVoucher } from "@/types/journal-voucher";
@@ -36,6 +38,7 @@ import {
   useJournalVouchers,
 } from "./use-journal-voucher";
 import { useJvTable } from "./use-jv-table";
+import { useJvAccess } from "./jv-access";
 import JvCardList from "./jv-card-list";
 import {
   JV_SOURCE_OPTIONS,
@@ -58,6 +61,8 @@ export default function JournalVoucherList() {
   const tfl = useTranslations("field");
   const tt = useTranslations("toast");
   const navigate = useNavigate();
+  // BU ที่ไม่เปิด workflow ของ gl_jv: ปุ่มเพิ่ม/ลบตามสิทธิ์ create / delete ของ accounting.gl
+  const jvAccess = useJvAccess();
   const exportErrorToast = useExportErrorToast();
   const [deleteTarget, setDeleteTarget] = useState<JournalVoucher | null>(null);
   const [displayMode, setDisplayMode] = useState<"list" | "grid">("list");
@@ -188,7 +193,7 @@ export default function JournalVoucherList() {
     params,
     tableConfig,
     onEdit: openJournal,
-    onDelete: setDeleteTarget,
+    onDelete: jvAccess.canDelete ? setDeleteTarget : undefined,
   });
 
   if (error) return <ErrorState error={error} onRetry={() => refetch()} />;
@@ -202,8 +207,14 @@ export default function JournalVoucherList() {
         <DocumentListActions
           onExport={handleExport}
           isExporting={isExporting}
-          onAdd={() => navigate("/general-ledger/journal-voucher/new")}
+          onAdd={() => {
+            // ปุ่มจาง กดแล้วบอกเหตุผล — แบบเดียวกับปุ่ม Add ของหน้าอื่น
+            if (!jvAccess.canCreate)
+              return dispatchPermissionDenied(PERMISSIONS.accounting.gl.create);
+            navigate("/general-ledger/journal-voucher/new");
+          }}
           addLabel={t("add")}
+          addDisabled={!jvAccess.canCreate}
         />
       }
       toolbar={
@@ -259,7 +270,7 @@ export default function JournalVoucherList() {
             items={journals}
             isLoading={useInfiniteScroll ? grid.isLoading : isLoading}
             onEdit={openJournal}
-            onDelete={setDeleteTarget}
+            onDelete={jvAccess.canDelete ? setDeleteTarget : undefined}
           />
           {useInfiniteScroll && grid.hasMore && (
             <div ref={grid.sentinelRef} className="flex justify-center py-4">

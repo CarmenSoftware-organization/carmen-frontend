@@ -3,9 +3,11 @@ import en from "@/messages/en.json";
 import th from "@/messages/th.json";
 import {
   CATEGORY_META,
+  JV_RESOURCE,
   MODULE_RESOURCE_KEY,
   getCategoryIds,
   groupPermissions,
+  isActionHidden,
   resourceLabelKeys,
   sortedActions,
   titleCase,
@@ -291,5 +293,90 @@ describe("titleCase", () => {
     expect(titleCase("vendor_master_certificate")).toBe(
       "Vendor Master Certificate",
     );
+  });
+});
+
+describe("สิทธิ์ของ JV วางสองแบบตาม BU", () => {
+  const JV_ACTIONS = [
+    "view",
+    "view_department",
+    "view_all",
+    "create",
+    "update",
+    "delete",
+    "post",
+    "void",
+    "reverse",
+    "recalculate",
+    "close_year",
+  ];
+  const catalog = [
+    ...JV_ACTIONS.map((action) => perm(JV_RESOURCE, action)),
+    perm("accounting.gl.jv_template", "create"),
+    perm("procurement.purchase_request", "view_all"),
+    perm("procurement.credit_note", "create"),
+  ];
+  const jvActions = (layout?: "workflow" | "crud") =>
+    sortedActions(
+      groupPermissions(catalog, labelOf, layout)
+        .find((g) => g.category === "accounting")!
+        .resources.find((r) => r.resource === JV_RESOURCE)!,
+    );
+
+  it("BU ที่เปิด workflow: เหลือระดับการมองเห็น + action ของ ledger ไม่มี create/update/delete", () => {
+    expect(jvActions("workflow")).toEqual([
+      "view",
+      "view_department",
+      "view_all",
+      "post",
+      "void",
+      "reverse",
+      "recalculate",
+      "close_year",
+    ]);
+  });
+
+  it("BU ที่ไม่เปิด workflow: เป็น CRUD ธรรมดา ไม่มีระดับแผนก/ทั้งหมด", () => {
+    expect(jvActions("crud")).toEqual([
+      "view",
+      "create",
+      "update",
+      "delete",
+      "post",
+      "void",
+      "reverse",
+      "recalculate",
+      "close_year",
+    ]);
+  });
+
+  it("ยังไม่รู้แบบ: แสดงทุก action — ไม่มีสิทธิ์ไหนตั้งไม่ได้เพราะโหลดไม่เสร็จ", () => {
+    expect(jvActions()).toHaveLength(JV_ACTIONS.length);
+  });
+
+  it("ซ่อนเฉพาะ resource ของ JV — resource อื่นที่มี action ชื่อเดียวกันไม่ถูกแตะ", () => {
+    for (const layout of ["workflow", "crud"] as const) {
+      const groups = groupPermissions(catalog, labelOf, layout);
+      const ids = groups.flatMap(getCategoryIds);
+      expect(ids).toContain("accounting.gl.jv_template:create");
+      expect(ids).toContain("procurement.purchase_request:view_all");
+      expect(ids).toContain("procurement.credit_note:create");
+    }
+    expect(
+      isActionHidden("accounting.gl.jv_template", "create", "workflow"),
+    ).toBe(false);
+  });
+
+  it("action ของ ledger ไม่ถูกซ่อนในแบบไหนเลย", () => {
+    for (const action of [
+      "post",
+      "void",
+      "reverse",
+      "recalculate",
+      "close_year",
+    ]) {
+      expect(isActionHidden(JV_RESOURCE, action, "workflow")).toBe(false);
+      expect(isActionHidden(JV_RESOURCE, action, "crud")).toBe(false);
+    }
   });
 });

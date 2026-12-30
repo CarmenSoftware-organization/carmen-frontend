@@ -144,6 +144,10 @@ import {
   journalVoucherCapabilities,
   sourceLinksForJournal,
 } from "../journal-voucher/journal-voucher-source";
+import {
+  restrictJvCapabilities,
+  useJvAccess,
+} from "../journal-voucher/jv-access";
 
 const TAX_CODES = [
   { id: "VAT7", label: "VAT 7%" },
@@ -307,9 +311,16 @@ export default function AccountingDocumentDetail() {
   const copyJournal = useCopyJournalVoucher();
   const journal = journalQuery.data;
   const sourceGenerated = journal ? isSourceGenerated(journal) : false;
+  // สถานะของใบบอกว่าทำอะไรได้ แล้วตัดสิ่งที่ผู้ใช้ไม่มีสิทธิ์ออก — BU ที่ไม่เปิด workflow
+  // ของ gl_jv ใช้ create / update / delete / post ของ accounting.gl คุม (ดู jv-access.ts)
+  const jvAccess = useJvAccess();
   const journalCapabilities = journal
-    ? journalVoucherCapabilities(journal)
+    ? restrictJvCapabilities(journalVoucherCapabilities(journal), jvAccess)
     : null;
+  // ใบใหม่ยังไม่มี capabilities ของตัวเอง: บันทึกได้เมื่อสร้างได้ · ใบเดิมเข้าโหมดแก้ไขได้
+  // ก็ต่อเมื่อผ่าน can_edit_accounting_fields มาแล้ว
+  const jvCanSave = id !== "new" || jvAccess.canCreate;
+  const jvCanSubmit = jvCanSave && jvAccess.canSubmit;
   const sourceLink = journal
     ? sourceLinksForJournal(journal).find((link) => link.href)
     : undefined;
@@ -1426,7 +1437,9 @@ export default function AccountingDocumentDetail() {
                 {isJournalVoucher ? (
                   <DocActions
                     onDuplicate={
-                      !sourceGenerated ? () => void handleCopy() : undefined
+                      !sourceGenerated && jvAccess.canCreate
+                        ? () => void handleCopy()
+                        : undefined
                     }
                     onComment={() => setUtilityPanel("comments")}
                     commentCount={comments.length}
@@ -1490,7 +1503,9 @@ export default function AccountingDocumentDetail() {
                   disabled={
                     isPeriodLocked ||
                     (isJournalVoucher
-                      ? createJournal.isPending || updateJournal.isPending
+                      ? !jvCanSave ||
+                        createJournal.isPending ||
+                        updateJournal.isPending
                       : !isBalanced)
                   }
                   title={
@@ -2787,7 +2802,7 @@ export default function AccountingDocumentDetail() {
                       </Badge>
                     </div>
                   )}
-                  {!isView && (
+                  {!isView && (!isJournalVoucher || jvCanSubmit) && (
                     <div className="flex shrink-0 gap-2">
                       <Button
                         type="submit"

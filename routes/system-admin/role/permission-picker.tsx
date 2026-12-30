@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
 import { usePermissionAll } from "./use-permission";
 import { usePermissionLabels } from "./use-permission-labels";
+import { useJvPermissionLayout } from "@/hooks/use-jv-permission-layout";
 import {
   CATEGORY_META,
   DEFAULT_CATEGORY_META,
@@ -72,7 +73,9 @@ export function PermissionPicker({
   const getCategoryMeta = (cat: string) =>
     CATEGORY_META[cat] ?? DEFAULT_CATEGORY_META;
 
-  const grouped = groupPermissions(permissions, getResourceLabel);
+  // สิทธิ์ของ JV แสดงตามแบบของ BU: เปิด workflow → ระดับการมองเห็น · ไม่เปิด → create/update/delete
+  const jvLayout = useJvPermissionLayout();
+  const grouped = groupPermissions(permissions, getResourceLabel, jvLayout);
 
   const selectedSet = new Set(value);
   const [search, setSearch] = useState("");

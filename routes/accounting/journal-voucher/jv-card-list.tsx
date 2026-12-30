@@ -20,7 +20,8 @@ interface JvCardListProps {
   readonly items: JournalVoucher[];
   readonly isLoading?: boolean;
   readonly onEdit: (item: JournalVoucher) => void;
-  readonly onDelete: (item: JournalVoucher) => void;
+  /** ไม่ส่ง = การ์ดไม่มีปุ่มลบ (ผู้ใช้ไม่มีสิทธิ์ลบ) */
+  readonly onDelete?: (item: JournalVoucher) => void;
 }
 
 /** การ์ด JV สำหรับโหมด grid/มือถือ — ท่าเดียวกับ `PoCardList` */
@@ -57,7 +58,7 @@ export default function JvCardList({
             key={item.id}
             title={item.display_no}
             onOpen={() => onEdit(item)}
-            onDelete={() => onDelete(item)}
+            onDelete={onDelete ? () => onDelete(item) : undefined}
             deleteDisabledTitle={
               item.jv_status === "draft" ? undefined : t("deleteDraftOnly")
             }

@@ -296,6 +296,17 @@ export const PERMISSIONS = {
     },
     // gateway asset-group: reads need view (incl. available-units), update also covers add/remove members
     asset_group: crud("accounting.asset.group"),
+    // resource `accounting.gl` ของใบสำคัญ (JV) — สิทธิ์วางสองแบบตาม BU (ดู hooks/use-jv-permission-layout.ts):
+    // BU ที่เปิด workflow ของ gl_jv ใช้ view / view_department / view_all · BU ที่ไม่เปิดใช้ create / update /
+    // delete คุมใบร่าง และ submit (ลงบัญชีทันที) ต้องมี post · void / reverse ใช้ทั้งสองแบบ (gateway gl-posting)
+    gl: {
+      ...crud("accounting.gl"),
+      view_department: "accounting.gl.view_department",
+      view_all: "accounting.gl.view_all",
+      post: "accounting.gl.post",
+      void: "accounting.gl.void",
+      reverse: "accounting.gl.reverse",
+    },
     gl_jv_template: {
       ...crud("accounting.gl.jv_template"),
       generate: "accounting.gl.jv_template.generate",
