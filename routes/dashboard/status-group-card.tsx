@@ -1,5 +1,5 @@
-import { Fragment, useMemo } from "react";
-import { ChevronRight, Trash2, User, Users } from "lucide-react";
+import { useMemo } from "react";
+import { Trash2, User, Users } from "lucide-react";
 import { useTranslations } from "use-intl";
 import { statusMeta } from "@/components/dashboard-widget/status-meta";
 import { Button } from "@/components/ui/button";
@@ -8,66 +8,69 @@ import { FieldSelect } from "@/components/ui/field";
 import { SelectContent, SelectItem } from "@/components/ui/select";
 import { useDashboardDatasetPreview } from "@/hooks/use-dashboard-dataset";
 import { useInViewport } from "@/hooks/use-in-viewport";
-import { TIME_RANGE_OPTIONS } from "./status-group";
+import { cn } from "@/lib/utils";
+import { groupDocLabel, TIME_RANGE_OPTIONS } from "./status-group";
 
 function byStatusDatasetId(countDatasetId: string): string {
   return countDatasetId.replace(/-count$/, "-by-status");
 }
 
-function StatusFlowTile({
+/**
+ * หนึ่งสถานะในแถบ — จุดสี + ป้ายสีกลาง (ภาษาเดียวกับ `StatusChip` ทั้งแอป) เหนือตัวเลข
+ * ศูนย์จางลง ให้สถานะที่มีเอกสารเด่นขึ้นมาเอง · `value` null = โหลดไม่สำเร็จ (ไม่ใช่ศูนย์)
+ */
+function StatusStep({
   status,
   value,
   loading,
 }: {
   readonly status: string;
-  readonly value: number;
+  readonly value: number | null;
   readonly loading?: boolean;
 }) {
   const t = useTranslations("status");
-  const { Icon, cssVar } = statusMeta(status);
   const label = t.has(status) ? t(status) : status;
 
   return (
-    <div className="bg-card flex min-w-[6.5rem] flex-1 items-center gap-3 rounded-xl border p-3">
-      <span
-        aria-hidden="true"
-        className="flex size-12 shrink-0 items-center justify-center rounded-lg"
-        style={{
-          color: `var(${cssVar})`,
-          backgroundColor: `color-mix(in oklab, var(${cssVar}) 14%, transparent)`,
-        }}
-      >
-        <Icon className="size-7" />
-      </span>
-      <div className="min-w-0">
-        <div
-          className="text-micro truncate font-semibold tracking-wide uppercase"
-          style={{ color: `var(${cssVar})` }}
-        >
-          {label}
-        </div>
-        {loading ? (
-          <div className="bg-muted mt-1 h-8 w-12 animate-pulse rounded" />
-        ) : (
-          <div className="text-foreground text-3xl leading-tight font-bold tabular-nums">
-            {value.toLocaleString()}
-          </div>
-        )}
+    <li className="min-w-0 border-l pl-4">
+      <div className="flex items-center gap-1.5">
+        <span
+          aria-hidden="true"
+          className="size-2 shrink-0 rounded-full"
+          style={{ backgroundColor: `var(${statusMeta(status).cssVar})` }}
+        />
+        <span className="text-muted-foreground truncate text-xs">
+          <span className="inline-block lowercase first-letter:uppercase">
+            {label}
+          </span>
+        </span>
       </div>
-    </div>
+      {loading ? (
+        <div className="bg-muted mt-1 h-8 w-12 animate-pulse rounded" />
+      ) : (
+        <div
+          className={cn(
+            "text-3xl leading-tight font-bold tabular-nums",
+            value ? "text-foreground" : "text-muted-foreground",
+          )}
+        >
+          {value === null ? "—" : value.toLocaleString()}
+        </div>
+      )}
+    </li>
   );
 }
 
 /**
- * Group widget — tile แม่มี header (title h3 + dropdown ช่วงเวลามุมขวา) + tile ลูก
- * เรียงกันเป็น pipeline (1 สถานะ/ใบ) คั่นด้วย chevron แสดงเส้นทางเอกสาร.
+ * Group widget — tile แม่มี header (title h3 + dropdown ช่วงเวลามุมขวา) + แถบสถานะ
+ * แถบเดียวคั่นด้วยเส้น เรียงตามเส้นทางเอกสาร (ไม่ใช่การ์ดซ้อนในการ์ด).
  *
  * ยิง **1 call** ที่ tile แม่ผ่าน dataset `by-status` (GROUP BY status → ทุกสถานะ
  * ในครั้งเดียว) แล้วแจกค่าให้ลูก — ไม่ loop ยิงทีละสถานะ. reuse ได้ทุก doc type
  * ผ่าน datasetId (`document.{pr,po,sr,grn}-count`) + statuses.
  */
 export function StatusGroupCard({
-  title,
+  title: storedTitle,
   datasetId,
   statuses,
   timeRange = "@today",
@@ -89,6 +92,8 @@ export function StatusGroupCard({
     const k = tok.replace(/^@/, "");
     return tRange.has(k) ? tRange(k) : tok;
   };
+  const doc = groupDocLabel(datasetId);
+  const title = doc ? t("groupTitle", { doc }) : storedTitle;
   const isMine = ownerVisibility === "@current_user";
 
   const params = useMemo(
@@ -172,24 +177,26 @@ export function StatusGroupCard({
         </div>
       </CardHeader>
       <CardContent className="px-4">
-        <div className="flex items-stretch gap-2 overflow-x-auto pb-1">
-          {statuses.map((s, i) => (
-            <Fragment key={s}>
-              <StatusFlowTile
+        {isError && !detail && (
+          <p role="alert" className="text-muted-foreground mb-2 text-xs">
+            {t("dataErrorDescription")}
+          </p>
+        )}
+        {/* การ์ดแคบพับเป็นหลายแถวแทนการเลื่อนข้าง (สถานะท้าย ๆ เคยตกขอบโดยไม่มีอะไรบอก)
+            -ml-4 + overflow-hidden = ตัดเส้นคั่นของช่องแรกทุกแถวทิ้ง ไม่ว่าจะพับกี่แถว */}
+        <div className="overflow-hidden">
+          <ol className="-ml-4 grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-y-3">
+            {statuses.map((s) => (
+              <StatusStep
+                key={s}
                 status={s}
-                value={counts.get(s) ?? 0}
+                value={detail ? (counts.get(s) ?? 0) : null}
                 // ยังไม่เข้า viewport = ยังไม่ยิง — pulse ต่อไป (isLoading ของ query
-                // ที่ disabled เป็น false) ส่วนเคส error โชว์ 0 เหมือนเดิม
+                // ที่ disabled เป็น false)
                 loading={!isError && !detail}
               />
-              {i < statuses.length - 1 && (
-                <ChevronRight
-                  className="text-muted-foreground/40 size-5 shrink-0 self-center"
-                  aria-hidden="true"
-                />
-              )}
-            </Fragment>
-          ))}
+            ))}
+          </ol>
         </div>
       </CardContent>
     </Card>

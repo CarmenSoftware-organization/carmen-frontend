@@ -38,7 +38,13 @@ const GROUP_DEFS: readonly GroupDef[] = [
   {
     doc: "po",
     label: "PO",
-    statuses: ["draft", "in_progress", "approved", "sent_or_print", "completed"],
+    statuses: [
+      "draft",
+      "in_progress",
+      "approved",
+      "sent_or_print",
+      "completed",
+    ],
   },
   { doc: "sr", label: "SR", statuses: ["draft", "in_progress", "completed"] },
 ];
@@ -65,6 +71,18 @@ export function groupStatusesOfPreset(presetId: string): string[] {
     .replace(/-count$/, "");
   const def = GROUP_DEFS.find((g) => g.doc === doc);
   return def ? [...def.statuses] : [...DEFAULT_GROUP_STATUSES];
+}
+
+/**
+ * ชนิดเอกสารของ group ("PR") จาก base dataset id — ใช้ประกอบชื่อการ์ดตามภาษา
+ * ชื่อที่เก็บใน DB เป็นชื่อ preset อังกฤษ ("PR summary (status pipeline)(mine)") ซึ่งซ้ำกับป้าย
+ * "ของฉัน" บนการ์ด · null = ไม่รู้จัก ให้ใช้ชื่อที่เก็บไว้
+ */
+export function groupDocLabel(baseDatasetId: string): string | null {
+  return (
+    GROUP_DEFS.find((g) => baseDatasetId === `document.${g.doc}-count`)
+      ?.label ?? null
+  );
 }
 
 export function groupVisibilityOfPreset(presetId: string): string {

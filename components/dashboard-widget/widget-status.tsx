@@ -48,8 +48,8 @@ export function StatusTile({
 }
 
 /**
- * แถบสรุป param ใต้ชื่อ tile — status เป็น label สี(canonical, ไอคอนไปอยู่ที่
- * StatusTile ตัวหลักแล้ว จึงไม่ซ้ำ) + ช่วงเวลา + งวดที่เทียบ + จำนวนที่กรอง. อ่านจาก
+ * แถบสรุป param ใต้ชื่อ tile — status เป็นข้อความสีกลาง (สีของสถานะอยู่ที่
+ * StatusTile ตัวหลักแล้ว และ `--status-*` เป็นสีพื้น ใช้เป็นสีข้อความแล้วตก WCAG AA) + ช่วงเวลา + งวดที่เทียบ + จำนวนที่กรอง. อ่านจาก
  * widget.params ล้วน: "@today"→time range, ที่เหลือ→status; periods / period +
  * compare_to → รายการงวด; ตัวกรอง (FILTER_KEYS) → "3 locations"; owner_visibility
  * = @current_user → "ของฉัน" (ค่าเริ่มต้น ทั้งหมด ไม่ต้องบอก).
@@ -93,10 +93,7 @@ export function WidgetParamsBadges({
   return (
     <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1">
       {status && (
-        <span
-          className="text-micro-legal font-semibold"
-          style={{ color: `var(${statusMeta(status).cssVar})` }}
-        >
+        <span className="text-foreground text-micro-legal font-semibold">
           {tStatus.has(status) ? tStatus(status) : status}
         </span>
       )}

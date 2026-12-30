@@ -133,7 +133,7 @@ export function SortableWidgetItem({
             type="button"
             {...attributes}
             {...listeners}
-            aria-label="Drag to reorder"
+            aria-label={t("reorderAria", { title: displayTitle })}
             className="text-muted-foreground hover:text-foreground hover:bg-muted/60 inline-flex size-6 cursor-grab touch-none items-center justify-center rounded-md"
           >
             <GripVertical className="size-3.5" aria-hidden="true" />

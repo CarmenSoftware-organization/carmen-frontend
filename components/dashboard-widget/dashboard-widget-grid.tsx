@@ -46,7 +46,10 @@ import {
   StatusTile,
   WidgetParamsBadges,
 } from "@/components/dashboard-widget/widget-status";
-import { statusOf } from "@/components/dashboard-widget/status-meta";
+import {
+  statusMeta,
+  statusOf,
+} from "@/components/dashboard-widget/status-meta";
 import { cn } from "@/lib/utils";
 import {
   Tooltip as UiTooltip,
@@ -113,6 +116,36 @@ const CHART_COLORS = [
   "var(--chart-4)",
   "var(--chart-5)",
 ];
+
+/** หมวดที่เกินชุดสี — เทาทั้งหมด ไม่วนสีเดิม (สีซ้ำ = อ่านว่าเป็นหมวดเดียวกัน) */
+const REST_COLOR = "var(--muted-foreground)";
+
+/** สีของชิ้นวงกลม: สถานะใช้สีเดียวกับชิปสถานะทั้งแอป ที่เหลือไล่ตามชุดสี เกินแล้วเป็นเทา */
+function sliceColor(
+  dimension: string | undefined,
+  label: string,
+  index: number,
+): string {
+  if (dimension === "status") return `var(${statusMeta(label).cssVar})`;
+  return CHART_COLORS[index] ?? REST_COLOR;
+}
+
+/**
+ * สีของแท่ง: ชื่อแท่งอยู่บนแกนแล้ว สีต่อแท่งจึงไม่บอกอะไรเพิ่ม — ใช้สีเดียว
+ * ยกเว้นสถานะ ซึ่งสีมีความหมายทั้งแอป
+ */
+function barColor(dimension: string | undefined, label: string): string {
+  return dimension === "status"
+    ? `var(${statusMeta(label).cssVar})`
+    : CHART_COLORS[0];
+}
+
+/** สัดส่วนที่ปัดแล้วเป็น 0 แต่มีค่าจริง แสดง "<1%" — "0%" ข้างยอดหลักแสนอ่านว่าไม่มี */
+function shareText(value: number, total: number): string {
+  if (total <= 0) return "0%";
+  const pct = (value / total) * 100;
+  return pct > 0 && pct < 0.5 ? "<1%" : `${Math.round(pct)}%`;
+}
 
 const WIDGET_TYPE_ORDER: Record<string, number> = {
   kpi: 0,
@@ -452,8 +485,8 @@ function WidgetHeader({ widget, moduleName, subTileFor }: WidgetCardProps) {
         )
       : "";
   return (
-    <div className="flex items-start gap-3">
-      <span className="shrink-0">
+    <div className="flex items-center gap-3">
+      <span className="flex shrink-0">
         {status ? (
           <StatusTile status={status} size={32} />
         ) : (
@@ -748,9 +781,10 @@ export function PieCard({ widget, moduleName, subTileFor }: WidgetCardProps) {
   const data = widget.data as readonly CategoricalPoint[];
   const total = data.reduce((acc, d) => acc + d.value, 0);
   const { unit, dimension } = widget.meta;
-  const chartData = data.map((d) => ({
+  const chartData = data.map((d, i) => ({
     name: labels.category(dimension, d.label),
     value: d.value,
+    color: sliceColor(dimension, d.label, i),
   }));
 
   return (
@@ -784,13 +818,12 @@ export function PieCard({ widget, moduleName, subTileFor }: WidgetCardProps) {
                     outerRadius="85%"
                     dataKey="value"
                     labelLine={false}
+                    // ค่าตั้งต้นของ recharts เป็นขาว — dark mode ได้เส้นขาวจ้ารอบทุกชิ้น
+                    stroke="var(--card)"
                     isAnimationActive={false}
                   >
-                    {chartData.map((item, i) => (
-                      <Cell
-                        key={item.name}
-                        style={{ fill: CHART_COLORS[i % CHART_COLORS.length] }}
-                      />
+                    {chartData.map((item) => (
+                      <Cell key={item.name} style={{ fill: item.color }} />
                     ))}
                   </Pie>
                   <Tooltip
@@ -803,31 +836,31 @@ export function PieCard({ widget, moduleName, subTileFor }: WidgetCardProps) {
             {/* รายการสีต้องเลื่อนได้ในกล่องตัวเอง: เดิม ul ถูกจัดกลางแนวตั้ง (items-center)
                 เมื่อรายการยาวกว่ากล่อง ครึ่งบนจึงล้นขึ้นไปทับหัวการ์ด */}
             <div className="h-full min-h-0 min-w-0 flex-1 overflow-y-auto">
-              <ul className="flex min-h-full flex-col justify-center gap-1.5">
-                {chartData.map((item, i) => {
-                  const pct =
-                    total > 0 ? Math.round((item.value / total) * 100) : 0;
+              {/* กว้างตามเนื้อหา ไม่ยืดเต็มการ์ด — การ์ดกว้างเคยดันตัวเลขไปชิดขอบขวา ห่างจากชื่อ
+                  ของมันครึ่งการ์ด ชื่อยาวยังถูกตัดเมื่อการ์ดแคบ (max-w-full) */}
+              <ul className="grid min-h-full w-fit max-w-full grid-cols-[auto_minmax(0,1fr)_auto_auto] content-center items-center gap-y-1.5">
+                {chartData.map((item) => {
                   return (
-                    <li key={item.name} className="flex items-center gap-1.5">
+                    <li
+                      key={item.name}
+                      className="col-span-full grid grid-cols-subgrid items-center"
+                    >
                       <span
                         aria-hidden="true"
-                        className="size-2 shrink-0 rounded-full"
-                        style={{
-                          backgroundColor:
-                            CHART_COLORS[i % CHART_COLORS.length],
-                        }}
+                        className="mr-1.5 size-2 rounded-full"
+                        style={{ backgroundColor: item.color }}
                       />
                       <span
-                        className="text-micro min-w-0 flex-1 truncate leading-tight"
+                        className="text-micro min-w-0 truncate leading-tight"
                         title={item.name}
                       >
                         {item.name}
                       </span>
-                      <span className="text-micro font-semibold tabular-nums">
+                      <span className="text-micro pl-3 text-right font-semibold tabular-nums">
                         {formatMetric(item.value, unit)}
                       </span>
                       <span className="text-muted-foreground text-micro w-9 text-right tabular-nums">
-                        {pct}%
+                        {shareText(item.value, total)}
                       </span>
                     </li>
                   );
@@ -855,6 +888,7 @@ export function BarCard({ widget, moduleName, subTileFor }: WidgetCardProps) {
     ? (widget.data as readonly TimeSeriesPoint[]).map((d) => ({
         name: d.date,
         value: d.value,
+        color: CHART_COLORS[0],
       }))
     : (widget.data as readonly CategoricalPoint[])
         .slice()
@@ -862,6 +896,7 @@ export function BarCard({ widget, moduleName, subTileFor }: WidgetCardProps) {
         .map((d) => ({
           name: labels.category(dimension, d.label),
           value: d.value,
+          color: barColor(dimension, d.label),
         }));
   // แท่งบางเกินไปเมื่อบีบให้พอดีกล่อง — คงความสูงต่อแท่งไว้แล้วให้กล่องเลื่อนแทน
   const chartHeight = Math.max(120, sorted.length * 26);
@@ -911,11 +946,8 @@ export function BarCard({ widget, moduleName, subTileFor }: WidgetCardProps) {
                   maxBarSize={18}
                   isAnimationActive={false}
                 >
-                  {sorted.map((item, i) => (
-                    <Cell
-                      key={item.name}
-                      style={{ fill: CHART_COLORS[i % CHART_COLORS.length] }}
-                    />
+                  {sorted.map((item) => (
+                    <Cell key={item.name} style={{ fill: item.color }} />
                   ))}
                   <LabelList
                     dataKey="value"
@@ -1594,7 +1626,8 @@ export function TableCard({ widget, moduleName, subTileFor }: WidgetCardProps) {
               </p>
             }
           >
-            <DataGridContainer border={false} className="max-h-72 text-xs">
+            {/* สูงตามการ์ด — ค่าคงที่ (max-h-72) สูงกว่าที่ว่างจริง แถวท้ายจึงโดนตัดและเลื่อนไม่ถึง */}
+            <DataGridContainer border={false} className="max-h-full text-xs">
               <DataGridTable />
             </DataGridContainer>
           </DataGrid>
