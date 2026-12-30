@@ -23,6 +23,14 @@ function QuotaBar({ usage }: { readonly usage: StorageKindUsage }) {
   // โควตา 0 = ยังไม่ได้ตั้ง (backend ไม่เตือนและไม่บล็อก) — แถบเทียบกับ 0 ไม่มีความหมาย
   const hasLimit = usage.quota_bytes > 0;
   const pct = hasLimit ? (usage.used_bytes / usage.quota_bytes) * 100 : 0;
+  const amount = hasLimit
+    ? t("usedOfQuota", {
+        used: formatFileSize(usage.used_bytes),
+        quota: formatFileSize(usage.quota_bytes),
+        // ใช้ไปแล้วแต่ไม่ถึง 1% — "0%" อ่านว่ายังไม่ได้ใช้
+        pct: pct > 0 && pct < 1 ? "<1" : Math.round(pct),
+      })
+    : t("usedNoLimit", { used: formatFileSize(usage.used_bytes) });
   const variant =
     usage.step === 0 || usage.blocking
       ? "destructive"
@@ -38,14 +46,7 @@ function QuotaBar({ usage }: { readonly usage: StorageKindUsage }) {
           {t(`kind.${usage.kind}`)}
         </span>
         <span className="text-muted-foreground text-xs tabular-nums">
-          {hasLimit
-            ? t("usedOfQuota", {
-                used: formatFileSize(usage.used_bytes),
-                quota: formatFileSize(usage.quota_bytes),
-                // ใช้ไปแล้วแต่ไม่ถึง 1% — "0%" อ่านว่ายังไม่ได้ใช้
-                pct: pct > 0 && pct < 1 ? "<1" : Math.round(pct),
-              })
-            : t("usedNoLimit", { used: formatFileSize(usage.used_bytes) })}
+          {amount}
         </span>
       </div>
       {hasLimit && (
@@ -53,6 +54,7 @@ function QuotaBar({ usage }: { readonly usage: StorageKindUsage }) {
           value={Math.min(100, pct)}
           variant={variant}
           aria-label={t(`kind.${usage.kind}`)}
+          aria-valuetext={amount}
         />
       )}
     </div>
@@ -125,7 +127,11 @@ export default function DocumentStorageBar({
         )}
         <div className="flex flex-col gap-1 @lg:flex-row @lg:items-center @lg:gap-4">
           {measuredAt && (
-            <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
+            // status: วัดใหม่เสร็จแล้วมีแค่ข้อความนี้ที่เปลี่ยน
+            <span
+              role="status"
+              className="text-muted-foreground shrink-0 text-xs tabular-nums"
+            >
               {tq("measuredAt", {
                 date: formatDate(measuredAt, dateTimeFormat),
               })}

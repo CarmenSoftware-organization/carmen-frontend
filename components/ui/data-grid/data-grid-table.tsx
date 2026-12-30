@@ -11,6 +11,7 @@ import {
 import { cva } from "class-variance-authority";
 
 import { cn } from "@/lib/utils";
+import { useTranslations } from "use-intl";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Spinner } from "@/components/ui/spinner";
 import EmptyComponent from "@/components/empty-component";
@@ -694,11 +695,14 @@ function DataGridTableLoader() {
 function DataGridTableRowSelect<TData>({
   row,
   disabled,
+  label,
 }: {
   row: Row<TData>;
   disabled?: boolean;
+  label?: string;
 }) {
   "use no memo"; // reads row.getIsSelected() (mutable TanStack state); opt out of React Compiler
+  const tc = useTranslations("common");
   const isSelected = row.getIsSelected();
   return (
     <>
@@ -709,7 +713,7 @@ function DataGridTableRowSelect<TData>({
         checked={isSelected}
         onCheckedChange={(value) => row.toggleSelected(!!value)}
         disabled={disabled}
-        aria-label="Select row"
+        aria-label={label ?? tc("aria.selectRow")}
         className="align-[inherit]"
       />
     </>
@@ -718,6 +722,7 @@ function DataGridTableRowSelect<TData>({
 
 function DataGridTableRowSelectAll() {
   "use no memo"; // TanStack table is stable-ref but mutable; opt out of React Compiler
+  const tc = useTranslations("common");
   const { table, recordCount, isLoading } = useDataGrid();
 
   const isAllSelected = table.getIsAllPageRowsSelected();
@@ -730,7 +735,7 @@ function DataGridTableRowSelectAll() {
       }
       disabled={isLoading || recordCount === 0}
       onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-      aria-label="Select all"
+      aria-label={tc("aria.selectAll")}
       className="align-[inherit]"
     />
   );

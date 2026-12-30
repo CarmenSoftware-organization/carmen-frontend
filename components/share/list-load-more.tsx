@@ -53,6 +53,8 @@ export function ListLoadMore({
   return (
     <div
       ref={ref}
+      // โหลดเพิ่มเองตอนเลื่อน ไม่มีอะไรย้ายโฟกัส — บอก screen reader ว่าได้มาถึงไหนแล้ว
+      role="status"
       className={cn(
         "text-muted-foreground flex h-10 items-center justify-center gap-2 text-xs tabular-nums",
         className,

@@ -11,6 +11,7 @@ import {
   selectColumn,
   indexColumn,
   actionColumn,
+  columnSkeletons,
 } from "@/components/ui/data-grid/columns";
 import { useDeleteGate } from "@/hooks/use-delete-gate";
 import type { DocumentFile } from "@/types/document";
@@ -87,7 +88,9 @@ export function useDocumentTable({
   // แล้วโฟกัสกลับมาหาปุ่มเดิมไม่เจอหลังปิด dialog
   const columns = useMemo<ColumnDef<DocumentFile>[]>(
     () => [
-      selectColumn<DocumentFile>(),
+      selectColumn<DocumentFile>((doc) =>
+        t("selectFile", { name: doc.originalName }),
+      ),
       // รายการสะสม (lazy load ไม่มี pager) — ไม่ใช้ page จาก URL ให้ตรงกับการ์ดที่นับ 1…n
       indexColumn<DocumentFile>({}),
       {
@@ -97,9 +100,11 @@ export function useDocumentTable({
         ),
         cell: ({ row }) => {
           const name: string = row.getValue("originalName");
-          const { icon: Icon, className } = getFileTypeInfo(
-            row.original.contentType,
-          );
+          const {
+            icon: Icon,
+            labelKey,
+            className,
+          } = getFileTypeInfo(row.original.contentType);
           return (
             // data-slot: ไม่งั้น wrapper ของ DataGridTable ใส่ line-clamp-2 ทับ flex
             <div
@@ -108,10 +113,13 @@ export function useDocumentTable({
             >
               {/* คอลัมน์ชนิดถูกซ่อนบนกล่องแคบ — ไอคอนชนิดย้ายมาอยู่หน้าชื่อแทน */}
               {!showType && (
-                <Icon
-                  className={`size-3.5 shrink-0 ${className}`}
-                  aria-hidden
-                />
+                <>
+                  <Icon
+                    className={`size-3.5 shrink-0 ${className}`}
+                    aria-hidden
+                  />
+                  <span className="sr-only">{t(labelKey)}</span>
+                </>
               )}
               {showSize ? (
                 <CellAction
@@ -142,7 +150,7 @@ export function useDocumentTable({
         // คอลัมน์ข้อความยาวตัวเดียวของตาราง รับความกว้างที่เหลือ — `size` คือขั้นต่ำ
         // ชื่อตัดตามความกว้างจริงของคอลัมน์ ไม่ใช่ที่ 25rem ตายตัว
         size: 170,
-        meta: { grow: true },
+        meta: { grow: true, skeleton: columnSkeletons.text },
       },
       {
         accessorKey: "contentType",
@@ -165,6 +173,7 @@ export function useDocumentTable({
           );
         },
         size: 100,
+        meta: { skeleton: columnSkeletons.text },
       },
       {
         accessorKey: "size",
@@ -177,7 +186,11 @@ export function useDocumentTable({
           </span>
         ),
         size: 85,
-        meta: { headerClassName: "text-right", cellClassName: "text-right" },
+        meta: {
+          headerClassName: "text-right",
+          cellClassName: "text-right",
+          skeleton: columnSkeletons.text,
+        },
       },
       {
         id: "reference",
@@ -192,6 +205,7 @@ export function useDocumentTable({
           <DocumentReference doc={row.original} className="max-w-full" />
         ),
         size: referenceSize,
+        meta: { skeleton: columnSkeletons.text },
       },
       {
         id: "uploader",
@@ -209,6 +223,7 @@ export function useDocumentTable({
           </span>
         ),
         size: roomy ? 170 : 140,
+        meta: { skeleton: columnSkeletons.text },
       },
       {
         id: "createdAt",
@@ -228,6 +243,7 @@ export function useDocumentTable({
           );
         },
         size: 110,
+        meta: { skeleton: columnSkeletons.text },
       },
       actionColumn<DocumentFile>(onDelete, {
         deleteDenied,
