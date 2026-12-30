@@ -33,7 +33,7 @@ const ACTION_ICON: Record<string, { icon: LucideIcon; color: string }> = {
   create: { icon: Plus, color: "var(--status-approved)" },
   update: { icon: PenLine, color: "var(--status-pending)" },
   delete: { icon: Trash2, color: "var(--destructive)" },
-  login: { icon: LogIn, color: "var(--status-in-progress)" },
+  login: { icon: LogIn, color: "var(--status-approved)" },
   logout: { icon: LogOut, color: "var(--status-draft)" },
   approve: { icon: Check, color: "var(--status-approved)" },
   reject: { icon: X, color: "var(--destructive)" },
@@ -69,14 +69,17 @@ const FALLBACK = { icon: Minus, color: "var(--muted-foreground)" };
  * ท่าเดียวกับ `StatusIconLabel` ที่คอลัมน์สถานะของตารางอื่นใช้
  *
  * @param props.action - ค่า action ดิบจาก API (`create` / `login` / …)
+ * @param props.label - ข้อความที่แปลแล้ว ไม่ส่ง = โชว์ค่าดิบ
  * @example
  * <ActivityActionLabel action={row.original.action} />
  */
 export function ActivityActionLabel({
   action,
+  label,
   className,
 }: {
   readonly action: string;
+  readonly label?: string;
   readonly className?: string;
 }) {
   const { icon: Icon, color } = ACTION_ICON[action?.toLowerCase()] ?? FALLBACK;
@@ -96,7 +99,7 @@ export function ActivityActionLabel({
         style={{ color }}
         aria-hidden="true"
       />
-      {action || "—"}
+      {label || action || "—"}
     </span>
   );
 }
