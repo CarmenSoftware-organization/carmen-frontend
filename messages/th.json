@@ -8655,6 +8655,7 @@
       "sr": "SR",
       "noPendingApprovals": "ไม่มีรายการรออนุมัติ",
       "noPendingApprovalsDesc": "คุณไม่มีเอกสารรออนุมัติในขณะนี้",
+      "resultCount": "{count, plural, other {# เอกสาร}}",
       "noMatch": "ไม่พบเอกสารที่ตรงกัน",
       "noMatchDesc": "ไม่มีเอกสารในคิวที่ตรงกับคำค้นหรือตัวกรองนี้",
       "details": "รายละเอียด",

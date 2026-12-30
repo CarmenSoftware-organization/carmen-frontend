@@ -91,6 +91,10 @@ export function useApprovalPending(params?: ParamsDto) {
       };
     },
     enabled: !!buCode,
+    // คงแถวเดิมไว้ระหว่างโหลดหน้า/ตัวกรองใหม่ — ถ้ากลับเป็น skeleton แถบแบ่งหน้าจะถูกถอด
+    // แล้วโฟกัสของปุ่มที่เพิ่งกดหลุดไปต้นหน้า · สลับ BU ไม่คง (ห้ามเห็นเอกสารของ BU เดิม)
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[1] === buCode ? previous : undefined,
     ...CACHE_DYNAMIC,
   });
 }

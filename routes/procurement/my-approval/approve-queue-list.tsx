@@ -168,6 +168,8 @@ interface ApprovalQueueListProps {
   readonly items: ApprovalItem[];
   readonly totalRecords: number;
   readonly isLoading: boolean;
+  /** กำลังโหลดชุดใหม่ แถวที่เห็นยังเป็นชุดเดิม — จางลงให้รู้ว่ายังไม่ใช่ผลล่าสุด */
+  readonly isRefreshing: boolean;
   readonly dateFormat: string;
   readonly params: ParamsDto;
   readonly tableConfig: ReturnType<typeof useDataGridState>["tableConfig"];
@@ -179,6 +181,7 @@ export default function ApprovalQueueList({
   items,
   totalRecords,
   isLoading,
+  isRefreshing,
   dateFormat,
   params,
   tableConfig,
@@ -421,10 +424,15 @@ export default function ApprovalQueueList({
 
   // กล่องที่ผูก ref วัดความกว้างต้องอยู่ทั้งสองโหมด ไม่งั้นสลับกลับเป็นตารางไม่ได้
   return (
-    <div ref={setGridBox}>
+    <div
+      ref={setGridBox}
+      aria-busy={isRefreshing || undefined}
+      className={cn("transition-opacity", isRefreshing && "opacity-60")}
+    >
       <DataGrid
         table={table}
         recordCount={totalRecords}
+        ariaLabel={t("title")}
         isLoading={isLoading}
         emptyMessage={emptyMessage}
         tableLayout={{ headerSticky: true }}
