@@ -2935,6 +2935,7 @@
     "print": "Print",
     "noData": "No data",
     "noDataFound": "No data found",
+    "resultCount": "{count, plural, one {# result} other {# results}}",
     "noSearchResult": "No results match your search",
     "comingSoon": "Coming soon",
     "goBack": "Go back",

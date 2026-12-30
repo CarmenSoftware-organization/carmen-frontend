@@ -214,7 +214,11 @@ export function ConfigListTemplate<TEntity extends { id: string }>({
   const isGridMode = !!renderCard && (!!isMobile || displayMode === "grid");
   const useInfiniteScroll = isGridMode;
 
-  const directQuery = useList(mergedParams, { enabled: !useInfiniteScroll });
+  const directQuery = useList(mergedParams, {
+    enabled: !useInfiniteScroll,
+    keepPrevious: true,
+  });
+  const isPlaceholderData = !!directQuery.isPlaceholderData;
   const grid = useGridPagination<TEntity>({
     useListHook: useList as Parameters<
       typeof useGridPagination<TEntity>
@@ -236,8 +240,21 @@ export function ConfigListTemplate<TEntity extends { id: string }>({
     ? grid.totalRecords
     : (directQuery.data?.paginate?.total ?? 0);
 
-  const isLoading = useInfiniteScroll ? grid.isLoading : directQuery.isLoading;
-  const error = directQuery.error;
+  // ผลเดิมว่างแล้วกำลังโหลดชุดใหม่ — โชว์ skeleton ไม่ใช่ข้อความว่างของเงื่อนไขเก่า
+  const isLoading = useInfiniteScroll
+    ? grid.isLoading
+    : directQuery.isLoading || (isPlaceholderData && entities.length === 0);
+  // โหมดการ์ดใช้ query ของ grid — อ่าน error จาก query ที่ปิดอยู่จะไม่มีวันเห็นว่าโหลดพลาด
+  const error = useInfiniteScroll ? grid.error : directQuery.error;
+
+  // ว่างระหว่างโหลด แล้วค่อยใส่ผล screen reader จึงอ่านทุกครั้งที่กรอง แม้จำนวนเท่าเดิม
+  const resultStatus = (() => {
+    if (isLoading || isPlaceholderData) return "";
+    if (totalRecords > 0) return tc("resultCount", { count: totalRecords });
+    return search || lf.filterParam || lf.activeFilters.length > 0
+      ? tc("noSearchResult")
+      : tc("noDataFound");
+  })();
   const refetch = directQuery.refetch;
 
   const handleEdit = (entity: TEntity) => {
@@ -333,7 +350,13 @@ export function ConfigListTemplate<TEntity extends { id: string }>({
     disabled: !isMobile,
   });
 
-  if (error) return <ErrorState error={error} onRetry={() => refetch()} />;
+  if (error)
+    return (
+      <ErrorState
+        error={error}
+        onRetry={() => (useInfiniteScroll ? grid.refetch?.() : refetch())}
+      />
+    );
 
   return (
     <ListPageShell
@@ -411,6 +434,9 @@ export function ConfigListTemplate<TEntity extends { id: string }>({
         </>
       }
     >
+      <p role="status" className="sr-only">
+        {resultStatus}
+      </p>
       {isGridMode ? (
         renderGridContent({
           isLoading,
@@ -423,9 +449,17 @@ export function ConfigListTemplate<TEntity extends { id: string }>({
           grid,
         })
       ) : (
-        <div ref={setGridBox}>
+        <div
+          ref={setGridBox}
+          aria-busy={isPlaceholderData || undefined}
+          className={cn(
+            "transition-opacity motion-reduce:transition-none",
+            isPlaceholderData && "opacity-60",
+          )}
+        >
           <DataGrid
             table={table}
+            ariaLabel={t("title")}
             recordCount={totalRecords}
             isLoading={isLoading}
             tableLayout={{

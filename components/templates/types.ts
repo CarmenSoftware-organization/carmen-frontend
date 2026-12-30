@@ -60,10 +60,11 @@ export interface ConfigListTemplateProps<TEntity extends { id: string }> {
 
   useList: (
     params?: ParamsDto,
-    options?: { enabled?: boolean },
+    options?: { enabled?: boolean; keepPrevious?: boolean },
   ) => {
     data?: { data?: TEntity[]; paginate?: { total: number; pages?: number } };
     isLoading: boolean;
+    isPlaceholderData?: boolean;
     error: Error | null;
     refetch: () => void;
   };

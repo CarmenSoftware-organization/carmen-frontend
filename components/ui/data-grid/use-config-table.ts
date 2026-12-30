@@ -42,7 +42,7 @@ interface UseConfigTableOptions<T> {
   edit?: ActionColumnEdit<T>;
   /** คืนเหตุผลเมื่อแถวนี้ลบไม่ได้ (ปุ่มลบปิด + title) · คืน undefined = ลบได้ */
   deleteDisabledTitle?: (item: T) => string | undefined;
-  /** ชื่อของแถวสำหรับปุ่ม ⋯ (screen reader) — ไม่ส่ง = ทุกแถวชื่อเดียวกัน */
+  /** ชื่อของแถวสำหรับปุ่ม ⋯ (screen reader) — ไม่ส่ง = ใช้ `activity.label` */
   rowLabel?: (item: T) => string | undefined;
 }
 
@@ -85,7 +85,7 @@ export function useConfigTable<T>({
   activity,
   edit,
   deleteDisabledTitle,
-  rowLabel,
+  rowLabel = activity?.label,
 }: UseConfigTableOptions<T>) {
   // "use no memo" opts out of React Compiler's automatic memoization.
   // TanStack Table creates new column/row objects each render; memoizing them

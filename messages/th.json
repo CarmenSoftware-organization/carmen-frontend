@@ -2935,6 +2935,7 @@
     "print": "พิมพ์",
     "noData": "ไม่มีข้อมูล",
     "noDataFound": "ไม่พบข้อมูล",
+    "resultCount": "{count} รายการ",
     "noSearchResult": "ไม่พบผลลัพธ์ที่ตรงกับการค้นหา",
     "comingSoon": "เร็ว ๆ นี้",
     "goBack": "กลับ",
