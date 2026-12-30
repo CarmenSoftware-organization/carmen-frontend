@@ -1,4 +1,4 @@
-import { CalendarDays, User, Globe, Monitor } from "lucide-react";
+import { CalendarDays, Globe, Hash, Monitor, User } from "lucide-react";
 import { useTranslations } from "use-intl";
 import { Separator } from "@/components/ui/separator";
 import {
@@ -10,6 +10,11 @@ import {
 } from "@/components/ui/sheet";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useProfile } from "@/hooks/use-profile";
+import { Button } from "@/components/ui/button";
+import { useRestoreFocus } from "@/components/ui/use-restore-focus";
+import { useClientText } from "./client-label";
+import { formatIp } from "./describe-client";
+import { getActorName, useActionText } from "./activity-text";
 import { ActivityActionLabel } from "../shared/activity-action-label";
 import { formatDate } from "@/lib/date-utils";
 import { getLogCreatedAt, type ActivityLog } from "@/types/activity-log";
@@ -37,106 +42,107 @@ function InfoRow({
   );
 }
 
-function JsonBlock({ data }: { data: Record<string, unknown> | null }) {
-  if (!data || Object.keys(data).length === 0)
-    return <span className="text-muted-foreground">—</span>;
-  return (
-    <pre className="bg-muted/50 text-micro-legal max-h-60 overflow-x-auto rounded-md border p-2 leading-relaxed">
-      {JSON.stringify(data, null, 2)}
-    </pre>
-  );
-}
-
 interface UserActivityDetailSheetProps {
   log: ActivityLog | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** กรองรายการให้เหลือคนนี้ — ไม่ส่ง = กรองอยู่แล้ว หรือไม่รู้ว่าใคร */
+  onShowUser?: () => void;
 }
 
 export function UserActivityDetailSheet({
   log,
   open,
   onOpenChange,
+  onShowUser,
 }: UserActivityDetailSheetProps) {
   const t = useTranslations("systemAdmin.userActivity");
   const { dateFormat } = useProfile();
+  const clientText = useClientText();
 
-  const actorName = log
-    ? [log.actor_firstname, log.actor_middlename, log.actor_lastname]
-        .filter(Boolean)
-        .join(" ")
-    : "";
+  const actionText = useActionText();
+  const { capture, restore } = useRestoreFocus();
+  const actorName = log ? getActorName(log) : "";
 
   const datetimeFormat = dateFormat.includes("HH")
     ? dateFormat
     : `${dateFormat} HH:mm:ss`;
 
-  const hasMetaData = !!log?.meta_data && Object.keys(log.meta_data).length > 0;
+  // meta_data ที่เหลือ (email, ip, เวลา, user agent) ซ้ำกับแถวข้างบนทั้งหมด
+  const requestId = log?.meta_data?.request_id;
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="overflow-hidden sm:max-w-md">
+      <SheetContent
+        className="overflow-hidden sm:max-w-md"
+        onOpenAutoFocus={capture}
+        onCloseAutoFocus={restore}
+      >
         {log && (
           <>
             <SheetHeader className="animate-fade-in-left space-y-1">
               <SheetTitle className="text-sm">
-                <ActivityActionLabel action={log.action} />
+                <ActivityActionLabel
+                  action={log.action}
+                  label={actionText(log.action)}
+                  className="text-sm tracking-normal"
+                />
               </SheetTitle>
-              <SheetDescription className="text-xs">
-                {log.description || t("desc")}
+              <SheetDescription className="sr-only">
+                {[actorName, formatDate(getLogCreatedAt(log), datetimeFormat)]
+                  .filter(Boolean)
+                  .join(" · ")}
               </SheetDescription>
             </SheetHeader>
 
             <Separator className="animate-fade-in-left mx-4 [animation-delay:75ms]" />
 
             <ScrollArea className="animate-fade-in-left min-h-0 flex-1 px-4 pb-4 [animation-delay:150ms]">
-              <div className="space-y-4">
-                <section className="space-y-0.5">
-                  <h3 className="text-muted-foreground mb-1 text-xs font-semibold tracking-wider uppercase">
-                    {t("generalInfo")}
-                  </h3>
+              <InfoRow icon={CalendarDays} label={t("timestamp")}>
+                <span className="tabular-nums">
+                  {formatDate(getLogCreatedAt(log), datetimeFormat)}
+                </span>
+              </InfoRow>
 
-                  <InfoRow icon={CalendarDays} label={t("timestamp")}>
-                    {formatDate(getLogCreatedAt(log), datetimeFormat)}
-                  </InfoRow>
-
-                  <InfoRow icon={User} label={t("user")}>
-                    <div>
-                      {actorName && (
-                        <p className="font-semibold">{actorName}</p>
-                      )}
-                      {log.actor_username && (
-                        <p className="text-muted-foreground">
-                          {log.actor_username}
-                        </p>
-                      )}
-                      {!actorName && !log.actor_username && "—"}
-                    </div>
-                  </InfoRow>
-
-                  <InfoRow icon={Globe} label={t("ipAddress")}>
-                    <span>{log.ip_address || "—"}</span>
-                  </InfoRow>
-
-                  {log.user_agent && (
-                    <InfoRow icon={Monitor} label={t("userAgent")}>
-                      <span className="text-muted-foreground text-micro break-all">
-                        {log.user_agent}
-                      </span>
-                    </InfoRow>
-                  )}
-                </section>
-
-                {/* Metadata */}
-                {hasMetaData && (
-                  <section className="space-y-2">
-                    <h3 className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
-                      {t("metadata")}
-                    </h3>
-                    <JsonBlock data={log.meta_data} />
-                  </section>
+              <InfoRow icon={User} label={t("user")}>
+                <p className="font-semibold">{actorName || "—"}</p>
+                {log.actor_username && log.actor_username !== actorName && (
+                  <p className="text-muted-foreground break-all">
+                    {log.actor_username}
+                  </p>
                 )}
-              </div>
+                {onShowUser && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="mt-2"
+                    onClick={onShowUser}
+                  >
+                    {t("showUser")}
+                  </Button>
+                )}
+              </InfoRow>
+
+              <InfoRow icon={Globe} label={t("ipAddress")}>
+                <span className="tabular-nums">
+                  {formatIp(log.ip_address) || t("notRecorded")}
+                </span>
+              </InfoRow>
+
+              <InfoRow icon={Monitor} label={t("device")}>
+                {clientText(log.user_agent) || t("notRecorded")}
+                {log.user_agent && (
+                  <p className="text-muted-foreground text-micro mt-0.5 break-words">
+                    {log.user_agent}
+                  </p>
+                )}
+              </InfoRow>
+
+              {typeof requestId === "string" && requestId && (
+                <InfoRow icon={Hash} label={t("requestId")}>
+                  <span className="break-all">{requestId}</span>
+                </InfoRow>
+              )}
             </ScrollArea>
           </>
         )}

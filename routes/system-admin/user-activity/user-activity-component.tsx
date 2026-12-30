@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Download, Loader2, MoreHorizontal, Printer } from "lucide-react";
 import { useGridPagination } from "@/hooks/use-grid-pagination";
 import { useTranslations } from "use-intl";
@@ -17,11 +17,14 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
-import { useUserActivity, useExportUserActivity } from "./use-user-activity";
+import {
+  EXPORT_MAX_ROWS,
+  useExportUserActivity,
+  useUserActivity,
+} from "./use-user-activity";
 import { useDataGridState } from "@/hooks/use-data-grid-state";
 import { ErrorState } from "@/components/ui/error-state";
 import EmptyComponent from "@/components/empty-component";
-import { MultiSelectFilter } from "@/components/ui/multi-select-filter";
 import { ActivityCardSkeletonGrid } from "@/components/loader/activity-card-skeleton";
 import { defineEntitySource } from "@/components/filter/entity-filter-source";
 import { useUser } from "@/hooks/use-user";
@@ -33,6 +36,11 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { UserActivityCard } from "./user-activity-card";
 import { UserActivityDetailSheet } from "./user-activity-detail-sheet";
 import { getLogCreatedAt, type ActivityLog } from "@/types/activity-log";
+import { formatDate } from "@/lib/date-utils";
+import { useProfile } from "@/hooks/use-profile";
+import { useClientText } from "./client-label";
+import { formatIp } from "./describe-client";
+import { getActorName, useActionText } from "./activity-text";
 import { useListFilters } from "@/hooks/use-list-filters";
 import { ListToolbar } from "@/components/list-filter/list-toolbar";
 import { SaveViewDialog } from "@/components/list-filter/save-view-dialog";
@@ -47,8 +55,8 @@ import { rowNumber } from "@/lib/row-number";
 type DisplayMode = "list" | "grid";
 
 const ACTION_OPTIONS = [
-  { label: "Login", value: "login" },
-  { label: "Logout", value: "logout" },
+  { labelKey: "systemAdmin.userActivity.login", value: "login" },
+  { labelKey: "systemAdmin.userActivity.logout", value: "logout" },
 ];
 
 // actor_id ส่งเป็น query param แยก (`actor_id=a,b`) ไม่ใช่ clause ของ filter —
@@ -63,6 +71,48 @@ const ACTOR_ENTITY = defineEntitySource<User>({
   bareIds: true,
 });
 
+// ทั้ง 3 field ไม่ผ่าน filter|type:value clause — backend รับเป็น query param แยก
+// (action=, actor_id=, start_date=/end_date=) จึงอ่านค่าดิบจาก lf.values แทน
+const FILTER_FIELDS: FilterFieldDef[] = [
+  {
+    key: "created_at",
+    section: "listView.sectionDate",
+    control: "date-range",
+    fieldKey: "created_at",
+    labelKey: "systemAdmin.userActivity.date",
+  },
+  {
+    key: "action",
+    section: "listView.sectionDocument",
+    control: "multi-select",
+    labelKey: "systemAdmin.userActivity.action",
+    options: ACTION_OPTIONS,
+  },
+  {
+    key: "actor_id",
+    section: "listView.sectionPeople",
+    control: "entity",
+    entity: ACTOR_ENTITY,
+    labelKey: "systemAdmin.userActivity.user",
+  },
+];
+
+/**
+ * วันที่ที่เลือก → ช่วงเวลา UTC ของวันนั้น**ตามเวลาเครื่องผู้ใช้** (ตารางแสดงเวลาท้องถิ่น)
+ * วันสุดท้ายนับถึงสิ้นวัน
+ */
+function dayRangeToUtc(value: string | undefined) {
+  const match = /\|date_range:(\d+)-(\d+)-(\d+),(\d+)-(\d+)-(\d+)$/.exec(
+    value ?? "",
+  );
+  if (!match) return {};
+  const [y1, m1, d1, y2, m2, d2] = match.slice(1).map(Number);
+  return {
+    start_date: new Date(y1, m1 - 1, d1).toISOString(),
+    end_date: new Date(y2, m2 - 1, d2, 23, 59, 59, 999).toISOString(),
+  };
+}
+
 export default function UserActivityComponent() {
   const isMobile = useIsMobile();
   const [displayMode, setDisplayMode] = useState<DisplayMode>("list");
@@ -76,42 +126,13 @@ export default function UserActivityComponent() {
   const tc = useTranslations("common");
   const exportErrorToast = useExportErrorToast();
   const tfl = useTranslations("field");
-
-  // action เป็น literal string (ไม่ใช่ i18n key) จึงห่อ custom · actor_id เป็น
-  // control "entity" แบบ bareIds — เหมือน pattern ของ
-  // activity-log ด้านบน ทั้ง 2 field ไม่ผ่าน filter|type:value clause — backend
-  // รับเป็น query param แยก (action=, actor_id=) จึงอ่านค่าดิบจาก lf.values แทน
-  const userActivityFilterFields = useMemo<FilterFieldDef[]>(
-    () => [
-      {
-        key: "action",
-        section: "listView.sectionDocument",
-        control: "custom",
-        labelKey: "systemAdmin.userActivity.action",
-        render: (value, onChange) => (
-          <MultiSelectFilter
-            value={value}
-            onChange={onChange}
-            placeholder={t("action")}
-            options={ACTION_OPTIONS}
-            className="w-full"
-          />
-        ),
-      },
-      {
-        key: "actor_id",
-        section: "listView.sectionPeople",
-        control: "entity",
-        entity: ACTOR_ENTITY,
-        labelKey: "systemAdmin.userActivity.user",
-      },
-    ],
-    [t],
-  );
+  const { dateFormat } = useProfile();
+  const clientText = useClientText();
+  const actionText = useActionText();
 
   const lf = useListFilters({
     pageKey: LIST_PAGE_KEYS.USER_ACTIVITY,
-    fields: userActivityFilterFields,
+    fields: FILTER_FIELDS,
   });
 
   const queryParams = (() => {
@@ -124,6 +145,9 @@ export default function UserActivityComponent() {
       p.action = actionFilter;
     }
     if (lf.values.actor_id) p.actor_id = lf.values.actor_id;
+    Object.assign(p, dayRangeToUtc(lf.values.created_at));
+    // ชื่อผู้ใช้ไม่ใช่คอลัมน์ในตาราง log — ลิงก์หรือ view เก่าที่ยังเรียงตามนี้จะได้ 400
+    if (params.sort?.includes("actor_user")) p.sort = "-created_at";
     return p;
   })();
 
@@ -149,31 +173,50 @@ export default function UserActivityComponent() {
       const count = await exportUserActivity({
         params: queryParams,
         columns: [
-          { header: tfl("date"), value: (r) => getLogCreatedAt(r), width: 18 },
-          { header: tfl("action"), value: (r) => r.action, width: 12 },
+          {
+            header: tfl("date"),
+            value: (r) =>
+              formatDate(getLogCreatedAt(r), `${dateFormat} HH:mm:ss`),
+            width: 20,
+          },
+          {
+            header: tfl("action"),
+            value: (r) => actionText(r.action),
+            width: 14,
+          },
           {
             header: tfl("user"),
-            value: (r) =>
-              [r.actor_firstname, r.actor_middlename, r.actor_lastname]
-                .filter(Boolean)
-                .join(" ") ||
-              (r.actor_username ?? ""),
+            value: (r) => getActorName(r),
             width: 24,
           },
           {
+            header: t("username"),
+            value: (r) => r.actor_username ?? "",
+            width: 28,
+          },
+          {
+            header: t("device"),
+            value: (r) => clientText(r.user_agent),
+            width: 28,
+          },
+          {
             header: tfl("ipAddress"),
-            value: (r) => r.ip_address ?? "",
+            value: (r) => formatIp(r.ip_address),
             width: 16,
           },
           {
-            header: tfl("description"),
-            value: (r) => r.description ?? "",
-            width: 40,
+            header: t("userAgent"),
+            value: (r) => r.user_agent ?? "",
+            width: 60,
           },
         ],
       });
       if (count === 0) {
         toast.warning(tc("exportNoData"));
+        return;
+      }
+      if (totalRecords > EXPORT_MAX_ROWS) {
+        toast.warning(t("exportPartial", { count, total: totalRecords }));
         return;
       }
       toast.success(tc("exportSuccess", { count }));
@@ -256,8 +299,9 @@ export default function UserActivityComponent() {
         <ListToolbar
           search={search}
           onSearch={setSearch}
+          searchPlaceholder={t("searchEmail")}
           lf={lf}
-          fields={userActivityFilterFields}
+          fields={FILTER_FIELDS}
           onSaveViewClick={() => setSaveViewDialogOpen(true)}
           table={table}
           displayMode={displayMode}
@@ -330,6 +374,14 @@ export default function UserActivityComponent() {
         onOpenChange={(open) => {
           if (!open) setSelectedLog(null);
         }}
+        onShowUser={
+          selectedLog?.actor_id && selectedLog.actor_id !== lf.values.actor_id
+            ? () => {
+                lf.setValue("actor_id", selectedLog.actor_id ?? "");
+                setSelectedLog(null);
+              }
+            : undefined
+        }
       />
 
       <SaveViewDialog
