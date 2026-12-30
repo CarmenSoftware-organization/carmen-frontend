@@ -305,6 +305,7 @@ export function useProductTable({
     actionColumn<Product>(onDelete, {
       ...deleteGate,
       activity: { id: (r) => r.id, label: (r) => r.code },
+      rowLabel: (r) => r.code,
     }),
   ];
 

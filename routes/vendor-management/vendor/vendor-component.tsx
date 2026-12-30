@@ -23,6 +23,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { useGridPagination } from "@/hooks/use-grid-pagination";
 import type { Vendor, VendorDetail } from "@/types/vendor";
 import { DeleteDialog } from "@/components/ui/delete-dialog";
+import { ListResultStatus } from "@/components/share/list-result-status";
 import { ErrorState } from "@/components/ui/error-state";
 import EmptyComponent from "@/components/empty-component";
 import { defineEntitySource } from "@/components/filter/entity-filter-source";
@@ -105,9 +106,11 @@ export default function VendorComponent() {
 
   const combinedParams = { ...params, filter: lf.filterParam };
 
-  const { data, isLoading, error, refetch } = useVendor(combinedParams, {
+  const listQuery = useVendor(combinedParams, {
     enabled: !isGridMode,
+    keepPrevious: true,
   });
+  const { data, error, refetch, isPlaceholderData } = listQuery;
 
   const grid = useGridPagination<VendorDetail>({
     useListHook: useVendor,
@@ -119,6 +122,9 @@ export default function VendorComponent() {
   const totalRecords = isGridMode
     ? grid.totalRecords
     : (data?.paginate?.total ?? 0);
+  // ผลเดิมว่างแล้วกำลังโหลดชุดใหม่ — โชว์ skeleton ไม่ใช่ข้อความว่างของเงื่อนไขเก่า
+  const isLoading =
+    listQuery.isLoading || (isPlaceholderData && vendors.length === 0);
 
   const handleExport = async () => {
     try {
@@ -168,7 +174,15 @@ export default function VendorComponent() {
     containerWidth: gridBoxWidth == null ? undefined : gridBoxWidth - 2,
   });
 
-  if (error) return <ErrorState error={error} onRetry={() => refetch()} />;
+  // โหมดการ์ดใช้ query ของ grid — อ่าน error จาก query ที่ปิดอยู่จะไม่มีวันเห็นว่าโหลดพลาด
+  const loadError = isGridMode ? grid.error : error;
+  if (loadError)
+    return (
+      <ErrorState
+        error={loadError}
+        onRetry={() => (isGridMode ? grid.refetch?.() : refetch())}
+      />
+    );
 
   return (
     <ListPageShell
@@ -197,6 +211,15 @@ export default function VendorComponent() {
         />
       }
     >
+      <ListResultStatus
+        busy={
+          isGridMode
+            ? grid.isLoading || !!grid.error
+            : isLoading || isPlaceholderData
+        }
+        total={totalRecords}
+        filtered={!!search || !!lf.filterParam || lf.activeFilters.length > 0}
+      />
       {isGridMode && grid.isLoading && <CardSkeletonGrid />}
       {isGridMode && !grid.isLoading && vendors.length > 0 && (
         <>
@@ -230,9 +253,17 @@ export default function VendorComponent() {
       )}
 
       {!isGridMode && (
-        <div ref={setGridBox}>
+        <div
+          ref={setGridBox}
+          aria-busy={isPlaceholderData || undefined}
+          className={cn(
+            "transition-opacity motion-reduce:transition-none",
+            isPlaceholderData && "opacity-60",
+          )}
+        >
           <DataGrid
             table={table}
+            ariaLabel={t("title")}
             recordCount={totalRecords}
             isLoading={isLoading}
             tableLayout={{ headerSticky: true }}
