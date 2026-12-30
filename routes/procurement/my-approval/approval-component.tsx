@@ -187,7 +187,7 @@ export default function ApprovalComponent() {
               />
 
               {/* ใบที่ถูกตีกลับมาหาฉัน — ใช้ร่วมกับตัวกรองประเภทได้ (เช่น PO ที่ถูกตีกลับ)
-                ไฮไลต์ตัวเลขเมื่อมีค้าง เพราะเป็นงานที่ต้องรีบแก้ก่อนใบใหม่ */}
+                ไฮไลต์เฉพาะตัวเลขเมื่อมีค้าง เพราะเป็นงานที่ต้องรีบแก้ก่อนใบใหม่ */}
               <button
                 type="button"
                 className={cn(
@@ -199,8 +199,8 @@ export default function ApprovalComponent() {
                 onClick={() => applyFilter(activeType, !sendBackOnly)}
                 aria-pressed={sendBackOnly}
               >
-                <span className="flex size-6 items-center justify-center rounded bg-[var(--status-review)]">
-                  <Undo2 className="size-3.5 text-[var(--status-review-fg)]" />
+                <span className="bg-muted text-muted-foreground flex size-6 items-center justify-center rounded">
+                  <Undo2 className="size-3.5" />
                 </span>
                 <span
                   className={cn(
@@ -241,6 +241,14 @@ export default function ApprovalComponent() {
         dateFormat={dateFormat}
         params={params}
         tableConfig={tableConfig}
+        onClearFilters={
+          search || filter
+            ? () => {
+                setSearch("");
+                setFilter("");
+              }
+            : undefined
+        }
       />
     </ListPageShell>
   );
