@@ -24,6 +24,10 @@ export function DocumentReference({ doc, className }: DocumentReferenceProps) {
   if (type == null) {
     return <span className={base}>{t("summary.directUpload")}</span>;
   }
+  // PDF จากการพิมพ์รายงานไม่ได้แนบกับเอกสารใด — "เอกสารถูกลบ" / "ไม่ทราบที่มา" จึงไม่จริง
+  if (type === "report-render-temp") {
+    return <span className={base}>{tm("reportPrintout")}</span>;
+  }
   if (doc.reference_exists === false) {
     return (
       <span className={cn(base, "text-muted-foreground")}>
@@ -39,6 +43,16 @@ export function DocumentReference({ doc, className }: DocumentReferenceProps) {
   const text = doc.reference_no
     ? `${moduleLabel} · ${doc.reference_no}`
     : moduleLabel;
+  // ที่ไม่พอให้ชื่อโมดูลหดก่อน — เลขเอกสารคือส่วนที่ใช้แยกแถวออกจากกัน
+  const content = doc.reference_no ? (
+    <span className="flex min-w-0">
+      <span className="min-w-8 truncate">{moduleLabel}</span>
+      <span className="shrink-0 whitespace-pre"> · </span>
+      <span className="max-w-[70%] shrink-0 truncate">{doc.reference_no}</span>
+    </span>
+  ) : (
+    moduleLabel
+  );
   const href = documentReferenceHref(
     type,
     doc.reference_parent_id ?? null,
@@ -54,7 +68,7 @@ export function DocumentReference({ doc, className }: DocumentReferenceProps) {
         )}
         title={text}
       >
-        {text}
+        {content}
       </Link>
     );
   }
@@ -67,7 +81,7 @@ export function DocumentReference({ doc, className }: DocumentReferenceProps) {
   }
   return (
     <span className={base} title={text}>
-      {text}
+      {content}
     </span>
   );
 }

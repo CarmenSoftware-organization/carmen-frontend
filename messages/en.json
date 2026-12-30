@@ -4790,7 +4790,7 @@
     "document": {
       "entity": "Document",
       "title": "Document Management",
-      "desc": "Files kept alongside the system — upload, replace, or remove them.",
+      "desc": "Every file in this business unit: where it's attached, who uploaded it, and how much space it takes.",
       "upload": "Upload",
       "uploading": "Uploading...",
       "uploadSuccess": "Document uploaded successfully",
@@ -4869,10 +4869,11 @@
       },
       "summary": {
         "title": "Storage by module",
-        "description": "Total attachment size for this business unit, grouped by the module each file came from.",
+        "description": "Total attachment size for this business unit, grouped by the module each file came from. Choose a module to see its files.",
         "viewAll": "View all",
         "fileCount": "{count, plural, one {# file} other {# files}}",
-        "directUpload": "Direct upload"
+        "directUpload": "Direct upload",
+        "now": "Now"
       }
     },
     "userActivity": {
@@ -9476,7 +9477,8 @@
     "apCreditNote": "Credit Note",
     "arAdvanceDeposit": "Advance Deposit",
     "chequeReconciliation": "Cheque Reconciliation & Management",
-    "outputTax": "Output Tax & ภ.พ.30"
+    "outputTax": "Output Tax & ภ.พ.30",
+    "reportPrintout": "Report printout"
   },
   "commentSheet": {
     "deletedFile": "File deleted · {date}",
@@ -10025,7 +10027,8 @@
     "usedOfQuota": "{used} of {quota} ({pct}%)",
     "measuredAt": "Last measured {date}",
     "measureNow": "Measure now",
-    "measureTooSoon": "Measured just now. Try again in 10 minutes."
+    "measureTooSoon": "Measured just now. Try again in 10 minutes.",
+    "usedNoLimit": "{used} used, no limit set"
   },
   "buCurrency": {
     "missing": "Business unit {bu} has no default currency set — amounts are shown in THB until one is set.",
