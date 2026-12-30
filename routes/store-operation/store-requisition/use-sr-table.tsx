@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { ColumnDef, VisibilityState } from "@tanstack/react-table";
 import { getCoreRowModel, useReactTable } from "@tanstack/react-table";
 import { DataGridColumnHeader } from "@/components/ui/data-grid/data-grid-column-header";
@@ -61,6 +61,28 @@ function columnTier(width: number | undefined) {
   };
 }
 
+interface SrTableMeta {
+  onEdit: (item: StoreRequisition) => void;
+}
+
+/** ชิปสถานะ + ชื่อ stage — ใช้ทั้งในคอลัมน์สถานะและเป็นบรรทัดรองใต้แผนกในกล่องแคบสุด */
+function SrStatusStack({ sr }: { readonly sr: StoreRequisition }) {
+  const ts = useTranslations("status");
+  const status = sr.doc_status as StoreRequisitionStatus;
+  const stage = sr.workflow_current_stage;
+  return (
+    <div data-slot="cell-stack" className="flex min-w-0 flex-col items-start">
+      <StatusChip status={status} label={ts(status)} />
+      {stage && (
+        <span className="text-muted-foreground truncate text-xs" title={stage}>
+          {stage}
+        </span>
+      )}
+      <SlaStatus dueAt={sr.sla_due_at} minutes={sr.sla_minutes} />
+    </div>
+  );
+}
+
 export function useStoreRequisitionTable({
   items,
   totalRecords,
@@ -82,220 +104,227 @@ export function useStoreRequisitionTable({
   const { dateFormat, dateTimeFormat } = useProfile();
   const tfl = useTranslations("field");
   const tc = useTranslations("common");
-  const ts = useTranslations("status");
-  const deleteGate = useDeleteGate();
+  const { deleteDenied, deletePermission, writeDisabled, writeDisabledTitle } =
+    useDeleteGate();
 
-  // ชิปสถานะ + ชื่อ stage — ใช้ทั้งในคอลัมน์สถานะและเป็นบรรทัดรองใต้แผนกในกล่องแคบสุด
-  const statusStack = (sr: StoreRequisition) => {
-    const status = sr.doc_status as StoreRequisitionStatus;
-    const stage = sr.workflow_current_stage;
-    return (
-      <div data-slot="cell-stack" className="flex min-w-0 flex-col items-start">
-        <StatusChip status={status} label={ts(status)} />
-        {stage && (
-          <span
-            className="text-muted-foreground truncate text-xs"
-            title={stage}
-          >
-            {stage}
-          </span>
-        )}
-        <SlaStatus dueAt={sr.sla_due_at} minutes={sr.sla_minutes} />
-      </div>
-    );
-  };
-
-  const dataColumns: ColumnDef<StoreRequisition>[] = [
-    {
-      accessorKey: "sr_no",
-      header: ({ column }) => (
-        <DataGridColumnHeader column={column} title={tfl("srNo")} />
-      ),
-      // ป้าย "ส่งกลับ" ต่อท้ายเลขที่แทนคอลัมน์ของตัวเอง (ท่าเดียวกับ PR/PO list) —
-      // hover ป้ายเพื่อดูเหตุผล · ชนิดใบเป็นบรรทัดรองแทนคอลัมน์ Type ให้ตาราง
-      // พอดีจอ 1366px · ชนิดใบไม่มีสี สีสงวนไว้ให้สถานะ
-      // data-slot ให้ rowClamp ของ DataGrid ข้ามกล่องนี้
-      cell: ({ row }) => {
-        const type = row.original.sr_type as StoreRequisitionType | null;
-        const no = (
-          <CellAction onClick={() => onEdit(row.original)}>
-            {row.getValue("sr_no")}
-          </CellAction>
-        );
-        const sendBack = (
-          <SrSendBackHint
-            srId={row.original.id}
-            lastAction={row.original.last_action}
-          />
-        );
-        const typeLine = type && (
-          <span className="text-muted-foreground text-xs uppercase">
-            {type}
-          </span>
-        );
-        if (wide)
+  // useMemo ไม่ใช่เรื่องความเร็ว — คอลัมน์ใหม่ = หัวตารางและปุ่มในแถวถูก mount ใหม่ โฟกัสจึง
+  // หลุดตอนกดเรียงและตอนปิดกล่องยืนยัน · onEdit เปลี่ยนตัวทุก render ให้อ่านผ่าน meta
+  const dataColumns = useMemo<ColumnDef<StoreRequisition>[]>(
+    () => [
+      {
+        accessorKey: "sr_no",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title={tfl("srNo")} />
+        ),
+        // ป้าย "ส่งกลับ" ต่อท้ายเลขที่แทนคอลัมน์ของตัวเอง (ท่าเดียวกับ PR/PO list) —
+        // hover ป้ายเพื่อดูเหตุผล · ชนิดใบเป็นบรรทัดรองแทนคอลัมน์ Type ให้ตาราง
+        // พอดีจอ 1366px · ชนิดใบไม่มีสี สีสงวนไว้ให้สถานะ
+        // data-slot ให้ rowClamp ของ DataGrid ข้ามกล่องนี้
+        cell: ({ row, table }) => {
+          const { onEdit } = table.options.meta as SrTableMeta;
+          const type = row.original.sr_type as StoreRequisitionType | null;
+          const no = (
+            <CellAction onClick={() => onEdit(row.original)}>
+              {row.getValue("sr_no")}
+            </CellAction>
+          );
+          const sendBack = (
+            <SrSendBackHint
+              srId={row.original.id}
+              lastAction={row.original.last_action}
+            />
+          );
+          const typeLine = type && (
+            <span className="text-muted-foreground text-xs uppercase">
+              {type}
+            </span>
+          );
+          if (wide)
+            return (
+              <div data-slot="cell-stack" className="flex flex-col items-start">
+                <div className="flex items-center gap-1.5">
+                  {no}
+                  {sendBack}
+                </div>
+                {typeLine}
+              </div>
+            );
+          // กล่องแคบ: คอลัมน์วันที่ถูกซ่อน — ชนิด / วันที่ / ป้ายส่งกลับ ลงบรรทัดรองบรรทัดละอย่าง
           return (
             <div data-slot="cell-stack" className="flex flex-col items-start">
-              <div className="flex items-center gap-1.5">
-                {no}
-                {sendBack}
-              </div>
+              {no}
               {typeLine}
+              <span className="text-muted-foreground text-xs whitespace-nowrap tabular-nums">
+                {formatDate(row.original.sr_date, dateFormat)}
+              </span>
+              {sendBack}
             </div>
           );
-        // กล่องแคบ: คอลัมน์วันที่ถูกซ่อน — ชนิด / วันที่ / ป้ายส่งกลับ ลงบรรทัดรองบรรทัดละอย่าง
-        return (
-          <div data-slot="cell-stack" className="flex flex-col items-start">
-            {no}
-            {typeLine}
-            <span className="text-muted-foreground text-xs whitespace-nowrap tabular-nums">
-              {formatDate(row.original.sr_date, dateFormat)}
-            </span>
-            {sendBack}
-          </div>
-        );
+        },
+        meta: { headerTitle: tfl("srNo"), skeleton: columnSkeletons.text },
+        // เลขที่ยาว + ป้าย SEND BACK ไม่ถูกตัดที่ 1366px (ค่าเดียวกับ PO list)
+        // กล่องแคบป้ายลงบรรทัดรอง เหลือ 150
+        size: wide ? 225 : 150,
       },
-      meta: { headerTitle: tfl("srNo"), skeleton: columnSkeletons.text },
-      // เลขที่ยาว + ป้าย SEND BACK ไม่ถูกตัดที่ 1366px (ค่าเดียวกับ PO list)
-      // กล่องแคบป้ายลงบรรทัดรอง เหลือ 150
-      size: wide ? 225 : 150,
-    },
-    {
-      accessorKey: "sr_date",
-      header: ({ column }) => (
-        <DataGridColumnHeader column={column} title={tfl("date")} />
-      ),
-      // nowrap — คอลัมน์แคบแล้ววันที่ตัดบรรทัดตรงขีด (2026-04- / 28)
-      cell: ({ row }) => (
-        <span className="whitespace-nowrap">
-          {formatDate(row.getValue("sr_date"), dateFormat)}
-        </span>
-      ),
-      meta: { headerTitle: tfl("date"), skeleton: columnSkeletons.text },
-      size: 105,
-    },
-    {
-      accessorKey: "workflow_name",
-      header: ({ column }) => (
-        <DataGridColumnHeader column={column} title={tfl("workflow")} />
-      ),
-      cell: ({ row }) => (
-        <span
-          className="block truncate"
-          title={row.original.workflow_name ?? undefined}
-        >
-          {row.original.workflow_name}
-        </span>
-      ),
-      size: 100,
-      meta: {
-        headerTitle: tfl("workflow"),
-        skeleton: columnSkeletons.text,
+      {
+        accessorKey: "sr_date",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title={tfl("date")} />
+        ),
+        // nowrap — คอลัมน์แคบแล้ววันที่ตัดบรรทัดตรงขีด (2026-04- / 28)
+        cell: ({ row }) => (
+          <span className="whitespace-nowrap">
+            {formatDate(row.getValue("sr_date"), dateFormat)}
+          </span>
+        ),
+        meta: { headerTitle: tfl("date"), skeleton: columnSkeletons.text },
+        size: 105,
       },
-    },
-    {
-      // id เป็นชื่อคอลัมน์จริงใน DB เพื่อให้ sort ฝั่ง server ได้ (เรียง From → To = เรียงต้นทาง)
-      id: "from_location_name",
-      accessorFn: (row) =>
-        `${row.from_location_name} → ${row.to_location_name}`,
-      header: ({ column }) => (
-        <DataGridColumnHeader column={column} title={tfl("fromTo")} />
-      ),
-      cell: ({ getValue }) => (
-        <span className="block truncate" title={getValue<string>()}>
-          {getValue<string>()}
-        </span>
-      ),
-      // ข้อความยาวได้ — รับที่เหลือ ไม่ให้คอลัมน์สั้นห่างกันเป็นร้อยพิกเซลที่ 4K · size = ขั้นต่ำ
-      meta: {
-        headerTitle: tfl("fromTo"),
-        skeleton: columnSkeletons.text,
-        grow: true,
-      },
-      size: wide ? 170 : 110,
-    },
-    {
-      accessorKey: "requestor_name",
-      header: ({ column }) => (
-        <DataGridColumnHeader column={column} title={tfl("requester")} />
-      ),
-      cell: ({ row }) => (
-        <span
-          className="block truncate"
-          title={row.original.requestor_name ?? undefined}
-        >
-          {row.original.requestor_name}
-        </span>
-      ),
-      meta: { headerTitle: tfl("requester"), skeleton: columnSkeletons.text },
-      // 140 ให้ชื่อ-นามสกุลอ่านออก (120 ตัดเหลือ "ศิริวรรณ Purcha…")
-      size: 140,
-    },
-    {
-      accessorKey: "department_name",
-      header: ({ column }) => (
-        <DataGridColumnHeader column={column} title={tfl("department")} />
-      ),
-      cell: ({ row }) => (
-        <div data-slot="cell-stack" className="flex min-w-0 flex-col">
+      {
+        accessorKey: "workflow_name",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title={tfl("workflow")} />
+        ),
+        cell: ({ row }) => (
           <span
             className="block truncate"
-            title={row.original.department_name ?? undefined}
+            title={row.original.workflow_name ?? undefined}
           >
-            {row.original.department_name}
+            {row.original.workflow_name}
           </span>
-          {/* คอลัมน์สถานะถูกซ่อนในกล่องแคบสุด — ชิปย้ายมาเป็นบรรทัดรอง */}
-          {!showStatus && statusStack(row.original)}
-          {/* คอลัมน์ผู้ขอถูกซ่อนในกล่องแคบ — ย้ายมาเป็นบรรทัดรอง */}
-          {!showRequester && row.original.requestor_name && (
-            <span
-              className="text-muted-foreground block truncate text-xs"
-              title={row.original.requestor_name}
-            >
-              {row.original.requestor_name}
-            </span>
-          )}
-        </div>
-      ),
-      // จอกว้าง 160 ให้ "Guest Service and …" อ่านออก · กล่องแคบ 130 ให้พองบ 662
-      size: wide ? 160 : 130,
-      meta: { headerTitle: tfl("department"), skeleton: columnSkeletons.text },
-    },
-    {
-      accessorKey: "doc_status",
-      header: ({ column }) => (
-        <DataGridColumnHeader column={column} title={tfl("status")} />
-      ),
-      // ชื่อ stage เป็นบรรทัดรองของสถานะ แทนคอลัมน์ Current Stage แยก
-      // (ท่าเดียวกับ PR/PO list)
-      cell: ({ row }) => statusStack(row.original),
-      meta: {
-        headerTitle: tfl("status"),
-        skeleton: columnSkeletons.badge,
+        ),
+        size: 100,
+        meta: {
+          headerTitle: tfl("workflow"),
+          skeleton: columnSkeletons.text,
+        },
       },
-      size: 140,
-    },
-    ...auditColumns<StoreRequisition>(tfl, dateTimeFormat),
-  ];
+      {
+        // id เป็นชื่อคอลัมน์จริงใน DB เพื่อให้ sort ฝั่ง server ได้ (เรียง From → To = เรียงต้นทาง)
+        id: "from_location_name",
+        accessorFn: (row) =>
+          `${row.from_location_name} → ${row.to_location_name}`,
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title={tfl("fromTo")} />
+        ),
+        cell: ({ getValue }) => (
+          <span className="block truncate" title={getValue<string>()}>
+            {getValue<string>()}
+          </span>
+        ),
+        // ข้อความยาวได้ — รับที่เหลือ ไม่ให้คอลัมน์สั้นห่างกันเป็นร้อยพิกเซลที่ 4K · size = ขั้นต่ำ
+        meta: {
+          headerTitle: tfl("fromTo"),
+          skeleton: columnSkeletons.text,
+          grow: true,
+        },
+        size: wide ? 170 : 110,
+      },
+      {
+        accessorKey: "requestor_name",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title={tfl("requester")} />
+        ),
+        cell: ({ row }) => (
+          <span
+            className="block truncate"
+            title={row.original.requestor_name ?? undefined}
+          >
+            {row.original.requestor_name}
+          </span>
+        ),
+        meta: { headerTitle: tfl("requester"), skeleton: columnSkeletons.text },
+        // 140 ให้ชื่อ-นามสกุลอ่านออก (120 ตัดเหลือ "ศิริวรรณ Purcha…")
+        size: 140,
+      },
+      {
+        accessorKey: "department_name",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title={tfl("department")} />
+        ),
+        cell: ({ row }) => (
+          <div data-slot="cell-stack" className="flex min-w-0 flex-col">
+            <span
+              className="block truncate"
+              title={row.original.department_name ?? undefined}
+            >
+              {row.original.department_name}
+            </span>
+            {/* คอลัมน์สถานะถูกซ่อนในกล่องแคบสุด — ชิปย้ายมาเป็นบรรทัดรอง */}
+            {!showStatus && <SrStatusStack sr={row.original} />}
+            {/* คอลัมน์ผู้ขอถูกซ่อนในกล่องแคบ — ย้ายมาเป็นบรรทัดรอง */}
+            {!showRequester && row.original.requestor_name && (
+              <span
+                className="text-muted-foreground block truncate text-xs"
+                title={row.original.requestor_name}
+              >
+                {row.original.requestor_name}
+              </span>
+            )}
+          </div>
+        ),
+        // จอกว้าง 160 ให้ "Guest Service and …" อ่านออก · กล่องแคบ 130 ให้พองบ 662
+        size: wide ? 160 : 130,
+        meta: {
+          headerTitle: tfl("department"),
+          skeleton: columnSkeletons.text,
+        },
+      },
+      {
+        accessorKey: "doc_status",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title={tfl("status")} />
+        ),
+        // ชื่อ stage เป็นบรรทัดรองของสถานะ แทนคอลัมน์ Current Stage แยก
+        // (ท่าเดียวกับ PR/PO list)
+        cell: ({ row }) => <SrStatusStack sr={row.original} />,
+        meta: {
+          headerTitle: tfl("status"),
+          skeleton: columnSkeletons.badge,
+        },
+        size: 140,
+      },
+      ...auditColumns<StoreRequisition>(tfl, dateTimeFormat),
+    ],
+    [tfl, wide, showStatus, showRequester, dateFormat, dateTimeFormat],
+  );
+
+  const srActionColumn = useMemo(
+    () =>
+      actionColumn<StoreRequisition>(onDelete, {
+        deleteDenied,
+        deletePermission,
+        writeDisabled,
+        writeDisabledTitle,
+        rowLabel: (r) => r.sr_no,
+        // backend ลบให้เฉพาะ draft (SR_ONLY_DRAFT_DELETABLE) — ปิดปุ่มตั้งแต่ต้น
+        // ดีกว่าให้กดยืนยันแล้วค่อยเด้ง error
+        deleteDisabledTitle: (r) =>
+          r.doc_status === "draft" ? undefined : tc("deleteOnlyDraft"),
+        activity: { id: (r) => r.id, label: (r) => r.sr_no },
+      }),
+    [
+      onDelete,
+      deleteDenied,
+      deletePermission,
+      writeDisabled,
+      writeDisabledTitle,
+      tc,
+    ],
+  );
 
   const allColumns: ColumnDef<StoreRequisition>[] = [
     selectColumn<StoreRequisition>(),
     indexColumn<StoreRequisition>(params),
     ...dataColumns,
-    actionColumn<StoreRequisition>(onDelete, {
-      ...deleteGate,
-      // backend ลบให้เฉพาะ draft (SR_ONLY_DRAFT_DELETABLE) — ปิดปุ่มตั้งแต่ต้น
-      // ดีกว่าให้กดยืนยันแล้วค่อยเด้ง error
-      deleteDisabledTitle: (r) =>
-        r.doc_status === "draft" ? undefined : tc("deleteOnlyDraft"),
-      activity: { id: (r) => r.id, label: (r) => r.sr_no },
-    }),
+    srActionColumn,
   ];
 
   return useReactTable({
     data: items,
     columns: allColumns,
     getCoreRowModel: getCoreRowModel(),
+    meta: { onEdit } satisfies SrTableMeta,
     ...tableConfig,
     state: {
       ...tableConfig.state,

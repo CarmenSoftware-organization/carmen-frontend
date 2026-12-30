@@ -14,6 +14,7 @@ import type {
   SrStockMovement,
 } from "@/types/store-requisition";
 import type { ParamsDto, PaginatedResponse } from "@/types/params";
+import { keepSameBu } from "@/lib/keep-same-bu";
 import { CACHE_DYNAMIC, CACHE_STATIC } from "@/lib/cache-config";
 import { ApiError } from "@/lib/api-error";
 
@@ -101,7 +102,7 @@ export function useSrStockMovements(
 
 export function useStoreRequisition(
   params?: ParamsDto,
-  options?: { enabled?: boolean },
+  options?: { enabled?: boolean; keepPrevious?: boolean },
 ) {
   const buCode = useBuCode();
 
@@ -129,6 +130,7 @@ export function useStoreRequisition(
     },
     ...CACHE_DYNAMIC,
     enabled: !!buCode && (options?.enabled ?? true),
+    placeholderData: options?.keepPrevious ? keepSameBu(buCode) : undefined,
   });
 }
 
@@ -161,7 +163,7 @@ export function useStoreRequisitionWorkflowStages() {
 
 export function useMyPendingStoreRequisition(
   params?: ParamsDto,
-  options?: { enabled?: boolean },
+  options?: { enabled?: boolean; keepPrevious?: boolean },
 ) {
   const buCode = useBuCode();
 
@@ -193,6 +195,7 @@ export function useMyPendingStoreRequisition(
     },
     ...CACHE_DYNAMIC,
     enabled: !!buCode && (options?.enabled ?? true),
+    placeholderData: options?.keepPrevious ? keepSameBu(buCode) : undefined,
   });
 }
 

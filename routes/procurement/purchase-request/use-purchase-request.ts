@@ -1,4 +1,4 @@
-import { useQuery, type Query } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useBuCode } from "@/hooks/use-bu-code";
 import { useApiMutation, removeFromListById } from "@/hooks/use-api-mutation";
 import { useXlsxExport, type XlsxColumn } from "@/hooks/use-xlsx-export";
@@ -17,6 +17,7 @@ import type {
 import { purchaseRequestSchema } from "@/types/purchase-request";
 import { paginatedResponse } from "@/lib/api-schemas";
 import { ApiError } from "@/lib/api-error";
+import { keepSameBu } from "@/lib/keep-same-bu";
 import { CACHE_DYNAMIC, CACHE_STATIC, CACHE_NORMAL } from "@/lib/cache-config";
 import type { ActionPr } from "@/types/stage-role";
 import type { ParamsDto, PaginatedResponse } from "@/types/params";
@@ -59,20 +60,6 @@ function reportSchemaMismatch(
       /* เงียบ — รายงานไม่ได้ต้องไม่ทำให้หน้า list พัง */
     });
 }
-
-type PrListPage = PaginatedResponse<PurchaseRequest>;
-
-/**
- * คงแถวเดิมไว้ระหว่างโหลดหน้า/ตัวกรองใหม่ — ถ้ากลับเป็น skeleton แถบแบ่งหน้าจะถูกถอด
- * แล้วโฟกัสของปุ่มที่เพิ่งกดหลุดไปต้นหน้า · สลับ BU ไม่คง (ห้ามเห็นเอกสารของ BU เดิม)
- * · ห้ามเปิดกับ infinite scroll: useGridPagination ใช้ isLoading กันโหลดหน้าซ้อน
- */
-const keepSameBu =
-  (buCode: string | undefined) =>
-  (
-    previous: PrListPage | undefined,
-    previousQuery: Query<PrListPage> | undefined,
-  ) => (previousQuery?.queryKey[1] === buCode ? previous : undefined);
 
 export function usePurchaseRequest(
   params?: ParamsDto,
