@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { useTranslations } from "use-intl";
 import {
   type ColumnDef,
@@ -41,6 +42,8 @@ interface UseConfigTableOptions<T> {
   edit?: ActionColumnEdit<T>;
   /** คืนเหตุผลเมื่อแถวนี้ลบไม่ได้ (ปุ่มลบปิด + title) · คืน undefined = ลบได้ */
   deleteDisabledTitle?: (item: T) => string | undefined;
+  /** ชื่อของแถวสำหรับปุ่ม ⋯ (screen reader) — ไม่ส่ง = ทุกแถวชื่อเดียวกัน */
+  rowLabel?: (item: T) => string | undefined;
 }
 
 /**
@@ -82,6 +85,7 @@ export function useConfigTable<T>({
   activity,
   edit,
   deleteDisabledTitle,
+  rowLabel,
 }: UseConfigTableOptions<T>) {
   // "use no memo" opts out of React Compiler's automatic memoization.
   // TanStack Table creates new column/row objects each render; memoizing them
@@ -90,24 +94,47 @@ export function useConfigTable<T>({
 
   // ของกลางตัวเดียวกับปุ่มลบบนการ์ด (`ListCard`) และตารางที่ประกอบ column เอง —
   // แถวกับการ์ดของหน้าเดียวกันจะได้ไม่คุมสิทธิ์คนละแบบ
-  const deleteGate = useDeleteGate(permissionPrefix);
+  const { deleteDenied, deletePermission, writeDisabled, writeDisabledTitle } =
+    useDeleteGate(permissionPrefix);
   const tfl = useTranslations("field");
+
+  // คอลัมน์ใหม่ = ปุ่ม ⋯ ถูก mount ใหม่ แล้วปิดกล่องยืนยันลบไม่มีปุ่มให้คืนโฟกัส ·
+  // คงที่ได้เมื่อผู้เรียกส่ง callback/activity ตัวเดิมทุก render (setState · ค่านอก component)
+  const rowActions = useMemo(
+    () =>
+      onDelete
+        ? [
+            actionColumn<T>(onDelete, {
+              deleteDenied,
+              deletePermission,
+              writeDisabled,
+              writeDisabledTitle,
+              activity,
+              edit,
+              deleteDisabledTitle,
+              rowLabel,
+            }),
+          ]
+        : [],
+    [
+      onDelete,
+      deleteDenied,
+      deletePermission,
+      writeDisabled,
+      writeDisabledTitle,
+      activity,
+      edit,
+      deleteDisabledTitle,
+      rowLabel,
+    ],
+  );
 
   const allColumns: ColumnDef<T>[] = [
     selectColumn<T>(),
     ...(hideIndex ? [] : [indexColumn<T>(params)]),
     ...columns,
     ...(hideStatus ? [] : [statusColumn<T>(tfl)]),
-    ...(onDelete
-      ? [
-          actionColumn<T>(onDelete, {
-            ...deleteGate,
-            activity,
-            edit,
-            deleteDisabledTitle,
-          }),
-        ]
-      : []),
+    ...rowActions,
   ];
 
   return useReactTable({

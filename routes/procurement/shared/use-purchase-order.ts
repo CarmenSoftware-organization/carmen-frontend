@@ -15,6 +15,7 @@ import type {
   VendorForGrn,
 } from "@/types/purchase-order";
 import type { ParamsDto, PaginatedResponse } from "@/types/params";
+import { keepSameBu } from "@/lib/keep-same-bu";
 import { CACHE_DYNAMIC, CACHE_STATIC } from "@/lib/cache-config";
 
 /** ขนาดหน้าตอนวนดึง PO ของผู้ขายสำหรับสร้าง GRN ให้ครบทุกหน้า */
@@ -32,7 +33,7 @@ const GRN_VENDOR_PO_PAGE_SIZE = 100;
  */
 export function usePurchaseOrder(
   params?: ParamsDto,
-  options?: { enabled?: boolean },
+  options?: { enabled?: boolean; keepPrevious?: boolean },
 ) {
   const buCode = useBuCode();
 
@@ -58,6 +59,7 @@ export function usePurchaseOrder(
     },
     ...CACHE_DYNAMIC,
     enabled: !!buCode && (options?.enabled ?? true),
+    placeholderData: options?.keepPrevious ? keepSameBu(buCode) : undefined,
   });
 }
 
@@ -90,7 +92,7 @@ export function usePurchaseOrderWorkflowStages() {
 
 export function useMyPendingPurchaseOrder(
   params?: ParamsDto,
-  options?: { enabled?: boolean },
+  options?: { enabled?: boolean; keepPrevious?: boolean },
 ) {
   const buCode = useBuCode();
 
@@ -124,6 +126,7 @@ export function useMyPendingPurchaseOrder(
     },
     ...CACHE_DYNAMIC,
     enabled: !!buCode && (options?.enabled ?? true),
+    placeholderData: options?.keepPrevious ? keepSameBu(buCode) : undefined,
   });
 }
 
