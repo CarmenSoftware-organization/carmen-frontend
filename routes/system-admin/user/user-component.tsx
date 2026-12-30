@@ -34,6 +34,7 @@ import {
   useWorkflowAssigneeImpact,
   type WorkflowAssigneeReplacement,
 } from "@/routes/system-admin/workflow/use-workflow-assignee-impact";
+import { ListResultStatus } from "@/components/share/list-result-status";
 import { ErrorState } from "@/components/ui/error-state";
 import EmptyComponent from "@/components/empty-component";
 import { cn } from "@/lib/utils";
@@ -112,9 +113,11 @@ export default function UserComponent() {
   const combinedParams = { ...params, filter: lf.filterParam };
 
   const useInfiniteScroll = !!isMobile;
-  const { data, isLoading, error, refetch } = useUser(combinedParams, {
+  const listQuery = useUser(combinedParams, {
     enabled: !useInfiniteScroll,
+    keepPrevious: true,
   });
+  const { data, error, refetch, isPlaceholderData } = listQuery;
 
   const grid = useGridPagination<User>({
     useListHook: useUser,
@@ -126,6 +129,9 @@ export default function UserComponent() {
   const totalRecords = useInfiniteScroll
     ? grid.totalRecords
     : (data?.paginate?.total ?? 0);
+  // ผลเดิมว่างแล้วกำลังโหลดชุดใหม่ — โชว์ skeleton ไม่ใช่ข้อความว่างของเงื่อนไขเก่า
+  const isLoading =
+    listQuery.isLoading || (isPlaceholderData && users.length === 0);
 
   // ต้องเป็นตัวเดิมข้าม render — `useUserTable` จำ columns ไว้โดยอิงตัวนี้
   const openUser = useCallback(
@@ -215,6 +221,15 @@ export default function UserComponent() {
         />
       }
     >
+      <ListResultStatus
+        busy={
+          useInfiniteScroll
+            ? grid.isLoading || !!grid.error
+            : isLoading || isPlaceholderData
+        }
+        total={totalRecords}
+        filtered={!!search || !!lf.filterParam || lf.activeFilters.length > 0}
+      />
       {isMobile ? (
         grid.isLoading ? (
           <CardSkeletonGrid />
@@ -259,7 +274,14 @@ export default function UserComponent() {
           <EmptyComponent />
         )
       ) : (
-        <div ref={setGridBox}>
+        <div
+          ref={setGridBox}
+          aria-busy={isPlaceholderData || undefined}
+          className={cn(
+            "transition-opacity motion-reduce:transition-none",
+            isPlaceholderData && "opacity-60",
+          )}
+        >
           <DataGrid
             table={table}
             recordCount={totalRecords}

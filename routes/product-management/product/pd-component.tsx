@@ -28,6 +28,7 @@ import { cn } from "@/lib/utils";
 import type { Product, ProductDetail } from "@/types/product";
 import { getProductStatusLabel } from "@/constant/product-status";
 import { DeleteDialog } from "@/components/ui/delete-dialog";
+import { ListResultStatus } from "@/components/share/list-result-status";
 import { ErrorState } from "@/components/ui/error-state";
 import { defineEntitySource } from "@/components/filter/entity-filter-source";
 import type {
@@ -137,9 +138,11 @@ export default function ProductComponent() {
 
   const combinedParams = { ...params, filter: lf.filterParam };
 
-  const { data, isLoading, error, refetch } = useProduct(combinedParams, {
+  const listQuery = useProduct(combinedParams, {
     enabled: !isGridMode,
+    keepPrevious: true,
   });
+  const { data, error, refetch, isPlaceholderData } = listQuery;
 
   const grid = useGridPagination<ProductDetail>({
     useListHook: useProduct,
@@ -151,6 +154,9 @@ export default function ProductComponent() {
   const totalRecords = isGridMode
     ? grid.totalRecords
     : (data?.paginate?.total ?? 0);
+  // ผลเดิมว่างแล้วกำลังโหลดชุดใหม่ — โชว์ skeleton ไม่ใช่ข้อความว่างของเงื่อนไขเก่า
+  const isLoading =
+    listQuery.isLoading || (isPlaceholderData && products.length === 0);
 
   const handleExport = async () => {
     try {
@@ -251,6 +257,15 @@ export default function ProductComponent() {
         />
       }
     >
+      <ListResultStatus
+        busy={
+          isGridMode
+            ? grid.isLoading || !!grid.error
+            : isLoading || isPlaceholderData
+        }
+        total={totalRecords}
+        filtered={!!search || !!lf.filterParam || lf.activeFilters.length > 0}
+      />
       {/* Content */}
       {isGridMode && grid.isLoading && <CardSkeletonGrid />}
       {isGridMode && !grid.isLoading && grid.error && (
@@ -293,9 +308,17 @@ export default function ProductComponent() {
         !grid.error &&
         products.length === 0 && <EmptyComponent />}
       {!isGridMode && (
-        <div ref={setGridBox}>
+        <div
+          ref={setGridBox}
+          aria-busy={isPlaceholderData || undefined}
+          className={cn(
+            "transition-opacity motion-reduce:transition-none",
+            isPlaceholderData && "opacity-60",
+          )}
+        >
           <DataGrid
             table={table}
+            ariaLabel={t("title")}
             recordCount={totalRecords}
             tableLayout={{ headerSticky: true }}
             isLoading={isLoading}
