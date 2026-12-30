@@ -9,6 +9,7 @@ import {
 import { DataGridTable } from "@/components/ui/data-grid/data-grid-table";
 import { DataGridPagination } from "@/components/ui/data-grid/data-grid-pagination";
 import { useDataGridState } from "@/hooks/use-data-grid-state";
+import { useElementWidth } from "@/hooks/use-element-width";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useGridPagination } from "@/hooks/use-grid-pagination";
 import EmptyComponent from "@/components/empty-component";
@@ -16,7 +17,7 @@ import SearchInput from "@/components/search-input";
 import { CardSkeletonGrid } from "@/components/loader/card-skeleton";
 import { ErrorState } from "@/components/ui/error-state";
 import { useReactTable, getCoreRowModel } from "@tanstack/react-table";
-import { useHistoryTable } from "./use-history-table";
+import { historyColumnVisibility, useHistoryTable } from "./use-history-table";
 import { useReportHistory } from "./use-report-history";
 import type { ReportHistory } from "@/types/report-history";
 import HistoryCard from "./history-card";
@@ -59,12 +60,20 @@ export default function HistoryComponent() {
   // โหมดการ์ดใช้ query ของ grid — อ่าน error จาก query ที่ปิดอยู่จะไม่มีวันเห็นว่าโหลดพลาด
   const { error, refetch } = isGridMode ? grid : listQuery;
 
+  // เลือกคอลัมน์ตามความกว้างกล่องตาราง (ลบเส้นขอบ DataGridContainer ข้างละ 1px)
+  const [setGridBox, gridBoxWidth] = useElementWidth();
   const columns = useHistoryTable();
   const table = useReactTable({
     data: items,
     columns,
     getCoreRowModel: getCoreRowModel(),
     ...tableConfig,
+    state: {
+      ...tableConfig.state,
+      columnVisibility: historyColumnVisibility(
+        gridBoxWidth === undefined ? undefined : gridBoxWidth - 2,
+      ),
+    },
     pageCount,
   });
 
@@ -94,22 +103,24 @@ export default function HistoryComponent() {
           totalRecords={totalRecords}
         />
       ) : (
-        <DataGrid
-          table={table}
-          recordCount={totalRecords}
-          isLoading={isLoading}
-          tableLayout={{ headerSticky: true }}
-          emptyMessage={<EmptyComponent />}
-        >
-          <DataGridContainer
-            className={cn("flex flex-col", listGridMaxH(false))}
+        <div ref={setGridBox}>
+          <DataGrid
+            table={table}
+            recordCount={totalRecords}
+            isLoading={isLoading}
+            tableLayout={{ headerSticky: true }}
+            emptyMessage={<EmptyComponent />}
           >
-            <DataGridScrollArea>
-              <DataGridTable />
-            </DataGridScrollArea>
-            <DataGridPagination />
-          </DataGridContainer>
-        </DataGrid>
+            <DataGridContainer
+              className={cn("flex flex-col", listGridMaxH(false))}
+            >
+              <DataGridScrollArea>
+                <DataGridTable />
+              </DataGridScrollArea>
+              <DataGridPagination />
+            </DataGridContainer>
+          </DataGrid>
+        </div>
       )}
     </ListPageShell>
   );
