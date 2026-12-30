@@ -37,9 +37,13 @@ export default function GrnCard({
   rowNo,
 }: GrnCardProps) {
   const tfl = useTranslations("field");
+  const tc = useTranslations("common");
   const { dateFormat } = useProfile();
 
   const status = item.doc_status || "draft";
+  // backend ลบให้เฉพาะ draft (GRN_ONLY_DRAFT_DELETABLE)
+  const deleteDisabledTitle =
+    status === "draft" ? undefined : tc("deleteOnlyDraft");
   const statusConfig = GRN_STATUS_CONFIG[status];
   const docTypeLabel = getGrnDocTypeLabel(tfl, item.doc_type);
   const totalAmount = item.total_amount;
@@ -71,6 +75,7 @@ export default function GrnCard({
         }
         onOpen={() => onEdit(item)}
         onDelete={() => onDelete(item)}
+        deleteDisabledTitle={deleteDisabledTitle}
       >
         <div className="text-muted-foreground flex min-w-0 items-center gap-1.5">
           <span className="shrink-0 tabular-nums">
@@ -113,6 +118,7 @@ export default function GrnCard({
       title={item.grn_no}
       onOpen={() => onEdit(item)}
       onDelete={() => onDelete(item)}
+      deleteDisabledTitle={deleteDisabledTitle}
     >
       <ListCardStatusRow
         status={status}
