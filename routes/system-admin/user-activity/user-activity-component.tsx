@@ -18,10 +18,10 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import {
-  EXPORT_MAX_ROWS,
-  useExportUserActivity,
-  useUserActivity,
-} from "./use-user-activity";
+  ACTIVITY_EXPORT_MAX_ROWS,
+  useExportActivityLog,
+} from "@/hooks/use-activity-log";
+import { useUserActivity } from "./use-user-activity";
 import { useDataGridState } from "@/hooks/use-data-grid-state";
 import { ErrorState } from "@/components/ui/error-state";
 import EmptyComponent from "@/components/empty-component";
@@ -38,6 +38,7 @@ import { UserActivityDetailSheet } from "./user-activity-detail-sheet";
 import { getLogCreatedAt, type ActivityLog } from "@/types/activity-log";
 import { formatDate } from "@/lib/date-utils";
 import { useProfile } from "@/hooks/use-profile";
+import { dayRangeToUtc } from "../shared/day-range";
 import { useClientText } from "./client-label";
 import { formatIp } from "./describe-client";
 import { getActorName, useActionText } from "./activity-text";
@@ -97,22 +98,6 @@ const FILTER_FIELDS: FilterFieldDef[] = [
   },
 ];
 
-/**
- * วันที่ที่เลือก → ช่วงเวลา UTC ของวันนั้น**ตามเวลาเครื่องผู้ใช้** (ตารางแสดงเวลาท้องถิ่น)
- * วันสุดท้ายนับถึงสิ้นวัน
- */
-function dayRangeToUtc(value: string | undefined) {
-  const match = /\|date_range:(\d+)-(\d+)-(\d+),(\d+)-(\d+)-(\d+)$/.exec(
-    value ?? "",
-  );
-  if (!match) return {};
-  const [y1, m1, d1, y2, m2, d2] = match.slice(1).map(Number);
-  return {
-    start_date: new Date(y1, m1 - 1, d1).toISOString(),
-    end_date: new Date(y2, m2 - 1, d2, 23, 59, 59, 999).toISOString(),
-  };
-}
-
 export default function UserActivityComponent() {
   const isMobile = useIsMobile();
   const [displayMode, setDisplayMode] = useState<DisplayMode>("list");
@@ -121,7 +106,10 @@ export default function UserActivityComponent() {
   const { params, search, setSearch, tableConfig } = useDataGridState({
     defaultSort: "-created_at",
   });
-  const { exportUserActivity, isExporting } = useExportUserActivity();
+  const { exportActivityLog, isExporting } = useExportActivityLog({
+    sheetName: "User Activity",
+    fileNamePrefix: "user-activity",
+  });
   const t = useTranslations("systemAdmin.userActivity");
   const tc = useTranslations("common");
   const exportErrorToast = useExportErrorToast();
@@ -170,7 +158,7 @@ export default function UserActivityComponent() {
 
   const handleExport = async () => {
     try {
-      const count = await exportUserActivity({
+      const count = await exportActivityLog({
         params: queryParams,
         columns: [
           {
@@ -215,8 +203,8 @@ export default function UserActivityComponent() {
         toast.warning(tc("exportNoData"));
         return;
       }
-      if (totalRecords > EXPORT_MAX_ROWS) {
-        toast.warning(t("exportPartial", { count, total: totalRecords }));
+      if (totalRecords > ACTIVITY_EXPORT_MAX_ROWS) {
+        toast.warning(tc("exportPartial", { count, total: totalRecords }));
         return;
       }
       toast.success(tc("exportSuccess", { count }));

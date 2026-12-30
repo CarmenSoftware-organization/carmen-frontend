@@ -107,6 +107,8 @@ export function useActivityLogTable({
     },
     {
       id: "actor_user",
+      // ชื่อมาจากคนละฐานกับ log — backend เรียงให้ไม่ได้ (400)
+      enableSorting: false,
       accessorFn: (row) => {
         const parts = [
           row.actor_firstname,
