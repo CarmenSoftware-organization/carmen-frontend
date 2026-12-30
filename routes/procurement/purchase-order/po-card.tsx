@@ -17,7 +17,7 @@ import { formatDate } from "@/lib/date-utils";
 import { formatCurrency } from "@/lib/currency-utils";
 import { StatusIconLabel } from "@/components/ui/status-icon-label";
 import { PO_STATUS_CONFIG, PO_TYPE_CONFIG } from "@/constant/purchase-order";
-import { PO_TYPE, type PurchaseOrder } from "@/types/purchase-order";
+import { PO_STATUS, PO_TYPE, type PurchaseOrder } from "@/types/purchase-order";
 
 interface PoCardProps {
   /** เลขลำดับแถว (`rowNumber()`) → `ListCard rowNo` */
@@ -56,6 +56,9 @@ export default function PoCard({
 }: PoCardProps) {
   const tfl = useTranslations("field");
   const tc = useTranslations("common");
+  // backend ลบให้เฉพาะ draft (PO_ONLY_DRAFT_DELETABLE)
+  const deleteDisabledTitle =
+    item.po_status === PO_STATUS.DRAFT ? undefined : tc("deleteOnlyDraft");
   const { dateFormat } = useProfile();
 
   const statusConfig = item.po_status
@@ -103,6 +106,7 @@ export default function PoCard({
         }
         onOpen={() => onEdit(item)}
         onDelete={() => onDelete(item)}
+        deleteDisabledTitle={deleteDisabledTitle}
       >
         <div className="text-muted-foreground flex min-w-0 items-center gap-1.5">
           <span className="shrink-0 tabular-nums">
@@ -150,6 +154,7 @@ export default function PoCard({
       title={item.po_no}
       onOpen={() => onEdit(item)}
       onDelete={() => onDelete(item)}
+      deleteDisabledTitle={deleteDisabledTitle}
     >
       <ListCardStatusRow status={item.po_status} label={statusConfig?.label} />
       <ListCardSendBackRow lastAction={item.last_action} />
