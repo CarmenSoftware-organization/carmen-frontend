@@ -9538,6 +9538,7 @@
     "jvPrefix": "คำนำหน้าใบสำคัญรายวัน",
     "bankAccount": "บัญชีธนาคาร",
     "accountingPeriod": "งวด",
+    "period": "งวดสินค้าคงคลัง",
     "paymentType": "ประเภทการชำระเงิน",
     "whtServiceType": "ประเภทบริการหัก ณ ที่จ่าย",
     "whtForm": "แบบฟอร์ม ภ.ง.ด.",

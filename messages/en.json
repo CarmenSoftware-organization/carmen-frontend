@@ -9538,6 +9538,7 @@
     "jvPrefix": "Journal Voucher Prefixes",
     "bankAccount": "Bank Accounts",
     "accountingPeriod": "Period",
+    "period": "Inventory Period",
     "paymentType": "Payment Types",
     "whtServiceType": "WHT Service Types",
     "whtForm": "WHT Forms",
