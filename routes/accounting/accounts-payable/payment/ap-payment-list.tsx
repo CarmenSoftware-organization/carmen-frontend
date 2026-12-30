@@ -179,7 +179,7 @@ export default function ApPaymentList({
         .filter(Boolean)
         .join(";") || undefined,
   };
-  const { data, isLoading, error, refetch } = useApPayments(queryParams, {
+  const listQuery = useApPayments(queryParams, {
     enabled: !useInfiniteScroll,
   });
   const grid = useGridPagination<ApPayment>({
@@ -187,6 +187,9 @@ export default function ApPaymentList({
     params: queryParams,
     enabled: useInfiniteScroll,
   });
+  // โหมดการ์ดใช้ query ของ grid — อ่าน error จาก query ที่ปิดอยู่จะไม่มีวันเห็นว่าโหลดพลาด
+  const { data, isLoading } = listQuery;
+  const { error, refetch } = useInfiniteScroll ? grid : listQuery;
   const payments = useInfiniteScroll ? grid.items : (data?.data ?? []);
   const totalRecords = useInfiniteScroll
     ? grid.totalRecords
@@ -293,7 +296,7 @@ export default function ApPaymentList({
       <ErrorState
         error={error}
         message={t("loadError")}
-        onRetry={() => refetch()}
+        onRetry={() => refetch?.()}
       />
     );
 
@@ -366,9 +369,7 @@ export default function ApPaymentList({
               <Button
                 variant="ghost"
                 size="icon-sm"
-                onClick={() =>
-                  useInfiniteScroll ? grid.refetch?.() : refetch()
-                }
+                onClick={() => refetch?.()}
                 aria-label={tc("refresh")}
                 title={tc("refresh")}
               >

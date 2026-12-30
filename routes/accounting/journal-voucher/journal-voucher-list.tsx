@@ -126,7 +126,7 @@ export default function JournalVoucherList() {
 
   const queryParams = { ...params, filter: lf.filterParam };
 
-  const { data, isLoading, error, refetch } = useJournalVouchers(queryParams, {
+  const listQuery = useJournalVouchers(queryParams, {
     enabled: !useInfiniteScroll,
   });
 
@@ -135,6 +135,9 @@ export default function JournalVoucherList() {
     params: queryParams,
     enabled: useInfiniteScroll,
   });
+  // โหมดการ์ดใช้ query ของ grid — อ่าน error จาก query ที่ปิดอยู่จะไม่มีวันเห็นว่าโหลดพลาด
+  const { data, isLoading } = listQuery;
+  const { error, refetch } = useInfiniteScroll ? grid : listQuery;
 
   const journals = useInfiniteScroll ? grid.items : (data?.data ?? []);
   const totalRecords = useInfiniteScroll
@@ -196,7 +199,7 @@ export default function JournalVoucherList() {
     onDelete: jvAccess.canDelete ? setDeleteTarget : undefined,
   });
 
-  if (error) return <ErrorState error={error} onRetry={() => refetch()} />;
+  if (error) return <ErrorState error={error} onRetry={() => refetch?.()} />;
 
   return (
     <ListPageShell
@@ -231,7 +234,7 @@ export default function JournalVoucherList() {
             <Button
               variant="ghost"
               size="icon-sm"
-              onClick={() => (useInfiniteScroll ? grid.refetch?.() : refetch())}
+              onClick={() => refetch?.()}
               aria-label={tc("refresh")}
               title={tc("refresh")}
             >

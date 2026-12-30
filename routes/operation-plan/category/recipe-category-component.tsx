@@ -104,18 +104,18 @@ export default function RecipeCategoryComponent() {
 
   const combinedParams = { ...params, filter: lf.filterParam };
 
-  const { data, isLoading, error, refetch } = useRecipeCategory(
-    combinedParams,
-    {
-      enabled: !isGridMode,
-    },
-  );
+  const listQuery = useRecipeCategory(combinedParams, {
+    enabled: !isGridMode,
+  });
 
   const grid = useGridPagination<RecipeCategory>({
     useListHook: useRecipeCategory,
     params: combinedParams,
     enabled: isGridMode,
   });
+  // โหมดการ์ดใช้ query ของ grid — อ่าน error จาก query ที่ปิดอยู่จะไม่มีวันเห็นว่าโหลดพลาด
+  const { data, isLoading } = listQuery;
+  const { error, refetch } = isGridMode ? grid : listQuery;
 
   const categories = isGridMode ? grid.items : (data?.data ?? []);
   const totalRecords = isGridMode
@@ -132,7 +132,7 @@ export default function RecipeCategoryComponent() {
     onDelete: setDeleteTarget,
   });
 
-  if (error) return <ErrorState error={error} onRetry={() => refetch()} />;
+  if (error) return <ErrorState error={error} onRetry={() => refetch?.()} />;
 
   // ไม่มีสิทธิ์สร้าง: ปุ่มจาง + เด้ง dialog แทนการพาไปหน้า /new ที่บันทึกไม่ได้อยู่ดี
   const createPermission = PERMISSIONS.operation_plan.category.create;

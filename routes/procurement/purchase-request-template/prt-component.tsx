@@ -101,7 +101,7 @@ export default function PrtComponent() {
 
   const queryParams = { ...params, filter: lf.filterParam };
 
-  const { data, isLoading, error, refetch } = usePrt(queryParams, {
+  const listQuery = usePrt(queryParams, {
     enabled: !useInfiniteScroll,
   });
 
@@ -112,6 +112,9 @@ export default function PrtComponent() {
     params: queryParams,
     enabled: useInfiniteScroll,
   });
+  // โหมดการ์ดใช้ query ของ grid — อ่าน error จาก query ที่ปิดอยู่จะไม่มีวันเห็นว่าโหลดพลาด
+  const { data, isLoading } = listQuery;
+  const { error, refetch } = useInfiniteScroll ? grid : listQuery;
 
   const templates = useInfiniteScroll ? grid.items : (data?.data ?? []);
   const totalRecords = useInfiniteScroll
@@ -193,7 +196,7 @@ export default function PrtComponent() {
     containerWidth: gridBoxWidth == null ? undefined : gridBoxWidth - 2,
   });
 
-  if (error) return <ErrorState error={error} onRetry={() => refetch()} />;
+  if (error) return <ErrorState error={error} onRetry={() => refetch?.()} />;
 
   return (
     <ListPageShell

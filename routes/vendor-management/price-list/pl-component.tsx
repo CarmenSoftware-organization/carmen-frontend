@@ -250,7 +250,7 @@ export default function PriceListComponent() {
 
   const isGridMode = isMobile || displayMode === "grid";
 
-  const { data, isLoading, error, refetch } = usePriceList(queryParams, {
+  const listQuery = usePriceList(queryParams, {
     enabled: !isGridMode && !matchesNothing,
   });
 
@@ -259,6 +259,9 @@ export default function PriceListComponent() {
     params: queryParams,
     enabled: isGridMode && !matchesNothing,
   });
+  // โหมดการ์ดใช้ query ของ grid — อ่าน error จาก query ที่ปิดอยู่จะไม่มีวันเห็นว่าโหลดพลาด
+  const { data, isLoading } = listQuery;
+  const { error, refetch } = isGridMode ? grid : listQuery;
 
   const priceLists = isGridMode ? grid.items : (data?.data ?? []);
   const totalRecords = isGridMode
@@ -327,7 +330,7 @@ export default function PriceListComponent() {
     quietExpired: validity === "expired",
   });
 
-  if (error) return <ErrorState error={error} onRetry={() => refetch()} />;
+  if (error) return <ErrorState error={error} onRetry={() => refetch?.()} />;
 
   return (
     <ListPageShell
