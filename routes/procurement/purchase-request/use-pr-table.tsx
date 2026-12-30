@@ -1,8 +1,10 @@
 import type React from "react";
 import { useState } from "react";
 import type {
+  CellContext,
   ColumnDef,
   DisplayColumnDef,
+  HeaderContext,
   OnChangeFn,
   RowSelectionState,
   VisibilityState,
@@ -42,6 +44,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useProfile } from "@/hooks/use-profile";
+import { cn } from "@/lib/utils";
 import { formatDate } from "@/lib/date-utils";
 import { formatAmount } from "@/lib/currency-utils";
 import { StatusChip } from "@/components/ui/status-chip";
@@ -63,6 +66,8 @@ import type { useDataGridState } from "@/hooks/use-data-grid-state";
  * — กล่องที่จอ 768 = 660 · จุดเปลี่ยนสูงกว่าผลรวมของขั้นนั้น 5px
  * `#` แสดงตลอดทุกขั้น (2026-11-18 ผู้ใช้ใช้เลขอ้างอิงแถวเวลาคุยกัน) — My pending ที่ tablet
  * จึงย้ายสถานะลงใต้เลขที่ (All documents ที่ tablet ยังมีคอลัมน์สถานะ)
+ * กล่องที่มีที่เหลือ (≥1080 หลังหัก) ผู้ขอ 110→170 — ชื่อเคยถูกตัด ("Admin Ferna…") ทั้งที่
+ * แผนกว่างข้าง ๆ หลายร้อยพิกเซล (ผลรวม 1008 แผนกยังได้อย่างน้อย ~195)
  * กล่องกว้างมาก (≥1400 หลังหัก) ผู้ขอ 110→200 — ผลรวมครบ 1038 ยังต่ำกว่าจุดเปลี่ยน
  * ยุบวันที่ลงใต้เลขที่**ก่อน**ซ่อนผู้ขอ — คอลัมน์เลขที่ 210 ใช้จริงแค่ ~90px (ที่ 1024
  * กางเมนู แผนกเหลือ 177 ถูกตัด ทั้งที่ยุบวันที่แล้วได้คอลัมน์ผู้ขอคืนมาด้วย)
@@ -72,7 +77,7 @@ function columnTier(width: number | undefined, isMyPending: boolean) {
   const w = (width ?? Number.POSITIVE_INFINITY) - (isMyPending ? 115 : 0);
   return {
     showWorkflow: w >= 953,
-    roomy: w >= 1400,
+    requesterSize: w >= 1400 ? 200 : w >= 1080 ? 170 : 110,
     wide: w >= 853,
     showRequester: w >= 698,
     showStatus: w >= 588,
@@ -93,6 +98,56 @@ function PrStatusStack({ pr }: { readonly pr: PurchaseRequest }) {
       )}
       <SlaStatus dueAt={pr.sla_due_at} minutes={pr.sla_minutes} />
     </div>
+  );
+}
+
+interface PrTableMeta {
+  onRowSelect?: (item: PurchaseRequest, next: boolean) => void;
+  onSelectAll?: () => void;
+}
+
+/**
+ * ช่องติ๊กสองตัวนี้ต้องอยู่นอก `usePrTable` และรับ handler ผ่าน `table.options.meta`
+ * — flexRender ถือฟังก์ชัน header/cell เป็น component ถ้าสร้างใหม่ทุก render React จะ
+ * mount ช่องติ๊กใหม่ทุกครั้งที่เลือก แล้วโฟกัสคีย์บอร์ดตกไปที่ body ติ๊กใบถัดไปไม่ได้
+ * · "use no memo" เพราะ table/row เป็นตัวเดิมแต่ค่าข้างในเปลี่ยน
+ */
+function PrSelectHeader({ table }: HeaderContext<PurchaseRequest, unknown>) {
+  "use no memo";
+  const tc = useTranslations("common");
+  const meta = table.options.meta as PrTableMeta | undefined;
+  const isAllSelected = table.getIsAllPageRowsSelected();
+  return (
+    <Checkbox
+      checked={
+        table.getIsSomePageRowsSelected() && !isAllSelected
+          ? "indeterminate"
+          : isAllSelected
+      }
+      disabled={table.options.data.length === 0}
+      onCheckedChange={() => meta?.onSelectAll?.()}
+      aria-label={tc("aria.selectAll")}
+      className="align-[inherit]"
+    />
+  );
+}
+
+function PrSelectCell({ row, table }: CellContext<PurchaseRequest, unknown>) {
+  "use no memo";
+  const tc = useTranslations("common");
+  const meta = table.options.meta as PrTableMeta | undefined;
+  return (
+    <>
+      {row.getIsSelected() && (
+        <div className="bg-primary absolute inset-s-0 top-0 bottom-0 w-0.5 rounded-full" />
+      )}
+      <Checkbox
+        checked={row.getIsSelected()}
+        onCheckedChange={(value) => meta?.onRowSelect?.(row.original, !!value)}
+        aria-label={`${tc("aria.selectRow")} ${row.original.pr_no}`}
+        className="align-[inherit]"
+      />
+    </>
   );
 }
 
@@ -131,10 +186,8 @@ export function usePrTable({
   containerWidth,
 }: UsePurchaseRequestTableOptions) {
   "use no memo";
-  const { showStatus, showWorkflow, showRequester, wide, roomy } = columnTier(
-    containerWidth,
-    isMyPending,
-  );
+  const { showStatus, showWorkflow, showRequester, wide, requesterSize } =
+    columnTier(containerWidth, isMyPending);
   // คอลัมน์ที่ผู้ใช้เปิด/ปิดเองจากเมนู Toggle Columns — audit ซ่อนเป็น default
   // ขั้นตามความกว้างกล่องทับเฉพาะคอลัมน์ที่บังคับซ่อน
   const [userVisibility, setUserVisibility] = useState<VisibilityState>({
@@ -271,7 +324,7 @@ export function usePrTable({
       ),
       meta: { headerTitle: tfl("requester"), skeleton: columnSkeletons.text },
       // กล่องกว้างมาก (4K) ชื่อเต็มไม่ถูกตัด — แผนกยืดอยู่แล้ว ไม่เสียอะไร
-      size: roomy ? 200 : 110,
+      size: requesterSize,
     },
     {
       // ก่อนแผนก (คอลัมน์ยืด) — วางหลังแผนกแล้วที่ 4K ยอดเงินห่างจากข้อมูลอื่น ~2,700px
@@ -289,7 +342,13 @@ export function usePrTable({
         const amount = row.original.base_total_amount;
         if (amount == null) return <span></span>;
         return (
-          <p className="font-medium whitespace-nowrap tabular-nums">
+          <p
+            className={cn(
+              "whitespace-nowrap tabular-nums",
+              // ใบที่ยังไม่มียอดจางลง ให้ใบที่มีเงินจริงเด่นกว่า
+              Number(amount) ? "font-medium" : "text-muted-foreground",
+            )}
+          >
             {formatAmount(amount, amountFormat)}
             <span className="text-muted-foreground ms-1 text-xs font-normal">
               {defaultCurrencyCode}
@@ -416,34 +475,8 @@ export function usePrTable({
       cellClassName: "text-center print:hidden",
       skeleton: columnSkeletons.checkbox,
     },
-    header: ({ table }) => {
-      const isAllSelected = table.getIsAllPageRowsSelected();
-      const isSomeSelected = table.getIsSomePageRowsSelected();
-      return (
-        <Checkbox
-          checked={
-            isSomeSelected && !isAllSelected ? "indeterminate" : isAllSelected
-          }
-          disabled={items.length === 0}
-          onCheckedChange={() => onSelectAll?.()}
-          aria-label={tc("aria.selectAll")}
-          className="align-[inherit]"
-        />
-      );
-    },
-    cell: ({ row }) => (
-      <>
-        {row.getIsSelected() && (
-          <div className="bg-primary absolute inset-s-0 top-0 bottom-0 w-0.5 rounded-full" />
-        )}
-        <Checkbox
-          checked={row.getIsSelected()}
-          onCheckedChange={(value) => onRowSelect?.(row.original, !!value)}
-          aria-label={tc("aria.selectRow")}
-          className="align-[inherit]"
-        />
-      </>
-    ),
+    header: PrSelectHeader,
+    cell: PrSelectCell,
   };
 
   const allColumns: ColumnDef<PurchaseRequest>[] = [
@@ -459,6 +492,7 @@ export function usePrTable({
     columns: allColumns,
     getCoreRowModel: getCoreRowModel(),
     enableRowSelection: isMyPending,
+    meta: { onRowSelect, onSelectAll } satisfies PrTableMeta,
     ...tableConfig,
     // key ของ selection เป็น pr id ไม่ใช่เลข index แถว — ข้อมูลถูกลบ/เรียงใหม่แล้ว
     // ที่ติ๊กไว้ยังชี้ใบเดิม

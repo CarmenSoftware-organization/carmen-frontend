@@ -11,6 +11,7 @@ import {
   ListCardSendBackRow,
 } from "@/components/share/list-card";
 import { useProfile } from "@/hooks/use-profile";
+import { cn } from "@/lib/utils";
 import { formatDate } from "@/lib/date-utils";
 import { formatAmount } from "@/lib/currency-utils";
 import { PR_STATUS_CONFIG } from "@/constant/purchase-request";
@@ -65,7 +66,14 @@ export default function PrCard({
   const amount = totalHidden ? (
     <HiddenValue />
   ) : hasTotal ? (
-    <span className="font-semibold tabular-nums">
+    <span
+      className={cn(
+        "tabular-nums",
+        Number(totalAmount)
+          ? "font-semibold"
+          : "text-muted-foreground font-normal",
+      )}
+    >
       {formatAmount(Number(totalAmount), amountFormat)}
       {defaultCurrencyCode && (
         <span className="text-muted-foreground ml-1 font-normal">
