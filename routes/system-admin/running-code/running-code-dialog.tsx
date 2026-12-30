@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useForm, type Resolver } from "react-hook-form";
+import { useForm, type FieldErrors, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   Dialog,
@@ -21,6 +21,7 @@ import {
   Field,
   FieldGroup,
   FieldLabel,
+  FieldTitle,
   FieldError,
 } from "@/components/ui/field";
 import { Braces, ChevronRight } from "lucide-react";
@@ -110,6 +111,14 @@ export function RunningCodeDialog({
     }
   }, [open, runningCode, form]);
 
+  // ช่อง JSON พับอยู่ = ไม่มี ref ให้ react-hook-form โฟกัส — พาไปที่ปุ่มเพิ่มส่วนซึ่งเป็นที่แก้
+  // (ช่องประเภทผิดด้วย ปล่อยให้โฟกัสช่องนั้นก่อนตามลำดับหน้า)
+  const onInvalid = (errors: FieldErrors<RunningCodeFormValues>) => {
+    if (errors.config && !errors.type) {
+      document.getElementById("rc-add-part")?.focus();
+    }
+  };
+
   const onSubmit = (values: RunningCodeFormValues) => {
     // schema refine parse ผ่านมาแล้ว แต่ผูกกันแบบไม่มีอะไรบังคับ — วันไหนมีคนแก้
     // schema ตัวนั้น submit จะ throw ทิ้งกลางทางโดยผู้ใช้ไม่เห็นอะไรเลย กันไว้ที่นี่
@@ -177,7 +186,10 @@ export function RunningCodeDialog({
           )}
         </DialogHeader>
 
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+        <form
+          onSubmit={form.handleSubmit(onSubmit, onInvalid)}
+          className="space-y-6"
+        >
           <FieldGroup className="gap-3">
             {!isEdit && (
               <Field data-invalid={!!form.formState.errors.type}>
@@ -190,16 +202,26 @@ export function RunningCodeDialog({
                   className="h-8"
                   disabled={isPending}
                   maxLength={100}
+                  aria-required="true"
+                  aria-invalid={!!form.formState.errors.type}
+                  aria-describedby={
+                    form.formState.errors.type ? "rc-type-error" : undefined
+                  }
                   {...form.register("type")}
                 />
-                <FieldError>{form.formState.errors.type?.message}</FieldError>
+                <FieldError id="rc-type-error">
+                  {form.formState.errors.type?.message}
+                </FieldError>
               </Field>
             )}
 
-            <Field data-invalid={!!form.formState.errors.config}>
-              <FieldLabel htmlFor="rc-config" className="text-xs">
+            <Field
+              data-invalid={!!form.formState.errors.config}
+              aria-labelledby="rc-config-label"
+            >
+              <FieldTitle id="rc-config-label" className="text-xs">
                 {tfl("config")}
-              </FieldLabel>
+              </FieldTitle>
 
               <RunningCodeConfigFields
                 value={configText}
@@ -210,6 +232,9 @@ export function RunningCodeDialog({
                   })
                 }
                 disabled={isPending}
+                errorId={
+                  form.formState.errors.config ? "rc-config-error" : undefined
+                }
               />
               {!editable && (
                 <p className="text-muted-foreground text-micro">
@@ -249,6 +274,13 @@ export function RunningCodeDialog({
                   </div>
                   <Textarea
                     id="rc-config"
+                    aria-label={t("advancedConfig")}
+                    aria-invalid={!!form.formState.errors.config}
+                    aria-describedby={
+                      form.formState.errors.config
+                        ? "rc-config-error"
+                        : undefined
+                    }
                     placeholder='e.g. {"key":"value"}'
                     className="min-h-24 text-xs"
                     rows={4}
@@ -258,7 +290,9 @@ export function RunningCodeDialog({
                 </CollapsibleContent>
               </Collapsible>
 
-              <FieldError>{form.formState.errors.config?.message}</FieldError>
+              <FieldError id="rc-config-error">
+                {form.formState.errors.config?.message}
+              </FieldError>
             </Field>
 
             <Field data-invalid={!!form.formState.errors.note}>

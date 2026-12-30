@@ -49,6 +49,7 @@ import { useElementWidth } from "@/hooks/use-element-width";
 import { exampleCode } from "./running-code-config";
 import { isDefaultNote, matchesSearch } from "./running-code-labels";
 import { useRunningCodeTypeLabel } from "./running-code-cells";
+import { RunningCodeListActionsContext } from "./running-code-list-actions";
 import { useWriteGate } from "../shared/use-write-gate";
 
 /**
@@ -166,8 +167,6 @@ function RunningCodeList({ onChanged }: { readonly onChanged: () => void }) {
     params: { ...listParams, page: 1 },
     containerWidth: gridBoxWidth,
     tableConfig,
-    onEdit: openEdit,
-    onDelete: setDeleteTarget,
   });
 
   if (grid.error)
@@ -273,26 +272,43 @@ function RunningCodeList({ onChanged }: { readonly onChanged: () => void }) {
         </div>
       }
     >
+      {/* ผลค้นหาเปลี่ยนโดยไม่มีอะไรย้ายโฟกัส — บอก screen reader ว่าเหลือกี่รายการ */}
+      <p role="status" className="sr-only">
+        {keyword && !grid.isLoading
+          ? t("searchResult", { count: totalRecords })
+          : ""}
+      </p>
       {isMobile ? (
         grid.isLoading ? (
           <CardSkeletonGrid />
         ) : runningCodes.length > 0 ? (
           <>
-            <div className="grid grid-cols-1 gap-3">
+            <ul aria-label={t("title")} className="grid grid-cols-1 gap-3">
               {runningCodes.map((rc, i) => (
-                <RunningCodeCard
-                  rowNo={rowNumber(undefined, i)}
-                  key={rc.id}
-                  item={rc}
-                  onEdit={openEdit}
-                  onDelete={setDeleteTarget}
-                />
+                <li key={rc.id}>
+                  <RunningCodeCard
+                    rowNo={rowNumber(undefined, i)}
+                    item={rc}
+                    onEdit={openEdit}
+                    onDelete={setDeleteTarget}
+                  />
+                </li>
               ))}
-            </div>
+            </ul>
             {grid.hasMore && (
-              <div ref={grid.sentinelRef} className="flex justify-center py-4">
+              <div
+                ref={grid.sentinelRef}
+                role="status"
+                className="flex justify-center py-4"
+              >
                 {grid.isLoadingMore && (
-                  <Loader2 className="text-muted-foreground size-5 animate-spin" />
+                  <>
+                    <Loader2
+                      aria-hidden="true"
+                      className="text-muted-foreground size-5 animate-spin"
+                    />
+                    <span className="sr-only">{tc("loading")}</span>
+                  </>
                 )}
               </div>
             )}
@@ -301,33 +317,45 @@ function RunningCodeList({ onChanged }: { readonly onChanged: () => void }) {
           <EmptyComponent />
         )
       ) : (
-        <div ref={setGridBox}>
-          <DataGrid
-            table={table}
-            recordCount={totalRecords}
-            isLoading={grid.isLoading}
-            tableLayout={{ headerSticky: true }}
-            emptyMessage={<EmptyComponent />}
-          >
-            <DataGridContainer
-              className={cn("flex flex-col", listGridMaxH(false))}
+        <RunningCodeListActionsContext
+          value={{ onEdit: openEdit, onDelete: setDeleteTarget }}
+        >
+          <div ref={setGridBox}>
+            <DataGrid
+              table={table}
+              recordCount={totalRecords}
+              ariaLabel={t("title")}
+              isLoading={grid.isLoading}
+              tableLayout={{ headerSticky: true }}
+              emptyMessage={<EmptyComponent />}
             >
-              <DataGridScrollArea>
-                <DataGridTable />
-                {grid.hasMore && (
-                  <div
-                    ref={grid.sentinelRef}
-                    className="flex justify-center py-4"
-                  >
-                    {grid.isLoadingMore && (
-                      <Loader2 className="text-muted-foreground size-5 animate-spin" />
-                    )}
-                  </div>
-                )}
-              </DataGridScrollArea>
-            </DataGridContainer>
-          </DataGrid>
-        </div>
+              <DataGridContainer
+                className={cn("flex flex-col", listGridMaxH(false))}
+              >
+                <DataGridScrollArea>
+                  <DataGridTable />
+                  {grid.hasMore && (
+                    <div
+                      ref={grid.sentinelRef}
+                      role="status"
+                      className="flex justify-center py-4"
+                    >
+                      {grid.isLoadingMore && (
+                        <>
+                          <Loader2
+                            aria-hidden="true"
+                            className="text-muted-foreground size-5 animate-spin"
+                          />
+                          <span className="sr-only">{tc("loading")}</span>
+                        </>
+                      )}
+                    </div>
+                  )}
+                </DataGridScrollArea>
+              </DataGridContainer>
+            </DataGrid>
+          </div>
+        </RunningCodeListActionsContext>
       )}
 
       <RunningCodeDialog
@@ -343,7 +371,11 @@ function RunningCodeList({ onChanged }: { readonly onChanged: () => void }) {
           !open && !deleteRunningCode.isPending && setDeleteTarget(null)
         }
         title={t("deleteTitle")}
-        description={t("deleteConfirm", { name: deleteTarget?.type ?? "" })}
+        description={t("deleteConfirm", {
+          name: deleteTarget
+            ? (typeLabel(deleteTarget.type) ?? deleteTarget.type)
+            : "",
+        })}
         isPending={deleteRunningCode.isPending}
         onConfirm={() => {
           if (!deleteTarget) return;

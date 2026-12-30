@@ -27,7 +27,7 @@ export function RunningCodeExample({
   readonly segments: PreviewSegment[] | null;
   readonly className?: string;
 }) {
-  if (!segments) return <span className="text-muted-foreground/60">—</span>;
+  if (!segments) return <span className="text-muted-foreground">—</span>;
   const full = segments.map((s) => s.text).join("");
   return (
     <span className={cn("block truncate font-mono", className)} title={full}>

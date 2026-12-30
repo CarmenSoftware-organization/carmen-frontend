@@ -5312,7 +5312,8 @@
         "never": "Never",
         "per": "Per {value}",
         "periodPer": "{period}, per {value}"
-      }
+      },
+      "searchResult": "{count, plural, =0 {No running codes match} one {# running code matches} other {# running codes match}}"
     },
     "accountingPeriod": {
       "title": "Period",
