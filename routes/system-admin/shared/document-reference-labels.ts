@@ -36,6 +36,8 @@ export const DOCUMENT_REFERENCE_MODULE_KEY: Record<string, string> = {
   recipe_cuisine: "operationCuisine",
   recipe_equipment: "operationEquipment",
   recipe_preparation_step: "recipePreparationStep",
+  // PDF ที่ micro-report เก็บไว้ตอนสั่งพิมพ์รายงาน (`tempPDFReferenceType`)
+  "report-render-temp": "reportPrintout",
   request_for_pricing: "requestPriceList",
   spot_check: "spotCheck",
   stock_in: "stockIn",

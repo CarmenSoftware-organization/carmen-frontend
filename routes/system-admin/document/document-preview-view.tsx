@@ -29,6 +29,8 @@ interface DocumentPreviewViewProps {
   readonly onDelete: (doc: DocumentFile) => void;
   readonly deleteDisabled?: boolean;
   readonly deleteDisabledTitle?: string;
+  /** ความสูงของกล่อง — เท่ากับตาราง ให้สลับมุมมองแล้วขอบล่างอยู่ที่เดิม */
+  readonly className?: string;
   /** ท้ายรายการด้านซ้าย — sentinel ของ lazy load (ต้องอยู่ใน scroll container ของรายการ) */
   readonly footer?: ReactNode;
 }
@@ -47,6 +49,7 @@ export function DocumentPreviewView({
   deleteDisabled,
   deleteDisabledTitle,
   footer,
+  className,
 }: DocumentPreviewViewProps) {
   "use no memo";
   const { dateFormat } = useProfile();
@@ -78,7 +81,12 @@ export function DocumentPreviewView({
   };
 
   return (
-    <div className="grid h-[calc(100vh-22rem)] min-h-96 grid-cols-[18rem_minmax(0,1fr)] overflow-hidden rounded-md border">
+    <div
+      className={cn(
+        "grid min-h-96 grid-cols-[18rem_minmax(0,1fr)] overflow-hidden rounded-md border",
+        className,
+      )}
+    >
       <ul
         ref={listRef}
         className="divide-y overflow-y-auto border-r"
@@ -142,7 +150,7 @@ export function DocumentPreviewView({
         {footer && <li>{footer}</li>}
       </ul>
 
-      <PreviewPane
+      <DocumentPreviewPane
         key={active.fileToken}
         doc={active}
         onDelete={onDelete}
@@ -154,21 +162,25 @@ export function DocumentPreviewView({
   );
 }
 
-interface PreviewPaneProps {
+interface DocumentPreviewPaneProps {
   readonly doc: DocumentFile;
   readonly onDelete: (doc: DocumentFile) => void;
   readonly canDelete: boolean;
   readonly deleteDisabled?: boolean;
   readonly deleteDisabledTitle?: string;
+  /** dialog มีชื่อไฟล์เป็นหัวแล้ว */
+  readonly hideTitle?: boolean;
 }
 
-function PreviewPane({
+/** พรีวิว + รายละเอียด + ปุ่มของไฟล์เดียว — ใช้ทั้งแผงขวาของมุมมอง preview และใน dialog */
+export function DocumentPreviewPane({
   doc,
   onDelete,
   canDelete,
   deleteDisabled,
   deleteDisabledTitle,
-}: PreviewPaneProps) {
+  hideTitle,
+}: DocumentPreviewPaneProps) {
   const t = useTranslations("systemAdmin.document");
   const tfl = useTranslations("field");
   const { dateFormat } = useProfile();
@@ -218,7 +230,8 @@ function PreviewPane({
           <img
             src={url}
             alt={doc.originalName}
-            className="max-h-full max-w-full object-contain p-4"
+            // พื้นขาว: PNG โปร่งใส (ลายเซ็น) อ่านออกทั้งสองธีม
+            className="max-h-full max-w-full rounded-sm bg-white object-contain"
           />
         ) : kind === "pdf" ? (
           <iframe
@@ -234,13 +247,15 @@ function PreviewPane({
 
       <div className="flex flex-col gap-3 border-t p-4">
         <div className="flex items-start justify-between gap-3">
-          <h2
-            className="min-w-0 text-sm font-semibold break-all"
-            title={doc.originalName}
-          >
-            {doc.originalName}
-          </h2>
-          <div className="flex shrink-0 items-center gap-2">
+          {!hideTitle && (
+            <h2
+              className="min-w-0 text-sm font-semibold break-all"
+              title={doc.originalName}
+            >
+              {doc.originalName}
+            </h2>
+          )}
+          <div className="ml-auto flex shrink-0 items-center gap-2">
             <Button
               size="sm"
               variant="outline"

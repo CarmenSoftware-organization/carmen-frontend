@@ -38,6 +38,7 @@ import { ListToolbar } from "@/components/list-filter/list-toolbar";
 import { SaveViewDialog } from "@/components/list-filter/save-view-dialog";
 import { LIST_PAGE_KEYS } from "@/constant/list-page-keys";
 import {
+  DIRECT_UPLOAD_VALUE,
   DOCUMENT_FILTER_FIELDS,
   documentFiltersToParams,
   documentListParamsToBulkFilter,
@@ -52,6 +53,7 @@ import { ListPageShell } from "@/components/share/list-page-shell";
 import { listGridMaxH } from "@/components/share/list-grid-max-h";
 import { DisplayModeToggle } from "@/components/share/display-mode-toggle";
 import { DocumentIconGrid } from "./document-icon-grid";
+import { DocumentPreviewDialog } from "./document-preview-dialog";
 import { DocumentPreviewView } from "./document-preview-view";
 import { ListLoadMore } from "@/components/share/list-load-more";
 import { useElementWidth } from "@/hooks/use-element-width";
@@ -93,6 +95,7 @@ export default function DocumentComponent() {
   const isMobile = useIsMobile();
   const [saveViewDialogOpen, setSaveViewDialogOpen] = useState(false);
   const [displayMode, setDisplayMode] = useState<DocumentDisplayMode>("list");
+  const [openDoc, setOpenDoc] = useState<DocumentFile | null>(null);
   const [previewToken, setPreviewToken] = useState<string | null>(null);
   const [summarySheetOpen, setSummarySheetOpen] = useState(false);
   // ตารางเลือกชุดคอลัมน์จากความกว้างของกล่องตัวเอง (ลบขอบ 1px สองข้างของ DataGridContainer)
@@ -192,6 +195,7 @@ export default function DocumentComponent() {
     // ทุกแถวที่โหลดมาอยู่ใน "หน้าเดียว" — เลขลำดับนับต่อเนื่อง ไม่บวก offset ของหน้า
     params: { ...params, page: 1, perpage: Math.max(documents.length, 1) },
     tableConfig,
+    onOpen: setOpenDoc,
     onDelete: setDeleteTarget,
     rowSelection,
     onRowSelectionChange,
@@ -321,7 +325,7 @@ export default function DocumentComponent() {
           <Input
             ref={fileInputRef}
             type="file"
-            accept=".pdf,.handleUpload,.docx,.xls,.xlsx,.csv,.txt"
+            accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt"
             onChange={handleUpload}
             className="hidden"
           />
@@ -395,15 +399,20 @@ export default function DocumentComponent() {
           <CardSkeletonGrid />
         ) : documents.length > 0 ? (
           <>
-            <div className="grid grid-cols-1 gap-3">
+            <ul aria-label={t("title")} className="grid grid-cols-1 gap-3">
               {documents.map((doc, i) => (
-                <DocumentCard
-                  key={doc.fileToken}
-                  item={doc}
-                  rowNo={rowNumber(undefined, i)}
-                />
+                <li key={doc.fileToken}>
+                  <DocumentCard
+                    item={doc}
+                    rowNo={rowNumber(undefined, i)}
+                    onOpen={setOpenDoc}
+                    onDelete={
+                      deleteGate.deleteDenied ? undefined : setDeleteTarget
+                    }
+                  />
+                </li>
               ))}
-            </div>
+            </ul>
             {loadMore}
           </>
         ) : (
@@ -414,6 +423,7 @@ export default function DocumentComponent() {
           <DataGrid
             table={table}
             recordCount={totalRecords}
+            ariaLabel={t("title")}
             isLoading={isLoading}
             // checkbox: true จำเป็น — DataGridTable ซ่อนคอลัมน์ id "select" ถ้าไม่เปิด (bulk delete ใช้ไม่ได้)
             tableLayout={{ headerSticky: true, checkbox: true }}
@@ -456,10 +466,7 @@ export default function DocumentComponent() {
                 isLoading={isLoading}
                 selectable={!deleteGate.deleteDenied}
                 perpage={DOCUMENT_PAGE_SIZE}
-                onOpen={(doc) => {
-                  setPreviewToken(doc.fileToken);
-                  setDisplayMode("preview");
-                }}
+                onOpen={setOpenDoc}
               />
             ) : (
               <DocumentPreviewView
@@ -472,12 +479,29 @@ export default function DocumentComponent() {
                 deleteDisabled={deleteGate.writeDisabled}
                 deleteDisabledTitle={deleteGate.writeDisabledTitle}
                 footer={loadMore}
+                className={
+                  lf.activeFilters.length > 0
+                    ? "h-[calc(100vh-19.75rem-3rem)]"
+                    : "h-[calc(100vh-16.75rem-3rem)]"
+                }
               />
             )}
             {displayMode === "grid" && loadMore}
           </div>
         </DataGrid>
       )}
+
+      <DocumentPreviewDialog
+        doc={openDoc}
+        onClose={() => setOpenDoc(null)}
+        onDelete={(doc) => {
+          setOpenDoc(null);
+          setDeleteTarget(doc);
+        }}
+        canDelete={!deleteGate.deleteDenied}
+        deleteDisabled={deleteGate.writeDisabled}
+        deleteDisabledTitle={deleteGate.writeDisabledTitle}
+      />
 
       <DeleteDialog
         open={!!deleteTarget}
@@ -531,6 +555,10 @@ export default function DocumentComponent() {
           open={summarySheetOpen}
           onOpenChange={setSummarySheetOpen}
           summary={summary}
+          onSelect={(type) => {
+            lf.setValue("module", type ?? DIRECT_UPLOAD_VALUE);
+            setSummarySheetOpen(false);
+          }}
         />
       )}
 

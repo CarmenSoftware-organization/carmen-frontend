@@ -14,7 +14,7 @@ interface DocumentIconGridProps {
   readonly isLoading: boolean;
   /** false = ผู้ใช้ไม่มีสิทธิ์ลบ → ไม่แสดงช่องติ๊ก */
   readonly selectable: boolean;
-  /** คลิก tile = เปิดไฟล์นั้นในมุมมอง preview */
+  /** คลิก tile = เปิดดูไฟล์นั้น */
   readonly onOpen: (doc: DocumentFile) => void;
   readonly perpage: number;
 }

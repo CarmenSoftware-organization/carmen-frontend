@@ -15,7 +15,7 @@ interface DocumentThumbProps {
 }
 
 /**
- * รูปย่อของไฟล์ — ไฟล์รูป (≤ 3 MB) โหลดเมื่อเข้าใกล้ viewport แล้วแสดงแบบ cover
+ * รูปย่อของไฟล์ — ไฟล์รูป (≤ 3 MB) โหลดเมื่อเข้าใกล้ viewport แล้วแสดงทั้งภาพ
  * ชนิดอื่น/โหลดไม่ได้/ยังไม่ถึงคิว แสดงไอคอนชนิดไฟล์แทน กรอบมีขนาดคงที่จาก className
  * ของผู้เรียก จึงไม่กระตุกตอนรูปมาถึง
  */
@@ -43,7 +43,9 @@ export function DocumentThumb({
         <img
           src={url}
           alt=""
-          className="size-full object-cover"
+          // contain: ลายเซ็นกับโลโก้กว้างกว่ากรอบ cover ตัดหัวท้ายหาย · พื้นขาว: PNG โปร่งใส
+          // (ลายเซ็นหมึกดำ) มองไม่เห็นบนพื้นของ dark theme
+          className="size-full bg-white object-contain"
           draggable={false}
         />
       ) : (
