@@ -1,5 +1,5 @@
+import type { ReactNode } from "react";
 import type { PurchaseRequest } from "@/types/purchase-request";
-import EmptyComponent from "@/components/empty-component";
 import { ListCardSkeleton } from "@/components/share/list-card";
 import PrCard from "./pr-card";
 import { rowNumber } from "@/lib/row-number";
@@ -16,6 +16,7 @@ interface PrCardListProps {
   readonly onDelete?: (item: PurchaseRequest) => void;
   readonly isMyPending?: boolean;
   readonly compact?: boolean;
+  readonly emptyMessage: ReactNode;
 }
 
 export default function PrCardList({
@@ -28,6 +29,7 @@ export default function PrCardList({
   onDelete,
   isMyPending = false,
   compact = false,
+  emptyMessage,
 }: PrCardListProps) {
   if (isLoading) {
     return (
@@ -44,7 +46,7 @@ export default function PrCardList({
   }
 
   if (items.length === 0) {
-    return <EmptyComponent />;
+    return emptyMessage;
   }
 
   return (

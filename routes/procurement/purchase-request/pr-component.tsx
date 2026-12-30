@@ -1,8 +1,15 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { listReturnState } from "@/hooks/use-list-return";
 import { useTranslations } from "use-intl";
-import { CheckCircle2, Trash2, XCircle, Loader2 } from "lucide-react";
+import {
+  CheckCircle2,
+  Inbox,
+  Loader2,
+  SearchX,
+  Trash2,
+  XCircle,
+} from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useElementWidth } from "@/hooks/use-element-width";
 import { useGridPagination } from "@/hooks/use-grid-pagination";
@@ -239,6 +246,52 @@ export default function PurchaseRequestComponent() {
     setCreateDialogOpen(true);
   };
 
+  const isMyPending = viewMode === "my-pending";
+  const toolbarRef = useRef<HTMLDivElement>(null);
+  // ปุ่มที่กดหายไปพร้อมข้อความว่าง — พาโฟกัสไปช่องค้นหา ไม่ให้ตกไปที่ body
+  const focusSearch = () => toolbarRef.current?.querySelector("input")?.focus();
+  const emptyMessage =
+    search || lf.filterParam || lf.activeFilters.length > 0 ? (
+      <EmptyComponent
+        icon={SearchX}
+        title={t("noMatch")}
+        description={t("noMatchDesc")}
+        content={
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              focusSearch();
+              setSearch("");
+              lf.clearAll();
+            }}
+          >
+            {tc("clear")}
+          </Button>
+        }
+      />
+    ) : isMyPending ? (
+      <EmptyComponent
+        icon={Inbox}
+        title={t("emptyPending")}
+        description={t("emptyPendingDesc")}
+        content={
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              focusSearch();
+              handleViewModeChange("all-document");
+            }}
+          >
+            {t("allDocuments")}
+          </Button>
+        }
+      />
+    ) : (
+      <EmptyComponent title={t("emptyAll")} />
+    );
+
   if (error) return <ErrorState error={error} onRetry={() => refetch()} />;
 
   return (
@@ -256,64 +309,29 @@ export default function PurchaseRequestComponent() {
         />
       }
       toolbar={
-        <ListToolbar
-          search={search}
-          onSearch={setSearch}
-          lf={lf}
-          fields={prFilterFields}
-          onSaveViewClick={() => setSaveViewDialogOpen(true)}
-          table={table}
-          displayMode={displayMode}
-          onDisplayModeChange={setDisplayMode}
-          scope={
-            <ViewModeToggle
-              value={viewMode}
-              onChange={handleViewModeChange}
-              myPendingLabel={t("myPending")}
-              allDocumentsLabel={t("allDocuments")}
-              className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto"
-            />
-          }
-        />
+        <div ref={toolbarRef} className="contents">
+          <ListToolbar
+            search={search}
+            onSearch={setSearch}
+            lf={lf}
+            fields={prFilterFields}
+            onSaveViewClick={() => setSaveViewDialogOpen(true)}
+            table={table}
+            displayMode={displayMode}
+            onDisplayModeChange={setDisplayMode}
+            scope={
+              <ViewModeToggle
+                value={viewMode}
+                onChange={handleViewModeChange}
+                myPendingLabel={t("myPending")}
+                allDocumentsLabel={t("allDocuments")}
+                className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto"
+              />
+            }
+          />
+        </div>
       }
     >
-      {hasSelection && viewMode === "my-pending" && (
-        <div className="flex items-center justify-end gap-2">
-          <span className="text-muted-foreground text-xs">
-            {selectedItems.length} {t("selected")}
-          </span>
-          {selectedGroup === "draft" ? (
-            <Button
-              size="sm"
-              variant="destructive"
-              onClick={requestBatchDelete}
-            >
-              <Trash2 aria-hidden="true" />
-              {tc("delete")}
-            </Button>
-          ) : (
-            <>
-              <Button
-                size="sm"
-                variant="success"
-                onClick={() => setBatchApproveOpen(true)}
-              >
-                <CheckCircle2 aria-hidden="true" />
-                {tc("approve")}
-              </Button>
-              <Button
-                size="sm"
-                variant="destructive"
-                onClick={() => setBatchRejectOpen(true)}
-              >
-                <XCircle aria-hidden="true" />
-                {tc("reject")}
-              </Button>
-            </>
-          )}
-        </div>
-      )}
-
       {!isGridMode && (
         <div ref={setGridBox}>
           <DataGrid
@@ -327,7 +345,7 @@ export default function PurchaseRequestComponent() {
               // ตามสัดส่วนจนห่างกันที่ 4K · คอลัมน์ที่ไม่พอใส่ซ่อนตามความกว้างกล่องแทน
               // (columnTier ใน use-pr-table.tsx)
             }}
-            emptyMessage={<EmptyComponent />}
+            emptyMessage={emptyMessage}
           >
             <DataGridContainer
               className={cn(
@@ -361,6 +379,7 @@ export default function PurchaseRequestComponent() {
             onDelete={requestDelete}
             isMyPending={viewMode === "my-pending"}
             compact={!!isMobile}
+            emptyMessage={emptyMessage}
           />
           {useInfiniteScroll && grid.hasMore && (
             <div ref={grid.sentinelRef} className="flex justify-center py-4">
@@ -370,6 +389,66 @@ export default function PurchaseRequestComponent() {
             </div>
           )}
         </>
+      )}
+
+      {hasSelection && viewMode === "my-pending" && (
+        // อยู่ใต้ตาราง (ติดก้นจอเมื่อรายการยาว) — เดิมแทรกเหนือตาราง ติ๊กใบแรกแล้วทุกแถว
+        // เลื่อนลง 44px เกินความสูงหนึ่งแถว คลิกถัดไปที่เดิมจึงไปโดนใบที่เพิ่งติ๊ก
+        <div
+          role="group"
+          aria-labelledby="pr-selected-count"
+          className="glass-bar bg-background/95 supports-backdrop-filter:bg-background/80 sticky bottom-0 z-20 flex flex-wrap items-center gap-2 rounded-lg border px-3 py-1.5 backdrop-blur"
+        >
+          <span
+            id="pr-selected-count"
+            className="mr-2 text-xs font-semibold tabular-nums"
+          >
+            {t("selectedCount", { count: selectedItems.length })}
+          </span>
+          {selectedGroup === "draft" ? (
+            <Button
+              size="sm"
+              variant="destructive"
+              onClick={requestBatchDelete}
+            >
+              <Trash2 aria-hidden="true" />
+              {tc("delete")}
+            </Button>
+          ) : (
+            <>
+              <Button
+                size="sm"
+                variant="success"
+                onClick={() => setBatchApproveOpen(true)}
+              >
+                <CheckCircle2 aria-hidden="true" />
+                {tc("approve")}
+              </Button>
+              <Button
+                size="sm"
+                variant="destructive"
+                onClick={() => setBatchRejectOpen(true)}
+              >
+                <XCircle aria-hidden="true" />
+                {tc("reject")}
+              </Button>
+            </>
+          )}
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={(e) => {
+              // แถบนี้หายไปหลังกด — พาโฟกัสกลับไปช่องเลือกทั้งหมดของตาราง
+              e.currentTarget
+                .closest("main")
+                ?.querySelector<HTMLElement>("thead [role=checkbox]")
+                ?.focus();
+              selection.clearSelection();
+            }}
+          >
+            {t("clearSelection")}
+          </Button>
+        </div>
       )}
 
       <PrListDialogs
