@@ -96,7 +96,7 @@ export default function EmptyComponent({
         {title ?? t("noDataFound")}
       </p>
       {description && (
-        <p className="text-muted-foreground/60 text-xs">{description}</p>
+        <p className="text-muted-foreground text-xs">{description}</p>
       )}
       {content && <div className="mt-2 flex items-center gap-2">{content}</div>}
     </div>

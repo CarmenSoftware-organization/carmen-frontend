@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { useTranslations } from "use-intl";
 import {
   ClipboardList,
@@ -93,7 +94,9 @@ export default function ApprovalComponent() {
     applyFilter(key, sendBackOnly);
   };
 
-  const { data, isLoading, error, refetch } = useApprovalPending(params);
+  const { data, isLoading, isPlaceholderData, error, refetch } =
+    useApprovalPending(params);
+  const toolbarRef = useRef<HTMLDivElement>(null);
   const { data: summary, isLoading: summaryLoading } =
     useApprovalPendingSummary();
   // endpoint สรุปนับแค่ตามประเภท — จำนวนใบที่ถูกตีกลับจึงอ่านจาก paginate.total
@@ -111,6 +114,24 @@ export default function ApprovalComponent() {
   // เดิมต้องเดาจากการ์ดสรุปหรือ items.length เพราะรายการไม่ได้ถูกแบ่งหน้าจริง
   const totalRecords = data?.paginate.total ?? 0;
 
+  // ผลเดิมว่างแล้วกำลังโหลดชุดใหม่ — โชว์ skeleton ไม่ใช่ข้อความว่างของเงื่อนไขเก่า
+  const showSkeleton = isLoading || (isPlaceholderData && items.length === 0);
+  const hasFilters = !!(search || filter);
+
+  const clearFilters = () => {
+    // ปุ่มล้างหายไปพร้อมข้อความว่าง — พาโฟกัสไปช่องค้นหา (แบบเดียวกับปุ่มล้างในช่องค้น)
+    toolbarRef.current?.querySelector("input")?.focus();
+    setSearch("");
+    setFilter("");
+  };
+
+  // ว่างระหว่างโหลด แล้วค่อยใส่ผล screen reader จึงอ่านทุกครั้งที่กรอง แม้จำนวนเท่าเดิม
+  const resultStatus = (() => {
+    if (isLoading || isPlaceholderData) return "";
+    if (totalRecords > 0) return t("resultCount", { count: totalRecords });
+    return hasFilters ? t("noMatch") : t("noPendingApprovals");
+  })();
+
   if (error) return <ErrorState error={error} onRetry={() => refetch()} />;
 
   return (
@@ -124,10 +145,14 @@ export default function ApprovalComponent() {
       // แทนห้าแถว (ป้ายเต็มภาษาไทยยาวจนชิปละบรรทัด กิน ~230px ก่อนถึงรายการ) ·
       // แคบกว่า 672px ช่องค้นลงบรรทัดใหม่เต็มความกว้าง — ตัดสินจากความกว้างแถบเอง
       toolbar={
-        <div className="@container/approval-toolbar">
+        <div ref={toolbarRef} className="@container/approval-toolbar">
           <div className="flex flex-col gap-2 @2xl/approval-toolbar:flex-row @2xl/approval-toolbar:flex-wrap @2xl/approval-toolbar:items-center @2xl/approval-toolbar:justify-between">
             {/* แถบกรองตามประเภท — ตัวเลขคือจำนวนที่รอ คลิกเพื่อกรองตาราง */}
-            <div className="flex flex-wrap items-center gap-2" role="group">
+            <div
+              className="flex flex-wrap items-center gap-2"
+              role="group"
+              aria-label={tc("filter")}
+            >
               {SUMMARY_CARDS.map((card) => {
                 const Icon = card.icon;
                 if (summaryLoading) {
@@ -234,21 +259,18 @@ export default function ApprovalComponent() {
         </div>
       }
     >
+      <p role="status" className="sr-only">
+        {resultStatus}
+      </p>
       <ApprovalQueueList
         items={items}
         totalRecords={totalRecords}
-        isLoading={isLoading}
+        isLoading={showSkeleton}
+        isRefreshing={isPlaceholderData}
         dateFormat={dateFormat}
         params={params}
         tableConfig={tableConfig}
-        onClearFilters={
-          search || filter
-            ? () => {
-                setSearch("");
-                setFilter("");
-              }
-            : undefined
-        }
+        onClearFilters={hasFilters ? clearFilters : undefined}
       />
     </ListPageShell>
   );

@@ -8655,6 +8655,7 @@
       "sr": "SR",
       "noPendingApprovals": "No pending approvals",
       "noPendingApprovalsDesc": "You have no documents waiting for your approval at the moment.",
+      "resultCount": "{count, plural, one {# document} other {# documents}}",
       "noMatch": "No matching documents",
       "noMatchDesc": "Nothing in your queue matches this search or filter.",
       "details": "Details",
