@@ -81,6 +81,11 @@ export function parseConfig(
     return { parts: [], extra: {} };
   }
   const template = config.format;
+  // ลบส่วนออกจนหมดได้ `format: ""` (`serializeConfig([])`) — ต้องยังเพิ่มส่วนกลับได้
+  if (template === "") {
+    const { format: _format, ...extra } = config;
+    return { parts: [], extra };
+  }
   if (typeof template !== "string" || !template.trim()) return null;
 
   const used = new Set<string>(["format"]);

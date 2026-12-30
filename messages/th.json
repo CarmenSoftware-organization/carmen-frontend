@@ -5312,7 +5312,8 @@
         "never": "ไม่เริ่มใหม่",
         "per": "แยกตาม{value}",
         "periodPer": "{period} แยกตาม{value}"
-      }
+      },
+      "searchResult": "{count, plural, =0 {ไม่พบรหัสลำดับที่ตรงกับคำค้น} other {พบ # รายการ}}"
     },
     "accountingPeriod": {
       "title": "งวด",

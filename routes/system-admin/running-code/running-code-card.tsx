@@ -25,6 +25,7 @@ export default function RunningCodeCard({
   rowNo,
 }: Props) {
   const tfl = useTranslations("field");
+  const tc = useTranslations("common");
   const t = useTranslations("systemAdmin.runningCode");
   const typeLabel = useRunningCodeTypeLabel();
   const restart = useRestartText()(restartRule(item.config));
@@ -38,6 +39,7 @@ export default function RunningCodeCard({
       }
       onOpen={() => onEdit(item)}
       onDelete={onDelete ? () => onDelete(item) : undefined}
+      deleteLabel={`${tc("delete")}: ${typeLabel(item.type) ?? item.type}`}
     >
       {segments && (
         <ListCardRow label={t("example")}>
