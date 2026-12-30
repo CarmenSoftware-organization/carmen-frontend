@@ -106,7 +106,7 @@ export default function EquipmentComponent() {
 
   const combinedParams = { ...params, filter: lf.filterParam };
 
-  const { data, isLoading, error, refetch } = useEquipment(combinedParams, {
+  const listQuery = useEquipment(combinedParams, {
     enabled: !isGridMode,
   });
 
@@ -115,6 +115,9 @@ export default function EquipmentComponent() {
     params: combinedParams,
     enabled: isGridMode,
   });
+  // โหมดการ์ดใช้ query ของ grid — อ่าน error จาก query ที่ปิดอยู่จะไม่มีวันเห็นว่าโหลดพลาด
+  const { data, isLoading } = listQuery;
+  const { error, refetch } = isGridMode ? grid : listQuery;
 
   const equipments = isGridMode ? grid.items : (data?.data ?? []);
   const totalRecords = isGridMode
@@ -142,7 +145,7 @@ export default function EquipmentComponent() {
     onDelete: setDeleteTarget,
   });
 
-  if (error) return <ErrorState error={error} onRetry={() => refetch()} />;
+  if (error) return <ErrorState error={error} onRetry={() => refetch?.()} />;
 
   // ไม่มีสิทธิ์สร้าง: ปุ่มจาง + เด้ง dialog แทนการพาไปหน้า /new ที่บันทึกไม่ได้อยู่ดี
   const createPermission = PERMISSIONS.operation_plan.equipment.create;

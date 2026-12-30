@@ -97,12 +97,7 @@ export default function ExchangeRateComponent() {
 
   const isGridMode = isMobile || displayMode === "grid";
 
-  const {
-    data: historyData,
-    isLoading: isLoadingHistory,
-    error: historyError,
-    refetch: refetchHistory,
-  } = useExchangeRateQuery(queryParams, {
+  const historyQuery = useExchangeRateQuery(queryParams, {
     enabled: !isGridMode,
   });
 
@@ -111,6 +106,11 @@ export default function ExchangeRateComponent() {
     params: queryParams,
     enabled: isGridMode,
   });
+  // โหมดการ์ดใช้ query ของ grid — อ่าน error จาก query ที่ปิดอยู่จะไม่มีวันเห็นว่าโหลดพลาด
+  const { data: historyData, isLoading: isLoadingHistory } = historyQuery;
+  const { error: historyError, refetch: refetchHistory } = isGridMode
+    ? grid
+    : historyQuery;
 
   const items = isGridMode ? grid.items : (historyData?.data ?? []);
   const totalRecords = isGridMode
@@ -181,7 +181,9 @@ export default function ExchangeRateComponent() {
   });
 
   if (historyError) {
-    return <ErrorState error={historyError} onRetry={() => refetchHistory()} />;
+    return (
+      <ErrorState error={historyError} onRetry={() => refetchHistory?.()} />
+    );
   }
 
   return (

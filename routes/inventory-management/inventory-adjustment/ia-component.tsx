@@ -276,18 +276,18 @@ export default function InventoryAdjustmentComponent() {
     }
   };
 
-  const { data, isLoading, error, refetch } = useInventoryAdjustment(
-    queryParams,
-    {
-      enabled: !useInfiniteScroll,
-    },
-  );
+  const listQuery = useInventoryAdjustment(queryParams, {
+    enabled: !useInfiniteScroll,
+  });
 
   const grid = useGridPagination<InventoryAdjustment>({
     useListHook: useInventoryAdjustment,
     params: queryParams,
     enabled: useInfiniteScroll,
   });
+  // โหมดการ์ดใช้ query ของ grid — อ่าน error จาก query ที่ปิดอยู่จะไม่มีวันเห็นว่าโหลดพลาด
+  const { data, isLoading } = listQuery;
+  const { error, refetch } = useInfiniteScroll ? grid : listQuery;
 
   const items = useInfiniteScroll ? grid.items : (data?.data ?? []);
   const totalRecords = useInfiniteScroll
@@ -312,7 +312,7 @@ export default function InventoryAdjustmentComponent() {
     onDelete: setDeleteTarget,
   });
 
-  if (error) return <ErrorState error={error} onRetry={() => refetch()} />;
+  if (error) return <ErrorState error={error} onRetry={() => refetch?.()} />;
 
   return (
     <ListPageShell

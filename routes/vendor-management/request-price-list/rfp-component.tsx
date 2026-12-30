@@ -128,7 +128,7 @@ export default function RequestPriceListComponent() {
 
   const isGridMode = isMobile || displayMode === "grid";
 
-  const { data, isLoading, error, refetch } = useRequestPriceList(queryParams, {
+  const listQuery = useRequestPriceList(queryParams, {
     enabled: !isGridMode,
   });
 
@@ -137,6 +137,9 @@ export default function RequestPriceListComponent() {
     params: queryParams,
     enabled: isGridMode,
   });
+  // โหมดการ์ดใช้ query ของ grid — อ่าน error จาก query ที่ปิดอยู่จะไม่มีวันเห็นว่าโหลดพลาด
+  const { data, isLoading } = listQuery;
+  const { error, refetch } = isGridMode ? grid : listQuery;
 
   // เดิมมี "Clear All" ที่ล้าง search ด้วย (ไม่ใช่แค่ template) — lf.clearAll ไม่รู้
   // จัก search (อยู่นอก field registry) จึงยังต้องเรียก setSearch("") ต่อเอง เพื่อ
@@ -238,7 +241,7 @@ export default function RequestPriceListComponent() {
     containerWidth: gridBoxWidth == null ? undefined : gridBoxWidth - 2,
   });
 
-  if (error) return <ErrorState error={error} onRetry={() => refetch()} />;
+  if (error) return <ErrorState error={error} onRetry={() => refetch?.()} />;
 
   return (
     <ListPageShell

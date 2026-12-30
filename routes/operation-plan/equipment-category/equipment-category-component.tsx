@@ -103,18 +103,18 @@ export default function EquipmentCategoryComponent() {
 
   const combinedParams = { ...params, filter: lf.filterParam };
 
-  const { data, isLoading, error, refetch } = useEquipmentCategory(
-    combinedParams,
-    {
-      enabled: !isGridMode,
-    },
-  );
+  const listQuery = useEquipmentCategory(combinedParams, {
+    enabled: !isGridMode,
+  });
 
   const grid = useGridPagination<EquipmentCategory>({
     useListHook: useEquipmentCategory,
     params: combinedParams,
     enabled: isGridMode,
   });
+  // โหมดการ์ดใช้ query ของ grid — อ่าน error จาก query ที่ปิดอยู่จะไม่มีวันเห็นว่าโหลดพลาด
+  const { data, isLoading } = listQuery;
+  const { error, refetch } = isGridMode ? grid : listQuery;
 
   const equipmentCategories = isGridMode ? grid.items : (data?.data ?? []);
   const totalRecords = isGridMode
@@ -135,7 +135,7 @@ export default function EquipmentCategoryComponent() {
     onDelete: setDeleteTarget,
   });
 
-  if (error) return <ErrorState error={error} onRetry={() => refetch()} />;
+  if (error) return <ErrorState error={error} onRetry={() => refetch?.()} />;
 
   // ไม่มีสิทธิ์สร้าง: ปุ่มจาง + เด้ง dialog · ไม่มีสิทธิ์แก้ไข: เปิดแถวได้แต่อ่านอย่างเดียว
   const createPermission = PERMISSIONS.operation_plan.equipment_category.create;
