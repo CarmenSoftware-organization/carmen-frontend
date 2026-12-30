@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Download, Loader2, MoreHorizontal, Printer } from "lucide-react";
 import { useGridPagination } from "@/hooks/use-grid-pagination";
 import { useTranslations } from "use-intl";
@@ -33,6 +33,16 @@ import type { User } from "@/types/workflows";
 import { getUserFullName } from "@/components/lookup/lookup-user";
 import { cn } from "@/lib/utils";
 import { dayRangeToUtc } from "../shared/day-range";
+import { useEntityLabel } from "../shared/activity-entity-label";
+import {
+  ACTIVITY_ACTIONS,
+  getActorName,
+  useActionText,
+} from "../shared/activity-text";
+import { useClientText } from "../shared/client-label";
+import { formatIp } from "../shared/describe-client";
+import { getRecordName } from "./activity-record";
+import { useChangeSummary } from "./use-activity-text";
 import { useActivityLogTable } from "./use-activity-log-table";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { ActivityLogCard } from "./activity-log-card";
@@ -53,50 +63,51 @@ import { rowNumber } from "@/lib/row-number";
 
 type DisplayMode = "list" | "grid";
 
-// ครบทุกค่าของ enum_activity_action ฝั่ง backend เรียงตามลำดับใน schema.prisma
-// เพื่อเทียบกันได้ตรง ๆ เวลา backend เพิ่มค่าใหม่
-const ACTION_OPTIONS = [
-  { label: "View", value: "view" },
-  { label: "Create", value: "create" },
-  { label: "Update", value: "update" },
-  { label: "Delete", value: "delete" },
-  { label: "Login", value: "login" },
-  { label: "Logout", value: "logout" },
-  { label: "Approve", value: "approve" },
-  { label: "Reject", value: "reject" },
-  { label: "Cancel", value: "cancel" },
-  { label: "Void", value: "void" },
-  { label: "Print", value: "print" },
-  { label: "Email", value: "email" },
-  { label: "Other", value: "other" },
-  { label: "Upload", value: "upload" },
-  { label: "Download", value: "download" },
-  { label: "Export", value: "export" },
-  { label: "Import", value: "import" },
-  { label: "Copy", value: "copy" },
-  { label: "Move", value: "move" },
-  { label: "Rename", value: "rename" },
-  { label: "Save", value: "save" },
-  { label: "Comment", value: "comment" },
-  { label: "Submit", value: "submit" },
-  { label: "Review", value: "review" },
-  { label: "Email Sent", value: "email_sent" },
-];
-
-const ENTITY_TYPE_OPTIONS = [
-  { label: "Purchase Request", value: "purchase_request" },
-  { label: "Purchase Order", value: "purchase_order" },
-  { label: "Goods Received Note", value: "good_received_note" },
-  { label: "Credit Note", value: "credit_note" },
-  { label: "Store Requisition", value: "store_requisition" },
-  { label: "Inventory Transaction", value: "inventory_transaction" },
-  { label: "Product", value: "product" },
-  { label: "Vendor", value: "vendor" },
-  { label: "Location", value: "location" },
-  { label: "Department", value: "department" },
-  { label: "Currency", value: "currency" },
-  { label: "Period", value: "inventory_period" },
-  { label: "Auth", value: "auth" },
+// ชนิดที่ระบบบันทึกกิจกรรมจริง (ชื่อตารางไม่มี `tb_`) — เอกสารก่อน แล้วข้อมูลหลัก แล้วระบบ
+const ENTITY_TYPES = [
+  "purchase_request",
+  "purchase_order",
+  "good_received_note",
+  "credit_note",
+  "store_requisition",
+  "stock_in",
+  "stock_out",
+  "physical_count",
+  "spot_check",
+  "inventory_transaction",
+  "request_for_pricing",
+  "pricelist",
+  "pricelist_template",
+  "purchase_request_template",
+  "gl_jv_header",
+  "ap_invoice",
+  "ap_payment",
+  "ar_invoice",
+  "ar_receipt",
+  "asset_register",
+  "asset_disposal",
+  "product",
+  "product_category",
+  "product_sub_category",
+  "product_item_group",
+  "recipe",
+  "vendor",
+  "location",
+  "department",
+  "unit",
+  "currency",
+  "exchange_rate",
+  "tax_profile",
+  "credit_term",
+  "delivery_point",
+  "adjustment_type",
+  "extra_cost_type",
+  "inventory_period",
+  "workflow",
+  "config_running_code",
+  "notification_template",
+  "application_config",
+  "auth",
 ];
 
 // actor_id ส่งเป็น query param แยก (`actor_id=a,b`) ไม่ใช่ clause ของ filter —
@@ -129,65 +140,75 @@ export default function ActivityLogComponent() {
   });
   const { dateFormat } = useProfile();
 
-  // action/entity_type เป็น literal string (ไม่ใช่ i18n key) จึงห่อ custom ·
+  const actionText = useActionText();
+  const entityLabel = useEntityLabel();
+  const changeSummary = useChangeSummary();
+  const clientText = useClientText();
+  const actionOptions = ACTIVITY_ACTIONS.map((value) => ({
+    value,
+    label: actionText(value),
+  }));
+  const entityTypeOptions = ENTITY_TYPES.map((value) => ({
+    value,
+    label: entityLabel(value),
+  }));
+
+  // action/entity_type แปลผ่าน hook ของหน้านี้ (ไม่ใช่ i18n key เดี่ยว) จึงห่อ custom ·
   // actor_id เป็น control "entity" แบบ bareIds — เหมือน
   // pattern ของ PO_TYPE/CN_TYPE ใน Task 19 ทั้ง 3 field ไม่ผ่าน
   // filter|type:value clause แบบหน้าอื่น — backend รับเป็น query param แยก
   // (action=, entity_type=, actor_id=) ตรง ๆ จึงอ่านค่าดิบจาก lf.values แทน
   // toClause/filterParam (ดู queryParams ข้างล่าง)
-  const activityLogFilterFields = useMemo<FilterFieldDef[]>(
-    () => [
-      {
-        key: "created_at",
-        section: "listView.sectionDate",
-        control: "date-range",
-        fieldKey: "created_at",
-        labelKey: "field.date",
-      },
-      {
-        key: "action",
-        section: "listView.sectionDocument",
-        control: "custom",
-        labelKey: "systemAdmin.activityLog.action",
-        render: (value, onChange) => (
-          <MultiSelectFilter
-            value={value}
-            onChange={onChange}
-            placeholder={t("action")}
-            options={ACTION_OPTIONS}
-            searchable
-            searchPlaceholder={t("searchAction")}
-            className="w-full"
-          />
-        ),
-      },
-      {
-        key: "entity_type",
-        section: "listView.sectionDocument",
-        control: "custom",
-        labelKey: "systemAdmin.activityLog.entityType",
-        render: (value, onChange) => (
-          <MultiSelectFilter
-            value={value}
-            onChange={onChange}
-            placeholder={t("entityType")}
-            options={ENTITY_TYPE_OPTIONS}
-            searchable
-            searchPlaceholder={t("searchEntityType")}
-            className="w-full"
-          />
-        ),
-      },
-      {
-        key: "actor_id",
-        section: "listView.sectionPeople",
-        control: "entity",
-        entity: ACTOR_ENTITY,
-        labelKey: "systemAdmin.activityLog.user",
-      },
-    ],
-    [t],
-  );
+  const activityLogFilterFields: FilterFieldDef[] = [
+    {
+      key: "created_at",
+      section: "listView.sectionDate",
+      control: "date-range",
+      fieldKey: "created_at",
+      labelKey: "field.date",
+    },
+    {
+      key: "action",
+      section: "listView.sectionDocument",
+      control: "custom",
+      labelKey: "systemAdmin.activityLog.action",
+      render: (value, onChange) => (
+        <MultiSelectFilter
+          value={value}
+          onChange={onChange}
+          placeholder={t("action")}
+          options={actionOptions}
+          searchable
+          searchPlaceholder={t("searchAction")}
+          className="w-full"
+        />
+      ),
+    },
+    {
+      key: "entity_type",
+      section: "listView.sectionDocument",
+      control: "custom",
+      labelKey: "systemAdmin.activityLog.entityType",
+      render: (value, onChange) => (
+        <MultiSelectFilter
+          value={value}
+          onChange={onChange}
+          placeholder={t("entityType")}
+          options={entityTypeOptions}
+          searchable
+          searchPlaceholder={t("searchEntityType")}
+          className="w-full"
+        />
+      ),
+    },
+    {
+      key: "actor_id",
+      section: "listView.sectionPeople",
+      control: "entity",
+      entity: ACTOR_ENTITY,
+      labelKey: "systemAdmin.activityLog.user",
+    },
+  ];
 
   const lf = useListFilters({
     pageKey: LIST_PAGE_KEYS.ACTIVITY_LOG,
@@ -233,31 +254,42 @@ export default function ActivityLogComponent() {
               formatDate(getLogCreatedAt(r), `${dateFormat} HH:mm:ss`),
             width: 20,
           },
-          { header: tfl("action"), value: (r) => r.action, width: 12 },
+          {
+            header: tfl("action"),
+            value: (r) => actionText(r.action),
+            width: 14,
+          },
           {
             header: tfl("entityType"),
-            value: (r) => r.entity_type,
-            width: 18,
-          },
-          { header: tfl("entityId"), value: (r) => r.entity_id, width: 24 },
-          {
-            header: tfl("user"),
-            value: (r) =>
-              [r.actor_firstname, r.actor_middlename, r.actor_lastname]
-                .filter(Boolean)
-                .join(" ") ||
-              (r.actor_username ?? ""),
+            value: (r) => entityLabel(r.entity_type),
             width: 24,
+          },
+          { header: t("record"), value: getRecordName, width: 28 },
+          {
+            header: t("details"),
+            value: (r) => changeSummary(r, Number.POSITIVE_INFINITY).text,
+            width: 48,
+          },
+          { header: tfl("user"), value: getActorName, width: 24 },
+          {
+            header: t("username"),
+            value: (r) => r.actor_username ?? "",
+            width: 28,
           },
           {
             header: tfl("ipAddress"),
-            value: (r) => r.ip_address ?? "",
+            value: (r) => formatIp(r.ip_address),
             width: 16,
           },
           {
-            header: tfl("description"),
-            value: (r) => r.description ?? "",
-            width: 40,
+            header: t("device"),
+            value: (r) => clientText(r.user_agent),
+            width: 24,
+          },
+          {
+            header: tfl("entityId"),
+            value: (r) => r.entity_id ?? "",
+            width: 38,
           },
         ],
       });
@@ -349,6 +381,7 @@ export default function ActivityLogComponent() {
         <ListToolbar
           search={search}
           onSearch={setSearch}
+          searchPlaceholder={t("searchHint")}
           lf={lf}
           fields={activityLogFilterFields}
           onSaveViewClick={() => setSaveViewDialogOpen(true)}

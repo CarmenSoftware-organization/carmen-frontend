@@ -39,9 +39,9 @@ import { getLogCreatedAt, type ActivityLog } from "@/types/activity-log";
 import { formatDate } from "@/lib/date-utils";
 import { useProfile } from "@/hooks/use-profile";
 import { dayRangeToUtc } from "../shared/day-range";
-import { useClientText } from "./client-label";
-import { formatIp } from "./describe-client";
-import { getActorName, useActionText } from "./activity-text";
+import { useClientText } from "../shared/client-label";
+import { formatIp } from "../shared/describe-client";
+import { getActorName, useActionText } from "../shared/activity-text";
 import { useListFilters } from "@/hooks/use-list-filters";
 import { ListToolbar } from "@/components/list-filter/list-toolbar";
 import { SaveViewDialog } from "@/components/list-filter/save-view-dialog";
@@ -56,8 +56,8 @@ import { rowNumber } from "@/lib/row-number";
 type DisplayMode = "list" | "grid";
 
 const ACTION_OPTIONS = [
-  { labelKey: "systemAdmin.userActivity.login", value: "login" },
-  { labelKey: "systemAdmin.userActivity.logout", value: "logout" },
+  { labelKey: "systemAdmin.activityLog.actions.login", value: "login" },
+  { labelKey: "systemAdmin.activityLog.actions.logout", value: "logout" },
 ];
 
 // actor_id ส่งเป็น query param แยก (`actor_id=a,b`) ไม่ใช่ clause ของ filter —
