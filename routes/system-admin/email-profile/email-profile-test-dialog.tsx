@@ -93,10 +93,12 @@ export function EmailProfileTestDialog({
               }
             }}
             placeholder="you@example.com"
+            aria-required="true"
             aria-invalid={!!error}
+            aria-describedby={error ? "ep-test-to-error" : undefined}
             disabled={isSending}
           />
-          <FieldError>{error}</FieldError>
+          <FieldError id="ep-test-to-error">{error}</FieldError>
         </Field>
 
         <DialogFooter className="pt-1">

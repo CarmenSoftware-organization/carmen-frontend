@@ -14,7 +14,7 @@ interface DocumentIconGridProps {
   readonly isLoading: boolean;
   /** false = ผู้ใช้ไม่มีสิทธิ์ลบ → ไม่แสดงช่องติ๊ก */
   readonly selectable: boolean;
-  /** คลิก tile = เปิดไฟล์นั้นในมุมมอง preview */
+  /** คลิก tile = เปิดดูไฟล์นั้น */
   readonly onOpen: (doc: DocumentFile) => void;
   readonly perpage: number;
 }
@@ -93,7 +93,7 @@ export function DocumentIconGrid({
               <Checkbox
                 checked={selected}
                 onCheckedChange={(v) => row.toggleSelected(!!v)}
-                aria-label={doc.originalName}
+                aria-label={t("selectFile", { name: doc.originalName })}
                 className={cn(
                   "bg-background absolute top-2 left-2 shadow-sm transition-opacity",
                   // ซ่อนไว้จนชี้/โฟกัส เว้นแต่มีการเลือกอยู่แล้ว — ตอนนั้นทุกใบต้องเห็นว่าติ๊กได้

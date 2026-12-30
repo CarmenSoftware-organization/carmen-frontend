@@ -38,17 +38,21 @@ interface EquipmentCategoryDialogProps {
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
   readonly equipmentCategory?: EquipmentCategory | null;
+  /** ไม่มีสิทธิ์แก้ไข: ช่องกรอกปิด ไม่มีปุ่มบันทึก (แบบเดียวกับ `ConfigEntityDialog`) */
+  readonly readOnly?: boolean;
 }
 
 export function EquipmentCategoryDialog({
   open,
   onOpenChange,
   equipmentCategory,
+  readOnly,
 }: EquipmentCategoryDialogProps) {
   const isEdit = !!equipmentCategory;
   const createCategory = useCreateEquipmentCategory();
   const updateCategory = useUpdateEquipmentCategory();
   const isPending = createCategory.isPending || updateCategory.isPending;
+  const fieldsDisabled = isPending || !!readOnly;
   const t = useTranslations("operationPlan.equipmentCategory");
   const tc = useTranslations("common");
   const tf = useTranslations("form");
@@ -74,6 +78,7 @@ export function EquipmentCategoryDialog({
   }, [open, equipmentCategory, form]);
 
   const onSubmit = (values: EquipmentCategoryFormValues) => {
+    if (readOnly) return;
     const payload = mapToPayload(values);
 
     if (isEdit) {
@@ -122,7 +127,7 @@ export function EquipmentCategoryDialog({
                 id="eq-cat-name"
                 placeholder={t("namePlaceholder")}
                 className="h-8"
-                disabled={isPending}
+                disabled={fieldsDisabled}
                 maxLength={100}
                 {...form.register("name")}
               />
@@ -136,7 +141,7 @@ export function EquipmentCategoryDialog({
               <Textarea
                 id="eq-cat-description"
                 placeholder={tfl("optional")}
-                disabled={isPending}
+                disabled={fieldsDisabled}
                 maxLength={256}
                 {...form.register("description")}
               />
@@ -150,7 +155,7 @@ export function EquipmentCategoryDialog({
                   id="eq-cat-is-active"
                   checked={field.value}
                   onCheckedChange={field.onChange}
-                  disabled={isPending}
+                  disabled={fieldsDisabled}
                 />
               )}
             />
@@ -164,17 +169,19 @@ export function EquipmentCategoryDialog({
               onClick={() => onOpenChange(false)}
               disabled={isPending}
             >
-              {tc("cancel")}
+              {readOnly ? tc("close") : tc("cancel")}
             </Button>
-            <Button type="submit" size="sm" disabled={isPending}>
-              {isPending
-                ? isEdit
-                  ? tf("saving")
-                  : tf("creating")
-                : isEdit
-                  ? tc("save")
-                  : tc("create")}
-            </Button>
+            {!readOnly && (
+              <Button type="submit" size="sm" disabled={isPending}>
+                {isPending
+                  ? isEdit
+                    ? tf("saving")
+                    : tf("creating")
+                  : isEdit
+                    ? tc("save")
+                    : tc("create")}
+              </Button>
+            )}
           </DialogFooter>
         </form>
       </DialogContent>

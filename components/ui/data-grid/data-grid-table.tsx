@@ -1,16 +1,11 @@
 import { CSSProperties, Fragment, ReactNode } from "react";
 import { useDataGrid } from "@/components/ui/data-grid/data-grid";
-import {
-  Cell,
-  Column,
-  flexRender,
-  Header,
-  HeaderGroup,
-  Row,
-} from "@tanstack/react-table";
+import { Cell, Column, Header, HeaderGroup, Row } from "@tanstack/react-table";
 import { cva } from "class-variance-authority";
 
+import { DataGridSlot } from "@/components/ui/data-grid/data-grid-slot";
 import { cn } from "@/lib/utils";
+import { useTranslations } from "use-intl";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Spinner } from "@/components/ui/spinner";
 import EmptyComponent from "@/components/empty-component";
@@ -97,7 +92,7 @@ function getPinningStyles<TData>(column: Column<TData>): CSSProperties {
 
 function DataGridTableBase({ children }: { children: ReactNode }) {
   "use no memo"; // TanStack table is stable-ref but mutable; opt out of React Compiler
-  const { props, table } = useDataGrid();
+  const { props, table, isLoading } = useDataGrid();
   // คอลัมน์ grow เป็น % — จอแคบกว่าผลรวม size มันจะยุบเหลือ 0 จึงล็อกขั้นต่ำไว้ที่
   // ผลรวม size แล้วให้ ScrollArea เลื่อนแนวนอนแทน
   const growMinWidth =
@@ -109,6 +104,8 @@ function DataGridTableBase({ children }: { children: ReactNode }) {
   return (
     <table
       data-slot="data-grid-table"
+      aria-label={props.ariaLabel}
+      aria-busy={isLoading || undefined}
       className={cn(
         "text-foreground w-full min-w-full caption-bottom text-left align-middle text-xs font-normal rtl:text-right",
         props.tableLayout?.width === "auto" ? "table-auto" : "table-fixed",
@@ -185,9 +182,11 @@ function DataGridTableHeadRowCell<TData>({
   dndStyle?: CSSProperties;
   widthPercent?: number;
 }) {
+  "use no memo"; // reads column.getIsSorted() (mutable TanStack state); opt out of React Compiler
   const { props } = useDataGrid();
 
   const { column } = header;
+  const sorted = column.getIsSorted();
   const isPinned = column.getIsPinned();
   const isLastLeftPinned =
     isPinned === "left" && column.getIsLastColumn("left");
@@ -200,6 +199,9 @@ function DataGridTableHeadRowCell<TData>({
   return (
     <th
       scope="col"
+      aria-sort={
+        sorted ? (sorted === "asc" ? "ascending" : "descending") : undefined
+      }
       key={header.id}
       ref={dndRef}
       style={{
@@ -406,8 +408,7 @@ function DataGridTableBodyRow<TData>({
   dndStyle?: CSSProperties;
 }) {
   "use no memo"; // TanStack table is stable-ref but mutable; opt out of React Compiler
-  const { props, table, highlightedRowId, setHighlightedRowId } =
-    useDataGrid();
+  const { props, table, highlightedRowId, setHighlightedRowId } = useDataGrid();
   const rowHighlight = !!props.tableLayout?.rowHighlight;
   // จำด้วย id ของข้อมูล ไม่ใช่ `row.id` — ค่าเริ่มต้นของ TanStack คือลำดับแถว เปลี่ยนหน้าหรือ
   // เรียงใหม่แล้วไฮไลต์จะค้างที่ตำแหน่งเดิมบนข้อมูลคนละตัว · แถวที่ยังไม่มี id (แถวใหม่ในฟอร์ม)
@@ -688,11 +689,14 @@ function DataGridTableLoader() {
 function DataGridTableRowSelect<TData>({
   row,
   disabled,
+  label,
 }: {
   row: Row<TData>;
   disabled?: boolean;
+  label?: string;
 }) {
   "use no memo"; // reads row.getIsSelected() (mutable TanStack state); opt out of React Compiler
+  const tc = useTranslations("common");
   const isSelected = row.getIsSelected();
   return (
     <>
@@ -703,7 +707,7 @@ function DataGridTableRowSelect<TData>({
         checked={isSelected}
         onCheckedChange={(value) => row.toggleSelected(!!value)}
         disabled={disabled}
-        aria-label="Select row"
+        aria-label={label ?? tc("aria.selectRow")}
         className="align-[inherit]"
       />
     </>
@@ -712,6 +716,7 @@ function DataGridTableRowSelect<TData>({
 
 function DataGridTableRowSelectAll() {
   "use no memo"; // TanStack table is stable-ref but mutable; opt out of React Compiler
+  const tc = useTranslations("common");
   const { table, recordCount, isLoading } = useDataGrid();
 
   const isAllSelected = table.getIsAllPageRowsSelected();
@@ -724,7 +729,7 @@ function DataGridTableRowSelectAll() {
       }
       disabled={isLoading || recordCount === 0}
       onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-      aria-label="Select all"
+      aria-label={tc("aria.selectAll")}
       className="align-[inherit]"
     />
   );
@@ -765,12 +770,12 @@ function DataGridTable<TData>() {
                     key={header.id}
                     widthPercent={widthPercentOf(header)}
                   >
-                    {header.isPlaceholder
-                      ? null
-                      : flexRender(
-                          header.column.columnDef.header,
-                          header.getContext(),
-                        )}
+                    {header.isPlaceholder ? null : (
+                      <DataGridSlot
+                        def={header.column.columnDef.header}
+                        context={header.getContext()}
+                      />
+                    )}
                     {props.tableLayout?.columnsResizable &&
                       column.getCanResize() && (
                         <DataGridTableHeadRowCellResize header={header} />
@@ -827,10 +832,17 @@ function DataGridTable<TData>() {
                     .map((cell: Cell<TData, unknown>) => {
                       return (
                         <DataGridTableBodyRowCell cell={cell} key={cell.id}>
-                          {flexRender(
-                            cell.column.columnDef.cell,
-                            cell.getContext(),
-                          )}
+                          <DataGridSlot
+                            // แบ่งหน้าฝั่ง server: row.id คือลำดับในหน้า — ผูกกับ id ของข้อมูล
+                            // state ในเซลล์ของแถวเดิมจะได้ไม่ค้างไปแถวของหน้าถัดไป
+                            key={
+                              table.options.manualPagination
+                                ? (row.original as { id?: string }).id
+                                : undefined
+                            }
+                            def={cell.column.columnDef.cell}
+                            context={cell.getContext()}
+                          />
                         </DataGridTableBodyRowCell>
                       );
                     })}

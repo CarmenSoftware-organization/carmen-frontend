@@ -31,6 +31,7 @@ import {
 } from "./sr-form-helpers";
 import { useSrFormActions } from "./use-sr-form-actions";
 import { SrItemFields } from "./sr-item-fields";
+import { SrReceiverCard } from "./sr-receiver-card";
 import { SrHeader } from "./sr-header";
 import { SrRequestDetails } from "./sr-request-details";
 import { SrFooter } from "./sr-footer";
@@ -266,8 +267,12 @@ export function StoreRequisitionForm({
                 readOnly={isView}
                 disabled={actions.isPending}
                 onToLocInfoChange={setToLocInfo}
-                savedFromLocation={storeRequisition?.from_location}
-                savedToLocation={storeRequisition?.to_location}
+                // ทำซ้ำใบ: ฟอร์มได้ id คลังจากใบต้นทางมาแล้ว ป้ายก็ต้องมาจากใบนั้น
+                // ไม่งั้นคลังที่อยู่หลังหน้าแรกของ lookup ขึ้น Select Location
+                savedFromLocation={
+                  (storeRequisition ?? duplicateFrom)?.from_location
+                }
+                savedToLocation={(storeRequisition ?? duplicateFrom)?.to_location}
                 workflowName={
                   storeRequisition?.workflow?.name ??
                   storeRequisition?.workflow_name
@@ -322,6 +327,8 @@ export function StoreRequisitionForm({
           />
         }
       >
+        <SrReceiverCard storeRequisition={storeRequisition} />
+
         <form
           id="store-requisition-form"
           onSubmit={draftSaveHandler(form, actions.onSubmit)}

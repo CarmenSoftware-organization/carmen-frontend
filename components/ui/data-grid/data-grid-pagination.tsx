@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import { useTranslations } from "use-intl";
 import { useDataGrid } from "@/components/ui/data-grid/data-grid";
 import { cn } from "@/lib/utils";
@@ -16,6 +16,7 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
   ChevronsRightIcon,
+  type LucideIcon,
 } from "lucide-react";
 
 interface DataGridPaginationProps {
@@ -77,6 +78,43 @@ function buildPageRange(
   return pages;
 }
 
+interface PageStepButtonProps {
+  label: string;
+  icon: LucideIcon;
+  /** อยู่สุดทางแล้ว (หน้าแรก/หน้าสุดท้าย) — กดไม่ได้ */
+  atEdge: boolean;
+  onClick: () => void;
+}
+
+/**
+ * ปุ่มเลื่อนหน้า — สุดทางแล้วใช้ `aria-disabled` แทน `disabled`
+ *
+ * กด "หน้าถัดไป" จนถึงหน้าสุดท้าย ปุ่มที่โฟกัสอยู่จะถูกปิด ถ้าใช้ `disabled` จริง browser
+ * ทิ้งโฟกัสไปต้นหน้า · `tabIndex=-1` ให้ Tab ข้ามปุ่มที่สุดทางเหมือนเดิม โดยไม่ดึงโฟกัส
+ * ออกจากปุ่มที่เพิ่งกด · จางเฉพาะไอคอน ไม่ใช่ทั้งปุ่ม กรอบโฟกัสจึงยังชัด
+ */
+function PageStepButton({
+  label,
+  icon: Icon,
+  atEdge,
+  onClick,
+}: PageStepButtonProps) {
+  return (
+    <Button
+      type="button"
+      size="icon-sm"
+      variant="outline"
+      className="border-border/40 aria-disabled:bg-muted aria-disabled:text-muted-foreground size-6 aria-disabled:pointer-events-none aria-disabled:[&_svg]:opacity-50"
+      onClick={atEdge ? undefined : onClick}
+      aria-disabled={atEdge || undefined}
+      tabIndex={atEdge ? -1 : undefined}
+      aria-label={label}
+    >
+      <Icon className="size-3" aria-hidden="true" />
+    </Button>
+  );
+}
+
 function DataGridPagination({
   sizes = [5, 10, 25, 50, 100],
   className,
@@ -90,12 +128,31 @@ function DataGridPagination({
   // `use-config-table.ts` opts out.
   "use no memo";
 
-  const { table, recordCount, isLoading } = useDataGrid();
+  const { table, recordCount: currentCount, isLoading } = useDataGrid();
   const t = useTranslations("pagination");
 
   const pageIndex = table.getState().pagination.pageIndex;
   const pageSize = table.getState().pagination.pageSize;
-  const pageCount = table.getPageCount();
+  const currentPages = table.getPageCount();
+
+  // ระหว่างโหลด หน้ารายการส่วนใหญ่ส่งจำนวนมาเป็น 0 — ถ้าถอดแถบนี้ไปโชว์ skeleton โฟกัสของปุ่ม
+  // ที่เพิ่งกดหลุดไปต้นหน้า จึงคงแถบเดิมด้วยจำนวนล่าสุดไว้จนข้อมูลใหม่มา
+  const [settled, setSettled] = useState({ count: 0, pages: 0 });
+  if (
+    !isLoading &&
+    (settled.count !== currentCount || settled.pages !== currentPages)
+  ) {
+    setSettled({ count: currentCount, pages: currentPages });
+  }
+  const recordCount = isLoading ? settled.count : currentCount;
+  const pageCount = isLoading ? settled.pages : currentPages;
+
+  // ระหว่างโหลด table ยังรู้ว่ามี 0 หน้า — setPageIndex จะบีบกลับไปหน้าแรก จึงไม่รับการกด
+  const goTo = (page: number) => {
+    if (!isLoading) table.setPageIndex(page);
+  };
+  const atFirst = pageIndex <= 0;
+  const atLast = pageIndex >= pageCount - 1;
   const from = pageIndex * pageSize + 1;
   const to = Math.min((pageIndex + 1) * pageSize, recordCount);
 
@@ -106,7 +163,7 @@ function DataGridPagination({
 
   if (!isLoading && recordCount <= 0) return <></>;
 
-  if (isLoading) {
+  if (isLoading && recordCount <= 0) {
     return (
       <div
         className={cn(
@@ -125,8 +182,10 @@ function DataGridPagination({
       data-slot="data-grid-pagination"
       role="navigation"
       aria-label={t("label")}
+      aria-busy={isLoading || undefined}
       className={cn(
-        "border-border/50 bg-muted/10 flex flex-col items-center gap-2 border-t px-3 py-1.5 sm:flex-row sm:justify-between",
+        "border-border/50 bg-muted/10 flex flex-col items-center gap-2 border-t px-3 py-1.5 transition-opacity motion-reduce:transition-none sm:flex-row sm:justify-between",
+        isLoading && "opacity-60",
         className,
       )}
     >
@@ -176,27 +235,19 @@ function DataGridPagination({
       {/* Right: page navigation */}
       {pageCount > 1 && (
         <div className="flex items-center gap-1">
-          <Button
-            size="icon-sm"
-            variant="outline"
-            className="border-border/40 size-6"
-            onClick={() => table.setPageIndex(0)}
-            disabled={!table.getCanPreviousPage()}
-            aria-label={t("firstPage")}
-          >
-            <ChevronsLeftIcon className="size-3" />
-          </Button>
+          <PageStepButton
+            label={t("firstPage")}
+            icon={ChevronsLeftIcon}
+            atEdge={atFirst}
+            onClick={() => goTo(0)}
+          />
 
-          <Button
-            size="icon-sm"
-            variant="outline"
-            className="border-border/40 size-6"
-            onClick={() => table.previousPage()}
-            disabled={!table.getCanPreviousPage()}
-            aria-label={t("previousPage")}
-          >
-            <ChevronLeftIcon className="size-3" />
-          </Button>
+          <PageStepButton
+            label={t("previousPage")}
+            icon={ChevronLeftIcon}
+            atEdge={atFirst}
+            onClick={() => goTo(pageIndex - 1)}
+          />
 
           <div className="flex items-center gap-1">
             {pages.map((page) => {
@@ -225,7 +276,7 @@ function DataGridPagination({
                   )}
                   aria-current={isActive ? "page" : undefined}
                   aria-label={t("page", { page: page + 1 })}
-                  onClick={() => table.setPageIndex(page)}
+                  onClick={() => goTo(page)}
                 >
                   {page + 1}
                 </button>
@@ -233,36 +284,29 @@ function DataGridPagination({
             })}
           </div>
 
-          <Button
-            size="icon-sm"
-            variant="outline"
-            className="border-border/40 size-6"
-            onClick={() => table.nextPage()}
-            disabled={!table.getCanNextPage()}
-            aria-label={t("nextPage")}
-          >
-            <ChevronRightIcon className="size-3" />
-          </Button>
+          <PageStepButton
+            label={t("nextPage")}
+            icon={ChevronRightIcon}
+            atEdge={atLast}
+            onClick={() => goTo(pageIndex + 1)}
+          />
 
-          <Button
-            size="icon-sm"
-            variant="outline"
-            className="border-border/40 size-6"
-            onClick={() => table.setPageIndex(pageCount - 1)}
-            disabled={!table.getCanNextPage()}
-            aria-label={t("lastPage")}
-          >
-            <ChevronsRightIcon className="size-3" />
-          </Button>
+          <PageStepButton
+            label={t("lastPage")}
+            icon={ChevronsRightIcon}
+            atEdge={atLast}
+            onClick={() => goTo(pageCount - 1)}
+          />
         </div>
       )}
 
       <div aria-live="polite" className="sr-only">
-        {t("status", {
-          page: pageIndex + 1,
-          total: pageCount,
-          count: table.getRowModel().rows.length,
-        })}
+        {!isLoading &&
+          t("status", {
+            page: pageIndex + 1,
+            total: pageCount,
+            count: table.getRowModel().rows.length,
+          })}
       </div>
     </div>
   );

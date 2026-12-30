@@ -31,11 +31,15 @@ export default function PrtCard({
   compact = false,
   rowNo,
 }: PrtCardProps) {
+  const t = useTranslations("procurement.purchaseRequestTemplate");
   const tfl = useTranslations("field");
   const { dateFormat } = useProfile();
+  const itemCount = item.purchase_request_template_detail?.length ?? 0;
+  const itemCountLabel =
+    itemCount === 0 ? t("noItems") : t("itemsCount", { count: itemCount });
 
   if (compact) {
-    const summary = [item.workflow?.name, item.description]
+    const summary = [item.workflow?.name, itemCountLabel, item.description]
       .filter(Boolean)
       .join(" · ");
     const by = item.audit?.created?.name;
@@ -83,6 +87,11 @@ export default function PrtCard({
       {item.workflow?.name && (
         <ListCardRow label={tfl("workflow")}>{item.workflow.name}</ListCardRow>
       )}
+      <ListCardRow label={tfl("items")}>
+        <span className={itemCount === 0 ? "text-warning-ink" : "tabular-nums"}>
+          {itemCountLabel}
+        </span>
+      </ListCardRow>
       {item.description && (
         <ListCardRow label={tfl("description")}>{item.description}</ListCardRow>
       )}

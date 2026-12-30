@@ -20,7 +20,7 @@
 | JV Fast Entry / Auto Balance | **Frontend** | ใช้ JV API ตอนบันทึก | ตารางและคีย์ลัดคำนวณใน browser; ไม่มี endpoint เฉพาะ |
 | Config → Bank Accounts | **API** | `GET/POST /api/config/{bu_code}/bank-accounts`; `GET/PUT/DELETE .../{id}` | หน้า Config ต่อ CRUD จริงและส่ง `doc_version` ตอนแก้ไข; ยังไม่ได้ smoke test runtime |
 | Bank Account lookup ใน AP Payment | **API** | `GET /api/config/{bu_code}/bank-accounts` | `useBankAccounts` อ่าน API จริง; API error/ข้อมูลว่างไม่เติม seed แล้ว |
-| Config → GL Periods | **API** | `GET /api/config/{bu_code}/gl-periods`; `POST .../years`; `POST .../{id}/{close,reopen}` | หน้า Config สร้างปี/ปิด/เปิดงวดด้วย API; ไม่มี Lock action เพราะไม่พบ endpoint; ยังไม่ได้ smoke test runtime |
+| System Admin → Accounting Period | **API** | `GET /api/config/{bu_code}/gl-periods`; `POST .../years`; `POST .../{id}/{close,reopen}` | หน้า Config สร้างปี/ปิด/เปิดงวดด้วย API; ไม่มี Lock action เพราะไม่พบ endpoint; ยังไม่ได้ smoke test runtime |
 | Period Lock ในฟอร์ม JV | **API** | `GET /api/config/{bu_code}/gl-periods` | ฟอร์ม JV ใช้งวดจริง; หากอ่าน API ล้มเหลวจะไม่ให้ Save แทนการสมมติว่างวดเปิด |
 | Config → JV Prefix, GL Dimensions, Account Groups | **API** | `/api/config/{bu_code}/gl-jv-prefixes`, `/dimensions`, `/dimension-values`, `/gl-account-groups` | หน้า Config ต่อ API จริง; Dimension และ Sub-Value ทดสอบ Create/Read/Update ผ่านบน `CARMEN-AVG` (2026-09-30), แต่ Delete ทั้งคู่ตอบ `Unknown argument deleted_at`; Dimension ทดลอง `qa_jv_0930` และค่า `QA` ยังอยู่เพราะ API ลบ/ปิดใช้งานไม่สำเร็จ |
 | Config → Titles | **Mock · ยังไม่มี API** | ไม่พบ `/api/config/{bu_code}/titles` | หน้า Title ใช้ `useAccountingMasterMock`; `useTitles` ใน AR เรียก path นี้แต่ fallback เป็น seed เมื่อ 404/error |

@@ -19,7 +19,8 @@ interface UseJvTableOptions {
   params: ParamsDto;
   tableConfig: ReturnType<typeof useDataGridState>["tableConfig"];
   onEdit: (journal: JournalVoucher) => void;
-  onDelete: (journal: JournalVoucher) => void;
+  /** ไม่ส่ง = ไม่มีคอลัมน์ลบ (ผู้ใช้ไม่มีสิทธิ์ลบ) */
+  onDelete?: (journal: JournalVoucher) => void;
 }
 
 function renderAmount(value: string | number) {

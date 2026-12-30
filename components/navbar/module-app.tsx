@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import { Lock } from "lucide-react";
 import { useTranslations } from "use-intl";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -9,6 +9,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { MenuSearch } from "@/components/menu-search";
 import { useVisibleModules } from "@/hooks/use-visible-modules";
 import { dispatchPermissionDenied } from "@/components/permission-denied-dialog";
 import { cn } from "@/lib/utils";
@@ -33,18 +34,6 @@ export default function ModuleApp() {
     /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent);
   const modKey = isMac ? "⌘" : "Ctrl";
 
-  // Global ⌘K shortcut
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        setOpen((prev) => !prev);
-      }
-    };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  }, []);
-
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
@@ -58,30 +47,40 @@ export default function ModuleApp() {
         align="end"
         sideOffset={8}
         collisionPadding={8}
+        // จอสัมผัส: ไม่โฟกัสช่องค้นตอนเปิด ไม่งั้นคีย์บอร์ดเด้งขึ้นมาบังไอคอนแอป
+        onOpenAutoFocus={(e) => {
+          if (window.matchMedia?.("(pointer: coarse)")?.matches) {
+            e.preventDefault();
+            (e.currentTarget as HTMLElement | null)?.focus();
+          }
+        }}
         // กว้างไม่เกินจอ (เหลือขอบ 8px) — เดิม w-80 ล้นจอ 280 จนคอลัมน์ที่ 3 ถูกตัด
         // สูงไม่เกินที่เหลือใต้ปุ่ม: 14 แอปเป็น 5 แถว ~520px ล้นจอเตี้ย ให้ grid เลื่อนเอง
         className="border-border/70 bg-popover @container flex max-h-(--radix-popover-content-available-height) w-[min(20rem,calc(100vw-1rem))] flex-col overflow-hidden rounded-2xl border p-0 shadow-lg"
       >
-        {/* Tile grid — 3 cols, no header */}
-        <div className="grid min-h-0 grid-cols-3 gap-0 overflow-y-auto overscroll-contain px-1 pt-2 pb-3 @[18rem]:px-1.5">
-          {launcherModules.map(({ module: mod, tileParentName }) => (
-            <LauncherTile
-              key={mod.path}
-              name={mod.name}
-              tileParentName={tileParentName}
-              path={mod.path}
-              label={t(mod.name)}
-              denied={mod.denied}
-              locked={mod.locked}
-              permission={mod.permission}
-              onNavigate={() => setOpen(false)}
-            />
-          ))}
-        </div>
+        <MenuSearch onNavigate={() => setOpen(false)}>
+          {/* Tile grid — 3 cols */}
+          <div className="grid min-h-0 grid-cols-3 gap-0 overflow-y-auto overscroll-contain px-1 pt-2 pb-3 @[18rem]:px-1.5">
+            {launcherModules.map(({ module: mod, tileParentName }) => (
+              <LauncherTile
+                key={mod.path}
+                name={mod.name}
+                tileParentName={tileParentName}
+                path={mod.path}
+                label={t(mod.name)}
+                denied={mod.denied}
+                locked={mod.locked}
+                permission={mod.permission}
+                onNavigate={() => setOpen(false)}
+              />
+            ))}
+          </div>
+        </MenuSearch>
 
-        {/* Shortcut hint — มีความหมายเฉพาะเครื่องที่มีคีย์บอร์ด/เมาส์ จอสัมผัสซ่อน */}
+        {/* ⌘K เปิดหน้าต่างค้นหา (CommandPalette) ไม่ใช่แผงนี้ — ที่นั่นมีเอกสารล่าสุดและ
+            คำสั่งสร้างเอกสารด้วย · มีความหมายเฉพาะเครื่องที่มีคีย์บอร์ด/เมาส์ จอสัมผัสซ่อน */}
         <div className="border-border/60 text-muted-foreground text-micro hidden shrink-0 items-center justify-center gap-1.5 border-t py-2 pointer-fine:flex">
-          <span>{tn("shortcutOpen")}</span>
+          <span>{tn("quickSearch")}</span>
           <span className="flex items-center gap-1">
             <HintKey>{modKey}</HintKey>
             <HintKey>K</HintKey>

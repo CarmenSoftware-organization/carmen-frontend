@@ -42,6 +42,8 @@ export const mapPoDetailToItems = (
         purchase_order_id: poId,
         purchase_order_no: poNo,
         purchase_order_detail_id: d.id,
+        po_unit_id: d.order_unit_id,
+        po_unit_factor: Number(d.order_unit_conversion_factor ?? 0),
         product_id: d.product_id,
         product_name: d.product_name ?? "",
         // ชื่อท้องถิ่นมากับ PO อยู่แล้ว ไม่ลอกมาด้วย = แถวที่มาจาก PO ไม่มีบรรทัด
@@ -79,6 +81,8 @@ export const mapPoDetailToItems = (
       purchase_order_id: poId,
       purchase_order_no: poNo,
       purchase_order_detail_id: d.id,
+      po_unit_id: d.order_unit_id,
+      po_unit_factor: Number(d.order_unit_conversion_factor ?? 0),
       product_id: d.product_id,
       product_name: d.product_name ?? "",
       product_local_name: d.product_local_name ?? "",
@@ -217,7 +221,9 @@ export function GrnItemTable({
         po.po_detail?.flatMap((d) => mapPoDetailToItems(d, po.id, po.po_no)) ??
         [],
     );
-    if (items.length > 0) prependItem(items);
+    // แถวจาก PO มีคลังมาแล้ว เริ่มที่จำนวนรับ
+    if (items.length > 0)
+      prependItem(items, { focusName: "items.0.received_qty" });
   };
 
   /**
@@ -296,7 +302,11 @@ export function GrnItemTable({
         }
       : {};
 
-    prependItem({ ...EMPTY_DETAIL, ...carriedLocation });
+    // เริ่มกรอกที่คลังเสมอ — ไม่ระบุ RHF จะโฟกัสช่องแรกที่มันหาเจอเอง
+    prependItem(
+      { ...EMPTY_DETAIL, ...carriedLocation },
+      { focusName: "items.0.location_id" },
+    );
     // ล้างสถานะนำทางของแถวก่อนหน้าทิ้ง — ไม่งั้น lookup ของแถวเดิมเด้งขึ้นมา
     // ทับตอนที่ผู้ใช้กำลังจะเริ่มกรอกแถวใหม่
     setOpenProductId(null);

@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react";
 import { useTranslations } from "use-intl";
 import { useCurrency, useDeleteCurrency } from "@/hooks/use-currency";
+import { useProfile } from "@/hooks/use-profile";
 import type { Currency } from "@/types/currency";
 import { ConfigListTemplate } from "@/components/templates/config-list-template";
 import { LIST_PAGE_KEYS } from "@/constant/list-page-keys";
@@ -16,6 +17,10 @@ const CurrencyDialog = lazy(() =>
 export default function CurrencyComponent() {
   const tfl = useTranslations("field");
   const ts = useTranslations("status");
+  const t = useTranslations("config.currency");
+  // สกุลเงินหลักของ BU: อัตราเป็น 1 เสมอ — เปิดดูได้อย่างเดียว ลบไม่ได้ (backend ปฏิเสธเหมือนกัน)
+  const { defaultCurrencyId } = useProfile();
+  const isBase = (c?: Currency | null) => !!c && c.id === defaultCurrencyId;
   return (
     <ConfigListTemplate<Currency>
       fixedColumnWidths
@@ -59,12 +64,19 @@ export default function CurrencyComponent() {
             open={open}
             onOpenChange={onOpenChange}
             currency={entity}
-            readOnly={readOnly}
+            readOnly={readOnly || isBase(entity)}
+            isBase={isBase(entity)}
           />
         </Suspense>
       )}
       renderCard={({ item, onEdit, onDelete, rowNo }) => (
-        <CurrencyCard rowNo={rowNo} item={item} onEdit={onEdit} onDelete={onDelete} />
+        <CurrencyCard
+          rowNo={rowNo}
+          item={item}
+          onEdit={onEdit}
+          onDelete={onDelete}
+          deleteDisabledTitle={isBase(item) ? t("baseLocked") : undefined}
+        />
       )}
     />
   );

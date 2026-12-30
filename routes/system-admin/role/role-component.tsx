@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useNavigate } from "react-router";
 import { listReturnState } from "@/hooks/use-list-return";
 import { toast } from "sonner";
@@ -28,6 +28,7 @@ import { listGridMaxH } from "@/components/share/list-grid-max-h";
 import { cn } from "@/lib/utils";
 import { DocumentListActions } from "@/components/share/document-list-actions";
 import { rowNumber } from "@/lib/row-number";
+import { useWriteGate } from "../shared/use-write-gate";
 
 export default function RoleComponent() {
   const navigate = useNavigate();
@@ -46,20 +47,29 @@ export default function RoleComponent() {
     enabled: useInfiniteScroll,
   });
   const t = useTranslations("systemAdmin.role");
+  const tc = useTranslations("common");
   const tt = useTranslations("toast");
+  // POST config/application-roles ตรวจ `system_admin.role.create`
+  const gate = useWriteGate("system_admin.role");
 
   const items = useInfiniteScroll ? grid.items : (data?.data ?? []);
   const totalRecords = useInfiniteScroll
     ? grid.totalRecords
     : (data?.paginate?.total ?? 0);
 
+  // ต้องเป็นตัวเดิมข้าม render — `useRoleTable` จำ columns ไว้โดยอิงตัวนี้
+  const openRole = useCallback(
+    (role: Role) =>
+      navigate(`/system-admin/role/${role.id}`, listReturnState()),
+    [navigate],
+  );
+
   const table = useRoleTable({
     items,
     totalRecords,
     params,
     tableConfig,
-    onEdit: (item) =>
-      navigate(`/system-admin/role/${item.id}`, listReturnState()),
+    onEdit: openRole,
     onDelete: setDeleteTarget,
   });
 
@@ -72,7 +82,11 @@ export default function RoleComponent() {
       count={totalRecords}
       actions={
         <DocumentListActions
-          onAdd={() => navigate("/system-admin/role/new", listReturnState())}
+          onAdd={() => {
+            if (gate.pass("create"))
+              navigate("/system-admin/role/new", listReturnState());
+          }}
+          addDisabled={!gate.allowed("create")}
           addLabel={t("add")}
           hideExportPrint
         />
@@ -95,23 +109,32 @@ export default function RoleComponent() {
           />
         ) : items.length > 0 ? (
           <>
-            <div className="grid grid-cols-1 gap-3">
+            <ul aria-label={t("title")} className="grid grid-cols-1 gap-3">
               {items.map((item, i) => (
-                <RoleCard
-                  rowNo={rowNumber(useInfiniteScroll ? undefined : params, i)}
-                  key={item.id}
-                  item={item}
-                  onEdit={(r) =>
-                    navigate(`/system-admin/role/${r.id}`, listReturnState())
-                  }
-                  onDelete={setDeleteTarget}
-                />
+                <li key={item.id}>
+                  <RoleCard
+                    rowNo={rowNumber(useInfiniteScroll ? undefined : params, i)}
+                    item={item}
+                    onEdit={openRole}
+                    onDelete={setDeleteTarget}
+                  />
+                </li>
               ))}
-            </div>
+            </ul>
             {grid.hasMore && (
-              <div ref={grid.sentinelRef} className="flex justify-center py-4">
+              <div
+                ref={grid.sentinelRef}
+                role="status"
+                className="flex justify-center py-4"
+              >
                 {grid.isLoadingMore && (
-                  <Loader2 className="text-muted-foreground size-5 animate-spin" />
+                  <>
+                    <Loader2
+                      aria-hidden="true"
+                      className="text-muted-foreground size-5 animate-spin"
+                    />
+                    <span className="sr-only">{tc("loading")}</span>
+                  </>
                 )}
               </div>
             )}

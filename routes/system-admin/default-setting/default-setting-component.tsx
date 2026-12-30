@@ -36,6 +36,7 @@ import {
   type BusinessSettingFormValues,
 } from "../company-profile/company-profile-form-schema";
 import {
+  UNIT_CONFIG_SECTION_ID,
   groupConfigForRender,
   resolveConfigOptions,
   type ConfigRenderSection,
@@ -202,8 +203,12 @@ export default function DefaultSettingComponent() {
     : { sections: [], other: [] };
   // "general" (VAT% / Service%) เป็นค่าของทั้ง BU ไม่ใช่ของเอกสารใบไหน — แยกการ์ดของตัวเอง
   const generalSection = configGroups.sections.find((s) => s.id === "general");
+  // หมวด unit (ทศนิยมตั้งต้นของหน่วยนับ) ตั้งที่หน้า Company Profile ไม่แสดงซ้ำที่นี่
   const docSections = configGroups.sections.filter(
-    (s) => s.id !== "printForm" && s.id !== "general",
+    (s) =>
+      s.id !== "printForm" &&
+      s.id !== "general" &&
+      s.id !== UNIT_CONFIG_SECTION_ID,
   );
   // หมวดเอกสาร → การ์ดตามเรื่อง (ดู DOC_CARD_OF_SECTION)
   const docCards = groupDocSections(docSections);
@@ -349,16 +354,28 @@ export default function DefaultSettingComponent() {
                       description={entry.descKey ? t(entry.descKey) : undefined}
                       yesLabel={t("yes")}
                       noLabel={t("no")}
+                      emptyIsDefault={!!entry.emptyLabelKey}
                       options={
                         entry.options
-                          ? resolveConfigOptions(
-                              entry.options,
-                              data.calculation_method,
-                              entry.item.value,
-                            ).map((o) => ({
-                              value: o.value,
-                              label: t(o.labelKey),
-                            }))
+                          ? [
+                              // "" = ยังไม่ตั้งค่า — เติม option ว่างไว้หัวรายการให้เลือกกลับได้
+                              ...(entry.emptyLabelKey
+                                ? [
+                                    {
+                                      value: CONFIG_ENUM_EMPTY,
+                                      label: t(entry.emptyLabelKey),
+                                    },
+                                  ]
+                                : []),
+                              ...resolveConfigOptions(
+                                entry.options,
+                                data.calculation_method,
+                                entry.item.value,
+                              ).map((o) => ({
+                                value: o.value,
+                                label: t(o.labelKey),
+                              })),
+                            ]
                           : undefined
                       }
                     />

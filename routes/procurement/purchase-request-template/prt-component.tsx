@@ -35,7 +35,13 @@ import { useExportErrorToast } from "@/hooks/use-export-error-toast";
 import { ListPageShell } from "@/components/share/list-page-shell";
 import { listGridMaxH } from "@/components/share/list-grid-max-h";
 import { DocumentListActions } from "@/components/share/document-list-actions";
+import { useCan } from "@/hooks/use-can";
+import { PERMISSIONS } from "@/constant/permissions";
+import { dispatchPermissionDenied } from "@/components/permission-denied-dialog";
 import { rowNumber } from "@/lib/row-number";
+import { WORKFLOW_TYPE } from "@/types/workflows";
+
+const PRT_DEFAULT_SORT = "updated_at:desc";
 
 export default function PrtComponent() {
   const t = useTranslations("procurement.purchaseRequestTemplate");
@@ -45,6 +51,11 @@ export default function PrtComponent() {
   const tfl = useTranslations("field");
   const tt = useTranslations("toast");
   const navigate = useNavigate();
+  // ไม่มีสิทธิ์ create → ปุ่ม Add จาง + กดแล้วเด้ง dialog ไม่มีสิทธิ์ (แนวเดียวกับ ConfigListTemplate)
+  const { can } = useCan();
+  const createPermission =
+    PERMISSIONS.procurement.purchase_request_template.create;
+  const canCreate = can(createPermission);
   const [deleteTarget, setDeleteTarget] =
     useState<PurchaseRequestTemplate | null>(null);
   const [displayMode, setDisplayMode] = useState<"list" | "grid">("list");
@@ -53,7 +64,10 @@ export default function PrtComponent() {
   const { dateTimeFormat } = useProfile();
   const deletePrt = useDeletePrt();
   const { exportPrt, isExporting } = useExportPrt();
-  const { params, search, setSearch, tableConfig } = useDataGridState();
+  // แม่แบบที่เพิ่งแก้คือของที่กำลังใช้อยู่ — เรียงแก้ล่าสุดขึ้นก่อน (ผู้ใช้สั่ง 2026-12-08)
+  const { params, search, setSearch, tableConfig } = useDataGridState({
+    defaultSort: PRT_DEFAULT_SORT,
+  });
 
   const isGridMode = isMobile || displayMode === "grid";
   const useInfiniteScroll = !!isMobile;
@@ -66,6 +80,15 @@ export default function PrtComponent() {
         control: "status",
         labelKey: "common.status",
       },
+      {
+        // ค่าที่เก็บเป็น clause เต็ม `workflow_id|string:id1,id2` (FilterWorkflow สร้างเอง)
+        // ตาราง template มีคอลัมน์ workflow_id ตัวกรองทั่วไปของ backend จึงรับได้เลย
+        key: "workflow",
+        control: "workflow",
+        labelKey: "field.workflow",
+        section: "listView.sectionDocument",
+        workflowType: WORKFLOW_TYPE.PR,
+      },
     ],
     [],
   );
@@ -73,11 +96,12 @@ export default function PrtComponent() {
   const lf = useListFilters({
     pageKey: LIST_PAGE_KEYS.PURCHASE_REQUEST_TEMPLATE,
     fields: prtFilterFields,
+    defaultSort: PRT_DEFAULT_SORT,
   });
 
   const queryParams = { ...params, filter: lf.filterParam };
 
-  const { data, isLoading, error, refetch } = usePrt(queryParams, {
+  const listQuery = usePrt(queryParams, {
     enabled: !useInfiniteScroll,
   });
 
@@ -88,6 +112,9 @@ export default function PrtComponent() {
     params: queryParams,
     enabled: useInfiniteScroll,
   });
+  // โหมดการ์ดใช้ query ของ grid — อ่าน error จาก query ที่ปิดอยู่จะไม่มีวันเห็นว่าโหลดพลาด
+  const { data, isLoading } = listQuery;
+  const { error, refetch } = useInfiniteScroll ? grid : listQuery;
 
   const templates = useInfiniteScroll ? grid.items : (data?.data ?? []);
   const totalRecords = useInfiniteScroll
@@ -100,6 +127,11 @@ export default function PrtComponent() {
         params: queryParams,
         columns: [
           { header: tfl("name"), value: (r) => r.name, width: 28 },
+          {
+            header: tfl("items"),
+            value: (r) => r.purchase_request_template_detail?.length ?? 0,
+            width: 10,
+          },
           {
             header: tfl("workflow"),
             value: (r) => r.workflow?.name,
@@ -164,7 +196,7 @@ export default function PrtComponent() {
     containerWidth: gridBoxWidth == null ? undefined : gridBoxWidth - 2,
   });
 
-  if (error) return <ErrorState error={error} onRetry={() => refetch()} />;
+  if (error) return <ErrorState error={error} onRetry={() => refetch?.()} />;
 
   return (
     <ListPageShell
@@ -176,12 +208,15 @@ export default function PrtComponent() {
           onExport={handleExport}
           isExporting={isExporting}
           onAdd={() =>
-            navigate(
-              "/procurement/purchase-request-template/new",
-              listReturnState(),
-            )
+            canCreate
+              ? navigate(
+                  "/procurement/purchase-request-template/new",
+                  listReturnState(),
+                )
+              : dispatchPermissionDenied(createPermission)
           }
           addLabel={t("add")}
+          addDisabled={!canCreate}
         />
       }
       toolbar={

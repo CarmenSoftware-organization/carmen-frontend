@@ -110,7 +110,8 @@ export function GrnFormDialogs({
         title={t("voidTitle")}
         description={t("voidConfirm", { grnNo })}
         isPending={isVoidPending}
-        confirmText={tc("void")}
+        // confirmVoid ไม่ใช่ void: ภาษาไทยสองคำนี้คือ "ยกเลิก" เหมือนปุ่ม cancel ข้าง ๆ
+        confirmText={tc("confirmVoid")}
         confirmIcon={<Ban />}
         variant="destructive"
         onConfirm={onConfirmVoid}

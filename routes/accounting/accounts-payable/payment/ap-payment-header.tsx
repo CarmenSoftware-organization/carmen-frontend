@@ -1,3 +1,4 @@
+import { DOC_HEADER_CARD } from "@/components/loader/doc-page-skeleton";
 import type { BankAccountMaster } from "@/types/accounting-master";
 import { LookupAccountingMaster } from "@/components/lookup/lookup-accounting-master";
 import { useTranslations } from "use-intl";
@@ -100,7 +101,7 @@ export function PaymentHeader({
       />
     );
   return (
-    <div className="space-y-3 border-b pb-4">
+    <div className={`${DOC_HEADER_CARD} space-y-3`}>
       <div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-12">
         <Field className="lg:col-span-2">
           <FieldLabel>{ui("docNo")}</FieldLabel>
@@ -184,8 +185,8 @@ export function PaymentHeader({
           ? td("currencyFromInvoice", { currency: currencyCode })
           : td("currencySelectInvoice")}
       </p>
-      <div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Field className="sm:col-span-2 lg:col-span-4">
+      <div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-12">
+        <Field className="sm:col-span-2 lg:col-span-8">
           <FieldLabel>{td("description")}</FieldLabel>
           {editable ? (
             <Input
@@ -199,12 +200,11 @@ export function PaymentHeader({
             <ApReadValue multiline>{form.description}</ApReadValue>
           )}
         </Field>
-
-        <Field>
+        <Field className="lg:col-span-2">
           <FieldLabel>{ui("status")}</FieldLabel>
           <ApReadValue>{t(`statuses.${status}`)}</ApReadValue>
         </Field>
-        <Field>
+        <Field className="lg:col-span-2">
           <FieldLabel>{ui("sourceDoc")}</FieldLabel>
           <ApReadValue>—</ApReadValue>
         </Field>
@@ -245,7 +245,7 @@ function PaymentMethods({
   const err = (key: PaymentErrorKey) =>
     errors.has(key) ? <FieldError>{td(`errors.${key}`)}</FieldError> : null;
   return (
-    <section className="space-y-3 border-b pb-4">
+    <section className={`${DOC_HEADER_CARD} space-y-3`}>
       <h3 className="text-sm font-semibold">{ui("paymentMethods")}</h3>
       <div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Field>

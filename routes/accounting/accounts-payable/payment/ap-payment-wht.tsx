@@ -1,6 +1,7 @@
 import { Plus, RefreshCw, Trash2 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "use-intl";
+import { DOC_HEADER_CARD } from "@/components/loader/doc-page-skeleton";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -98,7 +99,7 @@ export function PaymentWhtSection({
   });
   const noProfiles = profiles.isSuccess && profiles.data.length === 0;
   return (
-    <Card className="min-w-0 gap-3 rounded-none border-0 bg-transparent py-0">
+    <Card className={DOC_HEADER_CARD}>
       <CardHeader className="flex flex-wrap items-center justify-between px-0">
         <CardTitle>{t("title")}</CardTitle>
         {editable && (

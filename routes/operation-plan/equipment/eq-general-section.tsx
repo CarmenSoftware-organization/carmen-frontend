@@ -10,6 +10,7 @@ import {
 import { EqTextField } from "./eq-text-field";
 import { EqImageField, type EqImageChange } from "./eq-image-field";
 import type { EquipmentFormValues } from "./eq-form-schema";
+import { useFormErrors } from "@/hooks/use-form-errors";
 
 interface EqGeneralSectionProps {
   readonly form: UseFormReturn<EquipmentFormValues>;
@@ -31,10 +32,10 @@ export function EqGeneralSection({
   imageRemoved,
   onImageChange,
 }: EqGeneralSectionProps) {
+  const errors = useFormErrors(form.control);
   const t = useTranslations("operationPlan.equipment");
   const tfl = useTranslations("field");
   const tf = useTranslations("form");
-  const errors = form.formState.errors;
   // ค่าโหมดดูอ่านด้วย useWatch ไม่ใช่ getValues — หน้านี้ Save แล้วอยู่หน้าเดิม getValues ไม่ทำให้
   // วาดใหม่ตอนฟอร์ม reset เป็นค่าที่เพิ่งบันทึก จึงโชว์ค่าเก่าจนกว่าจะ reload
   const v = useWatch({ control: form.control }) as EquipmentFormValues;

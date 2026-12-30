@@ -1,6 +1,7 @@
 import { useTranslations } from "use-intl";
 import { usePermissionAll } from "./use-permission";
 import { useProfile } from "@/hooks/use-profile";
+import { useJvPermissionLayout } from "@/hooks/use-jv-permission-layout";
 import { formatDate } from "@/lib/date-utils";
 import { escapeHtml as esc, printHtmlDocument } from "@/lib/print-html";
 import {
@@ -30,6 +31,7 @@ export function useRolePrint() {
   const tRes = useTranslations("systemAdmin.role.resources");
   const { data: permData } = usePermissionAll();
   const { defaultBu, fullName, dateTimeFormat } = useProfile();
+  const jvLayout = useJvPermissionLayout();
 
   const printRole = (roleName: string, grantedIds: string[]) => {
     const permissions = (permData ?? []) as PermissionRecord[];
@@ -51,7 +53,11 @@ export function useRolePrint() {
 
     // จัดกลุ่มด้วยตัวเดียวกับ PermissionPicker แล้วเหลือเฉพาะที่ role นี้ได้สิทธิ์
     // (ตัวจัดกลุ่มคัดสิทธิ์ที่ถูกลบทิ้งให้แล้ว และเก็บสิทธิ์ระดับโมดูลไว้ด้วย)
-    const grantedSections = groupPermissions(permissions, resourceLabel)
+    const grantedSections = groupPermissions(
+      permissions,
+      resourceLabel,
+      jvLayout,
+    )
       .map((group) => ({
         category: group.category,
         resources: group.resources

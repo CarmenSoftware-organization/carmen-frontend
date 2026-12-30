@@ -27,6 +27,9 @@ import {
   useExportInventoryAdjustment,
 } from "./use-inventory-adjustment";
 import { useDataGridState } from "@/hooks/use-data-grid-state";
+import { useCan } from "@/hooks/use-can";
+import { PERMISSIONS } from "@/constant/permissions";
+import { dispatchPermissionDenied } from "@/components/permission-denied-dialog";
 import {
   INVENTORY_ADJUSTMENT_BASE_PATH,
   getAdjustmentType,
@@ -52,6 +55,11 @@ import { LIST_PAGE_KEYS } from "@/constant/list-page-keys";
 import type { FilterFieldDef } from "@/types/list-filter";
 import { useExportErrorToast } from "@/hooks/use-export-error-toast";
 import { useElementWidth } from "@/hooks/use-element-width";
+import { toAdjustmentTypeClause } from "./ia-type-clause";
+import {
+  productFilterField,
+  productFilterParam,
+} from "@/components/filter/product-filter-field";
 
 // ไม่กรอง is_active — หน้า list ต้องกรองใบเก่าที่อ้างประเภทที่ถูกปิดไปแล้วได้
 const ADJUSTMENT_TYPE_ENTITY = defineEntitySource<AdjustmentType>({
@@ -80,6 +88,21 @@ export default function InventoryAdjustmentComponent() {
   // โหมด list (desktop table) ยังคงใช้ pagination ปกติ
   const useInfiniteScroll = isGridMode;
   const deleteInventoryAdjustment = useDeleteInventoryAdjustment();
+  // ไม่มีสิทธิ์ create → ปุ่มเพิ่มรับเข้า/จ่ายออกจาง + กดแล้วเด้ง dialog ไม่มีสิทธิ์ (แนวเดียวกับ GRN)
+  const { can } = useCan();
+  const createPermission =
+    PERMISSIONS.inventory_management.inventory_adjustment.create;
+  const canCreate = can(createPermission);
+  const openNew = (type: "stock-in" | "stock-out") => {
+    if (!canCreate) {
+      dispatchPermissionDenied(createPermission);
+      return;
+    }
+    navigate(
+      `${INVENTORY_ADJUSTMENT_BASE_PATH}/new?type=${type}`,
+      listReturnState(),
+    );
+  };
   const { exportInventoryAdjustment, isExporting } =
     useExportInventoryAdjustment();
   const { params, search, setSearch, tableConfig } = useDataGridState();
@@ -101,6 +124,11 @@ export default function InventoryAdjustmentComponent() {
         section: "listView.sectionDocument",
         control: "custom",
         labelKey: "field.type",
+        // ค่าใน URL / saved view ใช้ขีดกลางตามเดิม (`type|string:stock-in`) แต่ gateway
+        // รับแค่ค่า enum ขีดล่าง (stock_in / stock_out / eop_in / eop_out) — ค่าขีดกลาง
+        // ไม่ตรงสักตัว gateway เลยทิ้ง clause แล้วคืนทุกชนิด (ตัวกรองนี้ไม่เคยมีผล)
+        // แปลงตอนส่งจึงแก้ได้โดยไม่ทำลิงก์และ view ที่บันทึกไว้
+        toClause: toAdjustmentTypeClause,
         render: (value, onChange) => (
           <StatusFilter
             value={value}
@@ -108,6 +136,8 @@ export default function InventoryAdjustmentComponent() {
             options={[
               { label: ts("stockIn"), value: "type|string:stock-in" },
               { label: ts("stockOut"), value: "type|string:stock-out" },
+              { label: ts("eopIn"), value: "type|string:eop-in" },
+              { label: ts("eopOut"), value: "type|string:eop-out" },
             ]}
             placeholder={tfl("type")}
             defaultLabel={ts("allType")}
@@ -140,6 +170,7 @@ export default function InventoryAdjustmentComponent() {
           { labelKey: "status.voided", value: "doc_status|string:voided" },
         ],
       },
+      productFilterField(),
     ],
     [ts, tfl],
   );
@@ -176,7 +207,11 @@ export default function InventoryAdjustmentComponent() {
     }
   }, [lf.values.filter]);
 
-  const queryParams = { ...params, filter: lf.filterParam };
+  const queryParams = {
+    ...params,
+    filter: lf.filterParam,
+    ...productFilterParam(lf.values),
+  };
 
   const handleExport = async () => {
     try {
@@ -241,18 +276,18 @@ export default function InventoryAdjustmentComponent() {
     }
   };
 
-  const { data, isLoading, error, refetch } = useInventoryAdjustment(
-    queryParams,
-    {
-      enabled: !useInfiniteScroll,
-    },
-  );
+  const listQuery = useInventoryAdjustment(queryParams, {
+    enabled: !useInfiniteScroll,
+  });
 
   const grid = useGridPagination<InventoryAdjustment>({
     useListHook: useInventoryAdjustment,
     params: queryParams,
     enabled: useInfiniteScroll,
   });
+  // โหมดการ์ดใช้ query ของ grid — อ่าน error จาก query ที่ปิดอยู่จะไม่มีวันเห็นว่าโหลดพลาด
+  const { data, isLoading } = listQuery;
+  const { error, refetch } = useInfiniteScroll ? grid : listQuery;
 
   const items = useInfiniteScroll ? grid.items : (data?.data ?? []);
   const totalRecords = useInfiniteScroll
@@ -277,7 +312,7 @@ export default function InventoryAdjustmentComponent() {
     onDelete: setDeleteTarget,
   });
 
-  if (error) return <ErrorState error={error} onRetry={() => refetch()} />;
+  if (error) return <ErrorState error={error} onRetry={() => refetch?.()} />;
 
   return (
     <ListPageShell
@@ -317,12 +352,9 @@ export default function InventoryAdjustmentComponent() {
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() =>
-                    navigate(
-                      `${INVENTORY_ADJUSTMENT_BASE_PATH}/new?type=stock-in`,
-                      listReturnState(),
-                    )
-                  }
+                  onClick={() => openNew("stock-in")}
+                  aria-disabled={canCreate ? undefined : true}
+                  className={cn(!canCreate && "opacity-50")}
                 >
                   <StockInIcon
                     aria-hidden="true"
@@ -333,12 +365,9 @@ export default function InventoryAdjustmentComponent() {
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() =>
-                    navigate(
-                      `${INVENTORY_ADJUSTMENT_BASE_PATH}/new?type=stock-out`,
-                      listReturnState(),
-                    )
-                  }
+                  onClick={() => openNew("stock-out")}
+                  aria-disabled={canCreate ? undefined : true}
+                  className={cn(!canCreate && "opacity-50")}
                 >
                   <StockOutIcon
                     aria-hidden="true"

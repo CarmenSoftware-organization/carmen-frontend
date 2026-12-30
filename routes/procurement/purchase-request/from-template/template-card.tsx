@@ -1,7 +1,9 @@
 import { useTranslations } from "use-intl";
-import { Package } from "lucide-react";
+import { Clock, Package } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { PurchaseRequestTemplate } from "@/types/purchase-request";
+import { useProfile } from "@/hooks/use-profile";
+import { formatDate } from "@/lib/date-utils";
+import type { PurchaseRequestTemplate } from "@/types/purchase-request";
 
 interface Props {
   readonly template: PurchaseRequestTemplate;
@@ -12,6 +14,9 @@ const PREVIEW_LIMIT = 3;
 
 export default function TemplateCard({ template, onSelect }: Props) {
   const t = useTranslations("procurement.purchaseRequest");
+  const tfl = useTranslations("field");
+  const { dateFormat } = useProfile();
+  const updated = template.audit?.updated ?? template.audit?.created;
   const items = template.purchase_request_template_detail;
   const previewItems = items.slice(0, PREVIEW_LIMIT);
   const remaining = items.length - PREVIEW_LIMIT;
@@ -20,9 +25,9 @@ export default function TemplateCard({ template, onSelect }: Props) {
     <button
       type="button"
       onClick={() => onSelect(template.id)}
-      className="group bg-card hover:border-primary/40 focus-visible:ring-primary/40 flex w-full min-w-0 items-start gap-3 rounded-xl border p-3 text-left transition-colors duration-200 focus:outline-none focus-visible:ring-2"
+      className="group bg-card hover:border-primary/40 focus-visible:ring-primary/40 flex h-full w-full min-w-0 items-start gap-3 rounded-xl border p-3 text-left transition-colors duration-200 focus:outline-none focus-visible:ring-2"
     >
-      <div className="min-w-0 flex-1 space-y-1.5">
+      <div className="flex h-full min-w-0 flex-1 flex-col gap-1.5">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <h3 className="text-foreground truncate text-sm font-semibold">
@@ -64,9 +69,12 @@ export default function TemplateCard({ template, onSelect }: Props) {
                 <span className="text-foreground min-w-0 flex-1 truncate">
                   {item.product?.name}
                 </span>
-                <span className="text-muted-foreground shrink-0 tabular-nums">
-                  {item.requested_qty} {item.requested_unit?.name}
-                </span>
+                {/* จำนวนในแม่แบบส่วนใหญ่เป็น 0 (กรอกจริงในขั้นถัดไป) — "0 BTL" ไม่บอกอะไร */}
+                {Number(item.requested_qty) > 0 && (
+                  <span className="text-muted-foreground shrink-0 tabular-nums">
+                    {item.requested_qty} {item.requested_unit?.name}
+                  </span>
+                )}
               </div>
             ))}
             {remaining > 0 && (
@@ -75,6 +83,21 @@ export default function TemplateCard({ template, onSelect }: Props) {
               </p>
             )}
           </div>
+        )}
+
+        {updated?.at && (
+          <p
+            className="text-muted-foreground text-micro mt-auto flex min-w-0 items-center gap-1 pt-0.5"
+            title={tfl("updated")}
+          >
+            <Clock aria-hidden="true" className="size-3 shrink-0" />
+            <span className="shrink-0 tabular-nums">
+              {formatDate(updated.at, dateFormat)}
+            </span>
+            {updated.name && (
+              <span className="min-w-0 truncate">· {updated.name}</span>
+            )}
+          </p>
         )}
       </div>
     </button>

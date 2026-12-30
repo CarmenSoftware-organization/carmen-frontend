@@ -185,3 +185,7 @@ export function mapSrItemToPayload(
     ...lineDimensionsPayload(item, options?.dimensionsEnabled ?? false),
   };
 }
+
+/** บรรทัดถูกปฏิเสธ — ฟอร์มใช้ `reject` ส่วน backend เก็บเป็น `rejected` */
+export const isRejectedStatus = (status?: string | null): boolean =>
+  !!status?.startsWith("reject");

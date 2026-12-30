@@ -63,7 +63,9 @@ export function PriceWithIncVat({
 }
 
 /**
- * ช่องติ๊ก Inc VAT ใต้ช่องราคา (โหมดแก้ไข) — ชิดขวาให้ตรงกับตัวเลข
+ * ช่องติ๊ก Inc VAT (โหมดแก้ไข) — วาง**ซ้าย**ของช่องราคาในบรรทัดเดียวกัน
+ * (`flex items-center gap-2`) ตรงกับโหมดอ่านที่ป้ายอยู่หน้าตัวเลข · อย่าซ้อนใต้ช่องกรอก:
+ * แถวจะสูงกว่า cell อื่นแล้วตัวเลขทั้งแถวไม่ตรงแนวกัน
  */
 export function IncVatToggle({
   checked,
@@ -80,7 +82,7 @@ export function IncVatToggle({
   return (
     <label
       className={cn(
-        "text-muted-foreground flex cursor-pointer items-center justify-end gap-1.5 text-xs font-normal select-none has-disabled:cursor-not-allowed",
+        "text-muted-foreground flex shrink-0 cursor-pointer items-center justify-end gap-1.5 text-xs font-normal whitespace-nowrap select-none has-disabled:cursor-not-allowed",
         className,
       )}
     >

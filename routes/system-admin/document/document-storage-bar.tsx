@@ -3,6 +3,8 @@ import { useTranslations } from "use-intl";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useProfile } from "@/hooks/use-profile";
+import { formatDate } from "@/lib/date-utils";
 import { formatFileSize } from "@/lib/format-file-size";
 import { documentReferenceLabel } from "@/routes/system-admin/shared/document-reference-labels";
 import type { DocumentSummary } from "@/types/document";
@@ -18,8 +20,17 @@ interface DocumentStorageBarProps {
 
 function QuotaBar({ usage }: { readonly usage: StorageKindUsage }) {
   const t = useTranslations("storageQuota");
-  const pct =
-    usage.quota_bytes > 0 ? (usage.used_bytes / usage.quota_bytes) * 100 : 0;
+  // โควตา 0 = ยังไม่ได้ตั้ง (backend ไม่เตือนและไม่บล็อก) — แถบเทียบกับ 0 ไม่มีความหมาย
+  const hasLimit = usage.quota_bytes > 0;
+  const pct = hasLimit ? (usage.used_bytes / usage.quota_bytes) * 100 : 0;
+  const amount = hasLimit
+    ? t("usedOfQuota", {
+        used: formatFileSize(usage.used_bytes),
+        quota: formatFileSize(usage.quota_bytes),
+        // ใช้ไปแล้วแต่ไม่ถึง 1% — "0%" อ่านว่ายังไม่ได้ใช้
+        pct: pct > 0 && pct < 1 ? "<1" : Math.round(pct),
+      })
+    : t("usedNoLimit", { used: formatFileSize(usage.used_bytes) });
   const variant =
     usage.step === 0 || usage.blocking
       ? "destructive"
@@ -35,18 +46,17 @@ function QuotaBar({ usage }: { readonly usage: StorageKindUsage }) {
           {t(`kind.${usage.kind}`)}
         </span>
         <span className="text-muted-foreground text-xs tabular-nums">
-          {t("usedOfQuota", {
-            used: formatFileSize(usage.used_bytes),
-            quota: formatFileSize(usage.quota_bytes),
-            pct: Math.round(pct),
-          })}
+          {amount}
         </span>
       </div>
-      <Progress
-        value={Math.min(100, pct)}
-        variant={variant}
-        aria-label={t(`kind.${usage.kind}`)}
-      />
+      {hasLimit && (
+        <Progress
+          value={Math.min(100, pct)}
+          variant={variant}
+          aria-label={t(`kind.${usage.kind}`)}
+          aria-valuetext={amount}
+        />
+      )}
     </div>
   );
 }
@@ -74,6 +84,7 @@ export default function DocumentStorageBar({
   const t = useTranslations("systemAdmin.document.summary");
   const tq = useTranslations("storageQuota");
   const tm = useTranslations("modules");
+  const { dateTimeFormat } = useProfile();
 
   // ไฟล์แนบขึ้นก่อน — หน้านี้คือที่จัดการไฟล์ database เป็นข้อมูลประกอบ
   const kinds = [...(usage?.kinds ?? [])].sort(
@@ -116,15 +127,23 @@ export default function DocumentStorageBar({
         )}
         <div className="flex flex-col gap-1 @lg:flex-row @lg:items-center @lg:gap-4">
           {measuredAt && (
-            <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
+            // status: วัดใหม่เสร็จแล้วมีแค่ข้อความนี้ที่เปลี่ยน
+            <span
+              role="status"
+              className="text-muted-foreground shrink-0 text-xs tabular-nums"
+            >
               {tq("measuredAt", {
-                date: new Date(measuredAt).toLocaleString(),
+                date: formatDate(measuredAt, dateTimeFormat),
               })}
             </span>
           )}
           {hasSummary && (
             <>
-              <div className="flex shrink-0 items-baseline gap-2">
+              {/* "ตอนนี้": ยอดสด ต่างจากยอดที่วัดเป็นรอบบนแถบโควตาได้ */}
+              <div className="flex shrink-0 items-baseline gap-1.5">
+                <span className="text-muted-foreground text-xs">
+                  {t("now")}
+                </span>
                 <span className="text-xs font-semibold tabular-nums">
                   {formatFileSize(summary.total_size)}
                 </span>

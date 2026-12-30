@@ -108,7 +108,8 @@ column goes back to `w-px`. Do not use a fixed `max-w-*` on long text — the su
 A table whose minimum width exceeds the box: switch to a stacked list by the box width
 (`@container` + `@xl:hidden` / `hidden @xl:block`), building the row's parts (name, status, buttons)
 once and using them in both forms. **The switch point = the table's measured minimum width**, not
-one value for every page: email-profile (4 columns, ~610px) switches at `@xl`; email-template
-(5 columns, ~890px) switches at `@4xl`. Measure every table against its frame at every size,
-including 1024 and 1180 (the `tables` line of `__vp`). Examples: `routes/system-admin/email-profile/`,
-`routes/system-admin/email-template/`
+one value for every page. Measure it with the
+longest realistic row (long names, every badge and button showing), not with the one row dev has:
+email-profile (5 columns) looks fine at 1084px with dev data but needs ~1200px in the worst case, so
+it switches at `@min-[75rem]`. Measure every table against its frame at every size,
+including 1024 and 1180 (the `tables` line of `__vp`). Example: `routes/system-admin/email-profile/`

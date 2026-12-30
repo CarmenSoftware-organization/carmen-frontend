@@ -31,6 +31,7 @@ import {
 } from "@/constant/recipe";
 import { recipeStatusKey } from "./recipe-list-cells";
 import { DeleteDialog } from "@/components/ui/delete-dialog";
+import { ListResultStatus } from "@/components/share/list-result-status";
 import { ErrorState } from "@/components/ui/error-state";
 import EmptyComponent from "@/components/empty-component";
 import { StatusFilter } from "@/components/ui/status-filter";
@@ -38,6 +39,7 @@ import { MultiSelectFilter } from "@/components/ui/multi-select-filter";
 import { ListPageShell } from "@/components/share/list-page-shell";
 import { listGridMaxH } from "@/components/share/list-grid-max-h";
 import { DocumentListActions } from "@/components/share/document-list-actions";
+import { dispatchPermissionDenied } from "@/components/permission-denied-dialog";
 import { useRecipeTable } from "./use-recipe-table";
 import { useElementWidth } from "@/hooks/use-element-width";
 import RecipeCard, {
@@ -175,9 +177,11 @@ export default function RecipeComponent() {
 
   const combinedParams = { ...params, filter: lf.filterParam };
 
-  const { data, isLoading, error, refetch } = useRecipe(combinedParams, {
+  const listQuery = useRecipe(combinedParams, {
     enabled: !isGridMode,
+    keepPrevious: true,
   });
+  const { data, error, refetch, isPlaceholderData } = listQuery;
 
   const grid = useGridPagination<Recipe>({
     useListHook: useRecipe,
@@ -189,6 +193,9 @@ export default function RecipeComponent() {
   const totalRecords = isGridMode
     ? grid.totalRecords
     : (data?.paginate?.total ?? 0);
+  // ผลเดิมว่างแล้วกำลังโหลดชุดใหม่ — โชว์ skeleton ไม่ใช่ข้อความว่างของเงื่อนไขเก่า
+  const isLoading =
+    listQuery.isLoading || (isPlaceholderData && recipes.length === 0);
 
   // ชื่อ cuisine/หมวดของแถวในหน้านี้เท่านั้น (ดึงตาม id) — ไม่ลากทะเบียนทั้ง BU
   const { items: cuisines } = useEntitiesByIds<Cuisine>({
@@ -232,7 +239,23 @@ export default function RecipeComponent() {
       : undefined,
   });
 
-  if (error) return <ErrorState error={error} onRetry={() => refetch()} />;
+  // โหมดการ์ดใช้ query ของ grid — อ่าน error จาก query ที่ปิดอยู่จะไม่มีวันเห็นว่าโหลดพลาด
+  const loadError = isGridMode ? grid.error : error;
+  if (loadError)
+    return (
+      <ErrorState
+        error={loadError}
+        onRetry={() => (isGridMode ? grid.refetch?.() : refetch())}
+      />
+    );
+
+  // ไม่มีสิทธิ์สร้าง: ปุ่มจาง + เด้ง dialog แทนการพาไปหน้า /new ที่บันทึกไม่ได้อยู่ดี
+  const createPermission = PERMISSIONS.operation_plan.recipe.create;
+  const canCreate = can(createPermission);
+  const handleAdd = () => {
+    if (!canCreate) return dispatchPermissionDenied(createPermission);
+    navigate("/operation-plan/recipe/new", listReturnState());
+  };
 
   return (
     <ListPageShell
@@ -241,9 +264,8 @@ export default function RecipeComponent() {
       count={totalRecords}
       actions={
         <DocumentListActions
-          onAdd={() =>
-            navigate("/operation-plan/recipe/new", listReturnState())
-          }
+          onAdd={handleAdd}
+          addDisabled={!canCreate}
           addLabel={t("add")}
           hideExportPrint
         />
@@ -261,6 +283,15 @@ export default function RecipeComponent() {
         />
       }
     >
+      <ListResultStatus
+        busy={
+          isGridMode
+            ? grid.isLoading || !!grid.error
+            : isLoading || isPlaceholderData
+        }
+        total={totalRecords}
+        filtered={!!search || !!lf.filterParam || lf.activeFilters.length > 0}
+      />
       {isGridMode && grid.isLoading && <RecipeCardSkeletonGrid />}
       {isGridMode && !grid.isLoading && recipes.length > 0 && (
         <>
@@ -290,9 +321,17 @@ export default function RecipeComponent() {
         <EmptyComponent />
       )}
       {!isGridMode && (
-        <div ref={setGridBox}>
+        <div
+          ref={setGridBox}
+          aria-busy={isPlaceholderData || undefined}
+          className={cn(
+            "transition-opacity motion-reduce:transition-none",
+            isPlaceholderData && "opacity-60",
+          )}
+        >
           <DataGrid
             table={table}
+            ariaLabel={t("title")}
             recordCount={totalRecords}
             isLoading={isLoading}
             tableLayout={{ headerSticky: true }}

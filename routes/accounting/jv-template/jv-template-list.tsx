@@ -148,7 +148,7 @@ export default function JvTemplateList({
     [lf.filterParam, fixedClause].filter(Boolean).join(";") || undefined;
   const queryParams = { ...params, filter };
 
-  const { data, isLoading, error, refetch } = useJvTemplates(queryParams, {
+  const listQuery = useJvTemplates(queryParams, {
     enabled: !useInfiniteScroll,
   });
 
@@ -157,6 +157,9 @@ export default function JvTemplateList({
     params: queryParams,
     enabled: useInfiniteScroll,
   });
+  // โหมดการ์ดใช้ query ของ grid — อ่าน error จาก query ที่ปิดอยู่จะไม่มีวันเห็นว่าโหลดพลาด
+  const { data, isLoading } = listQuery;
+  const { error, refetch } = useInfiniteScroll ? grid : listQuery;
 
   const templates = useInfiniteScroll ? grid.items : (data?.data ?? []);
   const totalRecords = useInfiniteScroll
@@ -234,7 +237,7 @@ export default function JvTemplateList({
     onDelete,
   });
 
-  if (error) return <ErrorState error={error} onRetry={() => refetch()} />;
+  if (error) return <ErrorState error={error} onRetry={() => refetch?.()} />;
 
   const descKey = `desc${kind === "all" ? "All" : kind === "recurring" ? "Recurring" : "Allocation"}`;
 
@@ -278,7 +281,7 @@ export default function JvTemplateList({
             <Button
               variant="ghost"
               size="icon-sm"
-              onClick={() => (useInfiniteScroll ? grid.refetch?.() : refetch())}
+              onClick={() => refetch?.()}
               aria-label={tc("refresh")}
               title={tc("refresh")}
             >

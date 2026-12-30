@@ -2,6 +2,8 @@ import { useEffect, useRef } from "react";
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Link from "@tiptap/extension-link";
+import { toast } from "sonner";
+import { useTranslations } from "use-intl";
 import {
   Bold,
   Italic,
@@ -23,12 +25,16 @@ import { cn } from "@/lib/utils";
 
 export interface RichTextEditorProps {
   readonly value: string;
+  /** ชื่อช่อง — พื้นที่พิมพ์เป็น contenteditable จึงผูกกับ `<label htmlFor>` ไม่ได้ */
+  readonly ariaLabel: string;
   readonly onChange: (html: string) => void;
   /** ชื่อตัวแปรที่แทรกได้ (ไม่ใส่ = ไม่แสดงเมนูแทรกตัวแปร) */
   readonly placeholders?: readonly string[];
   readonly placeholderLabel?: string;
   readonly disabled?: boolean;
   readonly ariaInvalid?: boolean;
+  readonly ariaRequired?: boolean;
+  readonly ariaDescribedBy?: string;
   readonly className?: string;
   readonly id?: string;
 }
@@ -47,11 +53,18 @@ export function RichTextEditorInner({
   placeholders,
   placeholderLabel = "Insert variable",
   disabled,
+  ariaLabel,
   ariaInvalid,
+  ariaRequired,
+  ariaDescribedBy,
   className,
   id,
 }: RichTextEditorProps) {
   "use no memo";
+
+  const t = useTranslations("richTextEditor");
+  // แทรกตัวแปรแล้วโฟกัสต้องอยู่ในเนื้อความ — ปกติเมนูคืนโฟกัสให้ปุ่มของมันตอนปิด
+  const insertedRef = useRef(false);
 
   // HTML ก้อนล่าสุดที่ผ่านมือ editor ตัวนี้ (ทั้งที่พิมพ์เองและที่รับมาจากภายนอก)
   // ใช้แทนการถาม editor ว่าตอนนี้มีอะไรอยู่ — `editor.getHTML()` โยน
@@ -70,6 +83,12 @@ export function RichTextEditorInner({
       attributes: {
         class:
           "prose-email min-h-40 w-full px-3 py-2 text-xs outline-none [&_p]:my-1 [&_ul]:my-1 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:my-1 [&_ol]:list-decimal [&_ol]:pl-5 [&_a]:underline",
+        role: "textbox",
+        "aria-multiline": "true",
+        "aria-label": ariaLabel,
+        "aria-invalid": ariaInvalid ? "true" : "false",
+        ...(ariaRequired ? { "aria-required": "true" } : {}),
+        ...(ariaDescribedBy ? { "aria-describedby": ariaDescribedBy } : {}),
         ...(id ? { id } : {}),
       },
     },
@@ -105,13 +124,17 @@ export function RichTextEditorInner({
         className,
       )}
     >
-      <div className="border-border/60 flex flex-wrap items-center gap-0.5 border-b px-1.5 py-1">
+      <div
+        role="group"
+        aria-label={t("formatting")}
+        className="border-border/60 flex flex-wrap items-center gap-0.5 border-b px-1.5 py-1"
+      >
         <Toggle
           size="sm"
           pressed={editor.isActive("bold")}
           onPressedChange={() => editor.chain().focus().toggleBold().run()}
           disabled={disabled}
-          aria-label="Bold"
+          aria-label={t("bold")}
         >
           <Bold aria-hidden="true" />
         </Toggle>
@@ -120,7 +143,7 @@ export function RichTextEditorInner({
           pressed={editor.isActive("italic")}
           onPressedChange={() => editor.chain().focus().toggleItalic().run()}
           disabled={disabled}
-          aria-label="Italic"
+          aria-label={t("italic")}
         >
           <Italic aria-hidden="true" />
         </Toggle>
@@ -129,7 +152,7 @@ export function RichTextEditorInner({
           pressed={editor.isActive("strike")}
           onPressedChange={() => editor.chain().focus().toggleStrike().run()}
           disabled={disabled}
-          aria-label="Strikethrough"
+          aria-label={t("strikethrough")}
         >
           <Strikethrough aria-hidden="true" />
         </Toggle>
@@ -140,7 +163,7 @@ export function RichTextEditorInner({
             editor.chain().focus().toggleBulletList().run()
           }
           disabled={disabled}
-          aria-label="Bullet list"
+          aria-label={t("bulletList")}
         >
           <List aria-hidden="true" />
         </Toggle>
@@ -151,7 +174,7 @@ export function RichTextEditorInner({
             editor.chain().focus().toggleOrderedList().run()
           }
           disabled={disabled}
-          aria-label="Numbered list"
+          aria-label={t("numberedList")}
         >
           <ListOrdered aria-hidden="true" />
         </Toggle>
@@ -171,11 +194,14 @@ export function RichTextEditorInner({
                 editor.state.selection.to,
               )
               .trim();
-            if (!/^(https?:\/\/|mailto:)/i.test(selected)) return;
+            if (!/^(https?:\/\/|mailto:)/i.test(selected)) {
+              toast.info(t("linkHint"));
+              return;
+            }
             editor.chain().focus().setLink({ href: selected }).run();
           }}
           disabled={disabled}
-          aria-label="Link"
+          aria-label={t("link")}
         >
           <Link2 aria-hidden="true" />
         </Toggle>
@@ -193,13 +219,23 @@ export function RichTextEditorInner({
                 {placeholderLabel}
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="max-h-72 overflow-auto">
+            <DropdownMenuContent
+              align="end"
+              className="max-h-72 overflow-auto"
+              onCloseAutoFocus={(e) => {
+                if (!insertedRef.current) return;
+                insertedRef.current = false;
+                e.preventDefault();
+                editor.commands.focus();
+              }}
+            >
               {placeholders.map((key) => (
                 <DropdownMenuItem
                   key={key}
-                  onSelect={() =>
-                    editor.chain().focus().insertContent(`{{${key}}}`).run()
-                  }
+                  onSelect={() => {
+                    insertedRef.current = true;
+                    editor.chain().focus().insertContent(`{{${key}}}`).run();
+                  }}
                   className="font-mono text-xs"
                 >
                   {`{{${key}}}`}

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { listReturnState } from "@/hooks/use-list-return";
 import { Download, MoreHorizontal, Printer } from "lucide-react";
@@ -18,7 +18,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useUser, useDeleteUser } from "@/hooks/use-user";
+import { useUser, useUserAll, useDeleteUser } from "@/hooks/use-user";
 import { useUserRoleReport } from "./use-user-role-report";
 import { useGridPagination } from "@/hooks/use-grid-pagination";
 import { Loader2 } from "lucide-react";
@@ -28,6 +28,13 @@ import { CardSkeletonGrid } from "@/components/loader/card-skeleton";
 import UserCard from "./user-card";
 import type { User } from "@/types/workflows";
 import { DeleteDialog } from "@/components/ui/delete-dialog";
+import { WfHandoverDialog } from "@/routes/system-admin/workflow/wf-handover-dialog";
+import {
+  useWorkflowAssigneeHandover,
+  useWorkflowAssigneeImpact,
+  type WorkflowAssigneeReplacement,
+} from "@/routes/system-admin/workflow/use-workflow-assignee-impact";
+import { ListResultStatus } from "@/components/share/list-result-status";
 import { ErrorState } from "@/components/ui/error-state";
 import EmptyComponent from "@/components/empty-component";
 import { cn } from "@/lib/utils";
@@ -55,11 +62,31 @@ const USER_DEPARTMENT_ENTITY = defineEntitySource<Department>({
 export default function UserComponent() {
   const navigate = useNavigate();
   const [deleteTarget, setDeleteTarget] = useState<User | null>(null);
+  const [handoverTarget, setHandoverTarget] = useState<User | null>(null);
+  // กดลบแล้วกำลังรอคำตอบว่าเขาถือ stage ไหนอยู่ — กันกดซ้ำระหว่างรอ
+  const [checkingImpact, setCheckingImpact] = useState(false);
   const deleteUser = useDeleteUser();
+  // ถามเฉพาะตอนกำลังจะลบจริง ไม่ใช่ทุกแถวในตาราง · ผูกกับคนที่อยู่ในกล่องไหนก็ได้ (ลบ หรือ ส่งมอบ)
+  // ถ้าผูกแค่ deleteTarget พอสลับไปกล่องส่งมอบ key จะว่าง ข้อมูลหาย กล่องส่งมอบได้รายการ stage ว่าง
+  const assigneeImpact = useWorkflowAssigneeImpact(
+    (deleteTarget ?? handoverTarget)?.user_id,
+  );
+  const handover = useWorkflowAssigneeHandover();
+  // คนแทนเลือกจากผู้ใช้ทั้ง BU ไม่ใช่แถวในตารางหน้านี้ — ตารางถูกค้น/แบ่งหน้าอยู่ (ค้นชื่อคนจะลบก่อนกดลบ
+  // = เหลือแค่เขาคนเดียว dropdown ว่าง) · โหลดตอนเปิดกล่องลบ ให้พร้อมก่อนถึงกล่องส่งมอบ
+  const { data: allUsers } = useUserAll(undefined, {
+    enabled: !!(deleteTarget ?? handoverTarget),
+  });
+  // stage ที่ผู้ใช้ถืออยู่คนเดียวคือตัวที่จะเหลือคนอนุมัติ 0 คนเมื่อเขาหายไป ส่วน stage ที่มีคนอื่นอยู่ด้วย
+  // ลบได้เลย ไม่ต้องหาคนแทน
+  const soleStagesOf = (impact: typeof assigneeImpact.data) =>
+    (impact?.stages ?? []).filter((stage) => stage.is_sole_assignee);
+  const soleAssigneeStages = soleStagesOf(assigneeImpact.data);
   const isMobile = useIsMobile();
   const [saveViewDialogOpen, setSaveViewDialogOpen] = useState(false);
   const t = useTranslations("systemAdmin.user");
   const tc = useTranslations("common");
+  const tw = useTranslations("systemAdmin.workflow");
   const { params, search, setSearch, tableConfig } = useDataGridState();
   const { printReport, exportCsv, isBusy } = useUserRoleReport();
 
@@ -86,9 +113,11 @@ export default function UserComponent() {
   const combinedParams = { ...params, filter: lf.filterParam };
 
   const useInfiniteScroll = !!isMobile;
-  const { data, isLoading, error, refetch } = useUser(combinedParams, {
+  const listQuery = useUser(combinedParams, {
     enabled: !useInfiniteScroll,
+    keepPrevious: true,
   });
+  const { data, error, refetch, isPlaceholderData } = listQuery;
 
   const grid = useGridPagination<User>({
     useListHook: useUser,
@@ -100,6 +129,16 @@ export default function UserComponent() {
   const totalRecords = useInfiniteScroll
     ? grid.totalRecords
     : (data?.paginate?.total ?? 0);
+  // ผลเดิมว่างแล้วกำลังโหลดชุดใหม่ — โชว์ skeleton ไม่ใช่ข้อความว่างของเงื่อนไขเก่า
+  const isLoading =
+    listQuery.isLoading || (isPlaceholderData && users.length === 0);
+
+  // ต้องเป็นตัวเดิมข้าม render — `useUserTable` จำ columns ไว้โดยอิงตัวนี้
+  const openUser = useCallback(
+    (user: User) =>
+      navigate(`/system-admin/user/${user.user_id}`, listReturnState()),
+    [navigate],
+  );
 
   // ตารางเลือกขนาดคอลัมน์จากความกว้างของกล่องตัวเอง (ลบขอบ 1px สองข้างของ DataGridContainer)
   const [setGridBox, gridBoxWidth] = useElementWidth();
@@ -108,8 +147,7 @@ export default function UserComponent() {
     totalRecords,
     params,
     tableConfig,
-    onEdit: (user) =>
-      navigate(`/system-admin/user/${user.user_id}`, listReturnState()),
+    onEdit: openUser,
     onDelete: setDeleteTarget,
     containerWidth: gridBoxWidth == null ? undefined : gridBoxWidth - 2,
   });
@@ -128,6 +166,7 @@ export default function UserComponent() {
             variant="outline"
             onClick={exportCsv}
             disabled={isBusy}
+            aria-busy={isBusy}
             className="hidden sm:inline-flex"
           >
             {isBusy ? (
@@ -182,6 +221,15 @@ export default function UserComponent() {
         />
       }
     >
+      <ListResultStatus
+        busy={
+          useInfiniteScroll
+            ? grid.isLoading || !!grid.error
+            : isLoading || isPlaceholderData
+        }
+        total={totalRecords}
+        filtered={!!search || !!lf.filterParam || lf.activeFilters.length > 0}
+      />
       {isMobile ? (
         grid.isLoading ? (
           <CardSkeletonGrid />
@@ -192,26 +240,32 @@ export default function UserComponent() {
           />
         ) : users.length > 0 ? (
           <>
-            <div className="grid grid-cols-1 gap-3">
+            <ul aria-label={t("title")} className="grid grid-cols-1 gap-3">
               {users.map((u, i) => (
-                <UserCard
-                  rowNo={rowNumber(useInfiniteScroll ? undefined : params, i)}
-                  key={u.user_id}
-                  item={u}
-                  onEdit={(user) =>
-                    navigate(
-                      `/system-admin/user/${user.user_id}`,
-                      listReturnState(),
-                    )
-                  }
-                  onDelete={setDeleteTarget}
-                />
+                <li key={u.user_id}>
+                  <UserCard
+                    rowNo={rowNumber(useInfiniteScroll ? undefined : params, i)}
+                    item={u}
+                    onEdit={openUser}
+                    onDelete={setDeleteTarget}
+                  />
+                </li>
               ))}
-            </div>
+            </ul>
             {grid.hasMore && (
-              <div ref={grid.sentinelRef} className="flex justify-center py-4">
+              <div
+                ref={grid.sentinelRef}
+                role="status"
+                className="flex justify-center py-4"
+              >
                 {grid.isLoadingMore && (
-                  <Loader2 className="text-muted-foreground size-5 animate-spin" />
+                  <>
+                    <Loader2
+                      aria-hidden="true"
+                      className="text-muted-foreground size-5 animate-spin"
+                    />
+                    <span className="sr-only">{tc("loading")}</span>
+                  </>
                 )}
               </div>
             )}
@@ -220,11 +274,19 @@ export default function UserComponent() {
           <EmptyComponent />
         )
       ) : (
-        <div ref={setGridBox}>
+        <div
+          ref={setGridBox}
+          aria-busy={isPlaceholderData || undefined}
+          className={cn(
+            "transition-opacity motion-reduce:transition-none",
+            isPlaceholderData && "opacity-60",
+          )}
+        >
           <DataGrid
             table={table}
             recordCount={totalRecords}
             isLoading={isLoading}
+            ariaLabel={t("title")}
             tableLayout={{ headerSticky: true }}
             emptyMessage={<EmptyComponent />}
           >
@@ -254,15 +316,60 @@ export default function UserComponent() {
             ? `${deleteTarget.firstname} ${deleteTarget.lastname}`
             : "",
         })}
-        isPending={deleteUser.isPending}
-        onConfirm={() => {
-          if (!deleteTarget) return;
+        isPending={deleteUser.isPending || checkingImpact}
+        onConfirm={async () => {
+          if (!deleteTarget || checkingImpact) return;
+          // ยังโหลดไม่เสร็จ (กดเร็ว) หรือข้อมูลเก่ากำลังโหลดใหม่ (เพิ่งส่งมอบเสร็จ) ต้องรอคำตอบล่าสุด
+          // ไม่งั้นลบไปทั้งที่เขายังถือ stage คนเดียว หรือเปิดกล่องส่งมอบซ้ำทั้งที่ส่งมอบไปแล้ว
+          let impact = assigneeImpact.data;
+          if (!impact || assigneeImpact.isFetching) {
+            setCheckingImpact(true);
+            impact = (await assigneeImpact.refetch()).data;
+            setCheckingImpact(false);
+          }
+          // stage ที่เขาถือคนเดียวต้องมีคนรับช่วงก่อน ไม่งั้น stage นั้นเหลือคนอนุมัติ 0 คน แล้วเอกสาร
+          // ที่รออยู่จะหยุดเดินโดยไม่มี error แจ้งใคร — ปุ่มอนุมัติหายไปเฉย ๆ
+          if (soleStagesOf(impact).length > 0) {
+            setHandoverTarget(deleteTarget);
+            setDeleteTarget(null);
+            return;
+          }
           deleteUser.mutate(deleteTarget.user_id, {
             onSuccess: () => {
               toast.success(t("deleteSuccess"));
               setDeleteTarget(null);
             },
           });
+        }}
+      />
+
+      <WfHandoverDialog
+        open={!!handoverTarget}
+        stages={soleAssigneeStages}
+        leavingUserName={
+          handoverTarget
+            ? `${handoverTarget.firstname} ${handoverTarget.lastname}`
+            : ""
+        }
+        candidates={(allUsers ?? []).filter(
+          (u) => u.user_id !== handoverTarget?.user_id,
+        )}
+        isPending={handover.isPending}
+        onCancel={() => setHandoverTarget(null)}
+        onConfirm={(replacements: WorkflowAssigneeReplacement[]) => {
+          if (!handoverTarget) return;
+          handover.mutate(
+            { userId: handoverTarget.user_id, replacements },
+            {
+              onSuccess: () => {
+                toast.success(tw("handover.success"));
+                // ส่งมอบเสร็จแล้วค่อยกลับไปที่กล่องยืนยันลบ ไม่ลบให้เองเงียบ ๆ เพราะผู้ใช้กดมาเพื่อ
+                // "หาคนแทน" ไม่ได้ยืนยันการลบซ้ำอีกครั้ง
+                setDeleteTarget(handoverTarget);
+                setHandoverTarget(null);
+              },
+            },
+          );
         }}
       />
 

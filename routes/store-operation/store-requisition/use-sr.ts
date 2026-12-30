@@ -1,3 +1,4 @@
+import type { ReceiverSignature } from "@/components/share/receiver-signature-list";
 import { useQuery } from "@tanstack/react-query";
 import { useBuCode } from "@/hooks/use-bu-code";
 import { useApiMutation } from "@/hooks/use-api-mutation";
@@ -13,18 +14,38 @@ import type {
   SrStockMovement,
 } from "@/types/store-requisition";
 import type { ParamsDto, PaginatedResponse } from "@/types/params";
+import { keepSameBu } from "@/lib/keep-same-bu";
 import { CACHE_DYNAMIC, CACHE_STATIC } from "@/lib/cache-config";
+import { ApiError } from "@/lib/api-error";
 
 export interface SrPreviousStage {
   key: string;
   name: string;
 }
 
-export function useSrPreviousStages(srId: string | undefined, enabled = true) {
+/**
+ * รายชื่อ stage ที่ส่งกลับไปได้ของ SR (stage ก่อนหน้าตามโครง workflow)
+ *
+ * คำตอบขึ้นกับ stage ปัจจุบันของเอกสาร จึงต้องมี `currentStage` ใน query key
+ * (เหตุผลเดียวกับ `usePrPreviousStages`) — ไม่งั้นผลที่ cache ไว้ตอนใบอยู่ stage อื่นถูกใช้ต่อ
+ * @param srId - id ของ SR
+ * @param currentStage - `workflow_current_stage` ของ SR
+ * @param enabled - เปิด query หรือไม่
+ */
+export function useSrPreviousStages(
+  srId: string | undefined,
+  currentStage: string | null | undefined,
+  enabled = true,
+) {
   const buCode = useBuCode();
 
   return useQuery<SrPreviousStage[]>({
-    queryKey: [QUERY_KEYS.STORE_REQUISITION_PREVIOUS_STAGES, buCode, srId],
+    queryKey: [
+      QUERY_KEYS.STORE_REQUISITION_PREVIOUS_STAGES,
+      buCode,
+      srId,
+      currentStage ?? "",
+    ],
     queryFn: async () => {
       const res = await httpClient.get(
         API_ENDPOINTS.STORE_REQUISITION_PREVIOUS_STAGES(buCode!, srId!),
@@ -81,7 +102,7 @@ export function useSrStockMovements(
 
 export function useStoreRequisition(
   params?: ParamsDto,
-  options?: { enabled?: boolean },
+  options?: { enabled?: boolean; keepPrevious?: boolean },
 ) {
   const buCode = useBuCode();
 
@@ -109,6 +130,7 @@ export function useStoreRequisition(
     },
     ...CACHE_DYNAMIC,
     enabled: !!buCode && (options?.enabled ?? true),
+    placeholderData: options?.keepPrevious ? keepSameBu(buCode) : undefined,
   });
 }
 
@@ -141,7 +163,7 @@ export function useStoreRequisitionWorkflowStages() {
 
 export function useMyPendingStoreRequisition(
   params?: ParamsDto,
-  options?: { enabled?: boolean },
+  options?: { enabled?: boolean; keepPrevious?: boolean },
 ) {
   const buCode = useBuCode();
 
@@ -173,6 +195,7 @@ export function useMyPendingStoreRequisition(
     },
     ...CACHE_DYNAMIC,
     enabled: !!buCode && (options?.enabled ?? true),
+    placeholderData: options?.keepPrevious ? keepSameBu(buCode) : undefined,
   });
 }
 
@@ -186,7 +209,8 @@ export function useStoreRequisitionById(id: string | undefined) {
       const res = await httpClient.get(
         `${API_ENDPOINTS.STORE_REQUISITION(buCode)}/${id}`,
       );
-      if (!res.ok) throw new Error("Failed to fetch store requisition");
+      if (!res.ok)
+        throw await ApiError.from(res, "Failed to fetch store requisition");
       const json = await res.json();
       return json.data;
     },
@@ -240,6 +264,8 @@ export interface SrActionPayload {
   sr_date_pattern?: SrDatePattern;
   /** ตอบ `SR_ISSUE_DATE_PATTERN_REQUIRED` ของขั้นจ่ายของ — เรื่องเดียวกันแต่คนละวัน */
   issue_date_pattern?: SrDatePattern;
+  /** ผู้รับที่เซ็นตอนจ่ายของ — เฉพาะขั้นที่ `require_receiver_signature` เปิดอยู่ */
+  receivers?: ReceiverSignature[];
 }
 
 /**

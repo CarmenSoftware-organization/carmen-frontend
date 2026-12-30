@@ -8,7 +8,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { cn } from "@/lib/utils";
 import type { WorkflowDto } from "@/types/workflows";
+import { useWriteGate } from "../shared/use-write-gate";
 
 interface WfRowActionsProps {
   readonly workflow: WorkflowDto;
@@ -27,6 +29,8 @@ export default function WfRowActions({
 }: WfRowActionsProps) {
   const t = useTranslations("systemAdmin.workflow");
   const tc = useTranslations("common");
+  // gateway ตรวจแยก action: เปิด/ปิด = PUT (update) · ทำสำเนา = POST (create) · ลบ = DELETE
+  const gate = useWriteGate("system_admin.workflow");
 
   return (
     <DropdownMenu>
@@ -34,8 +38,11 @@ export default function WfRowActions({
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label={tc("rowActions")}
-          disabled={isPending}
+          aria-label={`${tc("rowActions")}: ${workflow.name}`}
+          // ไม่ disable ปุ่มระหว่างรอ — เมนูเพิ่งปิดแล้วคืนโฟกัสมาที่นี่ จะหลุดไปต้นหน้า
+          // รายการในเมนูถูก disable ไว้แล้ว กดซ้ำไม่ได้
+          aria-busy={isPending || undefined}
+          className={cn(isPending && "opacity-50")}
           onClick={(e) => e.stopPropagation()}
           onKeyDown={(e) => e.stopPropagation()}
         >
@@ -44,8 +51,11 @@ export default function WfRowActions({
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
         <DropdownMenuItem
-          onClick={() => onToggleActive(workflow)}
+          onClick={() => {
+            if (gate.pass("update")) onToggleActive(workflow);
+          }}
           disabled={isPending}
+          {...gate.fade("update")}
         >
           {workflow.is_active ? (
             <>
@@ -60,8 +70,11 @@ export default function WfRowActions({
           )}
         </DropdownMenuItem>
         <DropdownMenuItem
-          onClick={() => onDuplicate(workflow)}
+          onClick={() => {
+            if (gate.pass("create")) onDuplicate(workflow);
+          }}
           disabled={isPending}
+          {...gate.fade("create")}
         >
           <Copy aria-hidden="true" />
           {t("duplicate")}
@@ -69,8 +82,11 @@ export default function WfRowActions({
         <DropdownMenuSeparator />
         <DropdownMenuItem
           variant="destructive"
-          onClick={() => onDelete(workflow)}
+          onClick={() => {
+            if (gate.pass("delete")) onDelete(workflow);
+          }}
           disabled={isPending}
+          {...gate.fade("delete")}
         >
           <Trash2 aria-hidden="true" />
           {tc("delete")}

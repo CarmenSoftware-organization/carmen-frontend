@@ -152,7 +152,7 @@ export const router = createBrowserRouter([
               },
               {
                 path: "gl-period",
-                lazy: () => import("./config/gl-period/gl-period.route"),
+                element: <Navigate to="/system-admin/period" replace />,
               },
               {
                 path: "payment-type",
@@ -171,6 +171,16 @@ export const router = createBrowserRouter([
                 path: "asset-category",
                 lazy: () =>
                   import("./config/asset-category/asset-category.route"),
+              },
+              {
+                path: "asset-location",
+                lazy: () =>
+                  import("./config/asset-location/asset-location.route"),
+              },
+              {
+                path: "asset-department",
+                lazy: () =>
+                  import("./config/asset-department/asset-department.route"),
               },
               {
                 path: "title-master",
@@ -743,15 +753,23 @@ export const router = createBrowserRouter([
                   import("./system-admin/notification-template/notification-template-edit.route"),
               },
               {
-                path: "inventory-period",
-                lazy: () =>
-                  import("./system-admin/inventory-period/inventory-period.route"),
-              },
-              // เดิมหน้านี้อยู่ที่ /system-admin/period — กัน bookmark เก่าพัง
-              {
                 path: "period",
+                lazy: () => import("./system-admin/period/period.route"),
+              },
+              // หน้าเดิมชื่อ Accounting Period — ย้ายไป /system-admin/period แล้ว
+              // คง ?tab= ไว้ให้ bookmark ที่ชี้แท็บ GL/AP/AR/Asset ยังเปิดแท็บเดิม
+              {
+                path: "accounting-period",
+                loader: ({ request }) =>
+                  redirect(
+                    `/system-admin/period${new URL(request.url).search}`,
+                  ),
+              },
+              // หน้า Inventory Period เดิมรวมเป็นแท็บ Inventory ในหน้า Period — กัน bookmark เก่าพัง
+              {
+                path: "inventory-period",
                 element: (
-                  <Navigate to="/system-admin/inventory-period" replace />
+                  <Navigate to="/system-admin/period?tab=inventory" replace />
                 ),
               },
               {
@@ -829,9 +847,31 @@ export const router = createBrowserRouter([
                   import("./system-admin/workflow/workflow-doc-type.route"),
               },
               {
+                path: "workflow/asset-register",
+                lazy: () =>
+                  import("./system-admin/workflow/workflow-doc-type.route"),
+              },
+              {
+                path: "workflow/asset-disposal",
+                lazy: () =>
+                  import("./system-admin/workflow/workflow-doc-type.route"),
+              },
+              {
                 path: "workflow/new",
                 lazy: () =>
                   import("./system-admin/workflow/workflow-new.route"),
+              },
+              // ชนิดเอกสารอยู่ใน path ให้เมนูซ้ายกับ breadcrumb ชี้ชนิดที่เปิดอยู่ · `workflow/:id`
+              // ข้างล่างคือลิงก์เก่า ตัวหน้าพาไป path ที่มีชนิดเอง
+              {
+                path: "workflow/:docType/new",
+                lazy: () =>
+                  import("./system-admin/workflow/workflow-new.route"),
+              },
+              {
+                path: "workflow/:docType/:id",
+                lazy: () =>
+                  import("./system-admin/workflow/workflow-edit.route"),
               },
               {
                 path: "workflow/:id",
@@ -918,6 +958,11 @@ export const router = createBrowserRouter([
             ErrorBoundary: RouteErrorBoundaryAdapter,
             children: [
               {
+                path: "close-period",
+                lazy: () =>
+                  import("./accounting/close-period/close-period.route"),
+              },
+              {
                 index: true,
                 lazy: () =>
                   import("./accounting/dashboard/accounting-dashboard.route"),
@@ -941,6 +986,18 @@ export const router = createBrowserRouter([
                 path: "template-voucher/:id",
                 lazy: () =>
                   import("./accounting/jv-template/template-voucher-detail.route"),
+              },
+              {
+                path: "budget",
+                lazy: () => import("./accounting/budget/budget-list.route"),
+              },
+              {
+                path: "budget/new",
+                lazy: () => import("./accounting/budget/budget-new.route"),
+              },
+              {
+                path: "budget/:budgetId/line",
+                lazy: () => import("./accounting/budget/budget-line.route"),
               },
               {
                 path: "recurring-voucher",
@@ -983,6 +1040,11 @@ export const router = createBrowserRouter([
             path: "accounts-payable",
             ErrorBoundary: RouteErrorBoundaryAdapter,
             children: [
+              {
+                path: "close-period",
+                lazy: () =>
+                  import("./accounting/close-period/close-period.route"),
+              },
               {
                 index: true,
                 lazy: () =>
@@ -1050,8 +1112,14 @@ export const router = createBrowserRouter([
             ErrorBoundary: RouteErrorBoundaryAdapter,
             children: [
               {
+                path: "close-period",
+                lazy: () =>
+                  import("./accounting/close-period/close-period.route"),
+              },
+              {
                 index: true,
-                lazy: () => import("./accounting/accounts-receivable/ar-dashboard.route"),
+                lazy: () =>
+                  import("./accounting/accounts-receivable/ar-dashboard.route"),
               },
               {
                 path: "cheque-reconciliation",
@@ -1069,7 +1137,8 @@ export const router = createBrowserRouter([
               },
               {
                 path: "profile",
-                lazy: () => import("./accounting/accounts-receivable/ar-profile.route"),
+                lazy: () =>
+                  import("./accounting/accounts-receivable/ar-profile.route"),
               },
               {
                 path: "profile/:id",
@@ -1114,7 +1183,8 @@ export const router = createBrowserRouter([
               },
               {
                 path: "folio",
-                lazy: () => import("./accounting/accounts-receivable/ar-folio.route"),
+                lazy: () =>
+                  import("./accounting/accounts-receivable/ar-folio.route"),
               },
               {
                 path: "contract",
@@ -1137,29 +1207,67 @@ export const router = createBrowserRouter([
             ErrorBoundary: RouteErrorBoundaryAdapter,
             children: [
               {
+                path: "close-period",
+                lazy: () =>
+                  import("./accounting/close-period/close-period.route"),
+              },
+              {
                 index: true,
                 lazy: () =>
                   import("./accounting/dashboard/accounting-dashboard.route"),
               },
               {
+                path: "pre-register",
+                lazy: () =>
+                  import("./accounting/asset/asset-pre-register-list.route"),
+              },
+              {
                 path: "register",
                 lazy: () =>
-                  import("./accounting/documents/accounting-document-list.route"),
+                  import("./accounting/asset/asset-register-list.route"),
               },
               {
                 path: "register/:id",
                 lazy: () =>
-                  import("./accounting/documents/accounting-document-detail.route"),
+                  import("./accounting/asset/asset-register-detail.route"),
+              },
+              {
+                path: "depreciation",
+                lazy: () =>
+                  import("./accounting/asset/asset-depreciation-list.route"),
+              },
+              {
+                path: "depreciation/:id",
+                lazy: () =>
+                  import("./accounting/asset/asset-depreciation-run.route"),
               },
               {
                 path: "disposal",
                 lazy: () =>
-                  import("./accounting/documents/accounting-document-list.route"),
+                  import("./accounting/asset/asset-disposal-list.route"),
               },
               {
                 path: "disposal/:id",
                 lazy: () =>
-                  import("./accounting/documents/accounting-document-detail.route"),
+                  import("./accounting/asset/asset-disposal-detail.route"),
+              },
+              {
+                path: "group",
+                lazy: () => import("./accounting/asset/asset-group-list.route"),
+              },
+              {
+                path: "group/:id",
+                lazy: () =>
+                  import("./accounting/asset/asset-group-detail.route"),
+              },
+              {
+                path: "counting",
+                lazy: () => import("./accounting/asset/asset-count-list.route"),
+              },
+              {
+                path: "counting/:id",
+                lazy: () =>
+                  import("./accounting/asset/asset-count-detail.route"),
               },
             ],
           },

@@ -31,6 +31,8 @@ import { DiscardDialog } from "@/components/ui/discard-dialog";
 import { useDiscardConfirm } from "@/hooks/use-discard-confirm";
 import { useNavigationGuard } from "@/hooks/use-navigation-guard";
 import { useProfile } from "@/hooks/use-profile";
+import { useCan } from "@/hooks/use-can";
+import { PERMISSIONS } from "@/constant/permissions";
 import { useBuCode } from "@/hooks/use-bu-code";
 import { httpClient } from "@/lib/http-client";
 import { pickDocVersion, withFreshDetailVersions } from "@/lib/doc-version";
@@ -72,6 +74,7 @@ export function CnForm({ creditNote }: CnFormProps) {
   const isView = mode === "view";
   const isEdit = mode === "edit";
   const isAdd = mode === "add";
+  const { can } = useCan();
 
   const createCn = useCreateCreditNote();
   const updateCn = useUpdateCreditNote();
@@ -245,6 +248,14 @@ export function CnForm({ creditNote }: CnFormProps) {
     creditNote?.doc_status === CN_STATUS.COMPLETED ||
     creditNote?.doc_status === CN_STATUS.CANCELLED ||
     creditNote?.doc_status === CN_STATUS.VOIDED;
+
+  // ส่งใบ = บันทึกก่อนแล้วค่อย submit จึงใช้สิทธิ์เดียวกับปุ่มบันทึก
+  // (ใบใหม่ create · ใบที่มีอยู่ update) — ไม่มีสิทธิ์ = ไม่แสดงปุ่มส่ง
+  const canSave = can(
+    isAdd
+      ? PERMISSIONS.procurement.credit_note.create
+      : PERMISSIONS.procurement.credit_note.update,
+  );
 
   // ชื่อผู้สร้างใต้เลขที่ใบ — แสดงอย่างเดียว ไม่เข้า payload · วันที่ย้ายไปเป็น
   // ช่องกรอกในฟอร์มแล้ว (cn_date) หัวใบจึงไม่ต้องโชว์ซ้ำ
@@ -423,7 +434,8 @@ export function CnForm({ creditNote }: CnFormProps) {
         <CnFooterAction
           control={form.control}
           canSubmit={
-            isAdd || (!isLocked && creditNote?.doc_status === CN_STATUS.DRAFT)
+            canSave &&
+            (isAdd || (!isLocked && creditNote?.doc_status === CN_STATUS.DRAFT))
           }
           isPending={isPending}
           onSubmitCn={() => setShowSubmit(true)}

@@ -9,11 +9,6 @@ import type {
 } from "@/types/business-unit";
 import { SEEDED_ITEMS } from "./company-profile-config-registry";
 
-const numberFormatSchema = z.object({
-  locales: z.string(),
-  minimumIntegerDigits: z.coerce.number().int(),
-});
-
 const configItemSchema = z.object({
   key: z.string(),
   label: z.string(),
@@ -31,6 +26,15 @@ export function createBusinessSettingSchema(
       (v) => v === "" || z.string().email().safeParse(v).success,
       tv("invalidEmail"),
     );
+
+  // ข้อความเดียวทุกกรณี (ว่าง/ทศนิยม/ไม่ใช่ตัวเลข) — ไม่ใส่แล้วผู้ใช้เห็นข้อความดิบของ zod
+  const digitsMessage = tv("invalidFormat", {
+    field: tf("minimumIntegerDigits"),
+  });
+  const numberFormatSchema = z.object({
+    locales: z.string(),
+    minimumIntegerDigits: z.coerce.number(digitsMessage).int(digitsMessage),
+  });
 
   return z.object({
     code: z.string().min(1, tv("required", { field: tf("code") })),
@@ -83,20 +87,28 @@ export function createBusinessSettingSchema(
 
     config: z.array(configItemSchema).superRefine((items, ctx) => {
       // datatype "number" ของ registry: ต้องเป็นตัวเลขและอยู่ใน min/max ของรายการนั้น
+      // (รายการที่ตั้ง integer ต้องเป็นจำนวนเต็มด้วย)
       items.forEach((item, index) => {
         if (item.datatype !== "number") return;
         const seeded = SEEDED_ITEMS.find((s) => s.key === item.key);
         const min = seeded?.min ?? Number.NEGATIVE_INFINITY;
         const max = seeded?.max ?? Number.POSITIVE_INFINITY;
+        const integer = seeded?.integer === true;
         const raw = item.value.trim();
         const n = Number(raw);
-        if (raw === "" || !Number.isFinite(n) || n < min || n > max) {
+        if (
+          raw === "" ||
+          !Number.isFinite(n) ||
+          n < min ||
+          n > max ||
+          (integer && !Number.isInteger(n))
+        ) {
           ctx.addIssue({
             code: "custom",
             path: [index, "value"],
             message:
               Number.isFinite(min) && Number.isFinite(max)
-                ? tv("numberRange", { min, max })
+                ? tv(integer ? "integerRange" : "numberRange", { min, max })
                 : tv("invalidFormat", { field: item.label }),
           });
         }

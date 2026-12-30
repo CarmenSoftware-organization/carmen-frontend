@@ -25,6 +25,16 @@ export function isCurrencyUnit(unit: string | undefined): boolean {
 }
 
 /**
+ * หน่วยสัดส่วน 0–100 ของ backend (micro-data `UnitPercent`) เช่น ส่งของตรงเวลา —
+ * เกจของหน่วยนี้เต็มที่ 100 เสมอ และค่าที่ไม่มีฐานให้คิดมาเป็น `null` ไม่ใช่ 0
+ */
+export const PERCENT_UNIT = "percent";
+
+export function isPercentUnit(unit: string | undefined): boolean {
+  return unit === PERCENT_UNIT;
+}
+
+/**
  * token ที่มีคำแปลใน `dashboardWidget.dimension.*` — status / priority เป็นรหัส enum ที่ต้องแปล
  * (ดู `category`) ที่เหลือเป็นชื่อจริง (ผู้ขาย / คลัง / สินค้า) แสดงตามที่เก็บ
  */
@@ -47,6 +57,7 @@ const KNOWN_DIMENSIONS: ReadonlySet<string> = new Set([
   "recipe",
   "equipment_category",
   "document",
+  "document_type",
   "period",
   "day",
   "month",
@@ -62,6 +73,7 @@ const UNIT_KEYS: Readonly<Record<string, string>> = {
   transactions: "transactions",
   qty: "qty",
   rate: "rate",
+  [PERCENT_UNIT]: "percent",
 };
 
 /** หน่วยที่มีคำต่อท้ายตัวเลข (เงินต่อรหัสสกุลของ BU — ดู unitSuffix · ปริมาณ/อัตราไม่ต่อ) */
@@ -69,6 +81,7 @@ const SUFFIX_UNITS: ReadonlySet<string> = new Set([
   "items",
   "days",
   "transactions",
+  PERCENT_UNIT,
 ]);
 
 /**
@@ -83,6 +96,7 @@ const UNIT_DECIMALS: Readonly<Record<string, number>> = {
   days: 1,
   qty: 2,
   rate: 4,
+  [PERCENT_UNIT]: 1,
 };
 
 /** `in_progress` → `In Progress` — ใช้เมื่อไม่รู้ว่าแกนคืออะไร (พฤติกรรมเดิมของวงกลม/ตาราง) */
@@ -167,6 +181,8 @@ export function makeWidgetLabels(
     },
     category: (dimension, raw) => {
       if (raw === "unknown") return t("unknown");
+      // PO ที่ไม่ได้มาจาก PR — ไม่มีแผนกให้หา (micro-data purchasing-by-department)
+      if (raw === "no_pr") return t("noPr");
       if (dimension === "status")
         return tStatus.has(raw) ? tStatus(raw) : humanizeLabel(raw);
       if (dimension === "priority")

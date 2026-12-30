@@ -18,6 +18,7 @@ const TYPE_LABEL_KEY: Readonly<Record<string, string>> = {
   "ACCOUNTS-RECEIVABLE-DEBIT-NOTE": "arDebitNote",
   "ACCOUNTS-RECEIVABLE-INVOICE": "arInvoice",
   "ACCOUNTS-RECEIVABLE-RECEIPT": "arReceipt",
+  "ASSET-COUNT": "assetCount",
   "ASSET-DISPOSAL": "assetDisposal",
   "ASSET-REGISTER": "assetRegister",
   "CREDIT-NOTE": "creditNote",
@@ -44,6 +45,23 @@ const TYPE_LABEL_KEY: Readonly<Record<string, string>> = {
 /** คีย์แปลของ type หรือ `null` ถ้าไม่รู้จัก (ผู้เรียกโชว์ key ดิบ) */
 export function typeLabelKey(type: string | undefined | null): string | null {
   return (type && TYPE_LABEL_KEY[type]) || null;
+}
+
+/**
+ * ค้นจากสิ่งที่ตาเห็นในตาราง — ชื่อเอกสาร · key · เลขตัวอย่าง · note ทุกคำต้องเจอ
+ *
+ * ค้นที่หน้านี้เพราะ backend ค้นเฉพาะคอลัมน์ `type`: พิมพ์ "AP Invoice" ตามที่หน้าโชว์
+ * แล้วไม่เจออะไรเลย (key จริงคือ `ACCOUNTS-PAYABLE-INVOICE`)
+ */
+export function matchesSearch(
+  fields: readonly (string | null | undefined)[],
+  search: string,
+): boolean {
+  const haystack = fields.filter(Boolean).join(" ").toLowerCase();
+  return search
+    .toLowerCase()
+    .split(/\s+/)
+    .every((word) => haystack.includes(word));
 }
 
 /**

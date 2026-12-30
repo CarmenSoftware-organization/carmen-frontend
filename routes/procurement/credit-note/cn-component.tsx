@@ -30,6 +30,9 @@ import { useCnTable } from "./use-cn-table";
 import CnCardList from "./cn-card-list";
 import EmptyComponent from "@/components/empty-component";
 import { DocumentListActions } from "@/components/share/document-list-actions";
+import { useCan } from "@/hooks/use-can";
+import { PERMISSIONS } from "@/constant/permissions";
+import { dispatchPermissionDenied } from "@/components/permission-denied-dialog";
 import { useListFilters } from "@/hooks/use-list-filters";
 import { ListToolbar } from "@/components/list-filter/list-toolbar";
 import { SaveViewDialog } from "@/components/list-filter/save-view-dialog";
@@ -37,6 +40,7 @@ import { LIST_PAGE_KEYS } from "@/constant/list-page-keys";
 import { useExportErrorToast } from "@/hooks/use-export-error-toast";
 import { useCnFilterFields } from "./use-cn-filter-fields";
 import { buildCnExportColumns } from "./cn-export-columns";
+import { productFilterParam } from "@/components/filter/product-filter-field";
 
 export default function CnComponent() {
   const t = useTranslations("procurement.creditNote");
@@ -45,6 +49,10 @@ export default function CnComponent() {
   const tfl = useTranslations("field");
   const tt = useTranslations("toast");
   const navigate = useNavigate();
+  // ไม่มีสิทธิ์ create → ปุ่ม Add จาง + กดแล้วเด้ง dialog ไม่มีสิทธิ์ (แนวเดียวกับ ConfigListTemplate)
+  const { can } = useCan();
+  const createPermission = PERMISSIONS.procurement.credit_note.create;
+  const canCreate = can(createPermission);
   const [deleteTarget, setDeleteTarget] = useState<CreditNote | null>(null);
   const [displayMode, setDisplayMode] = useState<"list" | "grid">("list");
   const [saveViewDialogOpen, setSaveViewDialogOpen] = useState(false);
@@ -64,11 +72,17 @@ export default function CnComponent() {
     fields: cnFilterFields,
   });
 
-  const queryParams = { ...params, filter: lf.filterParam };
+  const queryParams = {
+    ...params,
+    filter: lf.filterParam,
+    ...productFilterParam(lf.values),
+  };
 
-  const { data, isLoading, error, refetch } = useCreditNote(queryParams, {
+  const listQuery = useCreditNote(queryParams, {
     enabled: !useInfiniteScroll,
+    keepPrevious: true,
   });
+  const { data, isPlaceholderData } = listQuery;
 
   const grid = useGridPagination<CreditNote>({
     useListHook: useCreditNote,
@@ -76,11 +90,28 @@ export default function CnComponent() {
     enabled: useInfiniteScroll,
   });
 
+  // มือถือใช้ query ของ grid — อ่าน error จาก query ที่ปิดอยู่จะไม่มีวันเห็นว่าโหลดพลาด
+  const { error, refetch } = useInfiniteScroll ? grid : listQuery;
+
   const creditNotes = useInfiniteScroll ? grid.items : (data?.data ?? []);
 
   const totalRecords = useInfiniteScroll
     ? grid.totalRecords
     : (data?.paginate?.total ?? 0);
+
+  // ผลเดิมว่างแล้วกำลังโหลดชุดใหม่ — โชว์ skeleton ไม่ใช่ข้อความว่างของเงื่อนไขเก่า
+  const isLoading = useInfiniteScroll
+    ? grid.isLoading
+    : listQuery.isLoading || (isPlaceholderData && creditNotes.length === 0);
+
+  // ว่างระหว่างโหลด แล้วค่อยใส่ผล screen reader จึงอ่านทุกครั้งที่กรอง แม้จำนวนเท่าเดิม
+  const resultStatus = (() => {
+    if (isLoading || isPlaceholderData) return "";
+    if (totalRecords > 0) return t("resultCount", { count: totalRecords });
+    return search || lf.filterParam || lf.activeFilters.length > 0
+      ? tc("noSearchResult")
+      : tc("noDataFound");
+  })();
 
   const handleExport = async () => {
     try {
@@ -111,7 +142,7 @@ export default function CnComponent() {
     onDelete: setDeleteTarget,
   });
 
-  if (error) return <ErrorState error={error} onRetry={() => refetch()} />;
+  if (error) return <ErrorState error={error} onRetry={() => refetch?.()} />;
 
   return (
     <ListPageShell
@@ -123,9 +154,12 @@ export default function CnComponent() {
           onExport={handleExport}
           isExporting={isExporting}
           onAdd={() =>
-            navigate("/procurement/credit-note/new", listReturnState())
+            canCreate
+              ? navigate("/procurement/credit-note/new", listReturnState())
+              : dispatchPermissionDenied(createPermission)
           }
           addLabel={t("add")}
+          addDisabled={!canCreate}
         />
       }
       toolbar={
@@ -141,10 +175,21 @@ export default function CnComponent() {
         />
       }
     >
+      <p role="status" className="sr-only">
+        {resultStatus}
+      </p>
       {!isGridMode && (
-        <div ref={setGridBox}>
+        <div
+          ref={setGridBox}
+          aria-busy={isPlaceholderData || undefined}
+          className={cn(
+            "transition-opacity motion-reduce:transition-none",
+            isPlaceholderData && "opacity-60",
+          )}
+        >
           <DataGrid
             table={table}
+            ariaLabel={t("title")}
             recordCount={totalRecords}
             isLoading={isLoading}
             tableLayout={{ headerSticky: true }}
@@ -170,7 +215,7 @@ export default function CnComponent() {
           <CnCardList
             pageParams={useInfiniteScroll ? undefined : params}
             items={creditNotes}
-            isLoading={grid.isLoading}
+            isLoading={isLoading}
             onEdit={(cn) =>
               navigate(`/procurement/credit-note/${cn.id}`, listReturnState())
             }
@@ -204,7 +249,13 @@ export default function CnComponent() {
               listGridMaxH(lf.activeFilters.length > 0),
             )}
           >
-            <div className="flex-1 overflow-auto">
+            <div
+              aria-busy={isPlaceholderData || undefined}
+              className={cn(
+                "flex-1 overflow-auto transition-opacity motion-reduce:transition-none",
+                isPlaceholderData && "opacity-60",
+              )}
+            >
               <CnCardList
                 items={creditNotes}
                 isLoading={isLoading}

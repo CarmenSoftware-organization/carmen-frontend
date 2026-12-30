@@ -1,5 +1,9 @@
 import { useCallback, useMemo, useRef, useState } from "react";
-import { type FieldArrayWithId, type UseFormReturn } from "react-hook-form";
+import {
+  useWatch,
+  type FieldArrayWithId,
+  type UseFormReturn,
+} from "react-hook-form";
 import { useTranslations } from "use-intl";
 import {
   type ColumnDef,
@@ -30,6 +34,8 @@ import {
   ReceivedQtyCell,
   UnitPriceCell,
 } from "./grn-item-cells";
+import { BASE_AMOUNT_COL_WIDTH } from "../shared/base-amount-line";
+import { useIsForeignCurrency } from "../shared/use-base-amount";
 import { GrnItemDimensions } from "./grn-item-cells/item-dimensions";
 import { useDocumentLineDimensionsContext } from "@/hooks/use-document-line-dimensions";
 
@@ -79,6 +85,10 @@ export function useGrnItemTable({
   // ไม่ใช่ตรงข้าม ใส่ `!` เมื่อไรคอลัมน์จะใช้ความกว้างโหมดอ่านตอนกด Edit และ
   // discount/tax จะกลายเป็นช่องกรอกตอนเปิดอ่าน
   const isView = disabled;
+  const isForeignCurrency = useIsForeignCurrency();
+  const isForeign = isForeignCurrency(
+    useWatch({ control: form.control, name: "currency_id" }),
+  );
 
   const qtyRefs = useRef(
     new Map<string, React.RefObject<HTMLInputElement | null>>(),
@@ -225,13 +235,15 @@ export function useGrnItemTable({
       {
         id: "price",
         header: tfl("unitPrice"),
-        size: 120,
+        // โหมดแก้ไขมีช่องติ๊ก Inc VAT อยู่บรรทัดเดียวกับช่องกรอก ต้องกว้างพอทั้งคู่
+        size: isView ? 120 : 190,
         meta: rightMeta,
         cell: ({ row }) => (
           <UnitPriceCell
             form={form}
             index={row.index}
             disabled={disabled || isLocked(row.index)}
+            isView={isView}
             autoFocus={row.id === autoFocusPriceId}
             onCommit={() => qtyRefFor(row.id).current?.focus()}
           />
@@ -273,7 +285,8 @@ export function useGrnItemTable({
       {
         id: "tax",
         header: tfl("tax"),
-        size: isView ? 96 : 190,
+        // โหมดแก้ไข: โปรไฟล์ + สวิตช์ override + ยอดภาษี อยู่บรรทัดเดียวกัน
+        size: isView ? 96 : 300,
         meta: rightMeta,
         cell: ({ row }) => (
           <div className="whitespace-nowrap">
@@ -296,6 +309,7 @@ export function useGrnItemTable({
             index={row.index}
             field="totalPrice"
             bold
+            editable={!isView}
           />
         ),
       },
@@ -316,7 +330,7 @@ export function useGrnItemTable({
               <Tooltip>
                 <TooltipTrigger asChild>
                   <span
-                    className="inline-flex size-6 items-center justify-center text-muted-foreground"
+                    className="text-muted-foreground inline-flex size-6 items-center justify-center"
                     aria-label={t("stockLocked")}
                     tabIndex={0}
                   >
@@ -334,36 +348,36 @@ export function useGrnItemTable({
           );
         }
         return (
-        <div className="flex items-center justify-center">
-          <Tooltip>
-            <TooltipTrigger asChild>
-              {isView ? (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-xs"
-                  aria-label={t("refDocs")}
-                >
-                  <GitBranch className="size-3.5" aria-hidden="true" />
-                </Button>
-              ) : (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-xs"
-                  className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-                  aria-label={t("deleteProductLine")}
-                  onClick={() => onDeleteItem(row.index)}
-                >
-                  <Trash2 className="size-3.5" aria-hidden="true" />
-                </Button>
-              )}
-            </TooltipTrigger>
-            <TooltipContent>
-              {isView ? t("refDocsComingSoon") : t("deleteProductLine")}
-            </TooltipContent>
-          </Tooltip>
-        </div>
+          <div className="flex items-center justify-center">
+            <Tooltip>
+              <TooltipTrigger asChild>
+                {isView ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    aria-label={t("refDocs")}
+                  >
+                    <GitBranch className="size-3.5" aria-hidden="true" />
+                  </Button>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                    aria-label={t("deleteProductLine")}
+                    onClick={() => onDeleteItem(row.index)}
+                  >
+                    <Trash2 className="size-3.5" aria-hidden="true" />
+                  </Button>
+                )}
+              </TooltipTrigger>
+              <TooltipContent>
+                {isView ? t("refDocsComingSoon") : t("deleteProductLine")}
+              </TooltipContent>
+            </Tooltip>
+          </div>
         );
       },
       enableSorting: false,
@@ -380,21 +394,22 @@ export function useGrnItemTable({
     // (ตารางโชว์ตอนกล่องกว้าง · การ์ดอ่านจาก meta เดียวกัน) · แก้ได้เสมอตราบใบยังไม่ committed
     // ไม่ผูกกับ isLocked: การล็อกบรรทัดคือเรื่องสต๊อก ไม่เกี่ยวกับ dimension
     // เฉพาะเมื่อเอกสารนี้เปิด dimension — ไม่งั้น DataGrid วาด <tr> ว่างทุกบรรทัด
-    if (dimensionsEnabled) baseCols[0] = {
-      ...indexColumn,
-      meta: {
-        ...indexColumn.meta,
-        footerColSpan: baseCols.length,
-        footerContent: (item: GrnItemField) => (
-          <GrnItemDimensions
-            form={form}
-            itemFields={itemFields}
-            item={item}
-            disabled={disabled}
-          />
-        ),
-      },
-    };
+    if (dimensionsEnabled)
+      baseCols[0] = {
+        ...indexColumn,
+        meta: {
+          ...indexColumn.meta,
+          footerColSpan: baseCols.length,
+          footerContent: (item: GrnItemField) => (
+            <GrnItemDimensions
+              form={form}
+              itemFields={itemFields}
+              item={item}
+              disabled={disabled}
+            />
+          ),
+        },
+      };
 
     return baseCols.map((col) => ({
       ...col,
@@ -426,9 +441,26 @@ export function useGrnItemTable({
     t,
   ]);
 
+  // กว้างขึ้นนอก memo ของ columns — ฟังก์ชัน cell ต้องเป็นตัวเดิม ไม่งั้นสลับสกุลเงินแล้ว
+  // ทุกเซลล์ถูก mount ใหม่ (ช่องราคาที่ autoFocus จะดึงโฟกัสกลับ)
+  const sizedColumns = useMemo(
+    () =>
+      isForeign
+        ? columns.map((col) =>
+            col.id === "price" || col.id === "amount"
+              ? {
+                  ...col,
+                  size: Math.max(col.size ?? 0, BASE_AMOUNT_COL_WIDTH),
+                }
+              : col,
+          )
+        : columns,
+    [columns, isForeign],
+  );
+
   return useReactTable({
     data: itemFields,
-    columns,
+    columns: sizedColumns,
     state: { sorting },
     onSortingChange: setSorting,
     getCoreRowModel: getCoreRowModel(),

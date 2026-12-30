@@ -34,7 +34,6 @@ import {
 } from "./pd-row-cards";
 import {
   capQtyDecimals,
-  DEFAULT_QTY_DECIMALS,
   QTY_MAX_DECIMALS,
   QTY_STEP,
 } from "@/components/ui/input/qty-decimals";
@@ -136,23 +135,6 @@ function PdTabUnitConversion({
     const m = new Map<string, string>();
     for (const u of units) {
       m.set(u.id, u.name);
-    }
-    return m;
-  }, [units]);
-
-  // ทศนิยมที่หน่วยนั้นกรอกได้ — กติกาเดียวกับช่อง qty ของ PR/PO/GRN ที่อ่าน
-  // `decimal_place` จาก master data (EA = 0, kg ให้เศษ) ต่างกันแค่ที่นั่นดึงหน่วย
-  // ของสินค้ารายตัว ส่วนที่นี่หน่วยยังไม่ผูกกับสินค้าเลยอ่านจากทะเบียนหน่วยตรง ๆ
-  const unitDecimalsMap = useMemo(() => {
-    const m = new Map<string, number>();
-    for (const u of units) {
-      const dp = u.decimal_place;
-      m.set(
-        u.id,
-        dp == null || !Number.isFinite(dp)
-          ? DEFAULT_QTY_DECIMALS
-          : Math.min(Math.max(Math.trunc(dp), 0), QTY_MAX_DECIMALS),
-      );
     }
     return m;
   }, [units]);
@@ -311,11 +293,6 @@ function PdTabUnitConversion({
             );
           }
           const errorMessage = errors[name]?.[row.index]?.to_unit_qty?.message;
-          // จำนวนนี้นับด้วยหน่วยปลายทาง ทศนิยมจึงมาจาก `to_unit_id` ไม่ใช่ค่าคงที่
-          const decimals =
-            unitDecimalsMap.get(
-              form.getValues(`${name}.${row.index}.to_unit_id`) ?? "",
-            ) ?? DEFAULT_QTY_DECIMALS;
           // เก็บเป็นตัวเลข ไม่ใช่ข้อความจาก input — ค่าเดิมจากเซิร์ฟเวอร์เป็น number ถ้าเก็บ "1"
           // RHF เทียบกับ 1 ไม่เท่ากัน แก้แล้วคืนค่าเดิม Save ยังเปิดค้าง (isDirty ไม่กลับเป็น false)
           // ไม่ใช้ valueAsNumber: ช่องว่างได้ NaN แล้ว zod ขึ้นข้อความดิบ "Expected number" แทน
@@ -329,13 +306,16 @@ function PdTabUnitConversion({
               inputMode="decimal"
               // step ตายตัวปัดค่าที่ละเอียดกว่านั้นทิ้ง เพดานจริงคุมที่ capQtyDecimals
               step={QTY_STEP}
-              min={1}
+              min={0}
               className="text-right"
               error={errorMessage}
               errorIconAlign="left"
               {...registered}
               onChange={(e) => {
-                capQtyDecimals(e.currentTarget, decimals);
+                // ช่องนี้คืออัตราแปลง ไม่ใช่จำนวนในเอกสาร จึงไม่ตัดตาม `decimal_place`
+                // ของหน่วยปลายทาง — KG ตั้ง 2 ตำแหน่งแล้ว 1 GRAM = 0.001 KG พิมพ์ไม่ได้
+                // เพดานคือสเกลของคอลัมน์ `to_unit_qty` Decimal(20,5)
+                capQtyDecimals(e.currentTarget, QTY_MAX_DECIMALS);
                 void registered.onChange(e);
               }}
             />
@@ -449,7 +429,6 @@ function PdTabUnitConversion({
     inventoryUnitName,
     unitMap,
     usedSelectableIds,
-    unitDecimalsMap,
     fixedColumns,
     // cell ปิดทับ errors ไว้ ไม่ใส่ใน deps แล้ว columns ไม่สร้างใหม่ตอน
     // validation fail — error ที่ส่งเข้า cell ค้างเป็นค่าเก่า

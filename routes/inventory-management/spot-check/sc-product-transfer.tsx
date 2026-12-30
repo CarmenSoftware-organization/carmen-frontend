@@ -6,6 +6,7 @@ import { CardLabel, GlassCard } from "@/components/share/glass-card";
 import type { ProductLocation } from "@/types/location";
 import type { SpotCheckFormValues } from "./sc-form-schema";
 import { ProductPanel, type DisplayItem } from "./sc-product-panel";
+import { useFormErrors } from "@/hooks/use-form-errors";
 
 interface ScProductTransferProps {
   readonly form: UseFormReturn<SpotCheckFormValues>;
@@ -20,6 +21,7 @@ export function ScProductTransfer({
   isView,
   availableProducts,
 }: ScProductTransferProps) {
+  const errors = useFormErrors(form.control);
   const t = useTranslations("inventoryManagement.spotCheck");
   const tfl = useTranslations("field");
 
@@ -35,7 +37,7 @@ export function ScProductTransfer({
     });
   }
 
-  const productsError = form.formState.errors.products;
+  const productsError = errors.products;
   const productsErrorMsg =
     productsError &&
     typeof productsError === "object" &&

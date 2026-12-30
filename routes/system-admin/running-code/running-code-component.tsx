@@ -1,5 +1,11 @@
-import { useState } from "react";
-import { Download, MoreHorizontal, Play, Plus, Printer } from "lucide-react";
+import { useCallback, useMemo, useState } from "react";
+import {
+  Download,
+  ListPlus,
+  MoreHorizontal,
+  Plus,
+  Printer,
+} from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 import {
@@ -39,6 +45,12 @@ import { ListPageShell } from "@/components/share/list-page-shell";
 import { listGridMaxH } from "@/components/share/list-grid-max-h";
 import { cn } from "@/lib/utils";
 import { rowNumber } from "@/lib/row-number";
+import { useElementWidth } from "@/hooks/use-element-width";
+import { exampleCode } from "./running-code-config";
+import { isDefaultNote, matchesSearch } from "./running-code-labels";
+import { useRunningCodeTypeLabel } from "./running-code-cells";
+import { RunningCodeListActionsContext } from "./running-code-list-actions";
+import { useWriteGate } from "../shared/use-write-gate";
 
 /**
  * ทุกขนาดจอใช้ lazy load — หน้านี้ไม่แบ่งหน้า เลื่อนถึงท้ายแล้วโหลดชุดถัดไป
@@ -51,10 +63,7 @@ import { rowNumber } from "@/lib/row-number";
 export default function RunningCodeComponent() {
   const [listKey, setListKey] = useState(0);
   return (
-    <RunningCodeList
-      key={listKey}
-      onChanged={() => setListKey((k) => k + 1)}
-    />
+    <RunningCodeList key={listKey} onChanged={() => setListKey((k) => k + 1)} />
   );
 }
 
@@ -71,9 +80,14 @@ function RunningCodeList({ onChanged }: { readonly onChanged: () => void }) {
     null,
   );
   const { params, search, setSearch, tableConfig } = useDataGridState();
+  // ค้นที่หน้านี้ (`matchesSearch`) จึงไม่ส่งคำค้นให้ backend และโหลดชุดใหญ่สุดที่
+  // gateway รับ — ปกติมีราว 31 แถว ครบในครั้งเดียว · เกินนั้น lazy load ต่อให้เองเพราะ
+  // ท้ายตารางที่กรองแล้วสั้นยังอยู่ในจอ
+  const listParams = { ...params, search: undefined, perpage: 100 };
+  const [setGridBox, gridBoxWidth] = useElementWidth();
   const grid = useGridPagination<RunningCode>({
     useListHook: useRunningCode,
-    params,
+    params: listParams,
     enabled: true,
   });
   const t = useTranslations("systemAdmin.runningCode");
@@ -81,11 +95,44 @@ function RunningCodeList({ onChanged }: { readonly onChanged: () => void }) {
   const exportErrorToast = useExportErrorToast();
   const tfl = useTranslations("field");
   const tt = useTranslations("toast");
+  // gateway ตรวจแยก action: init + เพิ่ม = create · บันทึกจาก dialog แก้ไข = update
+  const gate = useWriteGate("system_admin.running_code");
+  const typeLabel = useRunningCodeTypeLabel();
+  const keyword = search.trim();
+  const isVisible = useCallback(
+    (r: RunningCode) =>
+      !keyword ||
+      matchesSearch(
+        [
+          typeLabel(r.type),
+          r.type,
+          exampleCode(r.config, new Date()),
+          isDefaultNote(r.note) ? null : r.note,
+        ],
+        keyword,
+      ),
+    [keyword, typeLabel],
+  );
+  const runInit = () => {
+    if (!gate.pass("create")) return;
+    initRunningCode.mutate(undefined, {
+      onSuccess: () => {
+        toast.success(t("initSuccess"));
+        onChanged();
+      },
+    });
+  };
+  const openEdit = (runningCode: RunningCode) => {
+    if (!gate.pass("update")) return;
+    setEditRunningCode(runningCode);
+    setDialogOpen(true);
+  };
 
   const handleExport = async () => {
     try {
       const count = await exportRunningCode({
-        params,
+        params: listParams,
+        filter: isVisible,
         columns: [
           { header: tfl("type"), value: (r) => r.type, width: 20 },
           { header: tfl("note"), value: (r) => r.note ?? "", width: 32 },
@@ -106,20 +153,20 @@ function RunningCodeList({ onChanged }: { readonly onChanged: () => void }) {
     }
   };
 
-  const runningCodes = grid.items;
-  const totalRecords = grid.totalRecords;
+  // จำแถวไว้ — ตารางที่ปิดคอมไพเลอร์แล้วได้ array ใหม่ทุก render ทำให้แท็บค้าง
+  const runningCodes = useMemo(
+    () => grid.items.filter(isVisible),
+    [grid.items, isVisible],
+  );
+  const totalRecords = keyword ? runningCodes.length : grid.totalRecords;
 
   const table = useRunningCodeTable({
     runningCodes,
     totalRecords,
     // เลขลำดับนับต่อเนื่อง 1..N ข้ามชุดที่ lazy load
-    params: { ...params, page: 1 },
+    params: { ...listParams, page: 1 },
+    containerWidth: gridBoxWidth,
     tableConfig,
-    onEdit: (runningCode) => {
-      setEditRunningCode(runningCode);
-      setDialogOpen(true);
-    },
-    onDelete: setDeleteTarget,
   });
 
   if (grid.error)
@@ -158,23 +205,22 @@ function RunningCodeList({ onChanged }: { readonly onChanged: () => void }) {
           <Button
             size="sm"
             variant="outline"
-            onClick={() =>
-              initRunningCode.mutate(undefined, {
-                onSuccess: () => {
-                  toast.success(t("initSuccess"));
-                  onChanged();
-                },
-              })
-            }
+            onClick={runInit}
             disabled={initRunningCode.isPending}
-            className="hidden sm:inline-flex"
+            aria-disabled={!gate.allowed("create") || undefined}
+            className={cn(
+              "hidden sm:inline-flex",
+              !gate.allowed("create") && "opacity-50",
+            )}
           >
-            <Play aria-hidden="true" />
+            <ListPlus aria-hidden="true" />
             {initRunningCode.isPending ? t("initializing") : t("init")}
           </Button>
           <Button
             size="sm"
+            {...gate.fade("create")}
             onClick={() => {
+              if (!gate.pass("create")) return;
               setEditRunningCode(null);
               setDialogOpen(true);
             }}
@@ -196,16 +242,10 @@ function RunningCodeList({ onChanged }: { readonly onChanged: () => void }) {
             <DropdownMenuContent align="end">
               <DropdownMenuItem
                 disabled={initRunningCode.isPending}
-                onSelect={() =>
-                  initRunningCode.mutate(undefined, {
-                    onSuccess: () => {
-                      toast.success(t("initSuccess"));
-                      onChanged();
-                    },
-                  })
-                }
+                {...gate.fade("create")}
+                onSelect={runInit}
               >
-                <Play aria-hidden="true" />
+                <ListPlus aria-hidden="true" />
                 {initRunningCode.isPending ? t("initializing") : t("init")}
               </DropdownMenuItem>
               <DropdownMenuItem onClick={handleExport} disabled={isExporting}>
@@ -232,29 +272,43 @@ function RunningCodeList({ onChanged }: { readonly onChanged: () => void }) {
         </div>
       }
     >
+      {/* ผลค้นหาเปลี่ยนโดยไม่มีอะไรย้ายโฟกัส — บอก screen reader ว่าเหลือกี่รายการ */}
+      <p role="status" className="sr-only">
+        {keyword && !grid.isLoading
+          ? t("searchResult", { count: totalRecords })
+          : ""}
+      </p>
       {isMobile ? (
         grid.isLoading ? (
           <CardSkeletonGrid />
         ) : runningCodes.length > 0 ? (
           <>
-            <div className="grid grid-cols-1 gap-3">
+            <ul aria-label={t("title")} className="grid grid-cols-1 gap-3">
               {runningCodes.map((rc, i) => (
-                <RunningCodeCard
-                  rowNo={rowNumber(undefined, i)}
-                  key={rc.id}
-                  item={rc}
-                  onEdit={(item) => {
-                    setEditRunningCode(item);
-                    setDialogOpen(true);
-                  }}
-                  onDelete={setDeleteTarget}
-                />
+                <li key={rc.id}>
+                  <RunningCodeCard
+                    rowNo={rowNumber(undefined, i)}
+                    item={rc}
+                    onEdit={openEdit}
+                    onDelete={setDeleteTarget}
+                  />
+                </li>
               ))}
-            </div>
+            </ul>
             {grid.hasMore && (
-              <div ref={grid.sentinelRef} className="flex justify-center py-4">
+              <div
+                ref={grid.sentinelRef}
+                role="status"
+                className="flex justify-center py-4"
+              >
                 {grid.isLoadingMore && (
-                  <Loader2 className="text-muted-foreground size-5 animate-spin" />
+                  <>
+                    <Loader2
+                      aria-hidden="true"
+                      className="text-muted-foreground size-5 animate-spin"
+                    />
+                    <span className="sr-only">{tc("loading")}</span>
+                  </>
                 )}
               </div>
             )}
@@ -263,31 +317,45 @@ function RunningCodeList({ onChanged }: { readonly onChanged: () => void }) {
           <EmptyComponent />
         )
       ) : (
-        <DataGrid
-          table={table}
-          recordCount={totalRecords}
-          isLoading={grid.isLoading}
-          tableLayout={{ headerSticky: true }}
-          emptyMessage={<EmptyComponent />}
+        <RunningCodeListActionsContext
+          value={{ onEdit: openEdit, onDelete: setDeleteTarget }}
         >
-          <DataGridContainer
-            className={cn("flex flex-col", listGridMaxH(false))}
-          >
-            <DataGridScrollArea>
-              <DataGridTable />
-              {grid.hasMore && (
-                <div
-                  ref={grid.sentinelRef}
-                  className="flex justify-center py-4"
-                >
-                  {grid.isLoadingMore && (
-                    <Loader2 className="text-muted-foreground size-5 animate-spin" />
+          <div ref={setGridBox}>
+            <DataGrid
+              table={table}
+              recordCount={totalRecords}
+              ariaLabel={t("title")}
+              isLoading={grid.isLoading}
+              tableLayout={{ headerSticky: true }}
+              emptyMessage={<EmptyComponent />}
+            >
+              <DataGridContainer
+                className={cn("flex flex-col", listGridMaxH(false))}
+              >
+                <DataGridScrollArea>
+                  <DataGridTable />
+                  {grid.hasMore && (
+                    <div
+                      ref={grid.sentinelRef}
+                      role="status"
+                      className="flex justify-center py-4"
+                    >
+                      {grid.isLoadingMore && (
+                        <>
+                          <Loader2
+                            aria-hidden="true"
+                            className="text-muted-foreground size-5 animate-spin"
+                          />
+                          <span className="sr-only">{tc("loading")}</span>
+                        </>
+                      )}
+                    </div>
                   )}
-                </div>
-              )}
-            </DataGridScrollArea>
-          </DataGridContainer>
-        </DataGrid>
+                </DataGridScrollArea>
+              </DataGridContainer>
+            </DataGrid>
+          </div>
+        </RunningCodeListActionsContext>
       )}
 
       <RunningCodeDialog
@@ -303,7 +371,11 @@ function RunningCodeList({ onChanged }: { readonly onChanged: () => void }) {
           !open && !deleteRunningCode.isPending && setDeleteTarget(null)
         }
         title={t("deleteTitle")}
-        description={t("deleteConfirm", { name: deleteTarget?.type ?? "" })}
+        description={t("deleteConfirm", {
+          name: deleteTarget
+            ? (typeLabel(deleteTarget.type) ?? deleteTarget.type)
+            : "",
+        })}
         isPending={deleteRunningCode.isPending}
         onConfirm={() => {
           if (!deleteTarget) return;

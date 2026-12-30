@@ -38,8 +38,10 @@ export function WarningDialog({
         </AlertDialogHeader>
         <AlertDialogFooter className="flex! justify-center!">
           <AlertDialogAction
-            // text-black to match the warning Button variant — see offline-banner
-            className="bg-warning hover:bg-warning/90 font-semibold text-black"
+            // ใช้ variant ไม่ใส่สีผ่าน className — class ของปุ่มต่อกันโดยไม่ผ่าน twMerge
+            // text-black แพ้ text-primary-foreground ได้ตัวขาวบนส้ม
+            variant="warning"
+            className="font-semibold"
             onClick={(e) => {
               e.preventDefault();
               onConfirm();

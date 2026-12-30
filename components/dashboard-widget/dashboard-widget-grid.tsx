@@ -39,6 +39,7 @@ import {
 } from "@/components/ui/data-grid/data-grid";
 import { DataGridTable } from "@/components/ui/data-grid/data-grid-table";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AppTile, SubTile } from "@/components/icons/tiles";
 import {
@@ -46,6 +47,7 @@ import {
   WidgetParamsBadges,
 } from "@/components/dashboard-widget/widget-status";
 import { statusOf } from "@/components/dashboard-widget/status-meta";
+import { lookupIcon } from "@/components/ui/status-icon-label";
 import { cn } from "@/lib/utils";
 import {
   Tooltip as UiTooltip,
@@ -72,6 +74,7 @@ import { dashboardDatasetDataQueryOptions } from "@/hooks/use-dashboard-dataset"
 import {
   formatMetric,
   isCurrencyUnit,
+  isPercentUnit,
   useWidgetLabels,
   type WidgetLabels,
 } from "@/components/dashboard-widget/widget-labels";
@@ -80,6 +83,7 @@ import {
   isCategoricalData,
   isMatrixData,
   isScalarDeltaData,
+  isNoValueScalar,
   isTableData,
   isTimeSeriesData,
   type CategoricalPoint,
@@ -110,6 +114,62 @@ const CHART_COLORS = [
   "var(--chart-4)",
   "var(--chart-5)",
 ];
+
+/** ป้ายบนแกน — ไม่ตั้ง fill แล้ว recharts ใช้ #666 ซึ่งจางเกินอ่านใน dark mode (~2.9:1) */
+const AXIS_TICK = { fontSize: 10, fill: "var(--muted-foreground)" };
+
+/**
+ * กล่องข้อมูลตอนชี้กราฟ — ค่าตั้งต้นของ recharts เป็นพื้นขาวทั้งสองธีม แต่หัวกล่องรับสี
+ * ตัวอักษรจากหน้า (อ่อนใน dark mode) จึงแทบมองไม่เห็น · ข้อความใช้สีกลาง ไม่ใช่สีของ series
+ */
+const TOOLTIP_STYLE = {
+  contentStyle: {
+    fontSize: "0.6875rem",
+    color: "var(--popover-foreground)",
+    backgroundColor: "var(--popover)",
+    borderColor: "var(--border)",
+    borderRadius: "var(--radius)",
+  },
+  itemStyle: { color: "var(--popover-foreground)" },
+};
+
+/** หมวดที่เกินชุดสี — เทาทั้งหมด ไม่วนสีเดิม (สีซ้ำ = อ่านว่าเป็นหมวดเดียวกัน) */
+const REST_COLOR = "var(--muted-foreground)";
+
+/**
+ * สีของสถานะจากตารางเดียวกับ `StatusChip` · undefined = ไม่ใช่มิติสถานะ หรือสถานะที่ตาราง
+ * ไม่รู้จัก — ให้ผู้เรียกใช้ชุดสีปกติ ห้ามคืนเทากลาง ๆ ไม่งั้นหลายสถานะจะเป็นสีเดียวกัน
+ */
+function statusColor(
+  dimension: string | undefined,
+  label: string,
+): string | undefined {
+  return dimension === "status" ? lookupIcon(label)?.color : undefined;
+}
+
+/** สีของชิ้นวงกลม: สถานะใช้สีเดียวกับชิปสถานะทั้งแอป ที่เหลือไล่ตามชุดสี เกินแล้วเป็นเทา */
+function sliceColor(
+  dimension: string | undefined,
+  label: string,
+  index: number,
+): string {
+  return statusColor(dimension, label) ?? CHART_COLORS[index] ?? REST_COLOR;
+}
+
+/**
+ * สีของแท่ง: ชื่อแท่งอยู่บนแกนแล้ว สีต่อแท่งจึงไม่บอกอะไรเพิ่ม — ใช้สีเดียว
+ * ยกเว้นสถานะ ซึ่งสีมีความหมายทั้งแอป
+ */
+function barColor(dimension: string | undefined, label: string): string {
+  return statusColor(dimension, label) ?? CHART_COLORS[0];
+}
+
+/** สัดส่วนที่ปัดแล้วเป็น 0 แต่มีค่าจริง แสดง "<1%" — "0%" ข้างยอดหลักแสนอ่านว่าไม่มี */
+function shareText(value: number, total: number): string {
+  if (total <= 0) return "0%";
+  const pct = (value / total) * 100;
+  return pct > 0 && pct < 0.5 ? "<1%" : `${Math.round(pct)}%`;
+}
 
 const WIDGET_TYPE_ORDER: Record<string, number> = {
   kpi: 0,
@@ -449,8 +509,8 @@ function WidgetHeader({ widget, moduleName, subTileFor }: WidgetCardProps) {
         )
       : "";
   return (
-    <div className="flex items-start gap-3">
-      <span className="shrink-0">
+    <div className="flex items-center gap-3">
+      <span className="flex shrink-0">
         {status ? (
           <StatusTile status={status} size={32} />
         ) : (
@@ -499,20 +559,64 @@ function WidgetHeader({ widget, moduleName, subTileFor }: WidgetCardProps) {
   );
 }
 
+/**
+ * การ์ดตัวเลขที่ backend ส่ง `{ value: null }` มา (ไม่มีฐานให้คิด เช่น ไม่มี PO ถึงกำหนด)
+ * — ขึ้นหัวการ์ดตามปกติกับ "ไม่มีข้อมูล" แทนที่จะเป็น 0 หรือหายไปทั้งใบ
+ */
+function NoValueCard({ widget, moduleName, subTileFor }: WidgetCardProps) {
+  const t = useTranslations("dashboardWidget");
+  return (
+    <Card className="h-full min-h-0 gap-2 overflow-hidden py-4">
+      <CardHeader className="px-4">
+        <WidgetHeader
+          widget={widget}
+          moduleName={moduleName}
+          subTileFor={subTileFor}
+        />
+      </CardHeader>
+      <CardContent className="min-h-0 flex-1 px-4">
+        <p className="text-muted-foreground py-6 text-center text-xs">
+          {t("noData")}
+        </p>
+      </CardContent>
+    </Card>
+  );
+}
+
+/**
+ * ทศนิยมเริ่มต้นของตัวเลขเดียวเมื่อผู้ใช้ยังไม่ได้ตั้งเอง — ยอดเงิน 2 ตำแหน่ง (ยอดจาก backend
+ * เป็นเลขทศนิยมยาว 51213.8927558 และ toLocaleString ตัดที่ 3 ซึ่งไม่ใช่รูปแบบยอดเงิน) ·
+ * สัดส่วน (%) 1 ตำแหน่ง · ค่าที่ผู้ใช้ตั้งเองชนะเสมอ
+ */
+function withDefaultDecimals(
+  widget: ResolvedWidget,
+  forCurrency: boolean,
+): ResolvedWidget["display"] {
+  if (widget.display?.decimals != null) return widget.display;
+  if (forCurrency && isCurrencyUnit(widget.meta.unit))
+    return { ...widget.display, decimals: 2 };
+  if (isPercentUnit(widget.meta.unit))
+    return { ...widget.display, decimals: 1 };
+  return widget.display;
+}
+
 export function KpiCard({ widget, moduleName, subTileFor }: WidgetCardProps) {
   const labels = useWidgetLabels();
+  if (isNoValueScalar(widget.data))
+    return (
+      <NoValueCard
+        widget={widget}
+        moduleName={moduleName}
+        subTileFor={subTileFor}
+      />
+    );
   if (!isScalarDeltaData(widget.data)) return null;
   const { value: raw, prev } = widget.data;
-  // ยอดเงินที่ยังไม่ได้ตั้งทศนิยม = 2 ตำแหน่ง: ยอดจาก backend เป็นเลขทศนิยมยาว
-  // (51213.8927558) และ toLocaleString ตัดที่ 3 ตำแหน่ง ซึ่งไม่ใช่รูปแบบยอดเงิน
-  // ค่าที่ผู้ใช้ตั้งเองยังชนะเสมอ
-  const display =
-    isCurrencyUnit(widget.meta.unit) && widget.display?.decimals == null
-      ? { ...widget.display, decimals: 2 }
-      : widget.display;
+  const display = withDefaultDecimals(widget, true);
   const value = applyDecimals(raw, display);
   const hasDelta = widget.meta.shape === "scalar_delta" && prev !== undefined;
   const suffix = labels.unitSuffix(widget.meta.unit);
+  const shareCaption = SHARE_BAR_CAPTION[widget.dataset_id];
 
   return (
     <Card className="h-full min-h-0 gap-2 overflow-hidden py-4">
@@ -524,25 +628,80 @@ export function KpiCard({ widget, moduleName, subTileFor }: WidgetCardProps) {
         />
       </CardHeader>
       <CardContent className="min-h-0 flex-1 px-4">
-        <div className="flex items-baseline gap-1.5">
-          <span className="text-3xl font-bold tabular-nums">
-            {value.toLocaleString()}
-          </span>
-          {suffix && (
-            <span className="text-muted-foreground text-xs">{suffix}</span>
-          )}
-        </div>
-        {hasDelta && (
-          <DeltaIndicator
-            value={raw}
-            prev={prev}
-            kind={widget.meta.delta_kind}
-            params={widget.params}
-            display={display}
+        {shareCaption ? (
+          <ShareBar
+            raw={raw}
+            shown={value.toLocaleString()}
+            caption={shareCaption}
           />
+        ) : (
+          <>
+            <div className="flex items-baseline gap-1.5">
+              <span className="text-3xl font-bold tabular-nums">
+                {value.toLocaleString()}
+              </span>
+              {suffix && (
+                <span className="text-muted-foreground text-xs">{suffix}</span>
+              )}
+            </div>
+            {hasDelta && (
+              <DeltaIndicator
+                value={raw}
+                prev={prev}
+                kind={widget.meta.delta_kind}
+                params={widget.params}
+                display={display}
+              />
+            )}
+          </>
         )}
       </CardContent>
     </Card>
+  );
+}
+
+/**
+ * dataset ที่เป็น "ใช้ไปแล้วกี่ % ของทั้งก้อน" — การ์ด KPI วาดเป็นแถบแนวนอน + คำบรรยาย
+ * ตาม mock Procurement Overview แทนตัวเลขใหญ่ · ค่า = คีย์คำบรรยายใน `dashboardWidget`
+ */
+const SHARE_BAR_CAPTION: Readonly<Record<string, "budgetUsed">> = {
+  "procurement.spend-vs-budget": "budgetUsed",
+};
+
+/**
+ * แถบสัดส่วน 0–100% · เกิน 100% (ใช้เกินงบ) แถบเต็มเป็นสีแดง ตัวเลขบอกว่าเกินเท่าไร
+ * (ส่งค่าเกินให้ Progress ตรง ๆ แถบจะเลื่อนหลุดกรอบจนว่าง จึงบีบก่อน)
+ */
+function ShareBar({
+  raw,
+  shown,
+  caption,
+}: {
+  readonly raw: number;
+  readonly shown: string;
+  readonly caption: "budgetUsed";
+}) {
+  const t = useTranslations("dashboardWidget");
+  const text = t(caption, { value: shown });
+  const over = raw > 100;
+  return (
+    <div className="flex h-full min-h-0 flex-col justify-center gap-1.5">
+      <span
+        className={cn(
+          "shrink-0 self-end text-base font-semibold tabular-nums",
+          over && "text-negative-ink",
+        )}
+      >
+        {shown}%
+      </span>
+      <Progress
+        value={Math.min(Math.max(raw, 0), 100)}
+        variant={over ? "destructive" : "primary"}
+        className="h-2.5 shrink-0"
+        aria-label={text}
+      />
+      <p className="text-muted-foreground shrink-0 text-sm">{text}</p>
+    </div>
   );
 }
 
@@ -558,11 +717,23 @@ export function KpiCard({ widget, moduleName, subTileFor }: WidgetCardProps) {
 export function GaugeCard({ widget, moduleName, subTileFor }: WidgetCardProps) {
   const t = useTranslations("dashboardWidget");
   const labels = useWidgetLabels();
+  if (isNoValueScalar(widget.data))
+    return (
+      <NoValueCard
+        widget={widget}
+        moduleName={moduleName}
+        subTileFor={subTileFor}
+      />
+    );
   if (!isScalarDeltaData(widget.data)) return null;
   const suffix = labels.unitSuffix(widget.meta.unit);
   const raw = widget.data.value;
-  const value = applyDecimals(raw, widget.display);
-  const { min, max, isEstimated } = gaugeRange(raw, widget.display);
+  const value = applyDecimals(raw, withDefaultDecimals(widget, false));
+  const { min, max, isEstimated } = gaugeRange(
+    raw,
+    widget.display,
+    widget.meta.unit,
+  );
   const ratio = Math.min(Math.max((raw - min) / (max - min), 0), 1);
   const color = thresholdColor(raw, widget.display, "var(--chart-1)");
 
@@ -634,9 +805,10 @@ export function PieCard({ widget, moduleName, subTileFor }: WidgetCardProps) {
   const data = widget.data as readonly CategoricalPoint[];
   const total = data.reduce((acc, d) => acc + d.value, 0);
   const { unit, dimension } = widget.meta;
-  const chartData = data.map((d) => ({
+  const chartData = data.map((d, i) => ({
     name: labels.category(dimension, d.label),
     value: d.value,
+    color: sliceColor(dimension, d.label, i),
   }));
 
   return (
@@ -670,18 +842,20 @@ export function PieCard({ widget, moduleName, subTileFor }: WidgetCardProps) {
                     outerRadius="85%"
                     dataKey="value"
                     labelLine={false}
+                    // ค่าตั้งต้นของ recharts เป็นขาว — dark mode ได้เส้นขาวจ้ารอบทุกชิ้น
+                    stroke="var(--card)"
                     isAnimationActive={false}
                   >
-                    {chartData.map((item, i) => (
-                      <Cell
-                        key={item.name}
-                        style={{ fill: CHART_COLORS[i % CHART_COLORS.length] }}
-                      />
+                    {chartData.map((item) => (
+                      <Cell key={item.name} style={{ fill: item.color }} />
                     ))}
                   </Pie>
                   <Tooltip
-                    formatter={(v: number) => [labels.withUnit(v, unit), ""]}
-                    contentStyle={{ fontSize: "0.6875rem" }}
+                    formatter={(v: number, name: string) => [
+                      labels.withUnit(v, unit),
+                      name,
+                    ]}
+                    {...TOOLTIP_STYLE}
                   />
                 </PieChart>
               </ResponsiveContainer>
@@ -689,31 +863,31 @@ export function PieCard({ widget, moduleName, subTileFor }: WidgetCardProps) {
             {/* รายการสีต้องเลื่อนได้ในกล่องตัวเอง: เดิม ul ถูกจัดกลางแนวตั้ง (items-center)
                 เมื่อรายการยาวกว่ากล่อง ครึ่งบนจึงล้นขึ้นไปทับหัวการ์ด */}
             <div className="h-full min-h-0 min-w-0 flex-1 overflow-y-auto">
-              <ul className="flex min-h-full flex-col justify-center gap-1.5">
-                {chartData.map((item, i) => {
-                  const pct =
-                    total > 0 ? Math.round((item.value / total) * 100) : 0;
+              {/* กว้างตามเนื้อหา ไม่ยืดเต็มการ์ด — การ์ดกว้างเคยดันตัวเลขไปชิดขอบขวา ห่างจากชื่อ
+                  ของมันครึ่งการ์ด ชื่อยาวยังถูกตัดเมื่อการ์ดแคบ (max-w-full) */}
+              <ul className="grid min-h-full w-fit max-w-full grid-cols-[auto_minmax(0,1fr)_auto_auto] content-center items-center gap-y-1.5">
+                {chartData.map((item) => {
                   return (
-                    <li key={item.name} className="flex items-center gap-1.5">
+                    <li
+                      key={item.name}
+                      className="col-span-full grid grid-cols-subgrid items-center"
+                    >
                       <span
                         aria-hidden="true"
-                        className="size-2 shrink-0 rounded-full"
-                        style={{
-                          backgroundColor:
-                            CHART_COLORS[i % CHART_COLORS.length],
-                        }}
+                        className="mr-1.5 size-2 rounded-full"
+                        style={{ backgroundColor: item.color }}
                       />
                       <span
-                        className="text-micro min-w-0 flex-1 truncate leading-tight"
+                        className="text-micro min-w-0 truncate leading-tight"
                         title={item.name}
                       >
                         {item.name}
                       </span>
-                      <span className="text-micro font-semibold tabular-nums">
+                      <span className="text-micro pl-3 text-right font-semibold tabular-nums">
                         {formatMetric(item.value, unit)}
                       </span>
                       <span className="text-muted-foreground text-micro w-9 text-right tabular-nums">
-                        {pct}%
+                        {shareText(item.value, total)}
                       </span>
                     </li>
                   );
@@ -741,6 +915,7 @@ export function BarCard({ widget, moduleName, subTileFor }: WidgetCardProps) {
     ? (widget.data as readonly TimeSeriesPoint[]).map((d) => ({
         name: d.date,
         value: d.value,
+        color: CHART_COLORS[0],
       }))
     : (widget.data as readonly CategoricalPoint[])
         .slice()
@@ -748,6 +923,7 @@ export function BarCard({ widget, moduleName, subTileFor }: WidgetCardProps) {
         .map((d) => ({
           name: labels.category(dimension, d.label),
           value: d.value,
+          color: barColor(dimension, d.label),
         }));
   // แท่งบางเกินไปเมื่อบีบให้พอดีกล่อง — คงความสูงต่อแท่งไว้แล้วให้กล่องเลื่อนแทน
   const chartHeight = Math.max(120, sorted.length * 26);
@@ -786,8 +962,10 @@ export function BarCard({ widget, moduleName, subTileFor }: WidgetCardProps) {
                   interval={0}
                 />
                 <Tooltip
+                  // ชุดเดียว ไม่มีชื่อ series — ตัด ":" ที่ recharts คั่นไว้ออก
+                  separator=""
                   formatter={(v: number) => [labels.withUnit(v, unit), ""]}
-                  contentStyle={{ fontSize: "0.6875rem" }}
+                  {...TOOLTIP_STYLE}
                   cursor={{ fill: "var(--muted)", opacity: 0.4 }}
                 />
                 <Bar
@@ -797,11 +975,8 @@ export function BarCard({ widget, moduleName, subTileFor }: WidgetCardProps) {
                   maxBarSize={18}
                   isAnimationActive={false}
                 >
-                  {sorted.map((item, i) => (
-                    <Cell
-                      key={item.name}
-                      style={{ fill: CHART_COLORS[i % CHART_COLORS.length] }}
-                    />
+                  {sorted.map((item) => (
+                    <Cell key={item.name} style={{ fill: item.color }} />
                   ))}
                   <LabelList
                     dataKey="value"
@@ -871,13 +1046,13 @@ export function LineCard({ widget, moduleName, subTileFor }: WidgetCardProps) {
                 />
                 <XAxis
                   dataKey="date"
-                  tick={{ fontSize: 10 }}
+                  tick={AXIS_TICK}
                   tickLine={false}
                   axisLine={false}
                   tickFormatter={(v: string) => v.slice(5)}
                 />
                 <YAxis
-                  tick={{ fontSize: 10 }}
+                  tick={AXIS_TICK}
                   tickLine={false}
                   axisLine={false}
                   // เดิม width 40 + margin ซ้าย -16 เหลือที่ให้ป้ายแค่ ~24px ป้าย "0.75" จึงถูกตัด
@@ -886,8 +1061,10 @@ export function LineCard({ widget, moduleName, subTileFor }: WidgetCardProps) {
                   allowDecimals={!allIntegers}
                 />
                 <Tooltip
+                  // ชุดเดียว ไม่มีชื่อ series — ตัด ":" ที่ recharts คั่นไว้ออก
+                  separator=""
                   formatter={(v: number) => [labels.withUnit(v, unit), ""]}
-                  contentStyle={{ fontSize: "0.6875rem" }}
+                  {...TOOLTIP_STYLE}
                   cursor={{ stroke: "var(--muted)", strokeWidth: 1 }}
                 />
                 {isArea ? (
@@ -1058,7 +1235,7 @@ export function MatrixBarCard({
                   />
                   <Tooltip
                     formatter={(v: number, name: string) => [fmt(v), name]}
-                    contentStyle={{ fontSize: "0.6875rem" }}
+                    {...TOOLTIP_STYLE}
                     cursor={{ fill: "var(--muted)", opacity: 0.4 }}
                   />
                   {series.map((s) => (
@@ -1154,13 +1331,13 @@ export function MatrixLineCard({
                   />
                   <XAxis
                     dataKey="name"
-                    tick={{ fontSize: 10 }}
+                    tick={AXIS_TICK}
                     tickLine={false}
                     axisLine={false}
                     tickFormatter={tickOf}
                   />
                   <YAxis
-                    tick={{ fontSize: 10 }}
+                    tick={AXIS_TICK}
                     tickLine={false}
                     axisLine={false}
                     width={yAxisWidth}
@@ -1168,7 +1345,7 @@ export function MatrixLineCard({
                   />
                   <Tooltip
                     formatter={(v: number, name: string) => [fmt(v), name]}
-                    contentStyle={{ fontSize: "0.6875rem" }}
+                    {...TOOLTIP_STYLE}
                     cursor={{ stroke: "var(--muted)", strokeWidth: 1 }}
                   />
                   {series.map((s) =>
@@ -1480,7 +1657,8 @@ export function TableCard({ widget, moduleName, subTileFor }: WidgetCardProps) {
               </p>
             }
           >
-            <DataGridContainer border={false} className="max-h-72 text-xs">
+            {/* สูงตามการ์ด — ค่าคงที่ (max-h-72) สูงกว่าที่ว่างจริง แถวท้ายจึงโดนตัดและเลื่อนไม่ถึง */}
+            <DataGridContainer border={false} className="max-h-full text-xs">
               <DataGridTable />
             </DataGridContainer>
           </DataGrid>

@@ -36,17 +36,21 @@ interface RecipeEquipmentCategoryDialogProps {
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
   readonly category?: RecipeEquipmentCategory | null;
+  /** ไม่มีสิทธิ์แก้ไข: ช่องกรอกปิด ไม่มีปุ่มบันทึก (แบบเดียวกับ `ConfigEntityDialog`) */
+  readonly readOnly?: boolean;
 }
 
 export function RecipeEquipmentCategoryDialog({
   open,
   onOpenChange,
   category,
+  readOnly,
 }: RecipeEquipmentCategoryDialogProps) {
   const isEdit = !!category;
   const createCategory = useCreateRecipeEquipmentCategory();
   const updateCategory = useUpdateRecipeEquipmentCategory();
   const isPending = createCategory.isPending || updateCategory.isPending;
+  const fieldsDisabled = isPending || !!readOnly;
   const t = useTranslations("operationPlan.recipeEquipmentCategory");
   const tc = useTranslations("common");
   const tf = useTranslations("form");
@@ -80,6 +84,7 @@ export function RecipeEquipmentCategoryDialog({
   }, [open, category, form]);
 
   const onSubmit = (values: RecipeEquipmentCategoryFormValues) => {
+    if (readOnly) return;
     const payload = {
       name: values.name,
       description: values.description ?? "",
@@ -128,7 +133,7 @@ export function RecipeEquipmentCategoryDialog({
                 id="rec-eq-cat-name"
                 placeholder={t("namePlaceholder")}
                 className="h-8"
-                disabled={isPending}
+                disabled={fieldsDisabled}
                 maxLength={100}
                 {...form.register("name")}
               />
@@ -142,7 +147,7 @@ export function RecipeEquipmentCategoryDialog({
               <Textarea
                 id="rec-eq-cat-description"
                 placeholder={tfl("optional")}
-                disabled={isPending}
+                disabled={fieldsDisabled}
                 maxLength={256}
                 {...form.register("description")}
               />
@@ -156,7 +161,7 @@ export function RecipeEquipmentCategoryDialog({
                   id="rec-eq-cat-is-active"
                   checked={field.value}
                   onCheckedChange={field.onChange}
-                  disabled={isPending}
+                  disabled={fieldsDisabled}
                 />
               )}
             />
@@ -170,17 +175,19 @@ export function RecipeEquipmentCategoryDialog({
               onClick={() => onOpenChange(false)}
               disabled={isPending}
             >
-              {tc("cancel")}
+              {readOnly ? tc("close") : tc("cancel")}
             </Button>
-            <Button type="submit" size="sm" disabled={isPending}>
-              {isPending
-                ? isEdit
-                  ? tf("saving")
-                  : tf("creating")
-                : isEdit
-                  ? tc("save")
-                  : tc("create")}
-            </Button>
+            {!readOnly && (
+              <Button type="submit" size="sm" disabled={isPending}>
+                {isPending
+                  ? isEdit
+                    ? tf("saving")
+                    : tf("creating")
+                  : isEdit
+                    ? tc("save")
+                    : tc("create")}
+              </Button>
+            )}
           </DialogFooter>
         </form>
       </DialogContent>

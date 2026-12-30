@@ -8,7 +8,7 @@ import {
   IA_TYPE_ICON,
   IA_TYPE_ICON_COLOR,
 } from "@/constant/inventory-adjustment";
-import { useConfigListTable } from "../shared/use-config-list-table";
+import { useConfigListTable } from "@/hooks/use-config-list-table";
 import {
   auditColumns,
   columnSkeletons,

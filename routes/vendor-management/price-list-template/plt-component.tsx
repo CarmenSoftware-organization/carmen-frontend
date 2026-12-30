@@ -27,6 +27,9 @@ import EmptyComponent from "@/components/empty-component";
 import { ListPageShell } from "@/components/share/list-page-shell";
 import { listGridMaxH } from "@/components/share/list-grid-max-h";
 import { DocumentListActions } from "@/components/share/document-list-actions";
+import { useCan } from "@/hooks/use-can";
+import { PERMISSIONS } from "@/constant/permissions";
+import { dispatchPermissionDenied } from "@/components/permission-denied-dialog";
 import { CardSkeletonGrid } from "@/components/loader/card-skeleton";
 import { usePriceListTemplateTable } from "./use-plt-table";
 import PltCard from "./plt-card";
@@ -42,6 +45,15 @@ import { rowNumber } from "@/lib/row-number";
 
 export default function PriceListTemplateComponent() {
   const navigate = useNavigate();
+  // ปุ่มเพิ่ม: ไม่มีสิทธิ์สร้าง → จาง + กล่องไม่มีสิทธิ์ ตั้งแต่หน้ารายการ (ไม่พาไปหน้าใหม่ที่ปุ่มสร้างถูกกันอยู่แล้ว)
+  const { can } = useCan();
+  const createPermission =
+    PERMISSIONS.vendor_management.price_list_template.create;
+  const canCreate = can(createPermission);
+  const handleAdd = () => {
+    if (!canCreate) return dispatchPermissionDenied(createPermission);
+    navigate("/vendor-management/price-list-template/new", listReturnState());
+  };
   const t = useTranslations("vendorManagement.priceListTemplate");
   const tc = useTranslations("common");
   const exportErrorToast = useExportErrorToast();
@@ -115,16 +127,16 @@ export default function PriceListTemplateComponent() {
 
   const isGridMode = isMobile || displayMode === "grid";
 
-  const { data, isLoading, error, refetch } = usePriceListTemplate(
-    queryParams,
-    { enabled: !isGridMode },
-  );
+  const listQuery = usePriceListTemplate(queryParams, { enabled: !isGridMode });
 
   const grid = useGridPagination<PriceListTemplate>({
     useListHook: usePriceListTemplate,
     params: queryParams,
     enabled: isGridMode,
   });
+  // โหมดการ์ดใช้ query ของ grid — อ่าน error จาก query ที่ปิดอยู่จะไม่มีวันเห็นว่าโหลดพลาด
+  const { data, isLoading } = listQuery;
+  const { error, refetch } = isGridMode ? grid : listQuery;
 
   const templates = isGridMode ? grid.items : (data?.data ?? []);
   const totalRecords = isGridMode
@@ -186,7 +198,7 @@ export default function PriceListTemplateComponent() {
     containerWidth: gridBoxWidth == null ? undefined : gridBoxWidth - 2,
   });
 
-  if (error) return <ErrorState error={error} onRetry={() => refetch()} />;
+  if (error) return <ErrorState error={error} onRetry={() => refetch?.()} />;
 
   return (
     <ListPageShell
@@ -197,12 +209,8 @@ export default function PriceListTemplateComponent() {
         <DocumentListActions
           onExport={handleExport}
           isExporting={isExporting}
-          onAdd={() =>
-            navigate(
-              "/vendor-management/price-list-template/new",
-              listReturnState(),
-            )
-          }
+          onAdd={handleAdd}
+          addDisabled={!canCreate}
           addLabel={t("add")}
         />
       }

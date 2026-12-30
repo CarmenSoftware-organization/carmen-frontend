@@ -7,11 +7,7 @@ import { EyeBrow } from "@/components/ui/eye-brow";
 import { findRouteLeaf } from "@/constant/module-list";
 import { useCan } from "@/hooks/use-can";
 import { useLandingPath } from "@/hooks/use-landing-path";
-import {
-  isModuleLocked,
-  licenseFeatureOf,
-  useLicense,
-} from "@/hooks/use-license";
+import { leafAccess, useLicense } from "@/hooks/use-license";
 import { usePosStatus } from "@/hooks/use-pos-status";
 import { PosNotEnabled } from "@/components/pos-not-enabled";
 import { ErrorState } from "@/components/ui/error-state";
@@ -55,7 +51,15 @@ export function RouteGuard({ children }: RouteGuardProps) {
 
   const leaf = findRouteLeaf(pathname);
 
-  const feature = leaf ? licenseFeatureOf(leaf) : undefined;
+  // admin ข้าม permission (ไม่ข้าม license/hidden) — ส่งเข้า leafAccess ผ่าน can
+  const access = leaf
+    ? leafAccess(leaf, {
+        can: (p) => isAdmin || can(p),
+        isLicensed,
+        isHidden,
+        isExpired,
+      })
+    : undefined;
   // ซ่อนมาก่อนล็อกเสมอ — กล่อง "BU ยังไม่ได้ซื้อ feature นี้" บนของที่แพลตฟอร์มเลิกขาย
   // ไปแล้วคือคำโกหก และการเด้งแบบ **เงียบ** คือสิ่งเดียวที่สอดคล้องกับคำว่า "หาย"
   // (กล่องแจ้งเตือนใด ๆ ก็ตามเป็นการยืนยันกับผู้ใช้ว่าหน้านี้มีอยู่จริง)
@@ -63,13 +67,12 @@ export function RouteGuard({ children }: RouteGuardProps) {
   // วนไม่ได้: useLandingPath() คำนวณจาก tree ที่ useVisibleModules ตัด node ที่ซ่อน
   // ออกไปแล้ว จึงคืน path ที่ถูกซ่อนไม่ได้ และ fallback `/profile` ไม่อยู่ใน moduleList
   // เลย (findRouteLeaf คืน undefined → ไม่มีอะไรให้บล็อก)
-  if (feature && isHidden(feature)) {
+  if (access?.hidden) {
     return <Navigate to={landing} replace />;
   }
 
-  const locked = !!leaf && isModuleLocked(leaf, isLicensed, isExpired);
-  if (locked) {
-    const expired = !!feature && isExpired(feature);
+  if (access?.locked) {
+    const expired = access.expired;
     return (
       <AccessDeniedBlock
         reason={expired ? "expired" : "license"}
@@ -86,12 +89,12 @@ export function RouteGuard({ children }: RouteGuardProps) {
   if (leaf?.requiresPosInterface) {
     if (pos.isLoading) return null;
     // โหลดสถานะพลาด ≠ ยังไม่เปิด POS — แสดง error ปกติ ไม่งั้นค้างหน้า "ยังไม่เปิด" จน cache หมด
-    if (pos.error) return <ErrorState error={pos.error} onRetry={pos.refetch} />;
+    if (pos.error)
+      return <ErrorState error={pos.error} onRetry={pos.refetch} />;
     if (!pos.isEnabled) return <PosNotEnabled />;
   }
 
-  const denied = !!leaf?.permission && !isAdmin && !can(leaf.permission);
-  if (denied) return <AccessDeniedBlock fallbackTo={landing} />;
+  if (access?.denied) return <AccessDeniedBlock fallbackTo={landing} />;
 
   return <>{children}</>;
 }

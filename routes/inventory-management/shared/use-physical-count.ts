@@ -15,6 +15,7 @@ import type {
 import type { ParamsDto, PaginatedResponse } from "@/types/params";
 import type { CommentItem } from "@/components/ui/comment-sheet";
 import { CACHE_DYNAMIC } from "@/lib/cache-config";
+import { ApiError } from "@/lib/api-error";
 
 /**
  * Hook ดึงรายการเอกสารตรวจนับสต็อก (paginated)
@@ -58,7 +59,8 @@ export function usePhysicalCountById(id: string | undefined) {
       const res = await httpClient.get(
         `${API_ENDPOINTS.PHYSICAL_COUNT(buCode!)}/${id}`,
       );
-      if (!res.ok) throw new Error("Failed to fetch physical count");
+      if (!res.ok)
+        throw await ApiError.from(res, "Failed to fetch physical count");
       const json = await res.json();
       return json.data;
     },

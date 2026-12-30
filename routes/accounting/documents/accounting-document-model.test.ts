@@ -28,6 +28,7 @@ describe("accounting navigation", () => {
       "apCreditNote",
       "apPayment",
       "apPaymentApprovals",
+      "closePeriod",
     ]);
   });
 

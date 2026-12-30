@@ -27,10 +27,12 @@ import type {
   BusinessUnitDetail,
   BusinessUnitNumberFormat,
 } from "@/types/business-unit";
+import { resolveUnitDefaultDecimalPlace } from "@/lib/unit-default-decimal";
 import {
   EditableField,
   SelectField,
   NumberFormatField,
+  ConfigNumberField,
 } from "./company-profile-ui";
 import { IdentityCard, IdentityCardSkeleton } from "./company-profile-identity";
 import { AddressView, type AddressParts } from "./company-profile-address";
@@ -48,8 +50,14 @@ import {
   toFormValues,
   buildPatch,
   toPatchPayload,
+  normalizeConfig,
+  mergeSeededConfig,
   type BusinessSettingFormValues,
 } from "./company-profile-form-schema";
+import {
+  UNIT_CONFIG_SECTION_ID,
+  groupConfigForRender,
+} from "./company-profile-config-registry";
 import {
   datePatternExample,
   timezoneExample,
@@ -152,6 +160,14 @@ export default function CompanyProfileComponent() {
       : null;
 
   const isBusy = !isProfileReady || isLoading;
+
+  // ค่า config ของ BU ที่ตั้งในหน้านี้ (ทศนิยมตั้งต้นของหน่วยนับ) — index อ้างตำแหน่งใน merged
+  // config ชุดเดียวกับที่ toFormValues ใส่ลงฟอร์ม ส่วน config ที่เหลือตั้งที่หน้า Default Setting
+  const unitConfigEntries = data
+    ? (groupConfigForRender(
+        mergeSeededConfig(normalizeConfig(data.config)),
+      ).sections.find((s) => s.id === UNIT_CONFIG_SECTION_ID)?.entries ?? [])
+    : [];
 
   // มีการแก้ค้าง (dirty) ระหว่างโหมด edit → กัน discard โดยไม่ได้ตั้งใจ
   const hasUnsaved = editing && form.formState.isDirty;
@@ -332,6 +348,7 @@ export default function CompanyProfileComponent() {
                     editing={editing}
                     form={form}
                     name="name"
+                    required
                     label={t("fields.name")}
                     description={t("fields.nameDesc")}
                     displayValue={data.name}
@@ -548,20 +565,27 @@ export default function CompanyProfileComponent() {
                       // 2 ตำแหน่งตาม formatAmount
                       example={numberExample(data.amount_format?.locales, 2)}
                     />
-                    <NumberFormatField
-                      editing={editing}
-                      form={form}
-                      name="quantity_format"
-                      label={t("fields.quantityFormat")}
-                      description={t("fields.quantityFormatDesc")}
-                      displayValue={fmtNumber(data.quantity_format)}
-                      // ทศนิยมจริงมาจาก decimal_place ของหน่วย — 2 คือ fallback ของ
-                      // useQuantityFormatter ไม่ใช่ค่าจากช่องนี้
-                      example={numberExample(data.quantity_format?.locales, 2)}
-                      localeOptions={LOCALES}
-                      localesPlaceholder={t("fields.locales")}
-                      digitsPlaceholder={t("fields.minimumIntegerDigits")}
-                    />
+                    {/* ทศนิยมตั้งต้นของหน่วยนับใหม่ — อยู่แทนช่อง Quantity Format เดิม: ทศนิยมของจำนวน
+                        มาจากหน่วย ค่านี้คือค่าที่ฟอร์มสร้างหน่วยเริ่มให้ (หน่วยเดิมไม่เปลี่ยน) ·
+                        quantity_format ของ BU ยังอยู่ครบ แค่ไม่มีช่องแก้ในหน้านี้ — ตัวอย่างข้างล่าง
+                        ยังใช้ locale ของมัน ตัวเดียวกับ useQuantityFormatter */}
+                    {unitConfigEntries.map((entry) => (
+                      <ConfigNumberField
+                        key={entry.item.key}
+                        editing={editing}
+                        form={form}
+                        index={entry.index}
+                        item={entry.item}
+                        label={t(entry.labelKey)}
+                        description={
+                          entry.descKey ? t(entry.descKey) : undefined
+                        }
+                        example={numberExample(
+                          data.quantity_format?.locales,
+                          resolveUnitDefaultDecimalPlace(data.config),
+                        )}
+                      />
+                    ))}
                     <NumberFormatField
                       editing={editing}
                       form={form}

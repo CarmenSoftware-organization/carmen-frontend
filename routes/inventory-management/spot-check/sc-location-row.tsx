@@ -20,6 +20,9 @@ import {
 import { useProfile } from "@/hooks/use-profile";
 import { formatDate } from "@/lib/date-utils";
 import { useResetSpotCheck } from "./use-sc";
+import { PERMISSIONS } from "@/constant/permissions";
+import { useWriteGate } from "../shared/use-write-gate";
+import { cn } from "@/lib/utils";
 import { getLocationTypeLabel } from "@/constant/location-type";
 import { LocationRow, type SectionTone } from "../shared/inv-shared";
 import { ScDocStatusRow } from "./sc-doc-status-row";
@@ -60,6 +63,11 @@ export function ScLocationRow({
   const latest = item.latest_spot_check;
 
   const resetSc = useResetSpotCheck();
+  // เริ่มตรวจ = ไปหน้าสร้างใบ (POST spot-checks) → create · รีเซ็ต = POST …/reset → update
+  // "ดำเนินต่อ" แค่พาไปหน้านับ ไม่ต้องเช็ค
+  const perms = PERMISSIONS.inventory_management.spot_check;
+  const startGate = useWriteGate(perms.create);
+  const resetGate = useWriteGate(perms.update);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
 
   const handleReset = () => {
@@ -164,10 +172,17 @@ export function ScLocationRow({
                     <Button
                       size="icon-sm"
                       variant="ghost"
-                      onClick={() => setShowResetConfirm(true)}
+                      onClick={() => {
+                        if (resetGate.block()) return;
+                        setShowResetConfirm(true);
+                      }}
                       disabled={resetSc.isPending}
                       aria-label={t("reset")}
-                      className="text-muted-foreground hover:text-destructive rounded-full"
+                      aria-disabled={resetGate.denied || undefined}
+                      className={cn(
+                        "text-muted-foreground hover:text-destructive rounded-full",
+                        resetGate.denied && "opacity-50",
+                      )}
                     >
                       <RotateCcw className="size-3.5" aria-hidden="true" />
                     </Button>
@@ -186,7 +201,16 @@ export function ScLocationRow({
               </Button>
             </>
           ) : (
-            <Button size="sm" variant="outline" onClick={() => onStart(item)}>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                if (startGate.block()) return;
+                onStart(item);
+              }}
+              aria-disabled={startGate.denied || undefined}
+              className={cn(startGate.denied && "opacity-50")}
+            >
               <Play className="size-3.5" aria-hidden="true" />
               {t("start")}
               <ChevronRight className="size-3.5" aria-hidden="true" />

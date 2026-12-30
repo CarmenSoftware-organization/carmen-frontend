@@ -25,7 +25,7 @@ describe("เมนูย่อยของ workflow", () => {
     (s) => !s.path.startsWith("/system-admin/workflow/"),
   );
 
-  it("มีเมนูชนิดเอกสารครบแปดใบ", () => {
+  it("มีเมนูชนิดเอกสารครบสิบใบ", () => {
     expect(docTypeChildren.map((s) => s.name)).toEqual([
       "workflowPurchaseRequest",
       "workflowPurchaseOrder",
@@ -35,6 +35,8 @@ describe("เมนูย่อยของ workflow", () => {
       "workflowApPayment",
       "workflowArInvoice",
       "workflowArReceipt",
+      "workflowAssetRegister",
+      "workflowAssetDisposal",
     ]);
   });
 
@@ -64,6 +66,9 @@ describe("เมนูย่อยของ workflow", () => {
       "system_admin.workflow.view",
       "system_admin.workflow.view",
       "system_admin.workflow.view",
+      "system_admin.workflow.view",
+      "system_admin.workflow.view",
+      // Asset Register / Disposal: backend แมป asset-* ตกไปที่ fallback `system_admin.workflow`
       "system_admin.workflow.view",
       "system_admin.workflow.view",
     ]);

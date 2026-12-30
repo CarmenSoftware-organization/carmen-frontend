@@ -13,6 +13,7 @@ export interface Report {
   _columns?: string[];
   _templateType?: "form" | "list";
   _hasExport?: boolean;
+  _hasExcel?: boolean;
   _allowRun?: boolean;
 }
 
@@ -29,6 +30,7 @@ export interface ReportTemplate {
   template_type?: "form" | "list";
   allow_run?: boolean;
   has_export?: boolean;
+  has_excel?: boolean;
 }
 
 export interface RunReportPayload {

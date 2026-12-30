@@ -56,14 +56,12 @@ export function ApDetailGrid<T extends object>({
       recordCount={rows.length}
       emptyMessage={empty}
       tableLayout={{
-        width: "auto",
-        dense: false,
-        rowBorder: true,
-        cellBorder: false,
         rowClamp: false,
+        columnsResizable: true,
+        cellAlign: "middle",
       }}
     >
-      <DataGridContainer border={false} scroll>
+      <DataGridContainer scroll>
         <DataGridTable />
       </DataGridContainer>
     </DataGrid>

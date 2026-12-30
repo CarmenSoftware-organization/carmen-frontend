@@ -28,6 +28,7 @@ import {
 } from "./use-vendor-certificate";
 import type { TranslationFn } from "@/lib/i18n-schema";
 import type { VendorCertificate } from "@/types/vendor-certificate";
+import { useFormErrors } from "@/hooks/use-form-errors";
 
 function createVendorCertificateSchema(tv: TranslationFn, tf: TranslationFn) {
   return z
@@ -97,6 +98,7 @@ export function VendorCertificateDialog({
     ) as Resolver<VendorCertificateFormValues>,
     defaultValues: EMPTY_FORM,
   });
+  const errors = useFormErrors(form.control);
 
   useEffect(() => {
     if (open) {
@@ -193,9 +195,7 @@ export function VendorCertificateDialog({
                       disabled={isPending}
                       placeholder={t("selectCertificate")}
                       className="h-8 w-full text-xs"
-                      error={
-                        form.formState.errors.master_certificate_id?.message
-                      }
+                      error={errors.master_certificate_id?.message}
                       modal
                     />
                   )}
@@ -211,7 +211,7 @@ export function VendorCertificateDialog({
                   placeholder={t("certificateNoPlaceholder")}
                   className="h-8"
                   disabled
-                  error={form.formState.errors.certificate_no?.message}
+                  error={errors.certificate_no?.message}
                   maxLength={50}
                   {...form.register("certificate_no")}
                 />
@@ -230,7 +230,7 @@ export function VendorCertificateDialog({
                         disabled={isPending}
                         placeholder={tc("selectDate")}
                         className="h-8 w-full text-xs"
-                        error={form.formState.errors.issued_date?.message}
+                        error={errors.issued_date?.message}
                       />
                     )}
                   />
@@ -247,7 +247,7 @@ export function VendorCertificateDialog({
                         disabled={isPending}
                         placeholder={tc("selectDate")}
                         className="h-8 w-full text-xs"
-                        error={form.formState.errors.expiry_date?.message}
+                        error={errors.expiry_date?.message}
                       />
                     )}
                   />

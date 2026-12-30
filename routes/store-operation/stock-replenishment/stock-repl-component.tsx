@@ -30,12 +30,17 @@ import { dispatchPermissionDenied } from "@/components/permission-denied-dialog"
 import { cn } from "@/lib/utils";
 import { useStockReplenishment } from "./use-stock-replenishment";
 import { useCreatableWorkflows } from "@/hooks/use-workflow";
+import { useCan } from "@/hooks/use-can";
 import { useElementWidth } from "@/hooks/use-element-width";
 import { WORKFLOW_TYPE } from "@/types/workflows";
+import { PERMISSIONS } from "@/constant/permissions";
 import type { Location, ProductLocation } from "@/types/stock-replenishment";
 import { StockReplLocation } from "./stock-repl-location";
 import { StockReplPrWizard, type StockReplPrRow } from "./stock-repl-pr-wizard";
 import { StockReplSrWizard } from "./stock-repl-sr-wizard";
+
+const REPLENISHMENT_CREATE =
+  PERMISSIONS.store_operations.stock_replenishment.create;
 
 const filterLocations = (locations: Location[], search: string): Location[] => {
   if (!search) return locations;
@@ -141,6 +146,13 @@ export default function StockReplComponent() {
   // (PR/SR ไม่มี permission .create ใน catalog ตัววัดคือมี workflow ที่เริ่มได้ไหม)
   const { canCreate: canCreatePr } = useCreatableWorkflows(WORKFLOW_TYPE.PR);
   const { canCreate: canCreateSr } = useCreatableWorkflows(WORKFLOW_TYPE.SR);
+  // สองปุ่มนี้ยิง POST /stock-replenishments/pr และ /sr ซึ่ง API ตรวจสิทธิ์ create ของ
+  // หน้านี้เอง — มีแค่สิทธิ์ดูจะได้ 403 ตอนกดยืนยันใน wizard ปุ่มจึงต้องบอกตั้งแต่ตรงนี้
+  // สิทธิ์ของหน้ามาก่อน workflow เพราะแก้คนละที่ (ขอสิทธิ์ที่ role ไม่ใช่ตั้ง workflow)
+  const { can } = useCan();
+  const canCreateFromPage = can(REPLENISHMENT_CREATE);
+  const isPrAllowed = canCreateFromPage && canCreatePr;
+  const isSrAllowed = canCreateFromPage && canCreateSr;
 
   const totalSelected = Array.from(selections.values()).reduce(
     (sum, ids) => sum + ids.size,
@@ -184,6 +196,10 @@ export default function StockReplComponent() {
   // ได้ใบขอซื้อคลังละใบ ส่วน SR ทำแบบนั้นไม่ได้เพราะทั้งใบผูกคู่คลังต้นทาง-ปลายทาง
   // (selections ลบ entry ว่างออกเสมอ ดังนั้น size = จำนวนคลังที่มีของติ๊กจริง)
   const handleCreatePR = () => {
+    if (!canCreateFromPage) {
+      dispatchPermissionDenied(REPLENISHMENT_CREATE);
+      return;
+    }
     if (!canCreatePr) {
       dispatchPermissionDenied(undefined, tPr("noCreatableWorkflow"));
       return;
@@ -192,6 +208,10 @@ export default function StockReplComponent() {
   };
 
   const handleCreateSR = () => {
+    if (!canCreateFromPage) {
+      dispatchPermissionDenied(REPLENISHMENT_CREATE);
+      return;
+    }
     if (!canCreateSr) {
       dispatchPermissionDenied(undefined, tSr("noCreatableWorkflow"));
       return;
@@ -357,8 +377,8 @@ export default function StockReplComponent() {
                   size="sm"
                   variant="outline"
                   onClick={handleCreateSR}
-                  aria-disabled={!canCreateSr || undefined}
-                  className={cn(!canCreateSr && "opacity-50")}
+                  aria-disabled={!isSrAllowed || undefined}
+                  className={cn(!isSrAllowed && "opacity-50")}
                 >
                   <FileText />
                   {t("createSr")}
@@ -366,8 +386,8 @@ export default function StockReplComponent() {
                 <Button
                   size="sm"
                   onClick={handleCreatePR}
-                  aria-disabled={!canCreatePr || undefined}
-                  className={cn(!canCreatePr && "opacity-50")}
+                  aria-disabled={!isPrAllowed || undefined}
+                  className={cn(!isPrAllowed && "opacity-50")}
                 >
                   <ShoppingCart />
                   {t("createPr")}

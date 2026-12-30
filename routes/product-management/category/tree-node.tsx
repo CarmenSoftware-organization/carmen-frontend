@@ -11,9 +11,15 @@ import {
 } from "lucide-react";
 import { useTranslations } from "use-intl";
 import { openActivity } from "@/components/share/activity-sheet-host";
+import { useCan } from "@/hooks/use-can";
 import { cn } from "@/lib/utils";
 import { NODE_TYPE, type CategoryNode } from "@/types/category";
 import { Badge } from "@/components/ui/badge";
+import {
+  addPermission,
+  deletePermission,
+  editPermission,
+} from "./category-permissions";
 import { COL, META_COL, NAME_CELL, NodeColumns } from "./tree-columns";
 
 interface TreeNodeProps {
@@ -49,6 +55,12 @@ export function TreeNode({
   const tc = useTranslations("common");
   const ts = useTranslations("status");
   const tActivity = useTranslations("activity");
+  // ปุ่มที่ไม่มีสิทธิ์: จาง + aria-disabled แต่ยังกดได้ — หน้า (category-component)
+  // เป็นคนเด้ง dialog "ไม่มีสิทธิ์" ทางเดียวกับปุ่มของ FormToolbar
+  const { can } = useCan();
+  const addDenied = !can(addPermission(node));
+  const editDenied = !can(editPermission(node));
+  const deleteDenied = !can(deletePermission(node));
 
   const isExpanded = expanded[node.id] ?? false;
   const hasChildren = !!node.children?.length;
@@ -252,20 +264,28 @@ export function TreeNode({
           {node.type !== NODE_TYPE.ITEM_GROUP && (
             <button
               type="button"
-              className="hover:bg-primary/10 hover:text-primary rounded p-1 transition-colors"
+              className={cn(
+                "hover:bg-primary/10 hover:text-primary rounded p-1 transition-colors",
+                addDenied && "opacity-50",
+              )}
               onClick={() => onAdd(node)}
               title={t("addChild")}
               aria-label={t("addChild")}
+              aria-disabled={addDenied || undefined}
             >
               <Plus className="h-3 w-3" />
             </button>
           )}
           <button
             type="button"
-            className="hover:bg-primary/10 hover:text-primary rounded p-1 transition-colors"
+            className={cn(
+              "hover:bg-primary/10 hover:text-primary rounded p-1 transition-colors",
+              editDenied && "opacity-50",
+            )}
             onClick={() => onEdit(node)}
             title={tc("edit")}
             aria-label={tc("edit")}
+            aria-disabled={editDenied || undefined}
           >
             <Pencil className="h-3 w-3" />
           </button>
@@ -282,10 +302,14 @@ export function TreeNode({
           </button>
           <button
             type="button"
-            className="hover:bg-destructive/10 hover:text-destructive rounded p-1 transition-colors"
+            className={cn(
+              "hover:bg-destructive/10 hover:text-destructive rounded p-1 transition-colors",
+              deleteDenied && "opacity-50",
+            )}
             onClick={() => onDelete(node)}
             title={tc("delete")}
             aria-label={tc("delete")}
+            aria-disabled={deleteDenied || undefined}
           >
             <Trash2 className="h-3 w-3" />
           </button>

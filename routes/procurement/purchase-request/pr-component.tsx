@@ -1,8 +1,15 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { listReturnState } from "@/hooks/use-list-return";
 import { useTranslations } from "use-intl";
-import { CheckCircle2, Trash2, XCircle, Loader2 } from "lucide-react";
+import {
+  CheckCircle2,
+  Inbox,
+  Loader2,
+  SearchX,
+  Trash2,
+  XCircle,
+} from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useElementWidth } from "@/hooks/use-element-width";
 import { useGridPagination } from "@/hooks/use-grid-pagination";
@@ -50,6 +57,7 @@ import { useExportErrorToast } from "@/hooks/use-export-error-toast";
 import { usePrFilterFields } from "./use-pr-filter-fields";
 import { usePrSelection } from "./use-pr-selection";
 import { buildPrExportColumns } from "./pr-export-columns";
+import { productFilterParam } from "@/components/filter/product-filter-field";
 
 // แทน next/dynamic ด้วย React.lazy (code-split เหมือนเดิม)
 const CreatePRDialog = lazy(() =>
@@ -137,7 +145,11 @@ export default function PurchaseRequestComponent() {
     defaultSort: viewMode === "my-pending" ? "pr_date:asc" : "pr_date:desc",
   });
 
-  const queryParams = { ...params, filter: lf.filterParam };
+  const queryParams = {
+    ...params,
+    filter: lf.filterParam,
+    ...productFilterParam(lf.values),
+  };
 
   const handleExport = async () => {
     try {
@@ -166,13 +178,16 @@ export default function PurchaseRequestComponent() {
   // (ข้อมูลที่เคยโหลดยังอยู่ใน cache สลับกลับมาจึงไม่ยิงซ้ำ)
   const myPendingQuery = useMyPendingPurchaseRequest(queryParams, {
     enabled: !useInfiniteScroll && viewMode === "my-pending",
+    keepPrevious: true,
   });
   const allDocumentQuery = usePurchaseRequest(queryParams, {
     enabled: !useInfiniteScroll && viewMode === "all-document",
+    keepPrevious: true,
   });
 
-  const { data, isLoading, error, refetch } =
+  const listQuery =
     viewMode === "my-pending" ? myPendingQuery : allDocumentQuery;
+  const { data, isPlaceholderData } = listQuery;
 
   const activeListHook =
     viewMode === "my-pending"
@@ -185,11 +200,19 @@ export default function PurchaseRequestComponent() {
     enabled: useInfiniteScroll,
   });
 
+  // มือถือใช้ query ของ grid — อ่าน error จาก query ที่ปิดอยู่จะไม่มีวันเห็นว่าโหลดพลาด
+  const { error, refetch } = useInfiniteScroll ? grid : listQuery;
+
   const items = useInfiniteScroll ? grid.items : (data?.data ?? []);
 
   const totalRecords = useInfiniteScroll
     ? grid.totalRecords
     : (data?.paginate?.total ?? 0);
+
+  // ผลเดิมว่างแล้วกำลังโหลดชุดใหม่ — โชว์ skeleton ไม่ใช่ข้อความว่างของเงื่อนไขเก่า
+  const isLoading = useInfiniteScroll
+    ? grid.isLoading
+    : listQuery.isLoading || (isPlaceholderData && items.length === 0);
 
   const selection = usePrSelection(items);
   const { selectedItems, hasSelection, selectedGroup } = selection;
@@ -234,7 +257,66 @@ export default function PurchaseRequestComponent() {
     setCreateDialogOpen(true);
   };
 
-  if (error) return <ErrorState error={error} onRetry={() => refetch()} />;
+  const isMyPending = viewMode === "my-pending";
+  const toolbarRef = useRef<HTMLDivElement>(null);
+  // ปุ่มที่กดหายไปพร้อมข้อความว่าง — พาโฟกัสไปช่องค้นหา ไม่ให้ตกไปที่ body
+  const focusSearch = () => toolbarRef.current?.querySelector("input")?.focus();
+  const hasFilters = !!(
+    search ||
+    lf.filterParam ||
+    lf.activeFilters.length > 0
+  );
+
+  // ว่างระหว่างโหลด แล้วค่อยใส่ผล screen reader จึงอ่านทุกครั้งที่กรอง แม้จำนวนเท่าเดิม
+  const resultStatus = (() => {
+    if (isLoading || isPlaceholderData) return "";
+    if (totalRecords > 0) return t("resultCount", { count: totalRecords });
+    if (hasFilters) return t("noMatch");
+    return isMyPending ? t("emptyPending") : t("emptyAll");
+  })();
+
+  const emptyMessage = hasFilters ? (
+    <EmptyComponent
+      icon={SearchX}
+      title={t("noMatch")}
+      description={t("noMatchDesc")}
+      content={
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => {
+            focusSearch();
+            setSearch("");
+            lf.clearAll();
+          }}
+        >
+          {tc("clear")}
+        </Button>
+      }
+    />
+  ) : isMyPending ? (
+    <EmptyComponent
+      icon={Inbox}
+      title={t("emptyPending")}
+      description={t("emptyPendingDesc")}
+      content={
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => {
+            focusSearch();
+            handleViewModeChange("all-document");
+          }}
+        >
+          {t("allDocuments")}
+        </Button>
+      }
+    />
+  ) : (
+    <EmptyComponent title={t("emptyAll")} />
+  );
+
+  if (error) return <ErrorState error={error} onRetry={() => refetch?.()} />;
 
   return (
     <ListPageShell
@@ -251,31 +333,118 @@ export default function PurchaseRequestComponent() {
         />
       }
       toolbar={
-        <ListToolbar
-          search={search}
-          onSearch={setSearch}
-          lf={lf}
-          fields={prFilterFields}
-          onSaveViewClick={() => setSaveViewDialogOpen(true)}
-          table={table}
-          displayMode={displayMode}
-          onDisplayModeChange={setDisplayMode}
-          scope={
-            <ViewModeToggle
-              value={viewMode}
-              onChange={handleViewModeChange}
-              myPendingLabel={t("myPending")}
-              allDocumentsLabel={t("allDocuments")}
-              className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto"
-            />
-          }
-        />
+        <div ref={toolbarRef} className="contents">
+          <ListToolbar
+            search={search}
+            onSearch={setSearch}
+            lf={lf}
+            fields={prFilterFields}
+            onSaveViewClick={() => setSaveViewDialogOpen(true)}
+            table={table}
+            displayMode={displayMode}
+            onDisplayModeChange={setDisplayMode}
+            scope={
+              <ViewModeToggle
+                value={viewMode}
+                onChange={handleViewModeChange}
+                myPendingLabel={t("myPending")}
+                allDocumentsLabel={t("allDocuments")}
+                className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto"
+              />
+            }
+          />
+        </div>
       }
     >
+      <p role="status" className="sr-only">
+        {resultStatus}
+      </p>
+      <p role="status" className="sr-only">
+        {hasSelection && isMyPending
+          ? t("selectedCount", { count: selectedItems.length })
+          : ""}
+      </p>
+
+      {!isGridMode && (
+        <div
+          ref={setGridBox}
+          aria-busy={isPlaceholderData || undefined}
+          className={cn(
+            "transition-opacity motion-reduce:transition-none",
+            isPlaceholderData && "opacity-60",
+          )}
+        >
+          <DataGrid
+            table={table}
+            ariaLabel={t("title")}
+            recordCount={totalRecords}
+            isLoading={isLoading}
+            tableLayout={{
+              checkbox: true,
+              headerSticky: true,
+              // ไม่เปิด columnsResizable — โหมดนั้น DataGrid ข้าม meta.grow คอลัมน์จึงถูกยืด
+              // ตามสัดส่วนจนห่างกันที่ 4K · คอลัมน์ที่ไม่พอใส่ซ่อนตามความกว้างกล่องแทน
+              // (columnTier ใน use-pr-table.tsx)
+            }}
+            emptyMessage={emptyMessage}
+          >
+            <DataGridContainer
+              className={cn(
+                "flex flex-col",
+                listGridMaxH(lf.activeFilters.length > 0),
+              )}
+            >
+              <DataGridScrollArea>
+                <DataGridTable />
+              </DataGridScrollArea>
+              <DataGridPagination />
+            </DataGridContainer>
+          </DataGrid>
+        </div>
+      )}
+
+      {isGridMode && (
+        <>
+          <PrCardList
+            pageParams={useInfiniteScroll ? undefined : params}
+            items={items}
+            isLoading={isLoading}
+            onEdit={(item) =>
+              navigate(
+                `/procurement/purchase-request/${item.id}`,
+                listReturnState(),
+              )
+            }
+            onApprove={setApproveTarget}
+            onReject={setRejectTarget}
+            onDelete={requestDelete}
+            isMyPending={viewMode === "my-pending"}
+            compact={!!isMobile}
+            emptyMessage={emptyMessage}
+          />
+          {useInfiniteScroll && grid.hasMore && (
+            <div ref={grid.sentinelRef} className="flex justify-center py-4">
+              {grid.isLoadingMore && (
+                <Loader2 className="text-muted-foreground size-5 animate-spin" />
+              )}
+            </div>
+          )}
+        </>
+      )}
+
       {hasSelection && viewMode === "my-pending" && (
-        <div className="flex items-center justify-end gap-2">
-          <span className="text-muted-foreground text-xs">
-            {selectedItems.length} {t("selected")}
+        // อยู่ใต้ตาราง (ติดก้นจอเมื่อรายการยาว) — เดิมแทรกเหนือตาราง ติ๊กใบแรกแล้วทุกแถว
+        // เลื่อนลง 44px เกินความสูงหนึ่งแถว คลิกถัดไปที่เดิมจึงไปโดนใบที่เพิ่งติ๊ก
+        <div
+          role="group"
+          aria-labelledby="pr-selected-count"
+          className="glass-bar bg-background/95 supports-backdrop-filter:bg-background/80 sticky bottom-0 z-20 flex flex-wrap items-center gap-2 rounded-lg border px-3 py-1.5 backdrop-blur"
+        >
+          <span
+            id="pr-selected-count"
+            className="mr-2 text-xs font-semibold tabular-nums"
+          >
+            {t("selectedCount", { count: selectedItems.length })}
           </span>
           {selectedGroup === "draft" ? (
             <Button
@@ -306,65 +475,21 @@ export default function PurchaseRequestComponent() {
               </Button>
             </>
           )}
-        </div>
-      )}
-
-      {!isGridMode && (
-        <div ref={setGridBox}>
-          <DataGrid
-            table={table}
-            recordCount={totalRecords}
-            isLoading={isLoading}
-            tableLayout={{
-              checkbox: true,
-              headerSticky: true,
-              // ไม่เปิด columnsResizable — โหมดนั้น DataGrid ข้าม meta.grow คอลัมน์จึงถูกยืด
-              // ตามสัดส่วนจนห่างกันที่ 4K · คอลัมน์ที่ไม่พอใส่ซ่อนตามความกว้างกล่องแทน
-              // (columnTier ใน use-pr-table.tsx)
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={(e) => {
+              // แถบนี้หายไปหลังกด — พาโฟกัสกลับไปช่องเลือกทั้งหมดของตาราง
+              e.currentTarget
+                .closest("main")
+                ?.querySelector<HTMLElement>("thead [role=checkbox]")
+                ?.focus();
+              selection.clearSelection();
             }}
-            emptyMessage={<EmptyComponent />}
           >
-            <DataGridContainer
-              className={cn(
-                "flex flex-col",
-                listGridMaxH(lf.activeFilters.length > 0),
-              )}
-            >
-              <DataGridScrollArea>
-                <DataGridTable />
-              </DataGridScrollArea>
-              <DataGridPagination />
-            </DataGridContainer>
-          </DataGrid>
+            {t("clearSelection")}
+          </Button>
         </div>
-      )}
-
-      {isGridMode && (
-        <>
-          <PrCardList
-            pageParams={useInfiniteScroll ? undefined : params}
-            items={items}
-            isLoading={useInfiniteScroll ? grid.isLoading : isLoading}
-            onEdit={(item) =>
-              navigate(
-                `/procurement/purchase-request/${item.id}`,
-                listReturnState(),
-              )
-            }
-            onApprove={setApproveTarget}
-            onReject={setRejectTarget}
-            onDelete={requestDelete}
-            isMyPending={viewMode === "my-pending"}
-            compact={!!isMobile}
-          />
-          {useInfiniteScroll && grid.hasMore && (
-            <div ref={grid.sentinelRef} className="flex justify-center py-4">
-              {grid.isLoadingMore && (
-                <Loader2 className="text-muted-foreground size-5 animate-spin" />
-              )}
-            </div>
-          )}
-        </>
       )}
 
       <PrListDialogs

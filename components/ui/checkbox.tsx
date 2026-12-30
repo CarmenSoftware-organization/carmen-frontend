@@ -12,10 +12,13 @@ function Checkbox({
     <CheckboxPrimitive.Root
       data-slot="checkbox"
       className={cn(
+        // กรอบตอนยังไม่ติ๊กคือสิ่งเดียวที่บอกว่ามีช่องให้ติ๊ก ต้องได้ 3:1 กับพื้น (WCAG 1.4.11) —
+        // border-input ได้แค่ 1.3:1 · /80 ผ่านทุกธีมสีทั้งสว่างและมืด รวมแถว hover และพื้น
+        // accent (/75 ตกในธีมมืดของ skylearn กับ complianceone) — radio-group ใช้ค่าเดียวกัน
         // indeterminate ต้องทึบเท่า checked — Radix render Indicator ตอน indeterminate
         // ด้วย ถ้าไม่ทาพื้นจะได้เครื่องหมายสี primary-foreground (เกือบขาวใน light)
         // บนกล่องพื้นใส = มองไม่เห็นอะไรเลย ส่วนที่แยกสองสถานะคือไอคอน (ขีด/ถูก)
-        "peer border-input focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary data-[state=indeterminate]:text-primary-foreground dark:bg-input/30 dark:data-[state=unchecked]:border-muted-foreground/60 dark:aria-invalid:ring-destructive/40 dark:data-[state=checked]:bg-primary dark:data-[state=indeterminate]:bg-primary size-4 shrink-0 rounded-[4px] border transition-shadow outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50",
+        "peer border-muted-foreground/80 focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary data-[state=indeterminate]:text-primary-foreground dark:bg-input/30 dark:aria-invalid:ring-destructive/40 dark:data-[state=checked]:bg-primary dark:data-[state=indeterminate]:bg-primary size-4 shrink-0 rounded-[4px] border transition-shadow outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50",
         className,
       )}
       {...props}

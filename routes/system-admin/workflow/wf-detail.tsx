@@ -171,8 +171,6 @@ export function WfDetail({
     ? validateWorkflow(watchedStages!, watchedType).issues
     : [];
 
-  const hasGeneralErrors =
-    !!form.formState.errors.name || !!form.formState.errors.workflow_type;
   const hasRoutingErrors = !!form.formState.errors.data?.routing_rules;
 
   const onSubmit = (formValues: WorkflowCreateModel) => {
@@ -217,6 +215,15 @@ export function WfDetail({
           onEdit={() => setIsEditing(true)}
           onCancel={handleCancel}
           formId="wf-detail-form"
+          ribbon={
+            isEditing ? (
+              <WfGeneral
+                form={form}
+                isDisabled={isDisabled}
+                formId="wf-detail-form"
+              />
+            ) : undefined
+          }
         />
       }
     >
@@ -265,16 +272,13 @@ export function WfDetail({
               onValueChange={setActiveTab}
               className="flex flex-1 flex-col"
             >
-              <div className="bg-muted/20 border-b px-4 pt-2 md:px-6">
+              <div className="bg-muted/20 border-b px-4 pt-2">
                 <TabsList
                   variant="line"
-                  className="h-auto gap-4 bg-transparent p-0"
+                  className="h-auto max-w-full flex-wrap justify-start gap-x-4 gap-y-0 bg-transparent p-0 *:flex-none group-data-[orientation=horizontal]/tabs:h-auto"
                 >
-                  <TabsTrigger value="overview" className="relative py-2.5">
+                  <TabsTrigger value="overview" className="py-2.5">
                     {t("overview")}
-                    {hasGeneralErrors && (
-                      <div className="bg-destructive absolute top-2 right-0 size-2 rounded-full" />
-                    )}
                   </TabsTrigger>
                   <TabsTrigger value="routing" className="relative py-2.5">
                     {t("routing")}
@@ -322,28 +326,22 @@ export function WfDetail({
                 </TabsList>
               </div>
 
-              <div className="flex-1 p-4 md:p-6">
+              <div className="flex-1 p-4">
                 <TabsContent value="overview" className="mt-0 outline-none">
-                  <div className="space-y-6">
-                    {isEditing && (
-                      <div className="border-b pb-6">
-                        <WfGeneral form={form} isDisabled={isDisabled} />
-                      </div>
-                    )}
-                    <WfInsights
-                      stages={watchedStages ?? []}
-                      productCount={watchedProducts?.length ?? 0}
-                      routingRules={watchedRoutingRules ?? []}
-                      workflowType={watchedType}
-                      inheritSignatureFromPr={watchedInheritSignature}
-                      readOnly={!isEditing}
-                      onNavigate={(target) =>
-                        target.tab === "stages"
-                          ? handleSelectStage(target.stageIndex ?? 0)
-                          : setActiveTab(target.tab)
-                      }
-                    />
-                  </div>
+                  <WfInsights
+                    stages={watchedStages ?? []}
+                    users={users}
+                    productCount={watchedProducts?.length ?? 0}
+                    routingRules={watchedRoutingRules ?? []}
+                    workflowType={watchedType}
+                    inheritSignatureFromPr={watchedInheritSignature}
+                    readOnly={!isEditing}
+                    onNavigate={(target) =>
+                      target.tab === "stages"
+                        ? handleSelectStage(target.stageIndex ?? 0)
+                        : setActiveTab(target.tab)
+                    }
+                  />
                 </TabsContent>
 
                 <TabsContent value="stage" className="mt-0 outline-none">

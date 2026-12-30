@@ -31,9 +31,11 @@ const atDateQuery = (atDate?: string) =>
   atDate ? `?at_date=${encodeURIComponent(atDate)}` : "";
 
 export const API_ENDPOINTS = {
-  PAYMENT_TYPES: (buCode: string) => `/api/proxy/api/config/${buCode}/payment-types`,
+  PAYMENT_TYPES: (buCode: string) =>
+    `/api/proxy/api/config/${buCode}/payment-types`,
   WHT_FORMS: (buCode: string) => `/api/proxy/api/config/${buCode}/wht-forms`,
-  WHT_SERVICE_TYPES: (buCode: string) => `/api/proxy/api/config/${buCode}/wht-service-types`,
+  WHT_SERVICE_TYPES: (buCode: string) =>
+    `/api/proxy/api/config/${buCode}/wht-service-types`,
   ASK_AI_PROVIDERS: (buCode: string) =>
     `/api/proxy/api/${buCode}/ask-ai/providers`,
   ASK_AI_CONFIG: (buCode: string) => `/api/proxy/api/config/${buCode}/ask-ai`,
@@ -58,8 +60,7 @@ export const API_ENDPOINTS = {
   APP_CONFIGS: (buCode: string) => `/api/proxy/api/config/${buCode}/app-config`,
   APP_CONFIG_BY_KEY: (buCode: string, key: string) =>
     `/api/proxy/api/config/${buCode}/app-config/${key}`,
-  BU_API_KEY: (buCode: string) =>
-    `/api/proxy/api/config/${buCode}/bu-api-key`,
+  BU_API_KEY: (buCode: string) => `/api/proxy/api/config/${buCode}/bu-api-key`,
   APP_CONFIG_TEST_EMAIL: (buCode: string) =>
     `/api/proxy/api/config/${buCode}/app-config/test-email`,
   APP_CONFIG_TEST_EMAIL_PROFILE: (buCode: string) =>
@@ -151,8 +152,8 @@ export const API_ENDPOINTS = {
     `/api/proxy/api/config/${buCode}/extra-cost-types`,
   GOODS_RECEIVE_NOTE: (buCode: string) =>
     `/api/proxy/api/${buCode}/good-received-notes`,
-  GRN_CREATE_AP_INVOICE: (buCode: string, id: string) =>
-    `/api/proxy/api/${buCode}/good-received-notes/${toSafePathSegment(id)}/ap-invoice`,
+  GRN_POST_TO_AP: (buCode: string, id: string) =>
+    `/api/proxy/api/${buCode}/good-received-notes/${toSafePathSegment(id)}/post-to-ap`,
   JOURNAL_VOUCHERS: (buCode: string) => `/api/proxy/api/${buCode}/gl-jv`,
   JOURNAL_VOUCHER: (buCode: string, id: string) =>
     `/api/proxy/api/${buCode}/gl-jv/${toSafePathSegment(id)}`,
@@ -203,9 +204,36 @@ export const API_ENDPOINTS = {
     `/api/proxy/api/${buCode}/gl-posting/${toSafePathSegment(id)}/reverse`,
   GL_JV_TEMPLATES: (buCode: string) =>
     `/api/proxy/api/${buCode}/gl-jv-templates`,
+  GL_BUDGETS: (buCode: string) => `/api/proxy/api/${buCode}/gl-budgets`,
   GL_BANK_ACCOUNTS: (buCode: string) =>
     `/api/proxy/api/config/${buCode}/bank-accounts`,
+  ASSET_CATEGORIES: (buCode: string) =>
+    `/api/proxy/api/config/${buCode}/asset-categories`,
+  ASSET_LOCATIONS: (buCode: string) =>
+    `/api/proxy/api/config/${buCode}/asset-locations`,
+  ASSET_DEPARTMENTS: (buCode: string) =>
+    `/api/proxy/api/config/${buCode}/asset-departments`,
+  ASSET_REGISTER_LIST: (buCode: string) =>
+    `/api/proxy/api/${buCode}/asset-register`,
+  ASSET_DEPRECIATION: (buCode: string) =>
+    `/api/proxy/api/${buCode}/asset-depreciation`,
+  ASSET_PRE_REGISTER: (buCode: string) =>
+    `/api/proxy/api/${buCode}/asset-pre-register`,
+  ASSET_DISPOSAL: (buCode: string) => `/api/proxy/api/${buCode}/asset-disposal`,
+  ASSET_GROUP: (buCode: string) => `/api/proxy/api/${buCode}/asset-group`,
+  ASSET_COUNT: (buCode: string) => `/api/proxy/api/${buCode}/asset-count`,
+  ASSET_DISPOSAL_PREVIOUS_STAGES: (buCode: string, id: string) =>
+    `/api/proxy/api/${buCode}/asset-disposal/${toSafePathSegment(id)}/previous-stages`,
+  ASSET_REGISTER_PREVIOUS_STAGES: (buCode: string, id: string) =>
+    `/api/proxy/api/${buCode}/asset-register/${toSafePathSegment(id)}/previous-stages`,
   GL_PERIODS: (buCode: string) => `/api/proxy/api/config/${buCode}/gl-periods`,
+  GL_PERIOD_MODULE_ACTION: (
+    buCode: string,
+    id: string,
+    module: "ap" | "ar" | "asset",
+    action: "close" | "reopen",
+  ) =>
+    `/api/proxy/api/config/${buCode}/gl-periods/${toSafePathSegment(id)}/modules/${module}/${action}`,
   GL_JV_PREFIXES: (buCode: string) =>
     `/api/proxy/api/config/${buCode}/gl-jv-prefixes`,
   GL_COST_CENTERS: (buCode: string) =>
@@ -219,8 +247,7 @@ export const API_ENDPOINTS = {
     `/api/proxy/api/config/${buCode}/cost-centers/import-from-interface/carmen-gl`,
   GL_COST_CENTER_GROUPS: (buCode: string) =>
     `/api/proxy/api/config/${buCode}/cost-center-groups`,
-  DIMENSIONS: (buCode: string) =>
-    `/api/proxy/api/config/${buCode}/dimensions`,
+  DIMENSIONS: (buCode: string) => `/api/proxy/api/config/${buCode}/dimensions`,
   ACCOUNT_DIMENSION_RULES: (buCode: string) =>
     `/api/proxy/api/config/${buCode}/account-dimension-rules`,
   LINE_DIMENSION_RULES: (buCode: string) =>
@@ -231,8 +258,12 @@ export const API_ENDPOINTS = {
     `/api/proxy/api/config/${buCode}/gl-account-groups`,
   GOODS_RECEIVE_NOTE_STOCK_MOVEMENTS: (buCode: string, grnId: string) =>
     `/api/proxy/api/${buCode}/good-received-notes/${grnId}/stock-movements`,
+  GOODS_RECEIVE_NOTE_BUDGET: (buCode: string, grnId: string) =>
+    `/api/proxy/api/${buCode}/good-received-notes/${grnId}/budget`,
   GOODS_RECEIVE_NOTE_BY_VENDOR: (buCode: string, vendorId: string) =>
     `/api/proxy/api/${buCode}/good-received-notes/vendor/${vendorId}`,
+  GOODS_RECEIVE_NOTE_OCR_MATCH: (buCode: string) =>
+    `/api/proxy/api/${buCode}/good-received-notes/ocr-match`,
   GOODS_RECEIVE_NOTE_BY_VENDOR_FOR_CN: (buCode: string, vendorId: string) =>
     `/api/proxy/api/${buCode}/good-received-notes/vendor/${vendorId}/cn`,
   GOODS_RECEIVE_NOTE_REF: (buCode: string, grnId: string) =>
@@ -477,6 +508,8 @@ export const API_ENDPOINTS = {
     atDate?: string,
   ) =>
     `/api/proxy/api/${buCode}/inventory-info/${productId}/${locationId}${atDateQuery(atDate)}`,
+  PRODUCT_DOCUMENT_SUMMARY: (buCode: string, productId: string) =>
+    `/api/proxy/api/${buCode}/products/${productId}/document-summary`,
   PRODUCT_INVENTORY_MOVEMENT: (buCode: string, productId: string) =>
     `/api/proxy/api/${buCode}/products/${productId}/inventory-movement`,
   PRODUCT_ITEM_GROUPS: (buCode: string) =>
@@ -533,6 +566,8 @@ export const API_ENDPOINTS = {
     `/api/proxy/api/${buCode}/purchase-orders/group-pr`,
   PURCHASE_ORDER_SEND_EMAIL: (buCode: string, id: string) =>
     `/api/proxy/api/${buCode}/purchase-orders/${id}/send-email`,
+  PURCHASE_ORDER_MARK_SENT: (buCode: string, id: string) =>
+    `/api/proxy/api/${buCode}/purchase-orders/${id}/mark-sent`,
   PURCHASE_ORDER_WORKFLOW_STAGES: (buCode: string) =>
     `/api/proxy/api/${buCode}/purchase-orders/workflow-stages`,
   PURCHASE_REQUEST: (buCode: string) =>
@@ -548,6 +583,10 @@ export const API_ENDPOINTS = {
     `/api/proxy/api/${buCode}/purchase-requests/for-po`,
   PURCHASE_REQUEST_PREVIOUS_STAGES: (buCode: string, prId: string) =>
     `/api/proxy/api/${buCode}/purchase-requests/${prId}/previous-stages`,
+  PURCHASE_REQUEST_BUDGET: (buCode: string, prId: string) =>
+    `/api/proxy/api/${buCode}/purchase-requests/${prId}/budget`,
+  PURCHASE_ORDER_BUDGET: (buCode: string, poId: string) =>
+    `/api/proxy/api/${buCode}/purchase-orders/${poId}/budget`,
   PURCHASE_REQUEST_BATCH: (buCode: string) =>
     `/api/proxy/api/${buCode}/purchase-requests/batch`,
   PURCHASE_REQUEST_SWIPE_APPROVE: (buCode: string) =>
@@ -662,8 +701,9 @@ export const API_ENDPOINTS = {
     `/api/proxy/api/${buCode}/wastage-reporting`,
   STORE_REQUISITION: (buCode: string) =>
     `/api/proxy/api/${buCode}/store-requisitions`,
+  // gateway ของ SR ใช้ชื่อนี้ ไม่ใช่ previous-stages แบบ PR — เดิมยิงผิดชื่อได้ 404 ทุกครั้ง
   STORE_REQUISITION_PREVIOUS_STAGES: (buCode: string, srId: string) =>
-    `/api/proxy/api/${buCode}/store-requisitions/${srId}/previous-stages`,
+    `/api/proxy/api/${buCode}/store-requisitions/${srId}/workflow-previous-step-list`,
   STORE_REQUISITION_STOCK_MOVEMENTS: (buCode: string, srId: string) =>
     `/api/proxy/api/${buCode}/store-requisitions/${srId}/stock-movements`,
   STORE_REQUISITION_WORKFLOW_STAGES: (buCode: string) =>

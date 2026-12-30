@@ -29,6 +29,8 @@ interface DocumentPreviewViewProps {
   readonly onDelete: (doc: DocumentFile) => void;
   readonly deleteDisabled?: boolean;
   readonly deleteDisabledTitle?: string;
+  /** ความสูงของกล่อง — เท่ากับตาราง ให้สลับมุมมองแล้วขอบล่างอยู่ที่เดิม */
+  readonly className?: string;
   /** ท้ายรายการด้านซ้าย — sentinel ของ lazy load (ต้องอยู่ใน scroll container ของรายการ) */
   readonly footer?: ReactNode;
 }
@@ -47,8 +49,10 @@ export function DocumentPreviewView({
   deleteDisabled,
   deleteDisabledTitle,
   footer,
+  className,
 }: DocumentPreviewViewProps) {
   "use no memo";
+  const t = useTranslations("systemAdmin.document");
   const { dateFormat } = useProfile();
   const listRef = useRef<HTMLUListElement>(null);
   const rows = table.getRowModel().rows;
@@ -78,9 +82,15 @@ export function DocumentPreviewView({
   };
 
   return (
-    <div className="grid h-[calc(100vh-22rem)] min-h-96 grid-cols-[18rem_minmax(0,1fr)] overflow-hidden rounded-md border">
+    <div
+      className={cn(
+        "grid min-h-96 grid-cols-[18rem_minmax(0,1fr)] overflow-hidden rounded-md border",
+        className,
+      )}
+    >
       <ul
         ref={listRef}
+        aria-label={t("title")}
         className="divide-y overflow-y-auto border-r"
         onKeyDown={(e) => {
           if (e.key === "ArrowDown" || e.key === "ArrowUp") {
@@ -106,7 +116,7 @@ export function DocumentPreviewView({
                   disabled={!row.getCanSelect()}
                   checked={row.getIsSelected()}
                   onCheckedChange={(v) => row.toggleSelected(!!v)}
-                  aria-label={doc.originalName}
+                  aria-label={t("selectFile", { name: doc.originalName })}
                 />
               )}
               <button
@@ -142,7 +152,7 @@ export function DocumentPreviewView({
         {footer && <li>{footer}</li>}
       </ul>
 
-      <PreviewPane
+      <DocumentPreviewPane
         key={active.fileToken}
         doc={active}
         onDelete={onDelete}
@@ -154,23 +164,28 @@ export function DocumentPreviewView({
   );
 }
 
-interface PreviewPaneProps {
+interface DocumentPreviewPaneProps {
   readonly doc: DocumentFile;
   readonly onDelete: (doc: DocumentFile) => void;
   readonly canDelete: boolean;
   readonly deleteDisabled?: boolean;
   readonly deleteDisabledTitle?: string;
+  /** dialog มีชื่อไฟล์เป็นหัวแล้ว */
+  readonly hideTitle?: boolean;
 }
 
-function PreviewPane({
+/** พรีวิว + รายละเอียด + ปุ่มของไฟล์เดียว — ใช้ทั้งแผงขวาของมุมมอง preview และใน dialog */
+export function DocumentPreviewPane({
   doc,
   onDelete,
   canDelete,
   deleteDisabled,
   deleteDisabledTitle,
-}: PreviewPaneProps) {
+  hideTitle,
+}: DocumentPreviewPaneProps) {
   const t = useTranslations("systemAdmin.document");
   const tfl = useTranslations("field");
+  const tc = useTranslations("common");
   const { dateFormat } = useProfile();
   const kind = getPreviewKind(doc.contentType);
   const { data: blob, isLoading, isError } = useDocumentBlob(doc.fileToken);
@@ -204,6 +219,9 @@ function PreviewPane({
 
   return (
     <section className="flex min-h-0 flex-col" aria-label={doc.originalName}>
+      <p role="status" className="sr-only">
+        {isLoading ? tc("loading") : isError ? t("preview.failed") : ""}
+      </p>
       <div className="bg-muted/40 relative flex min-h-0 flex-1 items-center justify-center overflow-hidden">
         {isLoading ? (
           <Loader2 className="text-muted-foreground size-6 animate-spin" />
@@ -218,7 +236,8 @@ function PreviewPane({
           <img
             src={url}
             alt={doc.originalName}
-            className="max-h-full max-w-full object-contain p-4"
+            // พื้นขาว: PNG โปร่งใส (ลายเซ็น) อ่านออกทั้งสองธีม
+            className="max-h-full max-w-full rounded-sm bg-white object-contain"
           />
         ) : kind === "pdf" ? (
           <iframe
@@ -234,13 +253,15 @@ function PreviewPane({
 
       <div className="flex flex-col gap-3 border-t p-4">
         <div className="flex items-start justify-between gap-3">
-          <h2
-            className="min-w-0 text-sm font-semibold break-all"
-            title={doc.originalName}
-          >
-            {doc.originalName}
-          </h2>
-          <div className="flex shrink-0 items-center gap-2">
+          {!hideTitle && (
+            <h2
+              className="min-w-0 text-sm font-semibold break-all"
+              title={doc.originalName}
+            >
+              {doc.originalName}
+            </h2>
+          )}
+          <div className="ml-auto flex shrink-0 items-center gap-2">
             <Button
               size="sm"
               variant="outline"
@@ -271,6 +292,10 @@ function PreviewPane({
             )}
           </div>
         </div>
+        {/* เหตุผลเป็นข้อความ — title บนปุ่มที่ปิดอยู่ คีย์บอร์ดกับจอสัมผัสอ่านไม่ได้ */}
+        {canDelete && doc.delete_blocked && (
+          <p className="text-muted-foreground text-xs">{t("deleteBlocked")}</p>
+        )}
         <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-1.5 text-xs sm:grid-cols-[auto_minmax(0,1fr)_auto_minmax(0,1fr)]">
           <dt className="text-muted-foreground">{tfl("type")}</dt>
           <dd>{t(labelKey)}</dd>
@@ -315,7 +340,13 @@ function TextPreview({ blob }: { readonly blob: Blob }) {
     return <Loader2 className="text-muted-foreground size-6 animate-spin" />;
   const cut = text.length > TEXT_PREVIEW_MAX_CHARS;
   return (
-    <div className="bg-background size-full overflow-auto">
+    <div
+      // เลื่อนด้วยคีย์บอร์ดได้
+      role="region"
+      aria-label={t("preview.content")}
+      tabIndex={0}
+      className="bg-background focus-visible:ring-ring size-full overflow-auto outline-none focus-visible:ring-2 focus-visible:ring-inset"
+    >
       <pre className="p-4 font-mono text-xs leading-relaxed break-all whitespace-pre-wrap">
         {cut ? text.slice(0, TEXT_PREVIEW_MAX_CHARS) : text}
       </pre>

@@ -11,6 +11,7 @@ const api = vi.hoisted(() => ({
   update: vi.fn(),
   remove: vi.fn(),
 }));
+const granted = vi.hoisted(() => ({ has: (_key: string): boolean => true }));
 vi.mock("./use-ar-customer", () => ({
   useArCustomer: () => ({
     data: undefined,
@@ -24,7 +25,11 @@ vi.mock("./use-ar-customer", () => ({
 }));
 vi.mock("@/hooks/use-bu-code", () => ({ useBuCode: () => "DEV" }));
 vi.mock("@/hooks/use-can", () => ({
-  useCan: () => ({ canWrite: true, can: () => true, isAdmin: true }),
+  useCan: () => ({
+    canWrite: true,
+    can: (key: string) => granted.has(key),
+    isAdmin: false,
+  }),
 }));
 vi.mock("@/hooks/use-profile", () => ({
   useProfile: () => ({
@@ -80,6 +85,7 @@ vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 beforeEach(() => {
   vi.clearAllMocks();
   sessionStorage.clear();
+  granted.has = () => true;
   api.create.mockResolvedValue({ data: { id: "created-profile" } });
 });
 
@@ -164,4 +170,24 @@ it("keeps the actual form after API create succeeds but mock storage fails, then
       billingEmail: "billing@example.com",
     }),
   );
+});
+
+it("locks the new-profile form without configuration.customer.create, even with update", async () => {
+  granted.has = (key) => key !== "configuration.customer.create";
+  const router = createMemoryRouter(
+    [{ path: "/accounts-receivable/profile/:id", element: <ProfileRoute /> }],
+    { initialEntries: ["/accounts-receivable/profile/new"] },
+  );
+  const { container } = render(
+    <IntlProvider locale="en" messages={en} timeZone="Asia/Bangkok">
+      <RouterProvider router={router} />
+    </IntlProvider>,
+  );
+
+  expect(
+    screen.getByLabelText(new RegExp(`^${en.accounting.arProfile.code}`, "i")),
+  ).toBeDisabled();
+  expect(container.querySelector('button[type="submit"]')).toBeNull();
+  fireEvent.submit(container.querySelector("#ar-profile-form")!);
+  await waitFor(() => expect(api.create).not.toHaveBeenCalled());
 });

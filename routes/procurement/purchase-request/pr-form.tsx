@@ -8,6 +8,10 @@ import {
   draftSaveHandler,
 } from "@/lib/form-helpers";
 import { FormPageShell } from "@/components/share/form-page-shell";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { DocBudgetTab } from "../shared/doc-budget-tab";
+import { WorkflowHistoryTimeline } from "@/components/share/workflow-history-timeline";
+import { PR_WORKFLOW_ACTION_CONFIG } from "@/constant/purchase-request";
 import {
   PR_STATUS,
   type PurchaseRequest,
@@ -74,6 +78,7 @@ export function PurchaseRequestForm({
   const { data: previousStages, isLoading: stagesLoading } =
     usePrPreviousStages(
       purchaseRequest?.id,
+      purchaseRequest?.workflow_current_stage,
       !!purchaseRequest?.workflow?.id &&
         !!purchaseRequest?.workflow_current_stage,
     );
@@ -89,6 +94,7 @@ export function PurchaseRequestForm({
   const defaultValues = isPrefilled ? getDefaultValues() : initialValues;
   const role = purchaseRequest?.role ?? STAGE_ROLE.CREATE;
 
+  const [tab, setTab] = useState("items");
   const form = useForm<PrFormValues>({
     resolver: zodResolver(
       createPrSchema(tv, tfl, role),
@@ -338,31 +344,61 @@ export function PurchaseRequestForm({
           />
         }
       >
-        <form
-          id="purchase-request-form"
-          onSubmit={(e) => {
-            actions.fillKnownItemDefaults();
-            draftSaveHandler(form, actions.onSubmit)(e);
-          }}
-          className="space-y-4"
-        >
-          <PrItemFields
-            form={form}
-            isDisabled={isDisabled}
-            role={role}
-            prId={purchaseRequest?.id}
-            prStatus={purchaseRequest?.pr_status}
-            buCode={buCode}
-            defaultBu={defaultBu}
-            dateFormat={dateFormat}
-            onSplit={actions.handleSplit}
-            previousStages={previousStages}
-            stagesLoading={stagesLoading}
-            stageActions={stageActions}
-            hiddenFields={purchaseRequest?.hidden_fields}
-            onBulkReview={actions.handleBulkReview}
-          />
-        </form>
+        <Tabs value={tab} onValueChange={setTab} className="gap-0">
+          {purchaseRequest?.id && (
+            <TabsList variant="line" className="mb-3">
+              <TabsTrigger value="items">{t("tabItems")}</TabsTrigger>
+              <TabsTrigger value="budgets">{t("tabBudgets")}</TabsTrigger>
+              <TabsTrigger value="workflow">{t("tabWorkflow")}</TabsTrigger>
+            </TabsList>
+          )}
+          {/* ฟอร์มรายการไม่ถอดออกตอนสลับแท็บ — state ของตาราง (แถวที่กาง ตัวกรอง) ต้องอยู่ต่อ */}
+          <form
+            hidden={tab !== "items"}
+            id="purchase-request-form"
+            onSubmit={(e) => {
+              actions.fillKnownItemDefaults();
+              draftSaveHandler(form, actions.onSubmit)(e);
+            }}
+            className="space-y-4"
+          >
+            <PrItemFields
+              form={form}
+              isDisabled={isDisabled}
+              role={role}
+              prId={purchaseRequest?.id}
+              prStatus={purchaseRequest?.pr_status}
+              buCode={buCode}
+              defaultBu={defaultBu}
+              dateFormat={dateFormat}
+              onSplit={actions.handleSplit}
+              previousStages={previousStages}
+              stagesLoading={stagesLoading}
+              stageActions={stageActions}
+              hiddenFields={purchaseRequest?.hidden_fields}
+              onBulkReview={actions.handleBulkReview}
+            />
+          </form>
+          {purchaseRequest?.id && (
+            <TabsContent value="budgets">
+              <DocBudgetTab
+                kind="purchase_request"
+                docId={purchaseRequest.id}
+              />
+            </TabsContent>
+          )}
+          {purchaseRequest?.id && (
+            <TabsContent value="workflow">
+              <WorkflowHistoryTimeline
+                history={purchaseRequest.workflow_history ?? []}
+                statusConfig={PR_WORKFLOW_ACTION_CONFIG}
+                emptyLabel={t("noWorkflowHistory")}
+                requestorName={purchaseRequest.requestor?.name ?? undefined}
+                createdAt={purchaseRequest.audit?.created?.at}
+              />
+            </TabsContent>
+          )}
+        </Tabs>
 
         <PrFormDialogs
           purchaseRequest={purchaseRequest}

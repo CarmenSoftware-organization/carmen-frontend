@@ -52,6 +52,8 @@ interface EmailTemplateDialogProps {
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
   readonly template?: EmailTemplate | null;
+  /** ชนิดเอกสารตั้งต้นเมื่อสร้างใหม่ (ไม่ส่ง = PO) */
+  readonly docType?: EmailDocType;
   readonly onSave: (template: EmailTemplate) => void;
   readonly isSaving: boolean;
 }
@@ -69,6 +71,7 @@ export function EmailTemplateDialog({
   open,
   onOpenChange,
   template,
+  docType: initialDocType,
   onSave,
   isSaving,
 }: EmailTemplateDialogProps) {
@@ -76,8 +79,11 @@ export function EmailTemplateDialog({
   const t = useTranslations("systemAdmin.emailTemplate");
   const tc = useTranslations("common");
   const tf = useTranslations("form");
+  const tv = useTranslations("validation");
 
   const [previewing, setPreviewing] = useState(false);
+  /** ตัวแปรล่าสุดที่แทรกในหัวเรื่อง — ประกาศให้ screen reader เพราะโฟกัสยังอยู่ที่ชิป */
+  const [inserted, setInserted] = useState("");
 
   const form = useForm<EmailTemplateFormValues>({
     resolver: zodResolver(
@@ -88,16 +94,25 @@ export function EmailTemplateDialog({
 
   useEffect(() => {
     if (open) {
-      form.reset(toEmailTemplateFormValues(template ?? undefined));
+      form.reset(
+        toEmailTemplateFormValues(template ?? undefined, initialDocType),
+      );
       setPreviewing(false);
+      setInserted("");
     }
-  }, [open, template, form]);
+  }, [open, template, initialDocType, form]);
 
   const submit = form.handleSubmit(
     (values) =>
       onSave(fromEmailTemplateFormValues(values, template ?? undefined)),
     () => scrollToFirstInvalidField(),
   );
+
+  // setValue ไม่ตรวจซ้ำให้เอง — ไม่งั้นแก้แล้วข้อความผิดพลาดยังค้างอยู่
+  const setOptions = {
+    shouldDirty: true,
+    shouldValidate: form.formState.isSubmitted,
+  };
 
   const docType = form.watch("doc_type") as EmailDocType;
   const enabled = form.watch("enabled");
@@ -135,10 +150,16 @@ export function EmailTemplateDialog({
                 <Input
                   id="et-name"
                   {...form.register("name")}
+                  aria-required="true"
                   aria-invalid={!!form.formState.errors.name}
+                  aria-describedby={
+                    form.formState.errors.name ? "et-name-error" : undefined
+                  }
                 />
                 {form.formState.errors.name && (
-                  <FieldError>{tc("required")}</FieldError>
+                  <FieldError id="et-name-error">
+                    {tv("required", { field: t("dialog.templateName") })}
+                  </FieldError>
                 )}
               </Field>
 
@@ -175,13 +196,26 @@ export function EmailTemplateDialog({
               <Input
                 id="et-subject"
                 {...form.register("subject_template")}
+                aria-required="true"
                 aria-invalid={!!form.formState.errors.subject_template}
+                aria-describedby={
+                  form.formState.errors.subject_template
+                    ? "et-subject-error"
+                    : undefined
+                }
                 placeholder={t("dialog.subjectPlaceholder")}
               />
               {/* หัวเรื่องไม่มีตัวแก้ไขจึงไม่มีเมนูแทรกตัวแปรในตัว — วางชิปไว้ใต้ช่อง
                   ให้กดแล้วต่อท้ายได้ (ข้อความแปลใส่ {{ }} ไม่ได้ ICU จะอ่านเป็น argument) */}
-              <div className="flex flex-wrap items-center gap-1 pt-0.5">
-                <span className="text-muted-foreground text-micro">
+              <div
+                role="group"
+                aria-labelledby="et-insert-label"
+                className="flex flex-wrap items-center gap-1 pt-0.5"
+              >
+                <span
+                  id="et-insert-label"
+                  className="text-muted-foreground text-micro"
+                >
                   {t("dialog.insertIntoSubject")}
                 </span>
                 {placeholders.map((key) => (
@@ -190,21 +224,27 @@ export function EmailTemplateDialog({
                     type="button"
                     variant="outline"
                     size="xs"
-                    className="text-micro-legal h-5 px-1.5 font-mono"
-                    onClick={() =>
+                    className="text-micro-legal h-6 px-1.5 font-mono"
+                    onClick={() => {
                       form.setValue(
                         "subject_template",
                         `${subjectTemplate}{{${key}}}`,
-                        { shouldDirty: true },
-                      )
-                    }
+                        setOptions,
+                      );
+                      setInserted(key);
+                    }}
                   >
                     {`{{${key}}}`}
                   </Button>
                 ))}
+                <span role="status" className="sr-only">
+                  {inserted && t("dialog.inserted", { variable: inserted })}
+                </span>
               </div>
               {form.formState.errors.subject_template && (
-                <FieldError>{tc("required")}</FieldError>
+                <FieldError id="et-subject-error">
+                  {tv("required", { field: t("dialog.subject") })}
+                </FieldError>
               )}
             </Field>
 
@@ -229,7 +269,11 @@ export function EmailTemplateDialog({
               </div>
 
               {previewing ? (
-                <div className="rounded-md border">
+                <div
+                  role="group"
+                  aria-label={t("dialog.preview")}
+                  className="rounded-md border"
+                >
                   <div className="text-muted-foreground border-b px-3 py-2 text-xs">
                     <span className="font-medium">{t("dialog.subject")}: </span>
                     {fillTemplate(subjectTemplate, samples, "text", docType)}
@@ -250,16 +294,25 @@ export function EmailTemplateDialog({
                   id="et-body"
                   value={bodyTemplate}
                   onChange={(html) =>
-                    form.setValue("body_template", html, { shouldDirty: true })
+                    form.setValue("body_template", html, setOptions)
                   }
                   placeholders={placeholders}
                   placeholderLabel={t("dialog.insertVariable")}
+                  ariaLabel={t("dialog.body")}
+                  ariaRequired
+                  ariaDescribedBy={
+                    form.formState.errors.body_template
+                      ? "et-body-error"
+                      : undefined
+                  }
                   ariaInvalid={!!form.formState.errors.body_template}
                   disabled={isSaving}
                 />
               )}
               {form.formState.errors.body_template && (
-                <FieldError>{tc("required")}</FieldError>
+                <FieldError id="et-body-error">
+                  {tv("required", { field: t("dialog.body") })}
+                </FieldError>
               )}
             </Field>
 

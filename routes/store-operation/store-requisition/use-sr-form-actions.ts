@@ -10,6 +10,7 @@ import {
   countInvalidItems,
   scrollToFirstInvalidField,
 } from "@/lib/form-helpers";
+import type { ReceiverSignature } from "@/components/share/receiver-signature-list";
 import { useDiscardConfirm } from "@/hooks/use-discard-confirm";
 import { useNavigationGuard } from "@/hooks/use-navigation-guard";
 import { useBuCode } from "@/hooks/use-bu-code";
@@ -44,7 +45,7 @@ import type { SrFormValues } from "./sr-form-schema";
 import { useLineDimensionsEnabled } from "@/hooks/use-line-dimensions-enabled";
 import { clearDimensionsDirty } from "@/lib/dimension-payload";
 import type { DocumentLineDimensions } from "@/hooks/use-document-line-dimensions";
-import { mapSrItemToPayload } from "./sr-form-helpers";
+import { isRejectedStatus, mapSrItemToPayload } from "./sr-form-helpers";
 import { withFreshDetailVersions } from "@/lib/doc-version";
 
 export type SrActionDialogType =
@@ -111,6 +112,9 @@ export function useSrFormActions({
   const [datePattern, setDatePattern] = useState<PendingDatePattern | null>(
     null,
   );
+  // admin เปิดสวิตช์ลายเซ็นหลังหน้านี้โหลดแล้ว — จำจาก error แทนการโหลดใบใหม่ เพราะโหลดใหม่
+  // ทำให้ฟอร์ม remount แล้วจำนวนจ่ายที่กรอกค้างหาย
+  const [signatureDemanded, setSignatureDemanded] = useState(false);
   // คำตอบเรื่องวันที่ที่ถามในกล่องส่งใบ — ใช้เฉพาะตอนวันนี้อยู่นอกงวด active
   const [submitDatePattern, setSubmitDatePattern] =
     useState<SrDatePattern | null>(null);
@@ -314,6 +318,11 @@ export function useSrFormActions({
               return;
             }
             setDatePattern(null);
+            if (
+              err instanceof ApiError &&
+              err.appCode === "SR_RECEIVER_SIGNATURE_REQUIRED"
+            )
+              setSignatureDemanded(true);
             reportApiError(err);
           },
         },
@@ -473,22 +482,51 @@ export function useSrFormActions({
     );
   };
 
-  const handleIssue = () => {
+  /** จ่ายของ — จบเมื่อยิงคำขอออกไปแล้ว (ไม่ใช่เมื่อ backend ตอบ) */
+  const issue = async (receivers?: ReceiverSignature[]) => {
     if (!storeRequisition) return;
+    // เน็ตหลุดหลัง backend บันทึกแล้ว ผู้ใช้จะเห็นว่าไม่สำเร็จและกดซ้ำ ซึ่งจะไปเดินขั้นถัดไป
+    // ของ workflow แทน จึงเทียบขั้นสดกับขั้นที่เปิดหน้าไว้ก่อนยิง
+    const fresh = await fetchFreshSr();
+    if (
+      fresh &&
+      fresh.workflow_current_stage !== storeRequisition.workflow_current_stage
+    ) {
+      setActionDialog(null);
+      toast.info(t("alreadyMovedStage"));
+      queryClient.invalidateQueries({
+        queryKey: [QUERY_KEYS.STORE_REQUISITIONS],
+      });
+      return;
+    }
     const details: SrStageDetail[] = form
       .getValues("items")
       .filter((item) => !!item.id)
-      .map((item) => ({
-        id: item.id ?? "",
-        stage_status: "issue",
-        stage_message: null,
-        issued_qty: Number(item.issued_qty) || 0,
-      }));
-    runWorkflow(
+      .map((item) => {
+        // มีลายเซ็น = ของที่จ่ายต้องตรงกับรายการที่ผู้รับเห็นตอนเซ็น บรรทัดที่ผู้จ่ายเพิ่ง
+        // reject ไม่อยู่ในแผ่นเซ็น จึงต้องส่งเป็น reject · เส้นทางไม่มีลายเซ็นคงพฤติกรรมเดิม
+        const rejected = !!receivers && isRejectedStatus(item.stage_status);
+        return {
+          id: item.id ?? "",
+          stage_status: rejected ? "reject" : "issue",
+          stage_message: rejected ? item.stage_message || null : null,
+          issued_qty: rejected ? 0 : Number(item.issued_qty) || 0,
+        };
+      });
+    await runWorkflow(
       issueSr,
-      { id: storeRequisition.id, stage_role: STAGE_ROLE.ISSUE, details },
+      {
+        id: storeRequisition.id,
+        stage_role: STAGE_ROLE.ISSUE,
+        details,
+        ...(receivers && { receivers }),
+      },
       t("issued"),
     );
+  };
+
+  const handleIssue = () => {
+    void issue();
   };
 
   const handleReject = (message?: string) => {
@@ -562,6 +600,8 @@ export function useSrFormActions({
     submitIsPending:
       submitSr.isPending || createSr.isPending || updateSr.isPending,
     approveIsPending: approveSr.isPending,
+    needsReceiverSignature:
+      signatureDemanded || !!storeRequisition?.require_receiver_signature,
     issueIsPending: issueSr.isPending,
     rejectIsPending: rejectSr.isPending,
     reviewIsPending: reviewSr.isPending,
@@ -589,6 +629,7 @@ export function useSrFormActions({
     confirmSubmitSr,
     handleApprove,
     handleIssue,
+    handleIssueSigned: issue,
     handleReject,
     handleReview,
     handleCancel,

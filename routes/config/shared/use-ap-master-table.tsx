@@ -6,7 +6,7 @@ import {
   auditColumns,
   columnSkeletons,
 } from "@/components/ui/data-grid/columns";
-import { useConfigListTable } from "./use-config-list-table";
+import { useConfigListTable } from "@/hooks/use-config-list-table";
 import { useProfile } from "@/hooks/use-profile";
 import type { ConfigTableHookOptions } from "@/components/templates/types";
 import type { ApMasterBase } from "@/types/accounting-master";

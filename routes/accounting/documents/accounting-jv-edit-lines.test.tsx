@@ -17,6 +17,7 @@ import AccountingDocumentDetail from "./accounting-document-detail";
 const state = vi.hoisted(() => ({
   journal: undefined as unknown as JournalVoucher,
   update: vi.fn(),
+  action: vi.fn(),
   now: 1000,
 }));
 const ids = {
@@ -94,7 +95,7 @@ vi.mock("../journal-voucher/use-journal-voucher", () => ({
   useDeleteJournalVoucher: () => ({ mutate: vi.fn(), isPending: false }),
   useCopyJournalVoucher: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useJournalVoucherAction: () => ({
-    mutateAsync: vi.fn(),
+    mutateAsync: state.action,
     mutate: vi.fn(),
     isPending: false,
   }),
@@ -269,4 +270,60 @@ it("keeps subledger-generated journal drafts read-only", () => {
     screen.queryByRole("button", { name: "Submit" }),
   ).not.toBeInTheDocument();
   expect(screen.queryByDisplayValue("Debit line")).not.toBeInTheDocument();
+});
+it("offers Submit while a draft is being edited", async () => {
+  setup();
+  await userEvent.click(screen.getByRole("button", { name: "Edit" }));
+  expect(screen.getByRole("button", { name: "Submit" })).toBeInTheDocument();
+  expect(screen.queryByRole("note")).not.toBeInTheDocument();
+});
+it("saves a posted journal the backend marks amendable, with a warning and no submit step", async () => {
+  state.journal = { ...journal(), jv_status: "posted", can_amend: true };
+  setup();
+  await userEvent.click(screen.getByRole("button", { name: "Edit" }));
+  expect(screen.getByRole("note")).toHaveTextContent(
+    messages.accounting.documents.postedAmendNotice,
+  );
+  expect(
+    screen.queryByRole("button", { name: "Submit" }),
+  ).not.toBeInTheDocument();
+  fireEvent.change(screen.getByDisplayValue("Debit line"), {
+    target: { value: "Corrected debit line" },
+  });
+  state.now = 2000;
+  fireEvent.submit(document.getElementById("accounting-document-form")!);
+  await waitFor(() => expect(httpClient.patch).toHaveBeenCalledOnce());
+  const payload = vi.mocked(httpClient.patch).mock.calls[0][1] as {
+    doc_version: number;
+    details: { replace: Record<string, unknown>[] };
+  };
+  expect(payload.doc_version).toBe(7);
+  expect(payload.details.replace).toHaveLength(2);
+  expect(payload.details.replace[0]).toEqual(
+    expect.objectContaining({ description: "Corrected debit line" }),
+  );
+  // ใบยังเป็น posted — การบันทึกคือการลงบัญชีใหม่ ไม่มีการ submit ต่อ
+  expect(state.action).not.toHaveBeenCalled();
+});
+it("refuses to save an amended posted journal that no longer balances", async () => {
+  state.journal = { ...journal(), jv_status: "posted", can_amend: true };
+  setup();
+  await userEvent.click(screen.getByRole("button", { name: "Edit" }));
+  // ช่องจำนวนเงินเป็น input type number — เดบิตของบรรทัดแรกคือช่องแรกที่มีค่า 100
+  fireEvent.change(screen.getAllByDisplayValue("100")[0], {
+    target: { value: "250" },
+  });
+  state.now = 2000;
+  fireEvent.submit(document.getElementById("accounting-document-form")!);
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled(),
+  );
+  expect(httpClient.patch).not.toHaveBeenCalled();
+});
+it("keeps a posted journal read-only when the backend does not allow amending it", () => {
+  state.journal = { ...journal(), jv_status: "posted" };
+  setup();
+  expect(
+    screen.queryByRole("button", { name: "Edit" }),
+  ).not.toBeInTheDocument();
 });

@@ -14,6 +14,7 @@ import { useGridPagination } from "@/hooks/use-grid-pagination";
 import EmptyComponent from "@/components/empty-component";
 import SearchInput from "@/components/search-input";
 import { CardSkeletonGrid } from "@/components/loader/card-skeleton";
+import { ErrorState } from "@/components/ui/error-state";
 import { useReactTable, getCoreRowModel } from "@tanstack/react-table";
 import { useHistoryTable } from "./use-history-table";
 import { useReportHistory } from "./use-report-history";
@@ -55,6 +56,9 @@ export default function HistoryComponent() {
   const pageCount = listQuery.data?.paginate?.pages ?? 0;
   const isLoading = isGridMode ? grid.isLoading : listQuery.isLoading;
 
+  // โหมดการ์ดใช้ query ของ grid — อ่าน error จาก query ที่ปิดอยู่จะไม่มีวันเห็นว่าโหลดพลาด
+  const { error, refetch } = isGridMode ? grid : listQuery;
+
   const columns = useHistoryTable();
   const table = useReactTable({
     data: items,
@@ -63,6 +67,8 @@ export default function HistoryComponent() {
     ...tableConfig,
     pageCount,
   });
+
+  if (error) return <ErrorState error={error} onRetry={() => refetch?.()} />;
 
   return (
     <ListPageShell

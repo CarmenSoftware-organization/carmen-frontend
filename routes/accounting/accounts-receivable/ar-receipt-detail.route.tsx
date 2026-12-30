@@ -3,6 +3,7 @@ import { Ban, Check, Copy, Plus, Send, Trash2, Undo2, X } from "lucide-react";
 import { useLocation, useNavigate, useParams } from "react-router";
 import { useTranslations } from "use-intl";
 import { toast } from "sonner";
+import { DOC_HEADER_CARD } from "@/components/loader/doc-page-skeleton";
 import { FormToolbar, ToolbarLabel } from "@/components/share/form-toolbar";
 import { useClaimFormPrimary } from "@/components/share/form-primary-action";
 import { Button } from "@/components/ui/button";
@@ -479,18 +480,23 @@ function ReceiptForm({
   const sameAsBase = receipt.currency === defaultCurrencyCode;
 
   return (
-    <div className="@container/receipt flex min-h-0 w-full min-w-0 flex-1 flex-col gap-4 px-4">
-      <FormToolbar
-        title={receipt.number || t("newReceipt")}
-        mode={editing ? (isNew ? "add" : "edit") : "view"}
-        formId={FORM_ID}
-        isPending={create.isPending || update.isPending}
-        writeDisabledReason={
-          editing && !taxEdited && customerDefaults.isLoading
-            ? tc("loading")
-            : undefined
-        }
-        flush
+    <div className="@container/receipt flex min-h-0 flex-auto shrink-0 flex-col gap-4 lg:flex-1 lg:shrink">
+      <form
+        id={FORM_ID}
+        onSubmit={save}
+        className="flex min-h-0 flex-auto shrink-0 flex-col gap-4 lg:flex-1 lg:shrink"
+      >
+        <FormToolbar
+          title={receipt.number || t("newReceipt")}
+          mode={editing ? (isNew ? "add" : "edit") : "view"}
+          formId={FORM_ID}
+          isPending={create.isPending || update.isPending}
+          writeDisabledReason={
+            editing && !taxEdited && customerDefaults.isLoading
+              ? tc("loading")
+              : undefined
+          }
+          flush={false}
         badges={
           <>
             <StatusChip
@@ -587,146 +593,145 @@ function ReceiptForm({
             <ToolbarLabel>{t("void")}</ToolbarLabel>
           </Button>
         )}
-      </FormToolbar>
-      <form
-        id={FORM_ID}
-        onSubmit={save}
-        className="flex min-h-0 min-w-0 flex-1 flex-col gap-4"
-      >
-        <div className="grid grid-cols-1 gap-x-4 gap-y-3 border-b pb-4 @xl/receipt:grid-cols-4 @4xl/receipt:grid-cols-8">
-          <Field className="@xl/receipt:col-span-2">
-            <FieldLabel>{t("number")}</FieldLabel>
-            <FieldPlainText>{receipt.number || t("autoNumber")}</FieldPlainText>
-            {isDraftDocNo(receipt.number) && (
-              <p className="text-muted-foreground text-xs">
-                {t("draftNumberHint")}
-              </p>
-            )}
-          </Field>
-          <Field>
-            <FieldLabel required>{t("inputDate")}</FieldLabel>
-            <FieldDatePicker
-              className="w-full"
-              value={receipt.date}
-              onValueChange={(value) => set("date", isoToDateInput(value))}
-              readOnly={readonly}
-              hideClear
-            />
-          </Field>
-          <Field className="min-w-0 @xl/receipt:col-span-2">
-            <FieldLabel required>{t("customer")}</FieldLabel>
-            {readonly ? (
+        </FormToolbar>
+        <div className={`${DOC_HEADER_CARD} space-y-3`}>
+          <div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-12">
+            <Field className="lg:col-span-2">
+              <FieldLabel>{t("number")}</FieldLabel>
+              <FieldPlainText>{receipt.number || t("autoNumber")}</FieldPlainText>
+              {isDraftDocNo(receipt.number) && (
+                <p className="text-muted-foreground text-xs">
+                  {t("draftNumberHint")}
+                </p>
+              )}
+            </Field>
+            <Field className="min-w-0 sm:col-span-2 lg:col-span-4">
+              <FieldLabel required>{t("customer")}</FieldLabel>
+              {readonly ? (
+                <FieldPlainText>
+                  {receipt.customerCode} · {receipt.customerName}
+                </FieldPlainText>
+              ) : (
+                <ArCustomerLookup customer={customer} change={changeCustomer} />
+              )}
+            </Field>
+            <Field className="lg:col-span-2">
+              <FieldLabel required>{t("inputDate")}</FieldLabel>
+              <FieldDatePicker
+                className="w-full"
+                value={receipt.date}
+                onValueChange={(value) => set("date", isoToDateInput(value))}
+                readOnly={readonly}
+                hideClear
+              />
+            </Field>
+            <Field className="lg:col-span-2">
+              <FieldLabel>{t("currency")}</FieldLabel>
+              {readonly ? (
+                <FieldPlainText>{receipt.currency}</FieldPlainText>
+              ) : (
+                <FieldSelect
+                  value={receipt.currency}
+                  disabled={receipt.allocations.length > 0}
+                  onValueChange={(value) =>
+                    setReceipt((previous) => ({
+                      ...previous,
+                      currency: value,
+                      currencyId: currencyIdOf(value),
+                      rate: value === defaultCurrencyCode ? 1 : previous.rate,
+                      tender: tenderForCurrency(previous.tender, value),
+                    }))
+                  }
+                >
+                  <SelectContent>
+                    {currencyOptions.map((code) => (
+                      <SelectItem key={code} value={code}>
+                        {code}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </FieldSelect>
+              )}
+            </Field>
+            <Field className="lg:col-span-2">
+              <FieldLabel htmlFor="receipt-rate" required>
+                {t("exchangeRate")}
+              </FieldLabel>
+              {readonly || sameAsBase ? (
+                <FieldPlainText className="tabular-nums">
+                  {receipt.rate.toFixed(5)}
+                </FieldPlainText>
+              ) : (
+                <FieldInput
+                  id="receipt-rate"
+                  type="number"
+                  min="0.00001"
+                  step="0.00001"
+                  value={receipt.rate || ""}
+                  required
+                  onChange={(event) => set("rate", Number(event.target.value))}
+                />
+              )}
+            </Field>
+          </div>
+          {sameAsBase && !readonly && (
+            <p className="text-muted-foreground text-xs">
+              {t("rateReadOnlyHint")}
+            </p>
+          )}
+          <div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-12">
+            <Field className="min-w-0 sm:col-span-2 lg:col-span-6">
+              <FieldLabel htmlFor="receipt-description">
+                {t("description")}
+              </FieldLabel>
+              {readonly ? (
+                <FieldPlainText className="break-words">
+                  {receipt.description || "—"}
+                </FieldPlainText>
+              ) : (
+                <FieldInput
+                  id="receipt-description"
+                  value={receipt.description}
+                  maxLength={255}
+                  onChange={(event) => set("description", event.target.value)}
+                />
+              )}
+            </Field>
+            <Field className="lg:col-span-2">
+              <FieldLabel>{t("source")}</FieldLabel>
+              <FieldPlainText>{t(`sources.${receipt.source}`)}</FieldPlainText>
+            </Field>
+            <Field className="lg:col-span-2">
+              <FieldLabel htmlFor="receipt-source-doc">
+                {t("sourceDoc")}
+              </FieldLabel>
+              {readonly ? (
+                <FieldPlainText>{receipt.sourceDoc || "—"}</FieldPlainText>
+              ) : (
+                <FieldInput
+                  id="receipt-source-doc"
+                  value={receipt.sourceDoc}
+                  maxLength={100}
+                  onChange={(event) => set("sourceDoc", event.target.value)}
+                />
+              )}
+            </Field>
+            <Field className="lg:col-span-2">
+              <FieldLabel htmlFor="receipt-tax-toggle">
+                <Checkbox
+                  id="receipt-tax-toggle"
+                  checked={receipt.taxInvoice}
+                  disabled={readonly}
+                  onCheckedChange={(value) => set("taxInvoice", value === true)}
+                />
+                {t("taxInvoice")}
+              </FieldLabel>
               <FieldPlainText>
-                {receipt.customerCode} · {receipt.customerName}
+                {receipt.taxInvoiceNo ||
+                  (receipt.taxInvoice ? t("taxNumberOnSubmit") : "—")}
               </FieldPlainText>
-            ) : (
-              <ArCustomerLookup customer={customer} change={changeCustomer} />
-            )}
-          </Field>
-          <Field>
-            <FieldLabel>{t("currency")}</FieldLabel>
-            {readonly ? (
-              <FieldPlainText>{receipt.currency}</FieldPlainText>
-            ) : (
-              <FieldSelect
-                value={receipt.currency}
-                disabled={receipt.allocations.length > 0}
-                onValueChange={(value) =>
-                  setReceipt((previous) => ({
-                    ...previous,
-                    currency: value,
-                    currencyId: currencyIdOf(value),
-                    rate: value === defaultCurrencyCode ? 1 : previous.rate,
-                    tender: tenderForCurrency(previous.tender, value),
-                  }))
-                }
-              >
-                <SelectContent>
-                  {currencyOptions.map((code) => (
-                    <SelectItem key={code} value={code}>
-                      {code}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </FieldSelect>
-            )}
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="receipt-rate" required>
-              {t("exchangeRate")}
-            </FieldLabel>
-            {readonly || sameAsBase ? (
-              <FieldPlainText className="tabular-nums">
-                {receipt.rate.toFixed(5)}
-              </FieldPlainText>
-            ) : (
-              <FieldInput
-                id="receipt-rate"
-                type="number"
-                min="0.00001"
-                step="0.00001"
-                value={receipt.rate || ""}
-                required
-                onChange={(event) => set("rate", Number(event.target.value))}
-              />
-            )}
-            {sameAsBase && !readonly && (
-              <p className="text-muted-foreground text-xs">
-                {t("rateReadOnlyHint")}
-              </p>
-            )}
-          </Field>
-          <Field>
-            <FieldLabel>{t("source")}</FieldLabel>
-            <FieldPlainText>{t(`sources.${receipt.source}`)}</FieldPlainText>
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="receipt-source-doc">
-              {t("sourceDoc")}
-            </FieldLabel>
-            {readonly ? (
-              <FieldPlainText>{receipt.sourceDoc || "—"}</FieldPlainText>
-            ) : (
-              <FieldInput
-                id="receipt-source-doc"
-                value={receipt.sourceDoc}
-                maxLength={100}
-                onChange={(event) => set("sourceDoc", event.target.value)}
-              />
-            )}
-          </Field>
-          <Field className="@xl/receipt:col-span-2">
-            <FieldLabel htmlFor="receipt-tax-toggle">
-              <Checkbox
-                id="receipt-tax-toggle"
-                checked={receipt.taxInvoice}
-                disabled={readonly}
-                onCheckedChange={(value) => set("taxInvoice", value === true)}
-              />
-              {t("taxInvoice")}
-            </FieldLabel>
-            <FieldPlainText>
-              {receipt.taxInvoiceNo ||
-                (receipt.taxInvoice ? t("taxNumberOnSubmit") : "—")}
-            </FieldPlainText>
-          </Field>
-          <Field className="min-w-0 @xl/receipt:col-span-4">
-            <FieldLabel htmlFor="receipt-description">
-              {t("description")}
-            </FieldLabel>
-            {readonly ? (
-              <FieldPlainText className="break-words">
-                {receipt.description || "—"}
-              </FieldPlainText>
-            ) : (
-              <FieldInput
-                id="receipt-description"
-                value={receipt.description}
-                maxLength={255}
-                onChange={(event) => set("description", event.target.value)}
-              />
-            )}
-          </Field>
+            </Field>
+          </div>
         </div>
         {outstandingFailed && (
           <p role="alert" className="text-warning-ink text-xs">
@@ -738,16 +743,22 @@ function ReceiptForm({
             {error}
           </p>
         )}
-        <Tabs defaultValue="items" className="min-h-0 min-w-0 flex-1">
-          <div className="min-w-0 shrink-0 overflow-x-auto overflow-y-hidden pb-1">
-            <TabsList variant="line">
+        <Tabs
+          defaultValue="items"
+          className="flex min-h-0 min-w-0 flex-auto shrink-0 flex-col lg:flex-1 lg:shrink"
+        >
+          <div className="min-w-0 shrink-0 overflow-x-auto overflow-y-hidden border-b">
+            <TabsList variant="line" className="w-max min-w-full justify-start">
               <TabsTrigger value="items">{t("tabs.items")}</TabsTrigger>
               <TabsTrigger value="receipt">{t("tabs.receipt")}</TabsTrigger>
               <TabsTrigger value="tax">{t("tabs.tax")}</TabsTrigger>
               <TabsTrigger value="journal">{t("tabs.journal")}</TabsTrigger>
             </TabsList>
           </div>
-          <TabsContent value="items" className="min-w-0 space-y-2">
+          <TabsContent
+            value="items"
+            className="mt-3 min-h-0 min-w-0 flex-auto space-y-2 overflow-visible lg:flex-1 lg:overflow-auto"
+          >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-sm font-semibold">{t("allocationLines")}</h2>
               {!readonly && (
@@ -900,7 +911,10 @@ function ReceiptForm({
               {t("allocationHint")}
             </p>
           </TabsContent>
-          <TabsContent value="receipt" className="min-w-0 space-y-5">
+          <TabsContent
+            value="receipt"
+            className="mt-3 min-h-0 min-w-0 flex-auto space-y-5 overflow-visible lg:flex-1 lg:overflow-auto"
+          >
             <section className="space-y-3">
               <h2 className="text-sm font-semibold">{t("tender")}</h2>
               <ReceiptTenderSection
@@ -919,7 +933,10 @@ function ReceiptForm({
               />
             </section>
           </TabsContent>
-          <TabsContent value="tax" className="min-w-0 space-y-4">
+          <TabsContent
+            value="tax"
+            className="mt-3 min-h-0 min-w-0 flex-auto space-y-4 overflow-visible lg:flex-1 lg:overflow-auto"
+          >
             <div className="grid grid-cols-1 gap-4 @xl/receipt:grid-cols-4">
               <Field className="@xl/receipt:col-span-2">
                 <FieldLabel htmlFor="receipt-registered-name">
@@ -1048,7 +1065,10 @@ function ReceiptForm({
             />
             <p className="text-muted-foreground text-xs">{t("taxHint")}</p>
           </TabsContent>
-          <TabsContent value="journal" className="min-w-0">
+          <TabsContent
+            value="journal"
+            className="mt-3 min-h-0 min-w-0 flex-auto overflow-visible lg:flex-1 lg:overflow-auto"
+          >
             <ReceiptJournal
               jvId={document?.gl_jv_id}
               jvNo={document?.gl_jv_no}

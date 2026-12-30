@@ -52,7 +52,7 @@ function Textarea({
   return (
     <div className="relative">
       {textareaElement}
-      <span className="text-micro-eyebrow text-muted-foreground/60 pointer-events-none absolute right-2 bottom-1.5 tabular-nums">
+      <span className="text-micro-eyebrow text-muted-foreground pointer-events-none absolute right-2 bottom-1.5 tabular-nums">
         {length}/{maxLength}
       </span>
     </div>

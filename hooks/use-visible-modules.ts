@@ -1,9 +1,5 @@
 import { useCan } from "@/hooks/use-can";
-import {
-  isModuleLocked,
-  licenseFeatureOf,
-  useLicense,
-} from "@/hooks/use-license";
+import { leafAccess, useLicense } from "@/hooks/use-license";
 import { moduleList, type ModuleDto } from "@/constant/module-list";
 import type { Permission } from "@/constant/permissions";
 import { usePosStatus } from "@/hooks/use-pos-status";
@@ -52,15 +48,15 @@ export function annotate(
     }
     // leaf ที่ต้องมี POS interface — BU ไม่มี POS ตัดออกเหมือน hidden feature
     if (mod.requiresPosInterface && !posEnabled) continue;
-    const feature = licenseFeatureOf(mod);
+    const access = leafAccess(mod, { can, isLicensed, isHidden, isExpired });
     // ตัดออกจากผลลัพธ์ ไม่ใช่ทำเครื่องหมาย — node ที่ยังอยู่ในลิสต์คือ node ที่รอให้ใคร
     // สักคนเผลอ render (leaf ที่ไม่มี feature key อยู่นอกขอบเขต license ห้ามซ่อน)
-    if (feature && isHidden(feature)) continue;
+    if (access.hidden) continue;
     out.push({
       ...rest,
       subModules: undefined,
-      denied: !!mod.permission && !can(mod.permission),
-      locked: isModuleLocked(mod, isLicensed, isExpired),
+      denied: access.denied,
+      locked: access.locked,
     });
   }
   return out;
@@ -106,13 +102,18 @@ export function markAll(
     }
     // leaf ที่ต้องมี POS interface — BU ไม่มี POS ตัดออกเหมือน hidden feature
     if (mod.requiresPosInterface && !posEnabled) continue;
-    const feature = licenseFeatureOf(mod);
-    if (feature && isHidden(feature)) continue;
+    const access = leafAccess(mod, {
+      can: () => true,
+      isLicensed,
+      isHidden,
+      isExpired,
+    });
+    if (access.hidden) continue;
     out.push({
       ...rest,
       subModules: undefined,
       denied: false,
-      locked: isModuleLocked(mod, isLicensed, isExpired),
+      locked: access.locked,
     });
   }
   return out;

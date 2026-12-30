@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslations } from "use-intl";
 import type { ColumnDef, VisibilityState } from "@tanstack/react-table";
 import { DataGridColumnHeader } from "@/components/ui/data-grid/data-grid-column-header";
 import { CellAction } from "@/components/ui/cell-action";
 import { useConfigTable } from "@/components/ui/data-grid/use-config-table";
-import type { CreditNote } from "@/types/credit-note";
+import { CN_STATUS, type CreditNote } from "@/types/credit-note";
 import type { ParamsDto } from "@/types/params";
 import type { useDataGridState } from "@/hooks/use-data-grid-state";
 import { useProfile } from "@/hooks/use-profile";
@@ -75,6 +75,16 @@ function CnStatusChip({
   return <StatusChip status={status} label={config?.label ?? status} />;
 }
 
+interface CnTableMeta {
+  onEdit: (item: CreditNote) => void;
+}
+
+// นอก hook เพื่อให้เป็นตัวเดิมทุก render (คอลัมน์ปุ่มแถวของ useConfigTable จึงคงที่)
+const CN_ACTIVITY = {
+  id: (r: CreditNote) => r.id,
+  label: (r: CreditNote) => r.cn_no,
+};
+
 export function useCnTable({
   creditNotes,
   totalRecords,
@@ -103,269 +113,296 @@ export function useCnTable({
     updated_at: false,
   });
   const tfl = useTranslations("field");
+  const tc = useTranslations("common");
+  // backend ลบให้เฉพาะ draft (CREDIT_NOTE_ONLY_DRAFT_DELETABLE) — ปิดปุ่มตั้งแต่ต้น ดีกว่าให้ยืนยันแล้วค่อยเด้ง error
+  const deleteDisabledTitle = useCallback(
+    (r: CreditNote) =>
+      r.doc_status === CN_STATUS.DRAFT ? undefined : tc("deleteOnlyDraft"),
+    [tc],
+  );
   const { dateFormat, dateTimeFormat } = useProfile();
   // คอลัมน์วันที่ถูกซ่อน (กล่องแคบ หรือผู้ใช้ปิดเอง) → ซ้อนใต้เลขของมันแทน
   const grnDateColumn = showGrnDate && userVisibility.grn_date !== false;
   const invoiceDateColumn =
     showInvoiceDate && userVisibility.invoice_date !== false;
 
-  const noWithDate = (
-    no?: string | null,
-    date?: string | null,
-    stack = false,
-  ) => {
-    const d = stack ? formatDate(date, dateFormat) : "";
-    if (!no && !d) return null;
-    return (
-      <div data-slot="cell-stack" className="flex min-w-0 flex-col">
-        <span className="block truncate" title={no || undefined}>
-          {no || "—"}
-        </span>
-        {d && (
-          <span className="text-muted-foreground block text-xs whitespace-nowrap tabular-nums">
-            {d}
-          </span>
-        )}
-      </div>
-    );
-  };
-
-  const dateColumn = (
-    key: "grn_date" | "invoice_date",
-    title: string,
-  ): ColumnDef<CreditNote> => ({
-    accessorKey: key,
-    header: ({ column }) => (
-      <DataGridColumnHeader
-        column={column}
-        title={title}
-        className="justify-center"
-      />
-    ),
-    cell: ({ row }) => formatDate(row.original[key], dateFormat),
-    size: 115,
-    meta: {
-      headerTitle: title,
-      skeleton: columnSkeletons.text,
-      cellClassName: "text-center whitespace-nowrap tabular-nums",
-    },
-  });
-
-  const columns: ColumnDef<CreditNote>[] = [
-    {
-      accessorKey: "cn_no",
-      header: ({ column }) => (
-        <DataGridColumnHeader column={column} title={tfl("cnNo")} />
-      ),
-      // คอลัมน์ชนิดใบ/วันที่ถูกซ่อนในกล่องแคบ — ลงเป็นบรรทัดรองใต้เลขที่ บรรทัดละอย่าง
-      cell: ({ row }) => {
-        const no = (
-          <CellAction
-            onClick={() => onEdit(row.original)}
-            className="whitespace-nowrap"
-          >
-            {row.original.cn_no}
-          </CellAction>
-        );
-        if (showType) return no;
-        const type = row.original.credit_note_type;
-        return (
-          <div data-slot="cell-stack" className="flex flex-col items-start">
-            {no}
-            <span className="text-muted-foreground text-xs whitespace-nowrap">
-              {CN_TYPE_CONFIG[type]?.label ?? type}
-            </span>
-            {!wide && (
-              <span className="text-muted-foreground text-xs whitespace-nowrap tabular-nums">
-                {formatDate(row.original.cn_date, dateFormat)}
-              </span>
-            )}
-          </div>
-        );
-      },
-      size: 130,
-      meta: { headerTitle: tfl("cnNo"), skeleton: columnSkeletons.text },
-    },
-    {
-      accessorKey: "vendor_name",
-      header: ({ column }) => (
-        <DataGridColumnHeader column={column} title={tfl("vendor")} />
-      ),
-      // ตัดคำพร้อม title แทนการขึ้นบรรทัดใหม่ — แถวสูงไม่เท่ากันทำให้กวาดตาลงยาก
-      cell: ({ row }) => (
+  // useMemo ไม่ใช่เรื่องความเร็ว — คอลัมน์ใหม่ = หัวตารางและปุ่มในแถวถูก mount ใหม่ โฟกัสจึง
+  // หลุดตอนกดเรียงและตอนปิดกล่องยืนยัน · onEdit เปลี่ยนตัวทุก render ให้อ่านผ่าน meta
+  const columns = useMemo<ColumnDef<CreditNote>[]>(() => {
+    const noWithDate = (
+      no?: string | null,
+      date?: string | null,
+      stack = false,
+    ) => {
+      const d = stack ? formatDate(date, dateFormat) : "";
+      if (!no && !d) return null;
+      return (
         <div data-slot="cell-stack" className="flex min-w-0 flex-col">
-          <span
-            className="block truncate"
-            title={row.original.vendor_name || undefined}
-          >
-            {row.original.vendor_name}
+          <span className="block truncate" title={no || undefined}>
+            {no || "—"}
           </span>
-          {/* คอลัมน์สถานะถูกซ่อนในกล่องแคบสุด — ชิปย้ายมาเป็นบรรทัดรอง */}
-          {!showStatus && <CnStatusChip status={row.original.doc_status} />}
-          {/* คอลัมน์ผู้สร้างถูกซ่อนในกล่องแคบ — ย้ายมาเป็นบรรทัดรอง */}
-          {!showCreatedBy && row.original.audit?.created?.name && (
-            <span
-              className="text-muted-foreground block truncate text-xs"
-              title={row.original.audit.created.name}
-            >
-              {row.original.audit.created.name}
+          {d && (
+            <span className="text-muted-foreground block text-xs whitespace-nowrap tabular-nums">
+              {d}
             </span>
           )}
         </div>
-      ),
-      // ข้อความยาวได้ — รับที่เหลือ ไม่ให้คอลัมน์สั้นห่างกันเป็นร้อยพิกเซลที่ 4K · size = ขั้นต่ำ
-      size: wide ? 150 : 120,
-      meta: {
-        headerTitle: tfl("vendor"),
-        skeleton: columnSkeletons.text,
-        grow: true,
-      },
-    },
-    {
-      accessorKey: "grn_no",
-      header: ({ column }) => (
-        <DataGridColumnHeader column={column} title={tfl("grnNo")} />
-      ),
-      cell: ({ row }) =>
-        noWithDate(row.original.grn_no, row.original.grn_date, !grnDateColumn),
-      // เลข GRN ยาว ~100px (GRN261100003) + padding
-      size: 140,
-      meta: { headerTitle: tfl("grnNo"), skeleton: columnSkeletons.text },
-    },
-    dateColumn("grn_date", tfl("grnDate")),
-    {
-      accessorKey: "invoice_no",
-      header: ({ column }) => (
-        <DataGridColumnHeader column={column} title={tfl("invoiceNo")} />
-      ),
-      cell: ({ row }) =>
-        noWithDate(
-          row.original.invoice_no,
-          row.original.invoice_date,
-          !invoiceDateColumn,
-        ),
-      size: 140,
-      meta: { headerTitle: tfl("invoiceNo"), skeleton: columnSkeletons.text },
-    },
-    dateColumn("invoice_date", tfl("invoiceDate")),
-    {
-      accessorKey: "credit_note_type",
-      header: ({ column }) => (
-        <DataGridColumnHeader column={column} title={tfl("type")} />
-      ),
-      cell: ({ row }) => {
-        const type = row.original.credit_note_type;
-        const config = CN_TYPE_CONFIG[type];
-        return (
-          <StatusIconLabel
-            status={type}
-            label={config?.label ?? type}
-            // ชนิดใบไม่มีสี — สีสงวนไว้ให้สถานะซึ่งเป็นสิ่งที่คนกวาดตาหาจริง ๆ
-            className="text-muted-foreground whitespace-nowrap"
-          />
-        );
-      },
-      // พอสำหรับ "AMT DISCOUNT" ซึ่งยาวกว่า QTY RETURN
-      size: 135,
-      meta: {
-        headerTitle: tfl("type"),
-        skeleton: columnSkeletons.text,
-      },
-    },
-    {
-      // คนที่เปิดใบลดหนี้ใบนี้ — ใบคืนของมักต้องคุยกลับกับคนเปิดว่าคืนเพราะอะไร
-      // จึงต้องเห็นชื่อตั้งแต่หน้ารายการ · ไม่เรียงลำดับเพราะ audit เป็น object
-      // ซ้อน backend เรียงให้ไม่ได้
-      id: "created_by",
-      accessorFn: (row) => row.audit?.created?.name ?? "",
-      header: tfl("createdBy"),
-      // กล่องกว้างมาก 200 ชื่อเต็ม (140 ตัด "ศิริวรรณ Purchase…" ที่ Full HD/4K)
-      size: roomy ? 200 : 140,
-      cell: ({ row }) => (
-        <span
-          className="text-muted-foreground block truncate"
-          title={row.original.audit?.created?.name || undefined}
-        >
-          {row.original.audit?.created?.name || "—"}
-        </span>
-      ),
-      enableSorting: false,
-      meta: {
-        headerTitle: tfl("createdBy"),
-        skeleton: columnSkeletons.text,
-      },
-    },
-    {
-      accessorKey: "cn_date",
+      );
+    };
+
+    const dateColumn = (
+      key: "grn_date" | "invoice_date",
+      title: string,
+    ): ColumnDef<CreditNote> => ({
+      accessorKey: key,
       header: ({ column }) => (
         <DataGridColumnHeader
           column={column}
-          title={tfl("docDate")}
+          title={title}
           className="justify-center"
         />
       ),
-      cell: ({ row }) => formatDate(row.original.cn_date, dateFormat),
+      cell: ({ row }) => formatDate(row.original[key], dateFormat),
       size: 115,
       meta: {
-        headerTitle: tfl("docDate"),
+        headerTitle: title,
         skeleton: columnSkeletons.text,
         cellClassName: "text-center whitespace-nowrap tabular-nums",
       },
-    },
-    {
-      accessorKey: "doc_status",
-      header: ({ column }) => (
-        <DataGridColumnHeader column={column} title={tfl("status")} />
-      ),
-      cell: ({ row }) => <CnStatusChip status={row.original.doc_status} />,
-      // กว้างพอให้ COMPLETED ไม่ถูกตัด
-      size: 135,
-      meta: {
-        headerTitle: tfl("status"),
-        skeleton: columnSkeletons.text,
+    });
+
+    return [
+      {
+        accessorKey: "cn_no",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title={tfl("cnNo")} />
+        ),
+        // คอลัมน์ชนิดใบ/วันที่ถูกซ่อนในกล่องแคบ — ลงเป็นบรรทัดรองใต้เลขที่ บรรทัดละอย่าง
+        cell: ({ row, table }) => {
+          const { onEdit } = table.options.meta as CnTableMeta;
+          const no = (
+            <CellAction
+              onClick={() => onEdit(row.original)}
+              className="whitespace-nowrap"
+            >
+              {row.original.cn_no}
+            </CellAction>
+          );
+          if (showType) return no;
+          const type = row.original.credit_note_type;
+          return (
+            <div data-slot="cell-stack" className="flex flex-col items-start">
+              {no}
+              <span className="text-muted-foreground text-xs whitespace-nowrap">
+                {CN_TYPE_CONFIG[type]?.label ?? type}
+              </span>
+              {!wide && (
+                <span className="text-muted-foreground text-xs whitespace-nowrap tabular-nums">
+                  {formatDate(row.original.cn_date, dateFormat)}
+                </span>
+              )}
+            </div>
+          );
+        },
+        size: 130,
+        meta: { headerTitle: tfl("cnNo"), skeleton: columnSkeletons.text },
       },
-    },
-    {
-      accessorKey: "total_amount",
-      header: ({ column }) => (
-        <DataGridColumnHeader
-          column={column}
-          title={tfl("totalAmount")}
-          className="justify-end"
-        />
-      ),
-      cell: ({ row }) => {
-        const amount = row.original.total_amount;
-        const currency = row.original.currency_code;
-        if (amount == null) return <span></span>;
-        // ยอดศูนย์ (มักเป็นใบคืนของที่ยังไม่คิดมูลค่า) จางลง ให้ยอดที่มีเงินจริงเด่นขึ้นมา
-        const isZero = Number(amount) === 0;
-        return (
-          <span
-            className={cn(
-              "font-medium whitespace-nowrap tabular-nums",
-              isZero && "text-muted-foreground font-normal",
-            )}
-          >
-            {formatCurrency(amount)}
-            {currency && (
-              <span className="text-muted-foreground ms-1 text-xs font-normal">
-                {currency}
+      {
+        accessorKey: "vendor_name",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title={tfl("vendor")} />
+        ),
+        // ตัดคำพร้อม title แทนการขึ้นบรรทัดใหม่ — แถวสูงไม่เท่ากันทำให้กวาดตาลงยาก
+        cell: ({ row }) => (
+          <div data-slot="cell-stack" className="flex min-w-0 flex-col">
+            <span
+              className="block truncate"
+              title={row.original.vendor_name || undefined}
+            >
+              {row.original.vendor_name}
+            </span>
+            {/* คอลัมน์สถานะถูกซ่อนในกล่องแคบสุด — ชิปย้ายมาเป็นบรรทัดรอง */}
+            {!showStatus && <CnStatusChip status={row.original.doc_status} />}
+            {/* คอลัมน์ผู้สร้างถูกซ่อนในกล่องแคบ — ย้ายมาเป็นบรรทัดรอง */}
+            {!showCreatedBy && row.original.audit?.created?.name && (
+              <span
+                className="text-muted-foreground block truncate text-xs"
+                title={row.original.audit.created.name}
+              >
+                {row.original.audit.created.name}
               </span>
             )}
+          </div>
+        ),
+        // ข้อความยาวได้ — รับที่เหลือ ไม่ให้คอลัมน์สั้นห่างกันเป็นร้อยพิกเซลที่ 4K · size = ขั้นต่ำ
+        size: wide ? 150 : 120,
+        meta: {
+          headerTitle: tfl("vendor"),
+          skeleton: columnSkeletons.text,
+          grow: true,
+        },
+      },
+      {
+        accessorKey: "grn_no",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title={tfl("grnNo")} />
+        ),
+        cell: ({ row }) =>
+          noWithDate(
+            row.original.grn_no,
+            row.original.grn_date,
+            !grnDateColumn,
+          ),
+        // เลข GRN ยาว ~100px (GRN261100003) + padding
+        size: 140,
+        meta: { headerTitle: tfl("grnNo"), skeleton: columnSkeletons.text },
+      },
+      dateColumn("grn_date", tfl("grnDate")),
+      {
+        accessorKey: "invoice_no",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title={tfl("invoiceNo")} />
+        ),
+        cell: ({ row }) =>
+          noWithDate(
+            row.original.invoice_no,
+            row.original.invoice_date,
+            !invoiceDateColumn,
+          ),
+        size: 140,
+        meta: { headerTitle: tfl("invoiceNo"), skeleton: columnSkeletons.text },
+      },
+      dateColumn("invoice_date", tfl("invoiceDate")),
+      {
+        accessorKey: "credit_note_type",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title={tfl("type")} />
+        ),
+        cell: ({ row }) => {
+          const type = row.original.credit_note_type;
+          const config = CN_TYPE_CONFIG[type];
+          return (
+            <StatusIconLabel
+              status={type}
+              label={config?.label ?? type}
+              // ชนิดใบไม่มีสี — สีสงวนไว้ให้สถานะซึ่งเป็นสิ่งที่คนกวาดตาหาจริง ๆ
+              className="text-muted-foreground whitespace-nowrap"
+            />
+          );
+        },
+        // พอสำหรับ "AMT DISCOUNT" ซึ่งยาวกว่า QTY RETURN
+        size: 135,
+        meta: {
+          headerTitle: tfl("type"),
+          skeleton: columnSkeletons.text,
+        },
+      },
+      {
+        // คนที่เปิดใบลดหนี้ใบนี้ — ใบคืนของมักต้องคุยกลับกับคนเปิดว่าคืนเพราะอะไร
+        // จึงต้องเห็นชื่อตั้งแต่หน้ารายการ · ไม่เรียงลำดับเพราะ audit เป็น object
+        // ซ้อน backend เรียงให้ไม่ได้
+        id: "created_by",
+        accessorFn: (row) => row.audit?.created?.name ?? "",
+        header: tfl("createdBy"),
+        // กล่องกว้างมาก 200 ชื่อเต็ม (140 ตัด "ศิริวรรณ Purchase…" ที่ Full HD/4K)
+        size: roomy ? 200 : 140,
+        cell: ({ row }) => (
+          <span
+            className="text-muted-foreground block truncate"
+            title={row.original.audit?.created?.name || undefined}
+          >
+            {row.original.audit?.created?.name || "—"}
           </span>
-        );
+        ),
+        enableSorting: false,
+        meta: {
+          headerTitle: tfl("createdBy"),
+          skeleton: columnSkeletons.text,
+        },
       },
-      meta: {
-        headerTitle: tfl("totalAmount"),
-        skeleton: columnSkeletons.text,
-        cellClassName: "text-right",
+      {
+        accessorKey: "cn_date",
+        header: ({ column }) => (
+          <DataGridColumnHeader
+            column={column}
+            title={tfl("docDate")}
+            className="justify-center"
+          />
+        ),
+        cell: ({ row }) => formatDate(row.original.cn_date, dateFormat),
+        size: 115,
+        meta: {
+          headerTitle: tfl("docDate"),
+          skeleton: columnSkeletons.text,
+          cellClassName: "text-center whitespace-nowrap tabular-nums",
+        },
       },
-      // 150 = ยอด 6 หลัก + สกุลเงิน (~121px) + padding 24
-      size: 150,
-    },
-    ...auditColumns<CreditNote>(tfl, dateTimeFormat),
-  ];
+      {
+        accessorKey: "doc_status",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title={tfl("status")} />
+        ),
+        cell: ({ row }) => <CnStatusChip status={row.original.doc_status} />,
+        // กว้างพอให้ COMPLETED ไม่ถูกตัด
+        size: 135,
+        meta: {
+          headerTitle: tfl("status"),
+          skeleton: columnSkeletons.text,
+        },
+      },
+      {
+        accessorKey: "total_amount",
+        header: ({ column }) => (
+          <DataGridColumnHeader
+            column={column}
+            title={tfl("totalAmount")}
+            className="justify-end"
+          />
+        ),
+        cell: ({ row }) => {
+          const amount = row.original.total_amount;
+          const currency = row.original.currency_code;
+          if (amount == null) return <span></span>;
+          // ยอดศูนย์ (มักเป็นใบคืนของที่ยังไม่คิดมูลค่า) จางลง ให้ยอดที่มีเงินจริงเด่นขึ้นมา
+          const isZero = Number(amount) === 0;
+          return (
+            <span
+              className={cn(
+                "font-medium whitespace-nowrap tabular-nums",
+                isZero && "text-muted-foreground font-normal",
+              )}
+            >
+              {formatCurrency(amount)}
+              {currency && (
+                <span className="text-muted-foreground ms-1 text-xs font-normal">
+                  {currency}
+                </span>
+              )}
+            </span>
+          );
+        },
+        meta: {
+          headerTitle: tfl("totalAmount"),
+          skeleton: columnSkeletons.text,
+          cellClassName: "text-right",
+        },
+        // 150 = ยอด 6 หลัก + สกุลเงิน (~121px) + padding 24
+        size: 150,
+      },
+      ...auditColumns<CreditNote>(tfl, dateTimeFormat),
+    ];
+  }, [
+    tfl,
+    wide,
+    roomy,
+    showStatus,
+    showType,
+    showCreatedBy,
+    grnDateColumn,
+    invoiceDateColumn,
+    dateFormat,
+    dateTimeFormat,
+  ]);
 
   // ส่งเป็นตัวแปร (ไม่ใช่ literal) — type ของ tableConfig ประกาศ state แค่ pagination/sorting
   const responsiveTableConfig = {
@@ -385,6 +422,7 @@ export function useCnTable({
       },
     },
     onColumnVisibilityChange: setUserVisibility,
+    meta: { onEdit } satisfies CnTableMeta,
   };
 
   return useConfigTable<CreditNote>({
@@ -395,6 +433,8 @@ export function useCnTable({
     tableConfig: responsiveTableConfig,
     onDelete,
     hideStatus: true,
-    activity: { id: (r) => r.id, label: (r) => r.cn_no },
+    deleteDisabledTitle,
+    activity: CN_ACTIVITY,
+    rowLabel: CN_ACTIVITY.label,
   });
 }

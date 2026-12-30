@@ -33,8 +33,13 @@ export function createSpotCheckSchema(tv: TranslationFn, tf: TranslationFn) {
         "high_value",
         "manual",
       ]) satisfies z.ZodType<SpotCheckMethod>,
-      items: z.coerce.number().optional(),
-      min_value: z.coerce.number().optional(),
+      // ช่องว่าง + valueAsNumber = NaN — ใส่ข้อความแปลเอง ไม่งั้นผู้ใช้เห็นข้อความดิบของ zod
+      items: z.coerce
+        .number(tv("minNumber", { field: tf("items"), min: 1 }))
+        .optional(),
+      min_value: z.coerce
+        .number(tv("minNumber", { field: tf("minValue"), min: 0 }))
+        .optional(),
       products: z.array(productItemSchema),
       description: z.string(),
       note: z.string(),

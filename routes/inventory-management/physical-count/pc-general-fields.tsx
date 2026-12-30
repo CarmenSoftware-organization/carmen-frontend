@@ -11,6 +11,7 @@ import { LookupDepartment } from "@/components/lookup/lookup-department";
 import { LookupPhysicalCountPeriod } from "@/components/lookup/lookup-physical-count-period";
 import { CardLabel, GlassCard } from "@/components/share/glass-card";
 import type { PhysicalCountFormValues } from "./pc-form-schema";
+import { useFormErrors } from "@/hooks/use-form-errors";
 
 interface PcGeneralFieldsProps {
   form: UseFormReturn<PhysicalCountFormValues>;
@@ -21,6 +22,7 @@ export function PcGeneralFields({
   form,
   disabled,
 }: Readonly<PcGeneralFieldsProps>) {
+  const errors = useFormErrors(form.control);
   const tfl = useTranslations("field");
   return (
     <div className="max-w-2xl">
@@ -32,7 +34,7 @@ export function PcGeneralFields({
           </span>
         </CardLabel>
         <FieldGroup className="gap-3">
-          <Field data-invalid={!!form.formState.errors.department_id}>
+          <Field data-invalid={!!errors.department_id}>
             <FieldLabel className="text-muted-foreground text-micro-eyebrow inline-flex items-center gap-1 font-semibold tracking-widest uppercase">
               <Building2 className="size-2.5" />
               {tfl("department")}
@@ -48,9 +50,7 @@ export function PcGeneralFields({
                 />
               )}
             />
-            <FieldError>
-              {form.formState.errors.department_id?.message}
-            </FieldError>
+            <FieldError>{errors.department_id?.message}</FieldError>
           </Field>
 
           <Field>

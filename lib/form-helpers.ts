@@ -61,13 +61,13 @@ export const scrollToFirstInvalidField = (options?: {
     const el = document.querySelector<HTMLElement>(selector);
     if (el) {
       el.scrollIntoView({ behavior, block });
-      const focusable = el.matches(
-        "input, textarea, button, select, [tabindex]",
-      )
+      const canFocus =
+        ':is(input, textarea, button, select, [tabindex], [contenteditable="true"])';
+      // ในกล่องที่ผิด เอาช่องที่ผิดจริงก่อน — ปุ่มอื่นอาจอยู่หน้าช่อง (เช่น Preview ของเนื้อเมล)
+      const focusable = el.matches(canFocus)
         ? el
-        : el.querySelector<HTMLElement>(
-            "input, textarea, button, select, [tabindex]",
-          );
+        : (el.querySelector<HTMLElement>(`${canFocus}[aria-invalid="true"]`) ??
+          el.querySelector<HTMLElement>(canFocus));
       focusable?.focus({ preventScroll: true });
       return;
     }

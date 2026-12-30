@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useTranslations } from "use-intl";
 import { format as formatDate } from "date-fns";
 import { ChevronDown, ChevronUp, Plus, X } from "lucide-react";
@@ -13,18 +13,24 @@ import {
 } from "@/components/ui/select";
 import {
   parseConfig,
-  previewCode,
+  previewSegments,
+  restartRule,
   serializeConfig,
   type CodePart,
   type PartKind,
 } from "./running-code-config";
+import { RunningCodeExample, useRestartText } from "./running-code-cells";
 
 const DATE_PATTERNS = ["yyMM", "yyyyMM", "yy", "yyyy", "yyMMdd", "yyyyMMdd"];
+
+type PartAct = "kind" | "up" | "down" | "remove";
 
 interface Props {
   readonly value: string;
   readonly onChange: (next: string) => void;
   readonly disabled?: boolean;
+  /** id ของข้อความผิดของรูปแบบ — ผูกกับปุ่มเพิ่มส่วน ซึ่งเป็นที่แก้และที่รับโฟกัส */
+  readonly errorId?: string;
 }
 
 /**
@@ -41,9 +47,15 @@ interface Props {
  * อ่าน config ไม่ออก (รูปแบบแปลกไปจากที่รู้จัก) = ไม่ render อะไรเลย ปล่อยให้แก้
  * ทาง JSON ดีกว่าเดาแล้วเขียนทับของเดิมพัง
  */
-export function RunningCodeConfigFields({ value, onChange, disabled }: Props) {
+export function RunningCodeConfigFields({
+  value,
+  onChange,
+  disabled,
+  errorId,
+}: Props) {
   const t = useTranslations("systemAdmin.runningCode");
   const tc = useTranslations("common");
+  const restartText = useRestartText();
   const now = useMemo(() => new Date(), []);
 
   const parsed = useMemo(() => {
@@ -52,6 +64,26 @@ export function RunningCodeConfigFields({ value, onChange, disabled }: Props) {
     } catch {
       return null; // JSON พัง — ช่องขั้นสูงจะฟ้องเอง
     }
+  }, [value]);
+
+  // ย้าย/ลบ/เพิ่มส่วนแล้วโฟกัสต้องตามไป: ปุ่มเดิมอาจถูก disable (ถึงปลายแถว) หรือ
+  // หายไปทั้งแถว ถ้าไม่ย้ายเองโฟกัสจะตกไปที่กรอบ dialog แล้วต้องกด Tab ใหม่ตั้งแต่ต้น
+  const rowsRef = useRef<HTMLDivElement>(null);
+  const addRef = useRef<HTMLButtonElement>(null);
+  const nextFocus = useRef<{ index: number; acts: PartAct[] } | null>(null);
+  useEffect(() => {
+    const next = nextFocus.current;
+    if (!next) return;
+    nextFocus.current = null;
+    const row = rowsRef.current?.children[next.index];
+    const target = next.acts
+      .map((act) =>
+        row?.querySelector<HTMLElement>(
+          `[data-part-act="${act}"]:not(:disabled)`,
+        ),
+      )
+      .find(Boolean);
+    (target ?? addRef.current)?.focus();
   }, [value]);
 
   if (!parsed) return null;
@@ -68,8 +100,27 @@ export function RunningCodeConfigFields({ value, onChange, disabled }: Props) {
     if (target < 0 || target >= parts.length) return;
     const next = [...parts];
     [next[index], next[target]] = [next[target], next[index]];
+    nextFocus.current = {
+      index: target,
+      acts: delta < 0 ? ["up", "down"] : ["down", "up"],
+    };
     commit(next);
   };
+
+  const remove = (index: number) => {
+    nextFocus.current = {
+      index: Math.min(index, parts.length - 2),
+      acts: ["remove"],
+    };
+    commit(parts.filter((_, i) => i !== index));
+  };
+
+  const add = () => {
+    nextFocus.current = { index: parts.length, acts: ["kind"] };
+    commit([...parts, { kind: "text", text: "" }]);
+  };
+
+  const restart = restartText(restartRule(serializeConfig(parts)));
 
   const KIND_LABEL: Record<PartKind, string> = {
     text: t("partText"),
@@ -78,25 +129,44 @@ export function RunningCodeConfigFields({ value, onChange, disabled }: Props) {
     token: t("partToken"),
   };
 
+  /** "ส่วนที่ 2 วันที่" — ปุ่มทุกแถวหน้าตาเหมือนกัน ชื่อต้องบอกว่าเป็นของส่วนไหน */
+  const partName = (part: CodePart, index: number) =>
+    `${t("partKind", { no: index + 1 })} ${KIND_LABEL[part.kind]}`;
+
   return (
-    <div className="space-y-3">
+    // text-foreground กันสีแดงของ Field ที่ผิดไหลลงมาทุกช่อง — ที่ผิดคือทั้งรูปแบบ
+    // (ขาดเลขลำดับ) ไม่ใช่คำนำหน้าหรือวันที่ที่กรอกไว้ถูกแล้ว
+    <div className="text-foreground space-y-3">
       {/* ตัวอย่างมาก่อนช่องกรอก — คนอ่านจากบนลงล่าง เห็นผลลัพธ์ก่อนแล้วค่อยเห็น
           ว่าอะไรทำให้เป็นแบบนั้น ไม่ใช่กรอกจนจบแล้วค่อยรู้ว่าได้อะไร */}
-      <div className="bg-muted/40 border-border/60 rounded-lg border px-3 py-2">
+      {/* role="status": แก้ส่วนไหนแล้วได้เลขอะไร screen reader ได้ยินด้วย */}
+      <div
+        role="status"
+        aria-atomic="true"
+        className="bg-muted/40 border-border/60 rounded-lg border px-3 py-2"
+      >
         <div className="text-muted-foreground text-micro">
           {t("previewLabel")}
         </div>
-        <div className="text-foreground font-mono text-sm font-semibold">
-          {parts.length > 0 ? previewCode(parts, now) : "—"}
-        </div>
+        <RunningCodeExample
+          segments={parts.length > 0 ? previewSegments(parts, now) : null}
+          className="text-lg"
+        />
+        {restart && (
+          <div className="text-muted-foreground text-micro">
+            {t("restartLabel")}: {restart}
+          </div>
+        )}
       </div>
 
-      <div className="space-y-2">
+      <div className="space-y-2" ref={rowsRef}>
         {parts.map((part, index) => (
           <div
             // ตำแหน่งคือ identity จริง ๆ ของแถวนี้ — ชื่อช่อง A/B/C ฝั่ง backend ก็ไล่
             // ตามตำแหน่งเหมือนกัน ไม่มี id อื่นให้ใช้และไม่ควรสร้างขึ้นมาเอง
             key={index}
+            role="group"
+            aria-label={partName(part, index)}
             className="border-border/60 flex flex-wrap items-center gap-2 rounded-lg border p-2"
           >
             <Select
@@ -104,7 +174,12 @@ export function RunningCodeConfigFields({ value, onChange, disabled }: Props) {
               onValueChange={(kind) => patch(index, { kind: kind as PartKind })}
               disabled={disabled}
             >
-              <SelectTrigger size="xs" className="w-32">
+              <SelectTrigger
+                size="xs"
+                className="w-32"
+                data-part-act="kind"
+                aria-label={t("partKind", { no: index + 1 })}
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -121,6 +196,7 @@ export function RunningCodeConfigFields({ value, onChange, disabled }: Props) {
                 value={part.text ?? ""}
                 onChange={(e) => patch(index, { text: e.target.value })}
                 placeholder={t("partTextPlaceholder")}
+                aria-label={KIND_LABEL.text}
                 disabled={disabled}
                 className="h-6 w-28 text-xs"
                 maxLength={20}
@@ -133,7 +209,11 @@ export function RunningCodeConfigFields({ value, onChange, disabled }: Props) {
                 onValueChange={(pattern) => patch(index, { pattern })}
                 disabled={disabled}
               >
-                <SelectTrigger size="xs" className="w-40">
+                <SelectTrigger
+                  size="xs"
+                  className="w-40"
+                  aria-label={KIND_LABEL.date}
+                >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -172,6 +252,7 @@ export function RunningCodeConfigFields({ value, onChange, disabled }: Props) {
                   type="number"
                   min={1}
                   max={10}
+                  aria-label={`${KIND_LABEL.running}: ${t("partRunningDigits")}`}
                   value={part.digits ?? 4}
                   onChange={(e) =>
                     patch(index, { digits: Number(e.target.value) || 1 })
@@ -190,6 +271,7 @@ export function RunningCodeConfigFields({ value, onChange, disabled }: Props) {
                 value={part.token ?? ""}
                 onChange={(e) => patch(index, { token: e.target.value })}
                 placeholder={t("partTokenPlaceholder")}
+                aria-label={KIND_LABEL.token}
                 disabled={disabled}
                 className="h-6 w-44 text-xs"
               />
@@ -202,9 +284,10 @@ export function RunningCodeConfigFields({ value, onChange, disabled }: Props) {
                 size="icon-xs"
                 onClick={() => move(index, -1)}
                 disabled={disabled || index === 0}
-                aria-label={t("partMoveUp")}
+                data-part-act="up"
+                aria-label={`${t("partMoveUp")}: ${partName(part, index)}`}
               >
-                <ChevronUp />
+                <ChevronUp aria-hidden="true" />
               </Button>
               <Button
                 type="button"
@@ -212,20 +295,22 @@ export function RunningCodeConfigFields({ value, onChange, disabled }: Props) {
                 size="icon-xs"
                 onClick={() => move(index, 1)}
                 disabled={disabled || index === parts.length - 1}
-                aria-label={t("partMoveDown")}
+                data-part-act="down"
+                aria-label={`${t("partMoveDown")}: ${partName(part, index)}`}
               >
-                <ChevronDown />
+                <ChevronDown aria-hidden="true" />
               </Button>
               <Button
                 type="button"
                 variant="ghost"
                 size="icon-xs"
-                onClick={() => commit(parts.filter((_, i) => i !== index))}
+                onClick={() => remove(index)}
                 disabled={disabled}
-                aria-label={tc("delete")}
+                data-part-act="remove"
+                aria-label={`${tc("delete")}: ${partName(part, index)}`}
                 className="text-muted-foreground hover:text-destructive"
               >
-                <X />
+                <X aria-hidden="true" />
               </Button>
             </div>
           </div>
@@ -235,10 +320,13 @@ export function RunningCodeConfigFields({ value, onChange, disabled }: Props) {
           type="button"
           variant="secondary"
           size="xs"
-          onClick={() => commit([...parts, { kind: "text", text: "" }])}
+          onClick={add}
+          ref={addRef}
+          id="rc-add-part"
+          aria-describedby={errorId}
           disabled={disabled}
         >
-          <Plus />
+          <Plus aria-hidden="true" />
           {t("addPart")}
         </Button>
       </div>

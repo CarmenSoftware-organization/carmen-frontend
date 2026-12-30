@@ -75,8 +75,8 @@ import { InvoiceReferenceEditor } from "./ap-invoice-reference-editor";
 import { InvoiceHeader } from "./ap-invoice-header";
 import { InvoiceLines } from "./ap-invoice-lines";
 import { ApPostingBanner } from "../shared/ap-posting-banner";
-import { ApAttachmentsPanel } from "../shared/ap-attachments";
-import { useApAttachments } from "../shared/use-ap-attachments";
+import { AttachmentsPanel } from "../../shared/attachments-panel";
+import { useStagedAttachments } from "../../shared/use-staged-attachments";
 import {
   addDecimal,
   subtractDecimal,
@@ -141,7 +141,7 @@ function ApInvoiceEditor({
   const deleteMutation = useDeleteApInvoice();
 
   const isNew = !loaded;
-  const attachmentState = useApAttachments(loaded?.attachments);
+  const attachmentState = useStagedAttachments(loaded?.attachments);
   const [editing, setEditing] = useState(isNew);
   const [showErrors, setShowErrors] = useState(false);
   const [activeTab, setActiveTab] = useState("items");
@@ -658,7 +658,7 @@ function ApInvoiceEditor({
           value="attachments"
           className="mt-3 min-h-0 min-w-0 flex-auto overflow-auto"
         >
-          <ApAttachmentsPanel
+          <AttachmentsPanel
             state={attachmentState}
             editable={editable}
             disabled={busy}

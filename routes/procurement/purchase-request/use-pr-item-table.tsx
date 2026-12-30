@@ -403,7 +403,6 @@ export function usePrItemTable({
           <AmountCell
             control={form.control}
             index={row.index}
-            baseCurrencyCode={baseCurrencyCode}
             isDisabled={isDisabled}
             isHidden={hideTotal}
             currencySlot={

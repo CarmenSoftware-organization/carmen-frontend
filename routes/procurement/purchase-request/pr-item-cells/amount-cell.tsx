@@ -1,8 +1,6 @@
-import { cn } from "@/lib/utils";
-import { CELL_SUB_CLASS } from "@/components/ui/data-grid/cell-text";
 import { useWatch, type Control } from "react-hook-form";
 import { memo, type ReactNode } from "react";
-import { formatCurrency, round2 } from "@/lib/currency-utils";
+import { formatCurrency } from "@/lib/currency-utils";
 import {
   InputSuffixAddon,
   InputSuffixField,
@@ -11,18 +9,20 @@ import {
 import type { PrFormValues } from "../pr-form-schema";
 import { useIsRowLocked } from "./helpers";
 import { HiddenValue } from "@/components/share/hidden-value";
+import {
+  BASE_AMOUNT_FIELD_CLASS,
+  BaseAmountLine,
+} from "../../shared/base-amount-line";
 
 export const AmountCell = memo(function AmountCell({
   control,
   index,
-  baseCurrencyCode,
   currencySlot,
   isDisabled,
   isHidden,
 }: {
   control: Control<PrFormValues>;
   index: number;
-  baseCurrencyCode?: string;
   currencySlot?: ReactNode;
   isDisabled?: boolean;
   /** stage ซ่อน `total_price` — ขึ้น badge แทนยอด (ยอดในฟอร์มเป็น 0 ปลอมจาก null) */
@@ -33,12 +33,8 @@ export const AmountCell = memo(function AmountCell({
     useWatch({ control, name: `items.${index}.total_price` }) ?? 0;
   const exchangeRate =
     useWatch({ control, name: `items.${index}.exchange_rate` }) ?? 1;
-  const currencyCode =
-    useWatch({ control, name: `items.${index}.currency_code` }) ?? "";
+  const currencyId = useWatch({ control, name: `items.${index}.currency_id` });
   const isRowLocked = useIsRowLocked(control, index);
-  const isForeignCurrency =
-    !!currencyCode && !!baseCurrencyCode && currencyCode !== baseCurrencyCode;
-  const baseAmount = round2(Number(totalPrice) * Number(exchangeRate));
   const amountText = formatCurrency(Number(totalPrice));
 
   // currency เลือกได้เมื่อฟอร์มยังแก้ได้และ row ไม่ถูก lock (ตรงกับ CurrencyCell)
@@ -53,10 +49,12 @@ export const AmountCell = memo(function AmountCell({
     );
   }
 
-  const baseLine = isForeignCurrency && (
-    <span className={cn(CELL_SUB_CLASS, "tabular-nums")}>
-      {formatCurrency(baseAmount)} {baseCurrencyCode}
-    </span>
+  const baseLine = (
+    <BaseAmountLine
+      amount={totalPrice}
+      rate={exchangeRate}
+      currencyId={currencyId}
+    />
   );
 
   // ยอดคำนวณ read-only เสมอ (กรอกไม่ได้). currency เลือกได้ → ใช้กล่อง InputSuffix
@@ -75,7 +73,7 @@ export const AmountCell = memo(function AmountCell({
   }
 
   return (
-    <div className="flex flex-col items-end gap-0.5">
+    <div className={BASE_AMOUNT_FIELD_CLASS}>
       <InputSuffixField className="w-full">
         <InputSuffixInput
           readOnly

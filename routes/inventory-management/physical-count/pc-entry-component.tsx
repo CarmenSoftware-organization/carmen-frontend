@@ -33,6 +33,8 @@ import { PcEntryNotesDialog } from "./pc-entry-notes-dialog";
 import { EntryToolbar } from "../shared/entry-toolbar";
 import { EntrySheetHeader } from "../shared/entry-sheet-header";
 import { useEntryAdvance } from "../shared/use-entry-advance";
+import { PERMISSIONS } from "@/constant/permissions";
+import { useWriteGate } from "../shared/use-write-gate";
 
 interface PcEntryComponentProps {
   readonly physicalCountId: string;
@@ -71,6 +73,11 @@ export function PcEntryComponent({ physicalCountId }: PcEntryComponentProps) {
   const savePhysicalCount = useSavePhysicalCount(physicalCountId);
   const refreshPhysicalCount = useRefreshPhysicalCount(physicalCountId);
   const reviewPhysicalCount = useReviewPhysicalCount(physicalCountId);
+  // บันทึก · รีเฟรชรายการ · ส่งเพื่อตรวจสอบ ยิง PATCH ทั้งหมด → ต้องมี update
+  // (ตั้งค่าที่ว่างเป็นศูนย์ / นำเข้าไฟล์ แก้แค่ค่าบนจอ ยังไม่ยิงอะไร จึงไม่เช็ค)
+  const writeGate = useWriteGate(
+    PERMISSIONS.inventory_management.physical_count.update,
+  );
 
   // Stable details reference — array ใหม่จะเกิดเฉพาะตอน pcData เปลี่ยน
   const details = pcData?.details ?? [];
@@ -145,6 +152,7 @@ export function PcEntryComponent({ physicalCountId }: PcEntryComponentProps) {
   };
 
   const handleSave = () => {
+    if (writeGate.block()) return;
     const saveItems: { id: string; actual_qty: number }[] = [];
     for (const d of details) {
       const eff = d.id in counts ? counts[d.id] : d.actual_qty;
@@ -244,6 +252,7 @@ export function PcEntryComponent({ physicalCountId }: PcEntryComponentProps) {
   }));
 
   const handleSubmitReview = () => {
+    if (writeGate.block()) return;
     const items: { id: string; actual_qty: number }[] = [];
     for (const d of details) {
       const eff = d.id in counts ? counts[d.id] : d.actual_qty;
@@ -267,6 +276,7 @@ export function PcEntryComponent({ physicalCountId }: PcEntryComponentProps) {
   };
 
   const handleRefresh = () => {
+    if (writeGate.block()) return;
     setIsRefreshing(true);
     refreshPhysicalCount.mutate(
       {},
@@ -337,7 +347,11 @@ export function PcEntryComponent({ physicalCountId }: PcEntryComponentProps) {
             aria-label={t("refreshProducts")}
             onClick={handleRefresh}
             disabled={isRefreshing}
-            className="border-border/40 bg-card hover:bg-card/80 size-9 rounded-lg"
+            aria-disabled={writeGate.denied || undefined}
+            className={cn(
+              "border-border/40 bg-card hover:bg-card/80 size-9 rounded-lg",
+              writeGate.denied && "opacity-50",
+            )}
           >
             <RefreshCw
               className={cn("size-4", isRefreshing && "animate-spin")}
@@ -433,6 +447,8 @@ export function PcEntryComponent({ physicalCountId }: PcEntryComponentProps) {
                       size="sm"
                       onClick={handleSubmitReview}
                       disabled={reviewPhysicalCount.isPending}
+                      aria-disabled={writeGate.denied || undefined}
+                      className={cn(writeGate.denied && "opacity-50")}
                     >
                       <SendHorizontal aria-hidden="true" />
                       {reviewPhysicalCount.isPending
@@ -457,6 +473,8 @@ export function PcEntryComponent({ physicalCountId }: PcEntryComponentProps) {
                     size="sm"
                     onClick={handleSave}
                     disabled={savePhysicalCount.isPending}
+                    aria-disabled={writeGate.denied || undefined}
+                    className={cn(writeGate.denied && "opacity-50")}
                   >
                     <Save className="size-4" aria-hidden="true" />
                     {savePhysicalCount.isPending

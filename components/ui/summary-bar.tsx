@@ -15,6 +15,8 @@ interface SummaryItemConfig {
   emphasis?: boolean; // larger text, used for the final "grand total" item
   valueClassName?: string; // override e.g. text-destructive for discount
   suffix?: ReactNode; // e.g. currency code next to grand total
+  /** ข้อความรองต่อจาก suffix เช่นยอดสกุลหลัก — ปุ่มยุบบนแถบแคบไม่แสดง (ที่ไม่พอ) มีใน popover */
+  note?: ReactNode;
 }
 
 interface SummaryBarProps {
@@ -37,7 +39,11 @@ export function SummaryBar({ items, className }: SummaryBarProps) {
         {items.map((item) => (
           <div
             key={item.key}
-            className="border-border flex items-center gap-1.5 border-l pl-4 whitespace-nowrap"
+            className={cn(
+              "border-border flex items-center gap-1.5 border-l pl-4 whitespace-nowrap",
+              // ยอดหลัก + note ยาวกว่าจอมือถือได้ — ให้ note ตกบรรทัดแทนโดน overflow-hidden ตัด
+              item.note && "flex-wrap gap-y-0",
+            )}
           >
             {/* label muted + value 500 = คู่ label→value มาตรฐานของ DESIGN.md
                 (ของเดิม label เป็น 600 เท่าค่า ป้ายเลยดังเท่าตัวเลข) */}
@@ -53,6 +59,11 @@ export function SummaryBar({ items, className }: SummaryBarProps) {
             {item.suffix && (
               <span className="text-muted-foreground font-normal">
                 {item.suffix}
+              </span>
+            )}
+            {item.note && (
+              <span className="text-muted-foreground font-normal">
+                {item.note}
               </span>
             )}
           </div>
@@ -156,6 +167,11 @@ export function SummaryFooterBar({
                     {item.suffix && (
                       <span className="text-muted-foreground ms-1 font-normal">
                         {item.suffix}
+                      </span>
+                    )}
+                    {item.note && (
+                      <span className="text-muted-foreground block font-normal">
+                        {item.note}
                       </span>
                     )}
                   </dd>

@@ -61,6 +61,8 @@ export function TextField({
   const readMode = useInterfaceReadMode();
   const [revealed, setRevealed] = useState(false);
   const isSecret = type === "password";
+  const hintId = `${id}-hint`;
+  const errorId = `${id}-error`;
   if (readMode) {
     return (
       <SettingField
@@ -79,27 +81,34 @@ export function TextField({
           id={id}
           type={isSecret && !revealed ? "password" : "text"}
           placeholder={placeholder}
+          aria-invalid={!!error}
+          aria-describedby={
+            [hint && hintId, error && errorId].filter(Boolean).join(" ") ||
+            undefined
+          }
           className={isSecret ? "pr-8" : undefined}
         />
         {isSecret && (
           <button
             type="button"
-            // ไม่ใช่ปุ่มของฟอร์ม — กัน Enter/tab ไปโดนแทนปุ่ม Save
-            tabIndex={-1}
             onClick={() => setRevealed((v) => !v)}
             aria-label={revealed ? revealLabels?.hide : revealLabels?.show}
-            className="text-muted-foreground hover:text-foreground absolute inset-y-0 right-0 flex w-8 items-center justify-center"
+            className="text-muted-foreground hover:text-foreground focus-visible:ring-ring absolute inset-y-0 right-0 flex w-8 items-center justify-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-inset"
           >
             {revealed ? (
-              <EyeOff className="size-4" />
+              <EyeOff className="size-4" aria-hidden="true" />
             ) : (
-              <Eye className="size-4" />
+              <Eye className="size-4" aria-hidden="true" />
             )}
           </button>
         )}
       </div>
-      {hint && <p className="text-muted-foreground text-xs">{hint}</p>}
-      <FieldError>{error}</FieldError>
+      {hint && (
+        <p id={hintId} className="text-muted-foreground text-xs">
+          {hint}
+        </p>
+      )}
+      <FieldError id={errorId}>{error}</FieldError>
     </Field>
   );
 }

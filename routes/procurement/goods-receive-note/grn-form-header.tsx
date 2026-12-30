@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Controller, useWatch, type UseFormReturn } from "react-hook-form";
 import { useTranslations } from "use-intl";
 import {
@@ -15,12 +16,13 @@ import {
 } from "@/components/ui/input/input-suffix";
 import { Input } from "@/components/ui/input";
 import { LookupVendor } from "@/components/lookup/lookup-vendor";
-import { addDays } from "@/lib/date-utils";
 import { LookupCurrency } from "@/components/lookup/lookup-currency";
+import { resolvePaymentDueDate } from "./grn-due-date";
 import { LookupCreditTerm } from "@/components/lookup/lookup-credit-term";
 import { FieldGrid } from "@/components/share/compact-section";
 import { SettingField } from "@/components/share/setting-field";
 import { useProfile } from "@/hooks/use-profile";
+import { useIsBaseCurrency } from "@/hooks/use-is-base-currency";
 import { formatDate } from "@/lib/date-utils";
 import type { GrnFormValues } from "./grn-form-schema";
 
@@ -73,17 +75,29 @@ export function GrnFormHeader({
   const grnDateLocked = isView || lockIdentity;
   const currencyLocked = isView || lockCommercial;
 
-  const syncDueDate = (invoiceDate?: string | null, days?: number | null) => {
-    if (!invoiceDate) return;
-    if (days != null) {
-      form.setValue("payment_due_date", addDays(invoiceDate, days), {
-        shouldDirty: true,
+  // สกุลเงินหลักของ BU → เรตล็อกเป็น 1 (flag ชัด ๆ ไม่ใช้ disabled เพราะรวม isPending)
+  const isBaseCurrency = useIsBaseCurrency();
+  const isBase = isBaseCurrency(values.currency_id);
+  const exchangeRate = values.exchange_rate;
+  // ครอบทั้งกรณีเปลี่ยนสกุลเป็นสกุลหลัก และใบเก่าที่เก็บเรต ≠ 1 ไว้ · โหมดข้อความไม่แก้ค่า
+  // นับเป็นการแก้ (dirty) เฉพาะเมื่อผู้ใช้เปลี่ยนสกุลเงินเอง — แก้ตอนโหลดไม่ทำให้ขึ้นเตือนยังไม่บันทึก
+  useEffect(() => {
+    if (!isBase || currencyLocked) return;
+    if (Number(exchangeRate) !== 1) {
+      form.setValue("exchange_rate", 1, {
+        shouldDirty: form.getFieldState("currency_id").isDirty,
       });
-      return;
     }
-    const due = form.getValues("payment_due_date");
-    if (due && new Date(due) < new Date(invoiceDate)) {
-      form.setValue("payment_due_date", invoiceDate, { shouldDirty: true });
+  }, [isBase, currencyLocked, exchangeRate, form]);
+
+  const syncDueDate = (invoiceDate?: string | null, days?: number | null) => {
+    const due = resolvePaymentDueDate(
+      invoiceDate,
+      days,
+      form.getValues("payment_due_date"),
+    );
+    if (due !== undefined) {
+      form.setValue("payment_due_date", due, { shouldDirty: true });
     }
   };
 
@@ -182,7 +196,9 @@ export function GrnFormHeader({
                   id="grn-exchange-rate"
                   decimals={5}
                   disabled={disabled || lockCommercial}
-                  value={Number(field.value) || 0}
+                  readOnly={isBase}
+                  title={isBase ? tfl("baseCurrencyRateLocked") : undefined}
+                  value={isBase ? 1 : Number(field.value) || 0}
                   onValueChange={field.onChange}
                 />
               )}

@@ -21,7 +21,7 @@
  * ห้ามแก้ไฟล์นี้เพื่อ "ทำให้เทสต์ผ่าน" — ถ้าเทสต์แดง แปลว่า `module-list.ts` ชี้ไป feature
  * ที่ backend ไม่รู้จัก ต้องแก้ที่ `module-list.ts`
  *
- * ขนาด catalog: 112 feature (13 module + 99 resource)
+ * ขนาด catalog: 113 feature (13 module + 100 resource)
  *
  * **ไม่มีวันที่ในไฟล์นี้โดยตั้งใจ** — เพื่อให้ `bun run gen:license-fixture && git diff --exit-code`
  * เป็นด่านตรวจความสดได้: diff ว่าง = fixture ตรงกับ backend ณ ตอนนั้นจริง
@@ -42,6 +42,7 @@ export const LICENSE_FEATURE_KEYS: readonly string[] = [
   "accounting.gl.budget",
   "accounting.gl.jv_template",
   "ai",
+  "ai.grn_ocr",
   "ai.mcp",
   "configuration",
   "configuration.adjustment_type",

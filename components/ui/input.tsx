@@ -23,7 +23,7 @@ function Input({
    */
   hideCounter?: boolean;
 }) {
-  const [length, setLength] = React.useState(0);
+  const [uncontrolledLength, setLength] = React.useState(0);
   const [focused, setFocused] = React.useState(false);
   const innerRef = React.useRef<HTMLInputElement | null>(null);
   const showCounter =
@@ -84,6 +84,12 @@ function Input({
 
   if (!showCounter) return inputElement;
 
+  // ช่องแบบ controlled นับจาก value ตรง ๆ — onInput ไม่ยิงเมื่อโค้ดล้าง/ตั้งค่าเอง
+  // (เช่นช่องสแกนที่ setValue("") หลังยิง) ตัวนับจึงค้างความยาวเก่า
+  const length =
+    typeof props.value === "string" || typeof props.value === "number"
+      ? String(props.value).length
+      : uncontrolledLength;
   const nearLimit = maxLength !== undefined && length >= maxLength * 0.8;
   const showValue = focused || nearLimit;
 

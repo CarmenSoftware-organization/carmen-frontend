@@ -1,58 +1,61 @@
-import { File } from "lucide-react";
-
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
+import { useTranslations } from "use-intl";
+import { ListCard, ListCardRow } from "@/components/share/list-card";
+import { useProfile } from "@/hooks/use-profile";
+import { formatDate } from "@/lib/date-utils";
+import { formatFileSize } from "@/lib/format-file-size";
 import type { DocumentFile } from "@/types/document";
-import { ListCardRowNo } from "@/components/share/list-card";
-
-function formatSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
-}
+import { getFileTypeInfo } from "./document-file-type";
+import { DocumentReference } from "./document-reference";
 
 interface DocumentCardProps {
   readonly item: DocumentFile;
   /** เลขลำดับแถว (`rowNumber()`) */
   readonly rowNo?: number;
-  readonly onClick?: (item: DocumentFile) => void;
+  readonly onOpen: (item: DocumentFile) => void;
+  /** ไม่ส่ง = ไม่มีสิทธิ์ลบ */
+  readonly onDelete?: (item: DocumentFile) => void;
 }
 
+/** การ์ดไฟล์บนมือถือ — ข้อมูลและสิ่งที่ทำได้เท่ากับแถวในตาราง */
 export default function DocumentCard({
   item,
   rowNo,
-  onClick,
+  onOpen,
+  onDelete,
 }: DocumentCardProps) {
+  const t = useTranslations("systemAdmin.document");
+  const tfl = useTranslations("field");
+  const tc = useTranslations("common");
+  const { dateFormat } = useProfile();
+  const { icon: Icon, labelKey, className } = getFileTypeInfo(item.contentType);
+  const at = item.audit?.created?.at ?? item.lastModified;
+
   return (
-    <Card
-      role={onClick ? "button" : undefined}
-      tabIndex={onClick ? 0 : undefined}
-      onClick={() => onClick?.(item)}
-      onKeyDown={(e) => {
-        if (onClick && (e.key === "Enter" || e.key === " ")) {
-          e.preventDefault();
-          onClick(item);
-        }
-      }}
-      className="hover:border-primary/30 focus-visible:ring-ring gap-0 py-0 transition-colors focus-visible:ring-2"
+    <ListCard
+      title={item.originalName}
+      rowNo={rowNo}
+      onOpen={() => onOpen(item)}
+      onDelete={onDelete ? () => onDelete(item) : undefined}
+      deleteLabel={`${tc("delete")}: ${item.originalName}`}
+      deleteDisabledTitle={item.delete_blocked ? t("deleteBlocked") : undefined}
     >
-      <CardHeader className="px-4 py-3">
-        <CardTitle className="flex items-center gap-2 truncate text-sm">
-          <ListCardRowNo rowNo={rowNo} />
-          <File
-            className="text-muted-foreground size-4 shrink-0"
-            aria-hidden="true"
-          />
-          <span className="truncate">{item.originalName}</span>
-        </CardTitle>
-      </CardHeader>
-      <Separator />
-      <CardContent className="flex items-center justify-between px-4 py-3 text-xs">
-        <span className="text-muted-foreground">{formatSize(item.size)}</span>
-        <span className="text-muted-foreground">
-          {new Date(item.lastModified).toLocaleDateString()}
+      <ListCardRow label={tfl("type")}>
+        <span className="inline-flex items-center gap-1.5">
+          <Icon className={`size-3.5 shrink-0 ${className}`} aria-hidden />
+          {t(labelKey)} · {formatFileSize(item.size)}
         </span>
-      </CardContent>
-    </Card>
+      </ListCardRow>
+      <ListCardRow label={t("attachedFrom")}>
+        <DocumentReference doc={item} className="max-w-full" />
+      </ListCardRow>
+      <ListCardRow label={t("uploadedBy")}>
+        {item.audit?.created?.name || "—"}
+      </ListCardRow>
+      <ListCardRow label={t("uploadedAt")}>
+        <span className="tabular-nums">
+          {at ? formatDate(at, dateFormat) : "—"}
+        </span>
+      </ListCardRow>
+    </ListCard>
   );
 }

@@ -7,6 +7,7 @@ import { useLocale } from "use-intl";
 import { formatLocalizedDate } from "@/lib/date-utils";
 import { EqTextField } from "./eq-text-field";
 import type { EquipmentFormValues } from "./eq-form-schema";
+import { useFormErrors } from "@/hooks/use-form-errors";
 
 interface EqMaintenanceSectionProps {
   readonly form: UseFormReturn<EquipmentFormValues>;
@@ -20,12 +21,12 @@ export function EqMaintenanceSection({
   isDisabled,
   isView,
 }: EqMaintenanceSectionProps) {
+  const errors = useFormErrors(form.control);
   // ค่าโหมดดูอ่านด้วย useWatch ไม่ใช่ getValues — หน้านี้ Save แล้วอยู่หน้าเดิม getValues ไม่ทำให้
   // วาดใหม่ตอนฟอร์ม reset เป็นค่าที่เพิ่งบันทึก จึงโชว์ค่าเก่าจนกว่าจะ reload
   const v = useWatch({ control: form.control }) as EquipmentFormValues;
   const t = useTranslations("operationPlan.equipment");
   const tfl = useTranslations("field");
-  const errors = form.formState.errors;
   const locale = useLocale();
   const date = (d?: string | null) =>
     d ? formatLocalizedDate(d, locale) : null;

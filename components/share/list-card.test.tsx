@@ -54,7 +54,7 @@ describe("ListCard — ปุ่มลบ", () => {
     const onDelete = vi.fn();
     renderCard(onDelete);
 
-    await userEvent.click(screen.getByRole("button", { name: "delete" }));
+    await userEvent.click(screen.getByRole("button", { name: /^delete:/ }));
 
     expect(onDelete).toHaveBeenCalledTimes(1);
     expect(dispatchPermissionDenied).not.toHaveBeenCalled();
@@ -69,7 +69,7 @@ describe("ListCard — ปุ่มลบ", () => {
     const onDelete = vi.fn();
     renderCard(onDelete);
 
-    await userEvent.click(screen.getByRole("button", { name: "delete" }));
+    await userEvent.click(screen.getByRole("button", { name: /^delete:/ }));
 
     expect(onDelete).not.toHaveBeenCalled();
     expect(dispatchPermissionDenied).toHaveBeenCalledTimes(1);
@@ -85,7 +85,7 @@ describe("ListCard — ปุ่มลบ", () => {
     const onDelete = vi.fn();
     renderCard(onDelete);
 
-    await userEvent.click(screen.getByRole("button", { name: "delete" }));
+    await userEvent.click(screen.getByRole("button", { name: /^delete:/ }));
 
     expect(onDelete).toHaveBeenCalledTimes(1);
     expect(dispatchPermissionDenied).not.toHaveBeenCalled();
@@ -100,7 +100,7 @@ describe("ListCard — ปุ่มลบ", () => {
     const onDelete = vi.fn();
     renderCard(onDelete);
 
-    const btn = screen.getByRole("button", { name: "delete" });
+    const btn = screen.getByRole("button", { name: /^delete:/ });
     expect(btn).toBeDisabled();
 
     await userEvent.click(btn);
@@ -124,7 +124,7 @@ describe("ListCard — ปุ่มลบ", () => {
       </MemoryRouter>,
     );
 
-    await userEvent.click(screen.getByRole("button", { name: "delete" }));
+    await userEvent.click(screen.getByRole("button", { name: /^delete:/ }));
 
     expect(onDelete).toHaveBeenCalledTimes(1);
     expect(dispatchPermissionDenied).not.toHaveBeenCalled();

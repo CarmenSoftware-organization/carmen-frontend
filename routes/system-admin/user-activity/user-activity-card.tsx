@@ -1,6 +1,9 @@
-import { CalendarDays, Globe, Monitor } from "lucide-react";
+import { CalendarDays } from "lucide-react";
 import { PersonAvatar } from "@/components/share/person-avatar";
 import { useProfile } from "@/hooks/use-profile";
+import { ClientLabel } from "../shared/client-label";
+import { formatIp } from "../shared/describe-client";
+import { getActorName, useActionText } from "../shared/activity-text";
 import { ActivityActionLabel } from "../shared/activity-action-label";
 import { formatDate } from "@/lib/date-utils";
 import { getLogCreatedAt, type ActivityLog } from "@/types/activity-log";
@@ -20,12 +23,8 @@ export function UserActivityCard({
 }: UserActivityCardProps) {
   const { dateFormat } = useProfile();
 
-  const actorName =
-    [log.actor_firstname, log.actor_middlename, log.actor_lastname]
-      .filter(Boolean)
-      .join(" ") ||
-    log.actor_username ||
-    "—";
+  const actionText = useActionText();
+  const actorName = getActorName(log) || "—";
 
   return (
     <div
@@ -44,12 +43,15 @@ export function UserActivityCard({
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <ListCardRowNo rowNo={rowNo} />
-          <ActivityActionLabel action={log.action} />
+          <ActivityActionLabel
+            action={log.action}
+            label={actionText(log.action)}
+          />
         </div>
         <div className="text-muted-foreground flex items-center gap-1">
           <CalendarDays className="size-3 shrink-0" aria-hidden="true" />
           <span className="text-micro tabular-nums">
-            {formatDate(getLogCreatedAt(log), `${dateFormat} HH:mm`)}
+            {formatDate(getLogCreatedAt(log), `${dateFormat} HH:mm:ss`)}
           </span>
         </div>
       </div>
@@ -71,37 +73,15 @@ export function UserActivityCard({
             </span>
           )}
         </div>
-
-        {log.description && (
-          <p className="text-muted-foreground text-micro line-clamp-2 pl-[1.125rem]">
-            {log.description}
-          </p>
-        )}
       </div>
 
       {/* Footer */}
-      <div className="border-muted/10 flex items-center gap-3 border-t pt-1">
+      <div className="border-muted/10 text-muted-foreground text-micro flex items-center justify-between gap-3 border-t pt-1">
+        <ClientLabel userAgent={log.user_agent} />
         {log.ip_address && (
-          <div className="flex items-center gap-1.5">
-            <Globe
-              className="text-muted-foreground size-3 shrink-0"
-              aria-hidden="true"
-            />
-            <span className="text-muted-foreground text-micro">
-              {log.ip_address}
-            </span>
-          </div>
-        )}
-        {log.user_agent && (
-          <div className="flex min-w-0 items-center gap-1.5">
-            <Monitor
-              className="text-muted-foreground size-3 shrink-0"
-              aria-hidden="true"
-            />
-            <span className="text-muted-foreground text-micro truncate">
-              {log.user_agent.slice(0, 40)}
-            </span>
-          </div>
+          <span className="shrink-0 tabular-nums">
+            {formatIp(log.ip_address)}
+          </span>
         )}
       </div>
     </div>

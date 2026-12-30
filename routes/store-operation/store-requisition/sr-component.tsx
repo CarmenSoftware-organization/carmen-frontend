@@ -55,6 +55,10 @@ import {
   DEPARTMENT_ENTITY,
   requesterEntity,
 } from "@/components/filter/entity-sources";
+import {
+  productFilterField,
+  productFilterParam,
+} from "@/components/filter/product-filter-field";
 
 // คลังต้นทางของใบเบิกเป็นได้แค่ inventory/consignment (กติกาเดิมของตัวกรองนี้)
 // location_type|enum: ต้องอยู่ท้าย clause — ค่า enum คั่นด้วย `,`
@@ -192,6 +196,7 @@ export default function StoreRequisitionComponent() {
           { labelKey: "common.sendBack", value: SENDBACK_FILTER_CLAUSE },
         ],
       },
+      productFilterField(),
       {
         key: "from_location",
         control: "entity",
@@ -239,6 +244,7 @@ export default function StoreRequisitionComponent() {
   const queryParams = {
     ...params,
     filter: lf.filterParam,
+    ...productFilterParam(lf.values),
     sort: params.sort ?? "sr_date:desc",
   };
 
@@ -246,13 +252,16 @@ export default function StoreRequisitionComponent() {
   // ครั้งที่ search/filter/page เปลี่ยน ทั้งที่ render แค่อันเดียว (เปลือง network)
   const myPendingQuery = useMyPendingStoreRequisition(queryParams, {
     enabled: !useInfiniteScroll && viewMode === "my-pending",
+    keepPrevious: true,
   });
   const allDocumentQuery = useStoreRequisition(queryParams, {
     enabled: !useInfiniteScroll && viewMode !== "my-pending",
+    keepPrevious: true,
   });
 
-  const { data, isLoading, error, refetch } =
+  const listQuery =
     viewMode === "my-pending" ? myPendingQuery : allDocumentQuery;
+  const { data, isPlaceholderData } = listQuery;
 
   const activeListHook =
     viewMode === "my-pending"
@@ -273,10 +282,24 @@ export default function StoreRequisitionComponent() {
   const totalRecords = useInfiniteScroll
     ? grid.totalRecords
     : (data?.paginate?.total ?? 0);
+
+  // ผลเดิมว่างแล้วกำลังโหลดชุดใหม่ — โชว์ skeleton ไม่ใช่ข้อความว่างของเงื่อนไขเก่า
+  const isLoading = useInfiniteScroll
+    ? grid.isLoading
+    : listQuery.isLoading || (isPlaceholderData && items.length === 0);
+
+  // ว่างระหว่างโหลด แล้วค่อยใส่ผล screen reader จึงอ่านทุกครั้งที่กรอง แม้จำนวนเท่าเดิม
+  const resultStatus = (() => {
+    if (isLoading || isPlaceholderData) return "";
+    if (totalRecords > 0) return t("resultCount", { count: totalRecords });
+    return search || lf.filterParam || lf.activeFilters.length > 0
+      ? tc("noSearchResult")
+      : tc("noDataFound");
+  })();
   // โหมดการ์ดยิง query ผ่าน useGridPagination — error/refetch ต้องเอาจากตัวนั้น
   // ไม่ใช่ query ที่ถูก disable ไว้ ไม่งั้นโหลดพลาดในโหมดการ์ดจะเงียบ จอว่างเปล่า
-  const listError = useInfiniteScroll ? grid.error : error;
-  const listRefetch = useInfiniteScroll ? grid.refetch : refetch;
+  const listError = useInfiniteScroll ? grid.error : listQuery.error;
+  const listRefetch = useInfiniteScroll ? grid.refetch : listQuery.refetch;
 
   const handleExport = async () => {
     try {
@@ -391,10 +414,21 @@ export default function StoreRequisitionComponent() {
       }
     >
       {/* Content */}
+      <p role="status" className="sr-only">
+        {resultStatus}
+      </p>
       {!isGridMode && (
-        <div ref={setGridBox}>
+        <div
+          ref={setGridBox}
+          aria-busy={isPlaceholderData || undefined}
+          className={cn(
+            "transition-opacity motion-reduce:transition-none",
+            isPlaceholderData && "opacity-60",
+          )}
+        >
           <DataGrid
             table={table}
+            ariaLabel={t("title")}
             recordCount={totalRecords}
             isLoading={isLoading}
             tableLayout={{ headerSticky: true }}
@@ -424,7 +458,7 @@ export default function StoreRequisitionComponent() {
           <SrCardList
             pageParams={useInfiniteScroll ? undefined : params}
             items={items}
-            isLoading={useInfiniteScroll ? grid.isLoading : isLoading}
+            isLoading={isLoading}
             onEdit={(item) =>
               navigate(
                 `/store-operation/store-requisition/${item.id}`,

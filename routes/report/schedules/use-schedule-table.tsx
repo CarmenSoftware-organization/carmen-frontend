@@ -10,6 +10,7 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
 import type { ReportFormat, ReportSchedule } from "@/types/report-schedule";
 import { indexColumn } from "@/components/ui/data-grid/columns";
+import { cn } from "@/lib/utils";
 
 const FORMAT_LABELS: Record<ReportFormat, string> = {
   REPORT_FORMAT_PDF: "PDF",
@@ -119,6 +120,8 @@ const secondary =
 interface UseScheduleTableOptions {
   readonly schedules: ReportSchedule[];
   readonly onDelete: (schedule: ReportSchedule) => void;
+  /** ไม่มีสิทธิ์ลบ: ปุ่มจาง (ผู้เรียกเป็นคนเด้ง dialog ไม่มีสิทธิ์ใน `onDelete`) */
+  readonly deleteDisabled?: boolean;
   /** ความกว้างของกล่องตาราง (px) — `undefined` = ยังไม่ได้วัด โชว์ครบทุกคอลัมน์ */
   readonly containerWidth?: number;
 }
@@ -126,6 +129,7 @@ interface UseScheduleTableOptions {
 export function useScheduleTable({
   schedules,
   onDelete,
+  deleteDisabled = false,
   containerWidth,
 }: UseScheduleTableOptions) {
   "use no memo";
@@ -264,6 +268,8 @@ export function useScheduleTable({
           size="icon-sm"
           onClick={() => onDelete(row.original)}
           aria-label={tc("delete")}
+          aria-disabled={deleteDisabled || undefined}
+          className={cn(deleteDisabled && "opacity-50")}
           title={tc("delete")}
         >
           <Trash2 className="text-destructive size-4" />

@@ -294,8 +294,8 @@ export function SrHeader({
           onCancel={onCancel}
           // แก้ได้เฉพาะ stage role ที่กรอกใบได้ (create / approve / issue)
           onEdit={canEdit ? onEdit : undefined}
-          // ลบได้เฉพาะตอนแก้ — หน้าดูเป็นที่ทำงาน workflow
-          onDelete={!isView && storeRequisition ? onDelete : undefined}
+          // ลบได้เฉพาะตอนแก้ (หน้าดูเป็นที่ทำงาน workflow) และเฉพาะ draft ตาม backend (SR_ONLY_DRAFT_DELETABLE)
+          onDelete={!isView && docStatus === "draft" ? onDelete : undefined}
           deleteIsPending={isDeletePending}
           // เดิมป้าย Save ทุกโหมด — ไม่ให้โหมด add กลายเป็น "Create"
           submitLabel={tc("save")}

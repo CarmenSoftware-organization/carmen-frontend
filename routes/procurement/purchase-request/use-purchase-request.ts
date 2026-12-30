@@ -17,6 +17,7 @@ import type {
 import { purchaseRequestSchema } from "@/types/purchase-request";
 import { paginatedResponse } from "@/lib/api-schemas";
 import { ApiError } from "@/lib/api-error";
+import { keepSameBu } from "@/lib/keep-same-bu";
 import { CACHE_DYNAMIC, CACHE_STATIC, CACHE_NORMAL } from "@/lib/cache-config";
 import type { ActionPr } from "@/types/stage-role";
 import type { ParamsDto, PaginatedResponse } from "@/types/params";
@@ -62,7 +63,7 @@ function reportSchemaMismatch(
 
 export function usePurchaseRequest(
   params?: ParamsDto,
-  options?: { enabled?: boolean },
+  options?: { enabled?: boolean; keepPrevious?: boolean },
 ) {
   const buCode = useBuCode();
 
@@ -97,12 +98,13 @@ export function usePurchaseRequest(
     },
     ...CACHE_DYNAMIC,
     enabled: !!buCode && (options?.enabled ?? true),
+    placeholderData: options?.keepPrevious ? keepSameBu(buCode) : undefined,
   });
 }
 
 export function useMyPendingPurchaseRequest(
   params?: ParamsDto,
-  options?: { enabled?: boolean },
+  options?: { enabled?: boolean; keepPrevious?: boolean },
 ) {
   const buCode = useBuCode();
 
@@ -143,6 +145,7 @@ export function useMyPendingPurchaseRequest(
     },
     ...CACHE_DYNAMIC,
     enabled: !!buCode && (options?.enabled ?? true),
+    placeholderData: options?.keepPrevious ? keepSameBu(buCode) : undefined,
   });
 }
 
@@ -175,22 +178,28 @@ export function usePurchaseRequestWorkflowStages() {
 }
 
 /**
- * Hook ดึงรายการ template ของ PR ทั้งหมดใน BU ปัจจุบัน
- * ใช้เมื่อต้องการ lookup PRT ในหน้าสร้าง PR จะไม่ fetch จนกว่า buCode และ enabled
+ * Hook ดึงรายการ template ของ PR ใน BU ปัจจุบัน (ใช้ในหน้าเลือกเทมเพลตตอนสร้าง PR)
+ *
+ * ส่ง `params` เสมอเมื่อต้องการ "ทั้งหมด" — ไม่ส่ง perpage = backend ตัดที่ 10 ใบ
+ * (QueryParams default) เทมเพลตใบที่ 11 ขึ้นไปจะหายไปเงียบ ๆ
+ * @param params - page/perpage/sort/filter ส่งต่อเป็น query string
  * @param enabled - เปิด/ปิดการ fetch (default true)
  * @returns React Query ของ PurchaseRequestTemplate[]
  * @example
- * const { data: templates } = usePurchaseRequestTemplates(open);
+ * const { data } = usePurchaseRequestTemplates({ perpage: 100, sort: "updated_at:desc" });
  */
-export function usePurchaseRequestTemplates(enabled: boolean = true) {
+export function usePurchaseRequestTemplates(
+  params?: ParamsDto,
+  enabled: boolean = true,
+) {
   const buCode = useBuCode();
 
   return useQuery<PurchaseRequestTemplate[]>({
-    queryKey: [QUERY_KEYS.PURCHASE_REQUEST_TEMPLATES, buCode],
+    queryKey: [QUERY_KEYS.PURCHASE_REQUEST_TEMPLATES, buCode, "picker", params],
     queryFn: async () => {
       if (!buCode) throw new Error("Missing buCode");
       const res = await httpClient.get(
-        API_ENDPOINTS.PURCHASE_REQUEST_TEMPLATES(buCode),
+        buildUrl(API_ENDPOINTS.PURCHASE_REQUEST_TEMPLATES(buCode), params),
       );
       if (!res.ok)
         throw await ApiError.from(
@@ -300,11 +309,30 @@ export interface PrPreviousStage {
   name: string;
 }
 
-export function usePrPreviousStages(prId: string | undefined, enabled = true) {
+/**
+ * รายชื่อ stage ที่ส่งกลับไปได้ของ PR
+ *
+ * คำตอบขึ้นกับ stage ปัจจุบันของเอกสาร จึงต้องมี `currentStage` ใน query key — ไม่งั้น
+ * คนที่สร้างแล้ว submit เอง (ผู้สร้างเป็นผู้อนุมัติด้วย) จะได้ผลที่ cache ไว้ตอนอยู่ stage แรก
+ * ซึ่งว่างเปล่า หน้าต่าง Send Back เลยไม่มีตัวเลือก stage ให้กด
+ * @param prId - id ของ PR
+ * @param currentStage - `workflow_current_stage` ของ PR
+ * @param enabled - เปิด query หรือไม่
+ */
+export function usePrPreviousStages(
+  prId: string | undefined,
+  currentStage: string | null | undefined,
+  enabled = true,
+) {
   const buCode = useBuCode();
 
   return useQuery<PrPreviousStage[]>({
-    queryKey: [QUERY_KEYS.PURCHASE_REQUEST_PREVIOUS_STAGES, buCode, prId],
+    queryKey: [
+      QUERY_KEYS.PURCHASE_REQUEST_PREVIOUS_STAGES,
+      buCode,
+      prId,
+      currentStage ?? "",
+    ],
     queryFn: async () => {
       const res = await httpClient.get(
         API_ENDPOINTS.PURCHASE_REQUEST_PREVIOUS_STAGES(buCode!, prId!),

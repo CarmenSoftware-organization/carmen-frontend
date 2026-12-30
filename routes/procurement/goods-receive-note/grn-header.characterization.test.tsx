@@ -178,4 +178,38 @@ describe("GrnHeader — characterization", () => {
       "procurement.goods_received_note.update",
     );
   });
+
+  // Save draft / Save เป็น submitSlot ซึ่งข้ามด่านสิทธิ์ของ FormToolbar — หัวใบต้องเช็คเอง
+  // (เดิมมีแค่สิทธิ์ view ก็กดบันทึกร่างแล้วยิง POST/PATCH ออกไปได้)
+  it.each([
+    ["add", undefined, "create", en.common.create],
+    ["edit", DRAFT, "update", en.common.save],
+  ] as const)(
+    "[%s, ไม่มีสิทธิ์บันทึก] Save Draft กับปุ่มบันทึกจาง กดแล้วเด้ง permission dialog",
+    async (mode, grn, action, saveLabel) => {
+      const key = `procurement.goods_received_note.${action}`;
+      can.isAdmin = false;
+      can.value = (p) => p !== key;
+      const h = renderHeader(mode, grn);
+      for (const name of [en.common.saveDraft, saveLabel]) {
+        const button = screen.getByRole("button", { name });
+        expect(button).toHaveAttribute("aria-disabled", "true");
+        await userEvent.click(button);
+      }
+      expect(h.onSaveDraft).not.toHaveBeenCalled();
+      expect(h.onSave).not.toHaveBeenCalled();
+      expect(dispatchPermissionDenied.mock.calls).toEqual([[key], [key]]);
+    },
+  );
+
+  it("[add, มีแค่ create] ปุ่มบันทึกใช้ได้ปกติ — ไม่ผูกกับสิทธิ์ update", async () => {
+    can.isAdmin = false;
+    can.value = (p) => p === "procurement.goods_received_note.create";
+    const h = renderHeader("add");
+    const create = screen.getByRole("button", { name: en.common.create });
+    expect(create).not.toHaveAttribute("aria-disabled");
+    await userEvent.click(create);
+    expect(h.onSave).toHaveBeenCalledTimes(1);
+    expect(dispatchPermissionDenied).not.toHaveBeenCalled();
+  });
 });

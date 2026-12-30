@@ -22,6 +22,7 @@ import {
 } from "./mcp-token-form-schema";
 import { McpTokenRevealPanel } from "./mcp-token-reveal-panel";
 import { McpTokenScopePicker } from "./mcp-token-scope-picker";
+import { useFormErrors } from "@/hooks/use-form-errors";
 
 interface McpTokenCreateDialogProps {
   readonly open: boolean;
@@ -40,6 +41,7 @@ export function McpTokenCreateDialog({ open, onOpenChange }: McpTokenCreateDialo
     resolver: zodResolver(createMcpTokenSchema(tv, t)) as Resolver<McpTokenFormValues>,
     defaultValues: EMPTY_MCP_TOKEN_FORM,
   });
+  const errors = useFormErrors(form.control);
 
   useEffect(() => {
     if (open) {
@@ -92,7 +94,7 @@ export function McpTokenCreateDialog({ open, onOpenChange }: McpTokenCreateDialo
           ) : (
             <form id="mcp-token-create-form" onSubmit={form.handleSubmit(onSubmit)} className="space-y-3">
               <FieldGroup className="gap-4">
-                <Field data-invalid={!!form.formState.errors.name}>
+                <Field data-invalid={!!errors.name}>
                   <FieldLabel htmlFor="mcp_token_name" required className="text-foreground/80 mb-1.5 font-medium">
                     {t("name")}
                   </FieldLabel>
@@ -102,12 +104,12 @@ export function McpTokenCreateDialog({ open, onOpenChange }: McpTokenCreateDialo
                     maxLength={100}
                     autoFocus
                     disabled={createToken.isPending}
-                    aria-invalid={!!form.formState.errors.name}
+                    aria-invalid={!!errors.name}
                     {...form.register("name")}
                   />
-                  <FieldError className="mt-1">{form.formState.errors.name?.message}</FieldError>
+                  <FieldError className="mt-1">{errors.name?.message}</FieldError>
                 </Field>
-                <Field data-invalid={!!form.formState.errors.scopes}>
+                <Field data-invalid={!!errors.scopes}>
                   <FieldLabel required className="text-foreground/80 mb-1.5 font-medium">
                     {t("scopes")}
                   </FieldLabel>
@@ -122,7 +124,7 @@ export function McpTokenCreateDialog({ open, onOpenChange }: McpTokenCreateDialo
                       />
                     )}
                   />
-                  <FieldError className="mt-1">{form.formState.errors.scopes?.message}</FieldError>
+                  <FieldError className="mt-1">{errors.scopes?.message}</FieldError>
                 </Field>
               </FieldGroup>
               <div className="flex justify-end gap-3 pt-2">

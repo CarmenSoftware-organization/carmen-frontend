@@ -46,6 +46,8 @@ export function AskAiProviderCard({
   const custom = draft.prompt.trim() !== "";
   const effectivePrompt = custom ? draft.prompt : item.default_prompt;
   const idPrefix = `ask-ai-${item.code}`;
+  const statusId = `${idPrefix}-status`;
+  const hintId = `${idPrefix}-hint`;
 
   return (
     <Collapsible
@@ -55,67 +57,72 @@ export function AskAiProviderCard({
       className={cn("min-w-0", open && "col-span-full")}
     >
       <div className="flex items-start gap-3">
-        <CollapsibleTrigger asChild>
-          <button
-            type="button"
-            className="hover:bg-muted/60 focus-visible:ring-ring/50 -mx-2 -my-1 flex min-w-0 flex-1 items-start gap-2 rounded-md px-2 py-1 text-left outline-none focus-visible:ring-[3px]"
-          >
-            <ChevronRight
-              aria-hidden
-              className={cn(
-                "text-muted-foreground mt-0.5 size-4 shrink-0 transition-transform",
-                open && "rotate-90",
-              )}
-            />
-            {item.icon_url ? (
-              <img
-                src={item.icon_url}
-                alt=""
-                referrerPolicy="no-referrer"
+        {/* h3 = กระโดดระหว่าง provider ด้วยปุ่มหัวข้อของ screen reader ได้ */}
+        <h3 className="flex min-w-0 flex-1">
+          <CollapsibleTrigger asChild>
+            <button
+              type="button"
+              // โหมดแก้มี Switch ที่อ่านสถานะเองอยู่แล้ว
+              aria-describedby={editing ? undefined : statusId}
+              className="hover:bg-muted/60 focus-visible:ring-ring/50 -mx-2 -my-1 flex min-w-0 flex-1 items-start gap-2 rounded-md px-2 py-1 text-left outline-none focus-visible:ring-[3px]"
+            >
+              <ChevronRight
+                aria-hidden
                 className={cn(
-                  "mt-0.5 size-4 shrink-0",
-                  !draft.enabled && "opacity-40 grayscale",
+                  "text-muted-foreground mt-0.5 size-4 shrink-0 transition-transform",
+                  open && "rotate-90",
                 )}
               />
-            ) : (
-              <ProviderIconMark
-                iconKey={item.icon_key}
-                className={cn(
-                  "mt-0.5 size-4 shrink-0",
-                  !draft.enabled && "opacity-40 grayscale",
-                )}
-              />
-            )}
-            <span className="min-w-0 flex-1">
-              <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                <span
+              {item.icon_url ? (
+                <img
+                  src={item.icon_url}
+                  alt=""
+                  referrerPolicy="no-referrer"
                   className={cn(
-                    "text-xs font-medium",
-                    !draft.enabled && "text-muted-foreground",
+                    "mt-0.5 size-4 shrink-0",
+                    !draft.enabled && "opacity-40 grayscale",
                   )}
-                >
-                  {item.label}
-                </span>
-                <Badge
-                  size="xs"
-                  variant={custom ? "primary-light" : "invert-light"}
-                  className={cn(!custom && "text-muted-foreground")}
-                >
-                  {custom ? t("customized") : t("usingDefault")}
-                </Badge>
-              </span>
-              {!open && (
-                // ตัวอย่างเท่านั้น — prompt เต็มอยู่ในส่วนที่ขยาย ไม่ให้ screen reader อ่านทั้งก้อนเป็นชื่อปุ่ม
-                <span
-                  aria-hidden
-                  className="text-muted-foreground mt-0.5 line-clamp-2 text-xs"
-                >
-                  {effectivePrompt.replace(/\s+/g, " ")}
-                </span>
+                />
+              ) : (
+                <ProviderIconMark
+                  iconKey={item.icon_key}
+                  className={cn(
+                    "mt-0.5 size-4 shrink-0",
+                    !draft.enabled && "opacity-40 grayscale",
+                  )}
+                />
               )}
-            </span>
-          </button>
-        </CollapsibleTrigger>
+              <span className="min-w-0 flex-1">
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                  <span
+                    className={cn(
+                      "text-xs font-medium",
+                      !draft.enabled && "text-muted-foreground",
+                    )}
+                  >
+                    {item.label}
+                  </span>
+                  <Badge
+                    size="xs"
+                    variant={custom ? "primary-light" : "invert-light"}
+                    className={cn(!custom && "text-muted-foreground")}
+                  >
+                    {custom ? t("customized") : t("usingDefault")}
+                  </Badge>
+                </span>
+                {!open && (
+                  // ตัวอย่างเท่านั้น — prompt เต็มอยู่ในส่วนที่ขยาย ไม่ให้ screen reader อ่านทั้งก้อนเป็นชื่อปุ่ม
+                  <span
+                    aria-hidden
+                    className="text-muted-foreground mt-0.5 line-clamp-2 text-xs"
+                  >
+                    {effectivePrompt.replace(/\s+/g, " ")}
+                  </span>
+                )}
+              </span>
+            </button>
+          </CollapsibleTrigger>
+        </h3>
 
         {editing ? (
           <Switch
@@ -127,6 +134,7 @@ export function AskAiProviderCard({
           />
         ) : (
           <span
+            id={statusId}
             className={cn(
               "mt-0.5 flex shrink-0 items-center gap-1.5 text-xs",
               draft.enabled ? "text-success-ink" : "text-muted-foreground",
@@ -183,15 +191,22 @@ export function AskAiProviderCard({
                 </div>
                 <Textarea
                   id={`${idPrefix}-prompt`}
+                  aria-label={`${item.label} — ${t("promptLabel")}`}
+                  aria-describedby={hintId}
                   value={draft.prompt}
                   maxLength={ASK_AI_PROMPT_MAX}
                   placeholder={t("promptPlaceholder")}
                   onChange={(e) =>
                     onChange({ ...draft, prompt: e.target.value })
                   }
+                  // Textarea กลางเลือกข้อความทั้งหมดตอนโฟกัส — prompt ยาว กดผิดปุ่มเดียวหายทั้งก้อน
+                  onFocus={(e) => {
+                    const end = e.currentTarget.value.length;
+                    e.currentTarget.setSelectionRange(end, end);
+                  }}
                   className="min-h-28"
                 />
-                <p className="text-muted-foreground text-xs">
+                <p id={hintId} className="text-muted-foreground text-xs">
                   {/* ห้ามใส่ {items} ใน messages (ICU) จึงเขียนใน JSX ตรง ๆ */}
                   {t("promptHintPrefix")} <code>{"{items}"}</code>{" "}
                   {t("promptHintSuffix")}
@@ -199,6 +214,7 @@ export function AskAiProviderCard({
               </div>
             ) : (
               <PromptBlock
+                provider={item.label}
                 label={
                   custom ? t("customPromptLabel") : t("defaultPromptLabel")
                 }
@@ -209,6 +225,7 @@ export function AskAiProviderCard({
             {/* แก้ prompt เองแล้ว → ยังเห็นค่ามาตรฐานไว้เทียบ */}
             {custom && (
               <PromptBlock
+                provider={item.label}
                 label={t("defaultPromptLabel")}
                 text={item.default_prompt}
                 muted
@@ -222,10 +239,12 @@ export function AskAiProviderCard({
 }
 
 function PromptBlock({
+  provider,
   label,
   text,
   muted,
 }: {
+  readonly provider: string;
   readonly label: string;
   readonly text: string;
   readonly muted?: boolean;
@@ -233,9 +252,13 @@ function PromptBlock({
   return (
     <div className="space-y-1.5">
       <p className="text-muted-foreground text-xs font-medium">{label}</p>
+      {/* prompt ยาวเลื่อนในกล่อง — tabIndex ให้เลื่อนด้วยคีย์บอร์ดได้ทุกเบราว์เซอร์ */}
       <pre
+        role="region"
+        aria-label={`${provider} — ${label}`}
+        tabIndex={0}
         className={cn(
-          "bg-muted max-h-64 overflow-y-auto rounded-md p-3 font-sans text-xs leading-relaxed break-words whitespace-pre-wrap",
+          "bg-muted focus-visible:ring-ring/50 max-h-64 overflow-y-auto rounded-md p-3 font-sans text-xs leading-relaxed break-words whitespace-pre-wrap outline-none focus-visible:ring-[3px]",
           muted && "text-muted-foreground",
         )}
       >

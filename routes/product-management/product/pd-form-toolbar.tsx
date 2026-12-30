@@ -3,6 +3,9 @@ import { useWatch } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { StatusDotBadge, type DotTone } from "@/components/ui/status-dot-badge";
 import { FormToolbar } from "@/components/share/form-toolbar";
+import { dispatchPermissionDenied } from "@/components/permission-denied-dialog";
+import { useCan } from "@/hooks/use-can";
+import { PERMISSIONS } from "@/constant/permissions";
 import type { FormMode } from "@/types/form";
 import type { ProductDetail, ProductFormInstance } from "@/types/product";
 import { FolderTree, Hash, Ruler, Save } from "lucide-react";
@@ -53,6 +56,11 @@ function PdFormToolbarInner({
   const tfl = useTranslations("field");
   const isEdit = mode === "edit";
   const isAdd = mode === "add";
+  const { can } = useCan();
+  const savePermission = isAdd
+    ? PERMISSIONS.product_management.product.create
+    : PERMISSIONS.product_management.product.update;
+  const saveDenied = !can(savePermission);
 
   // Subscribe ONLY to the 3 fields the toolbar displays — `form.watch`
   // would subscribe to every form change (toolbar re-renders on every keystroke).
@@ -177,10 +185,23 @@ function PdFormToolbarInner({
       ? undefined
       : (identityLine ?? undefined);
 
-  // Save ต้อง disabled จน dirty (หรือมีรูปรอ) จึงเป็น submitSlot — ปุ่มนี้ไม่ผ่าน
-  // gate license/permission ของ FormToolbar (Edit ยัง gate อยู่ คนที่ไม่มีสิทธิ์
-  // เข้าโหมดแก้ไม่ได้ตั้งแต่แรก; โหมด add ตกที่ 403 ของ backend)
-  const submitSlot = (
+  // Save ต้อง disabled จน dirty (หรือมีรูปรอ) จึงเป็น submitSlot — submitSlot ไม่ผ่าน
+  // gate ของ FormToolbar ปุ่มนี้จึงเช็คสิทธิ์เอง ทรงเดียวกับปุ่ม Save ของ FormToolbar:
+  // ไม่มีสิทธิ์ = จาง + กดแล้วเด้ง dialog (type="button" ไม่ submit ฟอร์ม)
+  // เดิมไม่เช็คเลย หน้า /new เปิดจาก URL ตรง ๆ ได้ด้วยสิทธิ์ view แล้วไปตายที่ 403 ของ API
+  // (license ยังไม่เช็คที่ปุ่มนี้ — เหมือนเดิม)
+  const submitSlot = saveDenied ? (
+    <Button
+      type="button"
+      size="sm"
+      onClick={() => dispatchPermissionDenied(savePermission)}
+      aria-disabled
+      className="opacity-50"
+    >
+      <Save className="size-4" aria-hidden="true" />
+      {getButtonLabel()}
+    </Button>
+  ) : (
     <Button type="submit" size="sm" form="product-form" disabled={saveDisabled}>
       <Save className="size-4" aria-hidden="true" />
       {getButtonLabel()}

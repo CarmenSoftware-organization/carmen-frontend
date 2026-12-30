@@ -38,6 +38,7 @@ import { ListToolbar } from "@/components/list-filter/list-toolbar";
 import { SaveViewDialog } from "@/components/list-filter/save-view-dialog";
 import { LIST_PAGE_KEYS } from "@/constant/list-page-keys";
 import {
+  DIRECT_UPLOAD_VALUE,
   DOCUMENT_FILTER_FIELDS,
   documentFiltersToParams,
   documentListParamsToBulkFilter,
@@ -52,6 +53,7 @@ import { ListPageShell } from "@/components/share/list-page-shell";
 import { listGridMaxH } from "@/components/share/list-grid-max-h";
 import { DisplayModeToggle } from "@/components/share/display-mode-toggle";
 import { DocumentIconGrid } from "./document-icon-grid";
+import { DocumentPreviewDialog } from "./document-preview-dialog";
 import { DocumentPreviewView } from "./document-preview-view";
 import { ListLoadMore } from "@/components/share/list-load-more";
 import { useElementWidth } from "@/hooks/use-element-width";
@@ -60,6 +62,7 @@ import { useCan } from "@/hooks/use-can";
 import { useBuCode } from "@/hooks/use-bu-code";
 import { PERMISSIONS } from "@/constant/permissions";
 import { rowNumber } from "@/lib/row-number";
+import { useWriteGate } from "../shared/use-write-gate";
 
 type DocumentDisplayMode = "list" | "grid" | "preview";
 const DOCUMENT_DISPLAY_MODES: readonly DocumentDisplayMode[] = [
@@ -70,6 +73,7 @@ const DOCUMENT_DISPLAY_MODES: readonly DocumentDisplayMode[] = [
 
 export default function DocumentComponent() {
   "use no memo";
+  const listRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [deleteTarget, setDeleteTarget] = useState<DocumentFile | null>(null);
   const deleteDocument = useDeleteDocument();
@@ -92,6 +96,7 @@ export default function DocumentComponent() {
   const isMobile = useIsMobile();
   const [saveViewDialogOpen, setSaveViewDialogOpen] = useState(false);
   const [displayMode, setDisplayMode] = useState<DocumentDisplayMode>("list");
+  const [openDoc, setOpenDoc] = useState<DocumentFile | null>(null);
   const [previewToken, setPreviewToken] = useState<string | null>(null);
   const [summarySheetOpen, setSummarySheetOpen] = useState(false);
   // ตารางเลือกชุดคอลัมน์จากความกว้างของกล่องตัวเอง (ลบขอบ 1px สองข้างของ DataGridContainer)
@@ -100,6 +105,7 @@ export default function DocumentComponent() {
   const hasSummary = !!summary && summary.total_count > 0;
   const { data: usage, isLoading: isUsageLoading } = useStorageUsage();
   const { can } = useCan();
+  const uploadGate = useWriteGate("system_admin.document");
   const buCode = useBuCode();
   // กล่องพื้นที่ (โควตา + แจกแจง) ถือว่า "มีของ" ตั้งแต่ตอนโหลด (มี skeleton แสดงอยู่) ไม่ใช่แค่
   // ตอนมีข้อมูลจริง ใช้ค่านี้กับ max-h ของตารางเท่านั้น ส่วน Sheet ยังต้องใช้ hasSummary
@@ -190,6 +196,7 @@ export default function DocumentComponent() {
     // ทุกแถวที่โหลดมาอยู่ใน "หน้าเดียว" — เลขลำดับนับต่อเนื่อง ไม่บวก offset ของหน้า
     params: { ...params, page: 1, perpage: Math.max(documents.length, 1) },
     tableConfig,
+    onOpen: setOpenDoc,
     onDelete: setDeleteTarget,
     rowSelection,
     onRowSelectionChange,
@@ -216,6 +223,7 @@ export default function DocumentComponent() {
   const bulkPlatformBlocked = dryRunResult?.platform_blocked;
 
   const openBulkDelete = () => {
+    if (dryRun.isPending) return;
     setBulkError(undefined);
     setDryRunResult(undefined);
     // นับก่อนเปิดกล่อง (ทั้งโหมดตัวกรองและเลือกทีละไฟล์) เพื่อบอกว่ากี่ไฟล์ยังถูกใช้/จะถูกข้าม
@@ -319,9 +327,11 @@ export default function DocumentComponent() {
           <Input
             ref={fileInputRef}
             type="file"
-            accept=".pdf,.handleUpload,.docx,.xls,.xlsx,.csv,.txt"
+            accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt"
             onChange={handleUpload}
             className="hidden"
+            tabIndex={-1}
+            aria-hidden="true"
           />
           {can(PERMISSIONS.system_admin.view) && (
             // key ตาม BU: สถานะ "เพิ่งวัดไป" (429) เป็นของ BU ที่กด — สลับ BU แล้วปุ่มต้องกลับมากดได้
@@ -329,8 +339,15 @@ export default function DocumentComponent() {
           )}
           <Button
             size="sm"
-            onClick={() => fileInputRef.current?.click()}
-            disabled={uploadDocument.isPending}
+            // ด่านของหน้าจอ: `POST documents/upload` ใช้ร่วมกับไฟล์แนบของเอกสารบัญชี gateway จึงไม่ผูกสิทธิ์
+            // หน้านี้เป็นคลังกลางของ BU — ถือแค่ view ต้องไม่ได้เพิ่มไฟล์เข้าคลัง
+            {...uploadGate.fade("create")}
+            onClick={() => {
+              if (uploadDocument.isPending) return;
+              if (uploadGate.pass("create")) fileInputRef.current?.click();
+            }}
+            // ไม่ใช้ disabled — ปุ่มที่โฟกัสอยู่ถูกปิดแล้วโฟกัสหลุดระหว่างอัปโหลด
+            aria-disabled={uploadDocument.isPending || undefined}
           >
             <Upload />
             {uploadDocument.isPending ? t("uploading") : t("upload")}
@@ -374,103 +391,138 @@ export default function DocumentComponent() {
               onSelectAllMatching={() =>
                 setSel({ key: filterKey, sizes: selSizes, allMatching: true })
               }
-              onClear={clearSelection}
+              onClear={() => {
+                // แถบนี้หายไปหลังล้าง — โฟกัสกลับไปที่ช่องติ๊กแรกของรายการ
+                listRef.current
+                  ?.querySelector<HTMLElement>(
+                    '[role="checkbox"]:not(:disabled)',
+                  )
+                  ?.focus({ preventScroll: true });
+                clearSelection();
+              }}
               onDelete={openBulkDelete}
-              deleteDisabled={deleteGate.writeDisabled || dryRun.isPending}
+              deleteDisabled={deleteGate.writeDisabled}
+              isChecking={dryRun.isPending}
               deleteDisabledTitle={deleteGate.writeDisabledTitle}
             />
           )}
         </>
       }
     >
-      {isMobile ? (
-        isLoading ? (
-          <CardSkeletonGrid />
-        ) : documents.length > 0 ? (
-          <>
-            <div className="grid grid-cols-1 gap-3">
-              {documents.map((doc, i) => (
-                <DocumentCard
-                  key={doc.fileToken}
-                  item={doc}
-                  rowNo={rowNumber(undefined, i)}
-                />
-              ))}
-            </div>
-            {loadMore}
-          </>
-        ) : (
+      {/* ค้นหา/กรองแล้วไม่มีอะไรย้ายโฟกัส — บอก screen reader ว่าเหลือกี่ไฟล์ */}
+      <p role="status" className="sr-only">
+        {!isLoading && (search || lf.activeFilters.length > 0)
+          ? t("resultCount", { count: totalRecords })
+          : ""}
+      </p>
+      <div ref={listRef}>
+        {isMobile ? (
+          isLoading ? (
+            <CardSkeletonGrid />
+          ) : documents.length > 0 ? (
+            <>
+              <ul aria-label={t("title")} className="grid grid-cols-1 gap-3">
+                {documents.map((doc, i) => (
+                  <li key={doc.fileToken}>
+                    <DocumentCard
+                      item={doc}
+                      rowNo={rowNumber(undefined, i)}
+                      onOpen={setOpenDoc}
+                      onDelete={
+                        deleteGate.deleteDenied ? undefined : setDeleteTarget
+                      }
+                    />
+                  </li>
+                ))}
+              </ul>
+              {loadMore}
+            </>
+          ) : (
+            <EmptyComponent />
+          )
+        ) : displayMode === "list" ? (
+          <div ref={setGridBox}>
+            <DataGrid
+              table={table}
+              recordCount={totalRecords}
+              ariaLabel={t("title")}
+              isLoading={isLoading}
+              // checkbox: true จำเป็น — DataGridTable ซ่อนคอลัมน์ id "select" ถ้าไม่เปิด (bulk delete ใช้ไม่ได้)
+              tableLayout={{ headerSticky: true, checkbox: true }}
+              emptyMessage={<EmptyComponent />}
+            >
+              <DataGridContainer
+                className={cn(
+                  "flex flex-col",
+                  // กล่องพื้นที่สองแถวสูง 78px + ช่องไฟ = ประมาณ 6.75rem (ทั้ง skeleton ตอนโหลดและ
+                  // กล่องจริง) เผื่อเต็มสองแถวเสมอแม้เหลือแถวเดียว — สี่เคสตามว่ากล่องมีของ
+                  // (storageSlotVisible: กำลังโหลดหรือมีข้อมูลแล้ว) และมี active filter หรือไม่
+                  // ใช้ storageSlotVisible ไม่ใช่ hasSummary เพราะถ้ารอข้อมูลจริงก่อนค่อยเผื่อพื้นที่
+                  // ตารางจะกระตุกตอน skeleton สลับเป็นกล่องจริง
+                  storageSlotVisible
+                    ? lf.activeFilters.length > 0
+                      ? "max-h-[calc(100vh-19.75rem-3rem)]"
+                      : "max-h-[calc(100vh-16.75rem-3rem)]"
+                    : listGridMaxH(lf.activeFilters.length > 0),
+                )}
+              >
+                <DataGridScrollArea>
+                  <DataGridTable />
+                  {documents.length > 0 && loadMore}
+                </DataGridScrollArea>
+              </DataGridContainer>
+            </DataGrid>
+          </div>
+        ) : documents.length === 0 && !isLoading ? (
           <EmptyComponent />
-        )
-      ) : displayMode === "list" ? (
-        <div ref={setGridBox}>
+        ) : (
           <DataGrid
             table={table}
             recordCount={totalRecords}
             isLoading={isLoading}
-            // checkbox: true จำเป็น — DataGridTable ซ่อนคอลัมน์ id "select" ถ้าไม่เปิด (bulk delete ใช้ไม่ได้)
-            tableLayout={{ headerSticky: true, checkbox: true }}
-            emptyMessage={<EmptyComponent />}
           >
-            <DataGridContainer
-              className={cn(
-                "flex flex-col",
-                // กล่องพื้นที่สองแถวสูง 78px + ช่องไฟ = ประมาณ 6.75rem (ทั้ง skeleton ตอนโหลดและ
-                // กล่องจริง) เผื่อเต็มสองแถวเสมอแม้เหลือแถวเดียว — สี่เคสตามว่ากล่องมีของ
-                // (storageSlotVisible: กำลังโหลดหรือมีข้อมูลแล้ว) และมี active filter หรือไม่
-                // ใช้ storageSlotVisible ไม่ใช่ hasSummary เพราะถ้ารอข้อมูลจริงก่อนค่อยเผื่อพื้นที่
-                // ตารางจะกระตุกตอน skeleton สลับเป็นกล่องจริง
-                storageSlotVisible
-                  ? lf.activeFilters.length > 0
-                    ? "max-h-[calc(100vh-19.75rem-3rem)]"
-                    : "max-h-[calc(100vh-16.75rem-3rem)]"
-                  : listGridMaxH(lf.activeFilters.length > 0),
+            <div className="flex flex-col gap-3">
+              {displayMode === "grid" ? (
+                <DocumentIconGrid
+                  table={table}
+                  isLoading={isLoading}
+                  selectable={!deleteGate.deleteDenied}
+                  perpage={DOCUMENT_PAGE_SIZE}
+                  onOpen={setOpenDoc}
+                />
+              ) : (
+                <DocumentPreviewView
+                  table={table}
+                  isLoading={isLoading}
+                  selectable={!deleteGate.deleteDenied}
+                  activeToken={previewToken}
+                  onActiveChange={setPreviewToken}
+                  onDelete={setDeleteTarget}
+                  deleteDisabled={deleteGate.writeDisabled}
+                  deleteDisabledTitle={deleteGate.writeDisabledTitle}
+                  footer={loadMore}
+                  className={
+                    lf.activeFilters.length > 0
+                      ? "h-[calc(100vh-19.75rem-3rem)]"
+                      : "h-[calc(100vh-16.75rem-3rem)]"
+                  }
+                />
               )}
-            >
-              <DataGridScrollArea>
-                <DataGridTable />
-                {documents.length > 0 && loadMore}
-              </DataGridScrollArea>
-            </DataGridContainer>
+              {displayMode === "grid" && loadMore}
+            </div>
           </DataGrid>
-        </div>
-      ) : documents.length === 0 && !isLoading ? (
-        <EmptyComponent />
-      ) : (
-        <DataGrid
-          table={table}
-          recordCount={totalRecords}
-          isLoading={isLoading}
-        >
-          <div className="flex flex-col gap-3">
-            {displayMode === "grid" ? (
-              <DocumentIconGrid
-                table={table}
-                isLoading={isLoading}
-                selectable={!deleteGate.deleteDenied}
-                perpage={DOCUMENT_PAGE_SIZE}
-                onOpen={(doc) => {
-                  setPreviewToken(doc.fileToken);
-                  setDisplayMode("preview");
-                }}
-              />
-            ) : (
-              <DocumentPreviewView
-                table={table}
-                isLoading={isLoading}
-                selectable={!deleteGate.deleteDenied}
-                activeToken={previewToken}
-                onActiveChange={setPreviewToken}
-                onDelete={setDeleteTarget}
-                deleteDisabled={deleteGate.writeDisabled}
-                deleteDisabledTitle={deleteGate.writeDisabledTitle}
-                footer={loadMore}
-              />
-            )}
-            {displayMode === "grid" && loadMore}
-          </div>
-        </DataGrid>
-      )}
+        )}
+      </div>
+
+      <DocumentPreviewDialog
+        doc={openDoc}
+        onClose={() => setOpenDoc(null)}
+        // กล่องยืนยันซ้อนบนไฟล์ที่ดูอยู่ — กดยกเลิกแล้วกลับมาที่ไฟล์เดิม
+        onDelete={setDeleteTarget}
+        canDelete={!deleteGate.deleteDenied}
+        deleteDisabled={deleteGate.writeDisabled}
+        deleteDisabledTitle={deleteGate.writeDisabledTitle}
+      />
 
       <DeleteDialog
         open={!!deleteTarget}
@@ -501,6 +553,7 @@ export default function DocumentComponent() {
             onSuccess: () => {
               toast.success(tt("deleteSuccess", { entity: t("entity") }));
               setDeleteTarget(null);
+              setOpenDoc(null);
             },
           });
         }}
@@ -524,6 +577,10 @@ export default function DocumentComponent() {
           open={summarySheetOpen}
           onOpenChange={setSummarySheetOpen}
           summary={summary}
+          onSelect={(type) => {
+            lf.setValue("module", type ?? DIRECT_UPLOAD_VALUE);
+            setSummarySheetOpen(false);
+          }}
         />
       )}
 

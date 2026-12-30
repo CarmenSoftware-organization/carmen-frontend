@@ -8,6 +8,9 @@ export const PO_STATUS_CONFIG = createStatusConfig([
   "partial",
   "closed",
   "completed",
+  // PO ที่ถูก reject ใน workflow จะได้สถานะ voided จาก backend — ต้องอยู่ในรายการนี้
+  // ไม่งั้นตัวกรองสถานะเลือกไม่ได้ และชิปในตารางโชว์ค่าดิบ "voided"
+  "voided",
 ] as const);
 
 export const PO_TYPE_CONFIG = createStatusConfig(

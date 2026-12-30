@@ -109,7 +109,7 @@ export function useTitles() {
   });
 }
 
-export function useGlPeriods() {
+export function useGlPeriods(options?: { enabled?: boolean }) {
   const buCode = useBuCode();
   return useQuery({
     queryKey: ["accounting-master", "gl-periods", buCode],
@@ -126,9 +126,10 @@ export function useGlPeriods() {
         end_date: String(item.end_at).slice(0, 10),
         status: item.status as GlPeriodMaster["status"],
         doc_version: Number(item.doc_version ?? 0),
+        modules: (item.modules ?? undefined) as GlPeriodMaster["modules"],
       }));
     },
-    enabled: !!buCode,
+    enabled: (options?.enabled ?? true) && !!buCode,
   });
 }
 

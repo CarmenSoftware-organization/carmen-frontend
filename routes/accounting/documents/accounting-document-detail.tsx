@@ -42,6 +42,7 @@ import { useTranslations } from "use-intl";
 import { useQueries } from "@tanstack/react-query";
 import { toast } from "sonner";
 import type { FormMode } from "@/types/form";
+import { DOC_HEADER_CARD } from "@/components/loader/doc-page-skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -72,6 +73,7 @@ import { LookupCombobox } from "@/components/lookup/lookup-combobox";
 import { LookupCurrency } from "@/components/lookup/lookup-currency";
 import { useChartOfAccountAll } from "@/hooks/use-chart-of-account";
 import { useCurrency } from "@/hooks/use-currency";
+import { useIsBaseCurrency } from "@/hooks/use-is-base-currency";
 import { useDepartment } from "@/hooks/use-department";
 import { useCostCenter } from "@/hooks/use-cost-center";
 import { useGlPeriods } from "@/hooks/use-accounting-master";
@@ -138,10 +140,15 @@ import {
 } from "../journal-voucher/use-journal-voucher";
 import type { JournalVoucherInput } from "@/types/journal-voucher";
 import {
+  isAmendablePostedJournal,
   isSourceGenerated,
   journalVoucherCapabilities,
   sourceLinksForJournal,
 } from "../journal-voucher/journal-voucher-source";
+import {
+  restrictJvCapabilities,
+  useJvAccess,
+} from "../journal-voucher/jv-access";
 
 const TAX_CODES = [
   { id: "VAT7", label: "VAT 7%" },
@@ -266,6 +273,7 @@ export default function AccountingDocumentDetail() {
   const { id } = useParams<{ id: string }>();
   const t = useTranslations("accounting.documents");
   const tc = useTranslations("common");
+  const tfl = useTranslations("field");
   const tLineDimension = useTranslations("lineDimension");
   const errorToast = useErrorToast();
   const tErrors = useTranslations("errors");
@@ -304,9 +312,19 @@ export default function AccountingDocumentDetail() {
   const copyJournal = useCopyJournalVoucher();
   const journal = journalQuery.data;
   const sourceGenerated = journal ? isSourceGenerated(journal) : false;
+  // สถานะของใบบอกว่าทำอะไรได้ แล้วตัดสิ่งที่ผู้ใช้ไม่มีสิทธิ์ออก — BU ที่ไม่เปิด workflow
+  // ของ gl_jv ใช้ create / update / delete / post ของ accounting.gl คุม (ดู jv-access.ts)
+  const jvAccess = useJvAccess();
   const journalCapabilities = journal
-    ? journalVoucherCapabilities(journal)
+    ? restrictJvCapabilities(journalVoucherCapabilities(journal), jvAccess)
     : null;
+  // ใบใหม่ยังไม่มี capabilities ของตัวเอง: บันทึกได้เมื่อสร้างได้ · ใบเดิมเข้าโหมดแก้ไขได้
+  // ก็ต่อเมื่อผ่าน can_edit_accounting_fields มาแล้ว
+  const jvCanSave = id !== "new" || jvAccess.canCreate;
+  // ใบที่ลงบัญชีแล้วแต่ backend ยอมให้แก้ (BU ไม่เปิด workflow ของ gl_jv) — บันทึกแล้วยอดในบัญชี
+  // ปรับทันที จึงไม่มีขั้น Submit และต้องเดบิต = เครดิตก่อนบันทึก
+  const isPostedAmend = !!journal && isAmendablePostedJournal(journal);
+  const jvCanSubmit = jvCanSave && jvAccess.canSubmit && !isPostedAmend;
   const sourceLink = journal
     ? sourceLinksForJournal(journal).find((link) => link.href)
     : undefined;
@@ -355,6 +373,10 @@ export default function AccountingDocumentDetail() {
     )?.id ??
     value ??
     "";
+  // สกุลเงินหลักของ BU → เรตของบรรทัด JV ล็อกเป็น 1 (ตัดสินต่อบรรทัด ไม่ผูกกับ isLineView)
+  const isBaseCurrency = useIsBaseCurrency();
+  const isLineBase = (line: JournalLine) =>
+    isGlVoucher && isBaseCurrency(currencyIdFor(line.currency ?? "THB"));
   const currencyCodeFor = (value?: string) =>
     currencyData?.data.find(
       (currency) => currency.id === value || currency.code === value,
@@ -392,7 +414,7 @@ export default function AccountingDocumentDetail() {
     !isJournalVoucher ||
     isNew ||
     (journal?.source_type === "manual" &&
-      journal.jv_status === "draft" &&
+      (journal.jv_status === "draft" || isPostedAmend) &&
       journalCapabilities?.can_edit_accounting_fields !== false);
   const isLineView = isView || !canEditAccountingLines;
   const editActivatedAtRef = useRef(0);
@@ -728,6 +750,21 @@ export default function AccountingDocumentDetail() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [addLine, autoBalanceEntry, isLineView]);
 
+  // ใบเก่าที่บรรทัดสกุลหลักเก็บเรต ≠ 1 → แก้เป็น 1 ตอนเข้าโหมดแก้ไข (โหมดดูไม่แตะ)
+  useEffect(() => {
+    if (!isGlVoucher || isLineView) return;
+    setLines((current) =>
+      current.some((line) => isLineBase(line) && line.exchangeRate !== 1)
+        ? current.map((line) =>
+            isLineBase(line) && line.exchangeRate !== 1
+              ? { ...line, exchangeRate: 1 }
+              : line,
+          )
+        : current,
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isGlVoucher, isLineView, lines, currencyData, isBaseCurrency]);
+
   const updateLine = (lineId: string, patch: Partial<JournalLine>) => {
     if (isLineView) return;
     setLines((current) =>
@@ -736,6 +773,17 @@ export default function AccountingDocumentDetail() {
           ? {
               ...line,
               ...patch,
+              // เปลี่ยนเป็นสกุลหลัก หรือบรรทัดเป็นสกุลหลักอยู่แล้ว → เรต 1 เสมอ
+              ...(isGlVoucher &&
+              isBaseCurrency(
+                currencyIdFor(
+                  patch.currency !== undefined
+                    ? patch.currency
+                    : (line.currency ?? "THB"),
+                ),
+              )
+                ? { exchangeRate: 1 }
+                : {}),
               ...(isGlVoucher && patch.debit && patch.debit > 0
                 ? { credit: 0 }
                 : {}),
@@ -875,26 +923,26 @@ export default function AccountingDocumentDetail() {
         toast.error("กรุณาระบุ Rate มากกว่า 0 ให้ครบทุกบรรทัด");
         return;
       }
-      if (
-        intent === "submit" &&
-        dimensionRuleQueries.some((query) => query.isPending)
-      ) {
-        toast.error("กรุณารอโหลดกฎ Dimension ก่อน Submit");
+      // แก้ใบที่ลงบัญชีแล้ว: การบันทึกคือการลงบัญชีใหม่ จึงตรวจเท่ากับ Submit แต่ไม่มีขั้น submit ต่อ
+      const isPosting = intent === "submit" || isPostedAmend;
+      const postingStep = isPostedAmend ? "บันทึก" : " Submit";
+      if (isPosting && dimensionRuleQueries.some((query) => query.isPending)) {
+        toast.error(`กรุณารอโหลดกฎ Dimension ก่อน${postingStep}`);
         return;
       }
       if (
-        intent === "submit" &&
+        isPosting &&
         (dimensionQuery.isError ||
           dimensionValuesQuery.isError ||
           dimensionRuleQueries.some((query) => query.isError))
       ) {
         toast.error(
-          "ยังโหลด Dimension master ไม่สำเร็จ กรุณาลองใหม่ก่อน Submit",
+          `ยังโหลด Dimension master ไม่สำเร็จ กรุณาลองใหม่ก่อน${postingStep}`,
         );
         return;
       }
       if (
-        intent === "submit" &&
+        isPosting &&
         lines.some(
           (line) =>
             (accountById.get(line.account)?.dimension_required &&
@@ -913,12 +961,12 @@ export default function AccountingDocumentDetail() {
         )
       ) {
         setSubmitAttempted(true);
-        toast.error("กรุณาระบุ Dimension ที่บังคับก่อน Submit");
+        toast.error(`กรุณาระบุ Dimension ที่บังคับก่อน${postingStep}`);
         return;
       }
-      if (intent === "submit" && !isBalanced) {
+      if (isPosting && !isBalanced) {
         toast.error(
-          `ยอด Base Debit (${totalBaseDebit.toFixed(2)}) และ Base Credit (${totalBaseCredit.toFixed(2)}) ต้องสมดุลก่อน Submit`,
+          `ยอด Base Debit (${totalBaseDebit.toFixed(2)}) และ Base Credit (${totalBaseCredit.toFixed(2)}) ต้องสมดุลก่อน${postingStep}`,
         );
         return;
       }
@@ -978,7 +1026,7 @@ export default function AccountingDocumentDetail() {
           throw new Error("Invalid voucher ID received from server");
         }
         let submittedStatus: string | undefined;
-        if (intent === "submit")
+        if (intent === "submit" && !isPostedAmend)
           submittedStatus = (
             await submitJournal.mutateAsync({
               id: targetId,
@@ -987,13 +1035,15 @@ export default function AccountingDocumentDetail() {
           ).data.jv_status;
         setMode("view");
         toast.success(
-          intent === "draft"
-            ? t("draftSaved")
-            : submittedStatus === "posted"
-              ? t("submittedPosted")
-              : submittedStatus === "scheduled"
-                ? t("submittedScheduled")
-                : t("submittedInReview"),
+          isPostedAmend
+            ? t("postedAmended")
+            : intent === "draft"
+              ? t("draftSaved")
+              : submittedStatus === "posted"
+                ? t("submittedPosted")
+                : submittedStatus === "scheduled"
+                  ? t("submittedScheduled")
+                  : t("submittedInReview"),
         );
         navigate(`${config.path}/${targetId}`, { replace: true });
       } catch (error) {
@@ -1393,7 +1443,9 @@ export default function AccountingDocumentDetail() {
                 {isJournalVoucher ? (
                   <DocActions
                     onDuplicate={
-                      !sourceGenerated ? () => void handleCopy() : undefined
+                      !sourceGenerated && jvAccess.canCreate
+                        ? () => void handleCopy()
+                        : undefined
                     }
                     onComment={() => setUtilityPanel("comments")}
                     commentCount={comments.length}
@@ -1457,11 +1509,19 @@ export default function AccountingDocumentDetail() {
                   disabled={
                     isPeriodLocked ||
                     (isJournalVoucher
-                      ? createJournal.isPending || updateJournal.isPending
+                      ? !jvCanSave ||
+                        createJournal.isPending ||
+                        updateJournal.isPending ||
+                        (isPostedAmend && !isBalanced)
                       : !isBalanced)
                   }
                   title={
                     isPeriodLocked ? "Period is closed or locked" : undefined
+                  }
+                  aria-describedby={
+                    isPostedAmend && !isBalanced
+                      ? "journal-balance-status"
+                      : undefined
                   }
                 >
                   <Save className="size-4" aria-hidden="true" />
@@ -1710,6 +1770,18 @@ export default function AccountingDocumentDetail() {
           void handleSave(intent === "draft" ? "draft" : "submit");
         }}
       >
+        {isPostedAmend && !isView && (
+          <div
+            role="note"
+            className="flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200"
+          >
+            <AlertTriangle
+              className="size-4 shrink-0 text-amber-600 dark:text-amber-400"
+              aria-hidden="true"
+            />
+            <span>{t("postedAmendNotice")}</span>
+          </div>
+        )}
         {isJournalVoucher && !isView && coaData && coaData.length === 0 && (
           <div className="flex flex-col gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950 sm:flex-row sm:items-center sm:justify-between dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
             <div className="flex items-center gap-2">
@@ -1733,11 +1805,7 @@ export default function AccountingDocumentDetail() {
         )}
 
         <Card
-          className={
-            usesVoucherDetailPattern
-              ? "gap-3 border-0 bg-transparent py-0 shadow-none"
-              : "gap-3 py-4"
-          }
+          className={usesVoucherDetailPattern ? DOC_HEADER_CARD : "gap-3 py-4"}
         >
           <CardContent
             className={`grid gap-4 sm:grid-cols-2 ${
@@ -1751,7 +1819,7 @@ export default function AccountingDocumentDetail() {
           >
             <Field>
               <FieldLabel>{t("prefix")}</FieldLabel>
-              {config.kind === "journalVoucher" && !isView ? (
+              {config.kind === "journalVoucher" && !isView && !isPostedAmend ? (
                 <FieldSelect
                   value={values.prefix}
                   onValueChange={(prefix) =>
@@ -1880,7 +1948,7 @@ export default function AccountingDocumentDetail() {
                       id="schedule-post"
                       aria-label={t("schedulePost")}
                       checked={values.schedulePost}
-                      disabled={isView}
+                      disabled={isView || isPostedAmend}
                       onCheckedChange={(checked) =>
                         setValues((current) => ({
                           ...current,
@@ -1900,7 +1968,7 @@ export default function AccountingDocumentDetail() {
                             scheduleDate,
                           }))
                         }
-                        readOnly={isView}
+                        readOnly={isView || isPostedAmend}
                         hideClear
                         className="ml-auto w-28"
                       />
@@ -1917,7 +1985,7 @@ export default function AccountingDocumentDetail() {
                       id="auto-reverse"
                       aria-label={t("autoReverse")}
                       checked={values.autoReverse}
-                      disabled={isView}
+                      disabled={isView || isPostedAmend}
                       onCheckedChange={(checked) =>
                         setValues((current) => ({
                           ...current,
@@ -1937,7 +2005,7 @@ export default function AccountingDocumentDetail() {
                             reverseDate,
                           }))
                         }
-                        readOnly={isView}
+                        readOnly={isView || isPostedAmend}
                         hideClear
                         className="ml-auto w-28"
                       />
@@ -2418,7 +2486,17 @@ export default function AccountingDocumentDetail() {
                                 min={0.00001}
                                 step={0.00001}
                                 size="sm"
-                                value={line.exchangeRate ?? 1}
+                                readOnly={isLineBase(line)}
+                                title={
+                                  isLineBase(line)
+                                    ? tfl("baseCurrencyRateLocked")
+                                    : undefined
+                                }
+                                value={
+                                  isLineBase(line)
+                                    ? 1
+                                    : (line.exchangeRate ?? 1)
+                                }
                                 onChange={(event) =>
                                   updateLine(line.id, {
                                     exchangeRate: Number(event.target.value),
@@ -2748,7 +2826,7 @@ export default function AccountingDocumentDetail() {
                       </Badge>
                     </div>
                   )}
-                  {!isView && (
+                  {!isView && (!isJournalVoucher || jvCanSubmit) && (
                     <div className="flex shrink-0 gap-2">
                       <Button
                         type="submit"
@@ -3153,7 +3231,17 @@ export default function AccountingDocumentDetail() {
                           min={0.0001}
                           step={0.0001}
                           size="sm"
-                          value={selectedLine.exchangeRate ?? 1}
+                          readOnly={isLineBase(selectedLine)}
+                          title={
+                            isLineBase(selectedLine)
+                              ? tfl("baseCurrencyRateLocked")
+                              : undefined
+                          }
+                          value={
+                            isLineBase(selectedLine)
+                              ? 1
+                              : (selectedLine.exchangeRate ?? 1)
+                          }
                           onChange={(event) =>
                             updateLine(selectedLine.id, {
                               exchangeRate: Number(event.target.value) || 1,

@@ -1,6 +1,9 @@
 import { cn } from "@/lib/utils";
 import { CELL_SUB_CLASS } from "@/components/ui/data-grid/cell-text";
 import { memo } from "react";
+import { Badge } from "@/components/ui/badge";
+import { ocrRowKey } from "../from-po/apply-ocr-result";
+import { useAiQtyByRow } from "./ai-qty-context";
 import {
   Controller,
   useFormState,
@@ -18,6 +21,8 @@ import {
 import { LookupProductUnit } from "@/components/lookup/lookup-product-unit";
 import { useProductUnits, useUnitDecimals } from "@/hooks/use-product-units";
 import type { GrnFormValues } from "../grn-form-schema";
+import { INVENTORY_QTY_FIELD_CLASS } from "../../shared/inventory-qty-line";
+import { InventoryQtySub } from "./inventory-qty-sub";
 import type { GrnQtyField, GrnUnitField } from "./types";
 
 /** ช่องชื่อหน่วยคู่ของแต่ละช่อง id (แสดงอย่างเดียว ไม่อยู่ใน payload) */
@@ -125,43 +130,59 @@ export function QtyUnitCell({
   });
   const decimals = useUnitDecimals(productId ?? undefined, unitId ?? undefined);
 
+  // ช่อง Order เป็นยอดอ้างอิงจาก PO ไม่ใช่ของที่เข้าสต๊อก จึงไม่แสดงจำนวนที่แปลงแล้ว
+  const inventoryQty = qtyField !== "approved_qty" && (
+    <InventoryQtySub
+      control={form.control}
+      index={index}
+      qtyField={qtyField}
+      disabled={disabled}
+    />
+  );
+
   if (disabled) {
     return (
-      <QtyUnitPlain
-        control={form.control}
-        index={index}
-        qtyField={qtyField}
-        unitField={unitField}
-      />
+      <>
+        <QtyUnitPlain
+          control={form.control}
+          index={index}
+          qtyField={qtyField}
+          unitField={unitField}
+        />
+        {inventoryQty}
+      </>
     );
   }
   return (
-    <InputSuffixField className="w-full" error={!!error}>
-      <InputSuffixQty
-        decimals={decimals}
-        placeholder="0"
-        {...(() => {
-          const { ref, ...field } = form.register(
-            `items.${index}.${qtyField}`,
-            { valueAsNumber: true },
-          );
-          return {
-            ...field,
-            ref: (el: HTMLInputElement | null) => {
-              ref(el);
-              if (inputRef) inputRef.current = el;
-            },
-          };
-        })()}
-      />
-      <InputSuffixAddon>
-        <WatchedProductUnit
-          control={form.control}
-          index={index}
-          unitField={unitField}
+    <div className={INVENTORY_QTY_FIELD_CLASS}>
+      <InputSuffixField className="w-full" error={!!error}>
+        <InputSuffixQty
+          decimals={decimals}
+          placeholder="0"
+          {...(() => {
+            const { ref, ...field } = form.register(
+              `items.${index}.${qtyField}`,
+              { valueAsNumber: true },
+            );
+            return {
+              ...field,
+              ref: (el: HTMLInputElement | null) => {
+                ref(el);
+                if (inputRef) inputRef.current = el;
+              },
+            };
+          })()}
         />
-      </InputSuffixAddon>
-    </InputSuffixField>
+        <InputSuffixAddon>
+          <WatchedProductUnit
+            control={form.control}
+            index={index}
+            unitField={unitField}
+          />
+        </InputSuffixAddon>
+      </InputSuffixField>
+      {inventoryQty}
+    </div>
   );
 }
 
@@ -203,6 +224,42 @@ export const OverReceiptWarning = memo(function OverReceiptWarning({
   );
 });
 
+/** ป้ายเล็ก "AI" — โชว์เมื่อจำนวนในช่องยังเท่ากับที่ AI เติม (แก้แล้วป้ายหายเอง) */
+function AiQtyMarker({
+  control,
+  index,
+}: {
+  control: Control<GrnFormValues>;
+  index: number;
+}) {
+  "use no memo";
+  const t = useTranslations("procurement.goodsReceiveNote");
+  const aiQtyByRow = useAiQtyByRow();
+  const [poDetailId, locationId, receivedQty] = useWatch({
+    control,
+    name: [
+      `items.${index}.purchase_order_detail_id`,
+      `items.${index}.location_id`,
+      `items.${index}.received_qty`,
+    ] as const,
+  });
+  if (!aiQtyByRow || !poDetailId) return null;
+  const aiQty = aiQtyByRow[ocrRowKey(poDetailId, locationId ?? null)];
+  if (aiQty === undefined || aiQty !== Number(receivedQty)) return null;
+  return (
+    <div className="mt-0.5 flex justify-end">
+      <Badge
+        variant="info-light"
+        size="xs"
+        title={t("aiQtyMarkerLabel")}
+        aria-label={t("aiQtyMarkerLabel")}
+      >
+        {t("aiQtyMarker")}
+      </Badge>
+    </div>
+  );
+}
+
 export function ReceivedQtyCell({
   form,
   index,
@@ -233,6 +290,7 @@ export function ReceivedQtyCell({
         error={error}
         inputRef={inputRef}
       />
+      <AiQtyMarker control={form.control} index={index} />
       {!disabled && <OverReceiptWarning control={form.control} index={index} />}
     </>
   );

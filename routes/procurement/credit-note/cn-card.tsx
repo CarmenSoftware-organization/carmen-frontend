@@ -10,7 +10,7 @@ import {
 import { useProfile } from "@/hooks/use-profile";
 import { formatDate } from "@/lib/date-utils";
 import { formatCurrency } from "@/lib/currency-utils";
-import type { CreditNote } from "@/types/credit-note";
+import { CN_STATUS, type CreditNote } from "@/types/credit-note";
 import { StatusIconLabel } from "@/components/ui/status-icon-label";
 import { CN_STATUS_CONFIG, CN_TYPE_CONFIG } from "@/constant/credit-note";
 
@@ -70,8 +70,12 @@ export default function CnCard({
   rowNo,
 }: CnCardProps) {
   const tfl = useTranslations("field");
+  const tc = useTranslations("common");
   const { dateFormat } = useProfile();
 
+  // backend ลบให้เฉพาะ draft (CREDIT_NOTE_ONLY_DRAFT_DELETABLE)
+  const deleteDisabledTitle =
+    item.doc_status === CN_STATUS.DRAFT ? undefined : tc("deleteOnlyDraft");
   const statusConfig = CN_STATUS_CONFIG[item.doc_status];
   const typeConfig = CN_TYPE_CONFIG[item.credit_note_type];
   const amount = item.total_amount;
@@ -105,6 +109,7 @@ export default function CnCard({
         }
         onOpen={() => onEdit(item)}
         onDelete={() => onDelete(item)}
+        deleteDisabledTitle={deleteDisabledTitle}
       >
         <div className="text-muted-foreground flex min-w-0 items-center gap-1.5">
           <span className="shrink-0 tabular-nums">
@@ -153,6 +158,7 @@ export default function CnCard({
       title={item.cn_no}
       onOpen={() => onEdit(item)}
       onDelete={() => onDelete(item)}
+      deleteDisabledTitle={deleteDisabledTitle}
     >
       <ListCardStatusRow
         status={item.doc_status}

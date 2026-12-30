@@ -3,6 +3,7 @@ import {
   prepareApproveDetails,
   preparePurchaseDetails,
   resolveApprovedQty,
+  resolveCommittedStageStatus,
 } from "./pr-form-schema";
 import type { PrFormValues } from "./pr-form-schema";
 
@@ -190,5 +191,125 @@ describe("preparePurchaseDetails", () => {
     );
     expect(payload).toHaveProperty("pricelist_detail_id", null);
     expect(payload).toHaveProperty("pricelist_no", null);
+  });
+});
+
+// เคส PR26120012: ผู้อนุมัติติ๊ก approve รายบรรทัดแล้วกด Save — backend ทิ้ง stage_status
+// ตอน /save จึงต้องส่งคำตัดสินที่ติ๊กจริงไปใน current_stage_status ให้เก็บเป็นร่าง
+describe("prepareApproveDetails draft status on save", () => {
+  const save = (items: PrFormValues["items"]) =>
+    prepareApproveDetails(items, "pr1", undefined, { withDraftStatus: true });
+
+  it("sends the ticked decision per row, and leaves untouched rows pending", () => {
+    const payload = save([
+      makeItem({ id: "a", stage_status: "approve", current_stage_status: "approve" }),
+      makeItem({ id: "b", stage_status: "", current_stage_status: "pending" }),
+      makeItem({ id: "c", stage_status: "reject", current_stage_status: "rejected" }),
+      makeItem({ id: "d", stage_status: "review", current_stage_status: "review" }),
+    ]);
+    expect(payload.map((d) => d.current_stage_status)).toEqual([
+      "approve",
+      "pending",
+      "reject",
+      "review",
+    ]);
+    // stage_status ของแถวที่ไม่ได้ติ๊กยัง default เป็น approve — ใช้เป็นร่างไม่ได้
+    expect(payload[1].stage_status).toBe("approve");
+  });
+
+  it("also sends it when prices are hidden at this stage", () => {
+    const [detail] = prepareApproveDetails(
+      [makeItem({ current_stage_status: "approve" })],
+      "pr1",
+      ["pricelist_price"] as never,
+      { withDraftStatus: true },
+    );
+    expect(detail.current_stage_status).toBe("approve");
+  });
+
+  it("does not send it on the workflow action payload", () => {
+    const [detail] = prepareApproveDetails(
+      [makeItem({ current_stage_status: "approve" })],
+      "pr1",
+    );
+    expect("current_stage_status" in detail).toBe(false);
+  });
+});
+
+describe("resolveCommittedStageStatus", () => {
+  const submitted = [{ seq: 1, name: "Create Request", status: "submit" }];
+
+  it("a saved draft approve at the current stage is not a committed decision", () => {
+    expect(
+      resolveCommittedStageStatus(
+        { current_stage_status: "approve", stages_status: submitted },
+        "HOD",
+      ),
+    ).toBe("pending");
+  });
+
+  it("a saved draft reject is not a committed decision", () => {
+    expect(
+      resolveCommittedStageStatus(
+        { current_stage_status: "reject", stages_status: submitted },
+        "HOD",
+      ),
+    ).toBe("pending");
+  });
+
+  it("an approve recorded at or after the current stage is committed", () => {
+    const stages = [
+      ...submitted,
+      { seq: 2, name: "HOD", status: "approve" },
+    ];
+    expect(
+      resolveCommittedStageStatus(
+        { current_stage_status: "approve", stages_status: stages },
+        "HOD",
+      ),
+    ).toBe("approve");
+    // ส่งกลับมา Create Request: approve ของ HOD อยู่หลัง stage ปัจจุบัน ยังนับ
+    expect(
+      resolveCommittedStageStatus(
+        { current_stage_status: "approve", stages_status: stages },
+        "Create Request",
+      ),
+    ).toBe("approve");
+  });
+
+  it("an approve from an earlier stage only does not settle the row", () => {
+    const stages = [
+      ...submitted,
+      { seq: 2, name: "HOD", status: "approve" },
+      { seq: 3, name: "PURCHASE", status: "pending" },
+    ];
+    expect(
+      resolveCommittedStageStatus(
+        { current_stage_status: "approve", stages_status: stages },
+        "PURCHASE",
+      ),
+    ).toBe("pending");
+  });
+
+  it("a recorded reject is committed at any stage", () => {
+    const stages = [...submitted, { seq: 2, name: "HOD", status: "reject" }];
+    expect(
+      resolveCommittedStageStatus(
+        { current_stage_status: "reject", stages_status: stages },
+        "PURCHASE",
+      ),
+    ).toBe("reject");
+  });
+
+  it("trusts current_stage_status when the payload has no stages_status", () => {
+    expect(
+      resolveCommittedStageStatus(
+        { current_stage_status: "approve", stages_status: null },
+        "HOD",
+      ),
+    ).toBe("approve");
+    expect(
+      resolveCommittedStageStatus({ current_stage_status: "" }, "HOD"),
+    ).toBe("pending");
   });
 });

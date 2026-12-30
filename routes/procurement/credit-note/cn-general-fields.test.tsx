@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
@@ -8,6 +8,16 @@ import en from "@/messages/en.json";
 import { setRuntimeConfigForTests } from "@/lib/runtime-config";
 import type { CreditNoteDetail } from "@/types/credit-note";
 import { CnForm } from "./cn-form";
+
+// เทสต์นี้ดูการ register ช่อง ไม่ได้ดูสิทธิ์ — ปุ่ม Submit ท้ายใบแสดงเฉพาะคนที่มี
+// สิทธิ์บันทึก จึงให้สิทธิ์ครบ (ไม่มี profile = ไม่มีสิทธิ์อะไรเลย)
+vi.mock("@/hooks/use-can", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/hooks/use-can")>();
+  return {
+    ...actual,
+    useCan: () => ({ ...actual.useCan(), can: () => true }),
+  };
+});
 
 beforeEach(() => {
   setRuntimeConfigForTests({ BACKEND_URL: "", X_APP_ID: "app-1" });

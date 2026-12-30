@@ -26,6 +26,9 @@ import { MultiSelectFilter } from "@/components/ui/multi-select-filter";
 import { ListPageShell } from "@/components/share/list-page-shell";
 import { listGridMaxH } from "@/components/share/list-grid-max-h";
 import { DocumentListActions } from "@/components/share/document-list-actions";
+import { dispatchPermissionDenied } from "@/components/permission-denied-dialog";
+import { useCan } from "@/hooks/use-can";
+import { PERMISSIONS } from "@/constant/permissions";
 import { CardSkeletonGrid } from "@/components/loader/card-skeleton";
 import { useCuisineTable } from "./use-cuisine-table";
 import CuisineCard from "./cuisine-card";
@@ -42,6 +45,7 @@ export default function CuisineComponent() {
   const ts = useTranslations("status");
   const tt = useTranslations("toast");
   const navigate = useNavigate();
+  const { can } = useCan();
   const [deleteTarget, setDeleteTarget] = useState<Cuisine | null>(null);
   const [displayMode, setDisplayMode] = useState<"list" | "grid">("list");
   const [saveViewDialogOpen, setSaveViewDialogOpen] = useState(false);
@@ -112,7 +116,7 @@ export default function CuisineComponent() {
 
   const combinedParams = { ...params, filter: lf.filterParam };
 
-  const { data, isLoading, error, refetch } = useCuisine(combinedParams, {
+  const listQuery = useCuisine(combinedParams, {
     enabled: !isGridMode,
   });
 
@@ -121,6 +125,9 @@ export default function CuisineComponent() {
     params: combinedParams,
     enabled: isGridMode,
   });
+  // โหมดการ์ดใช้ query ของ grid — อ่าน error จาก query ที่ปิดอยู่จะไม่มีวันเห็นว่าโหลดพลาด
+  const { data, isLoading } = listQuery;
+  const { error, refetch } = isGridMode ? grid : listQuery;
 
   const cuisines = isGridMode ? grid.items : (data?.data ?? []);
   const totalRecords = isGridMode
@@ -137,7 +144,15 @@ export default function CuisineComponent() {
     onDelete: setDeleteTarget,
   });
 
-  if (error) return <ErrorState error={error} onRetry={() => refetch()} />;
+  if (error) return <ErrorState error={error} onRetry={() => refetch?.()} />;
+
+  // ไม่มีสิทธิ์สร้าง: ปุ่มจาง + เด้ง dialog แทนการพาไปหน้า /new ที่บันทึกไม่ได้อยู่ดี
+  const createPermission = PERMISSIONS.operation_plan.cuisine.create;
+  const canCreate = can(createPermission);
+  const handleAdd = () => {
+    if (!canCreate) return dispatchPermissionDenied(createPermission);
+    navigate("/operation-plan/cuisine/new", listReturnState());
+  };
 
   return (
     <ListPageShell
@@ -146,9 +161,8 @@ export default function CuisineComponent() {
       count={totalRecords}
       actions={
         <DocumentListActions
-          onAdd={() =>
-            navigate("/operation-plan/cuisine/new", listReturnState())
-          }
+          onAdd={handleAdd}
+          addDisabled={!canCreate}
           addLabel={t("add")}
           hideExportPrint
         />

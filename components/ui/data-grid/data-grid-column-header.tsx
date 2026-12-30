@@ -329,9 +329,12 @@ function DataGridColumnHeaderInner<TData, TValue>({
       <div className={cn("flex h-full items-center", className)}>
         <Button
           variant="ghost"
-          className={headerButtonClassName}
-          disabled={isLoading}
-          onClick={handleSort}
+          className={cn(headerButtonClassName, isLoading && "opacity-50")}
+          // ไม่ใช้ disabled — กดเรียงแล้วตารางโหลดใหม่ ปุ่มที่ถูก disable จะเสียโฟกัสไปต้นหน้า
+          aria-disabled={isLoading || undefined}
+          onClick={() => {
+            if (!isLoading) handleSort();
+          }}
         >
           {icon && icon}
           {title}

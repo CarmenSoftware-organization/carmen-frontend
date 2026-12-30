@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { useTranslations } from "use-intl";
 import { History, MessageSquare, Pencil, Save, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -139,6 +139,20 @@ export function FormToolbar({
   const isView = mode === "view";
   const isAdd = mode === "add";
 
+  // สลับโหมดแล้วปุ่มที่เพิ่งกด (Edit / Cancel / Save) หายจาก DOM โฟกัสตกไปที่ body — คนใช้คีย์บอร์ด
+  // ต้องไล่ Tab ใหม่จากต้นหน้า จึงย้ายไปปุ่มที่มาแทนในตำแหน่งเดียวกัน เฉพาะตอนที่โฟกัสหลุดจริง
+  // (หน้าที่ autoFocus ช่องกรอกเองได้โฟกัสของตัวเองไป) · ออกโหมดแก้ผ่าน dialog ยืนยัน โฟกัสยังอยู่ใน
+  // dialog ตอนนี้ — `AlertDialogContent` ส่งต่อมาที่ `data-focus-fallback` ตอนปิด
+  const modeButtonRef = useRef<HTMLButtonElement>(null);
+  const wasView = useRef(isView);
+  useEffect(() => {
+    if (wasView.current === isView) return;
+    wasView.current = isView;
+    const active = document.activeElement;
+    if (active && active !== document.body) return;
+    modeButtonRef.current?.focus({ preventScroll: true });
+  }, [isView]);
+
   // สัญญาหมดอายุ/ถูกระงับ → ปิดปุ่มเขียนจริง (native disabled + title อธิบาย) ต่างจาก
   // permission ที่ยังคลิกได้แล้วเด้ง dialog — license มาก่อนเสมอเพราะแก้คนละวิธี
   // (ต่ออายุ ไม่ใช่ขอสิทธิ์) · writeDisabledReason ของหน้าใช้ทางเดียวกัน
@@ -183,6 +197,8 @@ export function FormToolbar({
       {isView && onEdit ? (
         <Button
           key="edit"
+          ref={modeButtonRef}
+          data-focus-fallback
           type="button"
           variant={primaryVariant}
           size="sm"
@@ -204,6 +220,8 @@ export function FormToolbar({
       ) : !isView ? (
         <>
           <Button
+            ref={modeButtonRef}
+            data-focus-fallback
             type="button"
             variant="outline"
             size="sm"

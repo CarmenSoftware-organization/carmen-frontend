@@ -1,11 +1,9 @@
 import { useQueries } from "@tanstack/react-query";
 import { useBuCode } from "@/hooks/use-bu-code";
-import { useApiMutation } from "@/hooks/use-api-mutation";
 import { httpClient } from "@/lib/http-client";
 import { ApiError } from "@/lib/api-error";
 import { CACHE_DYNAMIC } from "@/lib/cache-config";
 import { API_ENDPOINTS } from "@/constant/api-endpoints";
-import { QUERY_KEYS } from "@/constant/query-keys";
 import type {
   GoodsReceiveNote,
   GrnApInvoiceRef,
@@ -144,14 +142,4 @@ export function useGrnJournalVouchers(grn: GoodsReceiveNote | undefined): {
     isLoading: results.some((r) => r.isLoading),
     isError: results.some((r) => r.isError),
   };
-}
-
-/** สร้าง AP invoice จาก GRN ที่ commit แล้ว — สำเร็จแล้ว refetch ใบ GRN ให้แท็บ JV ขึ้น */
-export function useCreateGrnApInvoice(grnId: string) {
-  return useApiMutation<void>({
-    mutationFn: (_v, buCode) =>
-      httpClient.post(API_ENDPOINTS.GRN_CREATE_AP_INVOICE(buCode, grnId), {}),
-    invalidateKeys: [QUERY_KEYS.GOODS_RECEIVE_NOTES],
-    errorMessage: "Failed to create AP invoice",
-  });
 }

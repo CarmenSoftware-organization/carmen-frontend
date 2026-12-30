@@ -4,6 +4,9 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { useTranslations } from "use-intl";
 import { DataGridColumnHeader } from "@/components/ui/data-grid/data-grid-column-header";
 import { useConfigTable } from "@/components/ui/data-grid/use-config-table";
+import { ClientLabel } from "../shared/client-label";
+import { formatIp } from "../shared/describe-client";
+import { getActorName, useActionText } from "../shared/activity-text";
 import { ActivityActionLabel } from "../shared/activity-action-label";
 import { useProfile } from "@/hooks/use-profile";
 import { formatDate } from "@/lib/date-utils";
@@ -21,24 +24,18 @@ interface UseUserActivityTableOptions {
 }
 
 /**
- * ขั้นของคอลัมน์ตามความกว้างของกล่องตาราง (ไม่ใช่ของจอ — sidebar พับ/กางได้)
+ * กล่องตารางกว้างพอให้ IP มีคอลัมน์ของตัวเองไหม (วัดกล่อง ไม่ใช่จอ — sidebar พับ/กางได้)
  *
- * คอลัมน์สั้นกว้างคงที่ คอลัมน์ข้อความยาวตัวสุดท้ายรับที่เหลือ (`meta.grow`) ตารางจึงกว้างขั้นต่ำ
- * เท่าผลรวม `size` ซึ่งนับคอลัมน์ select (55) ที่หน้านี้ไม่ได้เรนเดอร์ด้วย:
+ * ผลรวม `size` นับคอลัมน์ select (55) ที่หน้านี้ไม่ได้เรนเดอร์ด้วย:
  *
- * - ครบ (User Agent ยืด): 55+60+110+95+190+260+130+160 = 1060
- * - ไม่มี Description (User Agent ยืด): 800
- * - ไม่มี Description และ User Agent (User ยืด ขั้นต่ำ 170): 620 (กล่องที่จอ 768 = 662)
+ * - กว้าง (Device ยืด): 55+60+110+125+230+140+200 = 920
+ * - แคบ (User ยืด, IP เป็นบรรทัดสองของ Device): 55+60+100+125+140+180 = 660
+ *   (กล่องที่จอ 768 = 662)
  *
- * จุดเปลี่ยนขั้นตั้งสูงกว่าผลรวมโดยตั้งใจ ให้คอลัมน์ที่ยืดได้ที่พอก่อนคอลัมน์รองจะกลับมา
- * Description ซ่อนก่อนเพราะซ้ำกับ Action + User ("User x logged in") · คอลัมน์ที่ซ่อนถูกถอดออกจาก
- * รายการคอลัมน์ ไม่ใช่ปิดผ่าน columnVisibility เพราะสถานะนั้นเป็นของเมนู Toggle Columns ของผู้ใช้
- * ของที่ซ่อนยังดูได้: คลิกแถวเปิดแผงรายละเอียด
+ * IP ไม่ถูกซ่อน เพราะเป็นตัวบอกว่าการเข้าระบบมาจากที่เดิมหรือเปล่า · ไม่มีคอลัมน์ Description
+ * เพราะซ้ำกับ Action + User ทุกแถว ("User x logged in")
  */
-function columnTier(width: number | undefined) {
-  const w = width ?? Number.POSITIVE_INFINITY;
-  return { showDescription: w >= 1080, showUserAgent: w >= 860 };
-}
+const IP_COLUMN_MIN = 940;
 
 export function useUserActivityTable({
   logs,
@@ -50,47 +47,24 @@ export function useUserActivityTable({
   "use no memo";
   const t = useTranslations("systemAdmin.userActivity");
   const { dateFormat } = useProfile();
-  const { showDescription, showUserAgent } = columnTier(containerWidth);
+  const actionText = useActionText();
+  const showIp = (containerWidth ?? Number.POSITIVE_INFINITY) >= IP_COLUMN_MIN;
 
-  const descriptionColumn: ColumnDef<ActivityLog> = {
-    accessorKey: "description",
+  const ipColumn: ColumnDef<ActivityLog> = {
+    accessorKey: "ip_address",
     header: ({ column }) => (
-      <DataGridColumnHeader column={column} title={t("description")} />
+      <DataGridColumnHeader column={column} title={t("ipAddress")} />
     ),
-    cell: ({ row }) => {
-      const desc: string = row.getValue("description") ?? "";
-      return (
-        <span
-          className="text-muted-foreground block truncate text-xs"
-          title={desc || undefined}
-        >
-          {desc || "—"}
-        </span>
-      );
-    },
-    meta: { headerTitle: t("description") },
-    size: 260,
-  };
-
-  const userAgentColumn: ColumnDef<ActivityLog> = {
-    accessorKey: "user_agent",
-    header: ({ column }) => (
-      <DataGridColumnHeader column={column} title={t("userAgent")} />
+    cell: ({ row }) => (
+      <span
+        className="block truncate text-xs tabular-nums"
+        title={row.original.ip_address || undefined}
+      >
+        {formatIp(row.original.ip_address) || "—"}
+      </span>
     ),
-    cell: ({ row }) => {
-      const ua: string | null = row.original.user_agent;
-      return (
-        <span
-          className={cn(CELL_SUB_CLASS, "block truncate")}
-          title={ua || undefined}
-        >
-          {ua || "—"}
-        </span>
-      );
-    },
-    // คอลัมน์ข้อความยาวตัวสุดท้าย รับความกว้างที่เหลือ — `size` คือขั้นต่ำ
-    meta: { headerTitle: t("userAgent"), grow: true },
-    size: 160,
+    meta: { headerTitle: t("ipAddress") },
+    size: 140,
   };
 
   const columns: ColumnDef<ActivityLog>[] = [
@@ -112,7 +86,7 @@ export function useUserActivityTable({
         );
       },
       meta: { headerTitle: t("timestamp") },
-      size: 110,
+      size: showIp ? 110 : 100,
     },
     {
       accessorKey: "action",
@@ -120,23 +94,20 @@ export function useUserActivityTable({
         <DataGridColumnHeader column={column} title={t("action")} />
       ),
       cell: ({ row }) => (
-        <ActivityActionLabel action={row.getValue("action")} />
+        <ActivityActionLabel
+          action={row.original.action}
+          label={actionText(row.original.action)}
+          className="text-xs tracking-normal"
+        />
       ),
       meta: { headerTitle: t("action") },
-      size: 95,
+      size: 125,
     },
     {
       id: "actor_user",
-      accessorFn: (row) => {
-        const parts = [
-          row.actor_firstname,
-          row.actor_middlename,
-          row.actor_lastname,
-        ].filter(Boolean);
-        return parts.length > 0
-          ? parts.join(" ")
-          : (row.actor_username ?? row.actor_id ?? "");
-      },
+      accessorFn: getActorName,
+      // ชื่อมาจากคนละฐานกับ log — backend เรียงให้ไม่ได้ (400)
+      enableSorting: false,
       header: ({ column }) => (
         <DataGridColumnHeader column={column} title={t("user")} />
       ),
@@ -158,25 +129,29 @@ export function useUserActivityTable({
           </div>
         );
       },
-      // กล่องแคบไม่มี User Agent — User เป็นตัวรับที่เหลือแทน (ขั้นต่ำ 170)
-      meta: { headerTitle: t("user"), grow: !showUserAgent },
-      size: showUserAgent ? 190 : 170,
+      meta: { headerTitle: t("user"), grow: !showIp },
+      size: showIp ? 230 : 140,
     },
-    ...(showDescription ? [descriptionColumn] : []),
+    ...(showIp ? [ipColumn] : []),
     {
-      accessorKey: "ip_address",
+      accessorKey: "user_agent",
+      enableSorting: false,
       header: ({ column }) => (
-        <DataGridColumnHeader column={column} title={t("ipAddress")} />
+        <DataGridColumnHeader column={column} title={t("device")} />
       ),
       cell: ({ row }) => (
-        <span className={CELL_SUB_CLASS}>
-          {row.getValue("ip_address") || "—"}
-        </span>
+        <div data-slot="cell-stack" className="min-w-0 text-xs leading-tight">
+          <ClientLabel userAgent={row.original.user_agent} />
+          {!showIp && row.original.ip_address && (
+            <p className={cn(CELL_SUB_CLASS, "truncate tabular-nums")}>
+              {formatIp(row.original.ip_address)}
+            </p>
+          )}
+        </div>
       ),
-      meta: { headerTitle: t("ipAddress") },
-      size: 130,
+      meta: { headerTitle: t("device"), grow: showIp },
+      size: showIp ? 200 : 180,
     },
-    ...(showUserAgent ? [userAgentColumn] : []),
   ];
 
   return useConfigTable<ActivityLog>({

@@ -7,7 +7,18 @@ export enum WORKFLOW_TYPE {
   AP_PAYMENT = "ap_payment",
   AR_INVOICE = "ar_invoice",
   AR_RECEIPT = "ar_receipt",
+  ASSET_REGISTER = "asset_register",
+  ASSET_DISPOSAL = "asset_disposal",
 }
+
+/** field ที่เงื่อนไข routing ตัดสินได้ — ค่าที่ backend อ่านจาก requestData ของเอกสาร */
+export type ConditionField =
+  | "total_amount"
+  | "department"
+  | "category"
+  | "net_book_value"
+  | "proceeds_amount"
+  | "cost_amount";
 
 enum enum_sla_unit {
   minutes = "minutes",
@@ -138,6 +149,8 @@ export interface Stage {
   available_actions: AvailableActions;
   hide_fields: HideFields;
   is_show_signature?: boolean;
+  /** ขั้น issue ของ SR: ผู้รับต้องใส่ชื่อและเซ็นก่อนจ่ายของ — คนละเรื่องกับช่องเซ็นในแบบพิมพ์ข้างบน */
+  require_receiver_signature?: boolean;
   assigned_users?: User[];
   is_hod?: boolean;
   sla_warning_notification?: SLAWarningNotification;

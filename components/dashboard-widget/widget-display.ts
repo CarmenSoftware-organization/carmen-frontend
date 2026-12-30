@@ -1,4 +1,5 @@
 import type { WidgetDisplay } from "@/types/dashboard-widget";
+import { isPercentUnit } from "./widget-labels";
 
 /**
  * กริดของ dashboard — นับ widget ขนาดเล็กสุด (KPI กว้าง 3) ต่อแถว:
@@ -240,15 +241,21 @@ export function applyDecimals(
  *
  * @param value - ค่าปัจจุบัน
  * @param display - ค่าตั้งการแสดงผล
+ * @param unit - `meta.unit` — หน่วยสัดส่วน (%) ไม่ได้ตั้ง max = 100
  * @returns `{ min, max, isEstimated }` — `isEstimated` = ยังไม่ได้ตั้ง max เอง
  */
 export function gaugeRange(
   value: number,
   display?: WidgetDisplay | null,
+  unit?: string,
 ): { min: number; max: number; isEstimated: boolean } {
   const min = display?.min ?? 0;
   if (display?.max !== undefined && display.max !== null && display.max > min) {
     return { min, max: display.max, isEstimated: false };
+  }
+  // สัดส่วน (%) รู้ปลายทางอยู่แล้ว ไม่ต้องเดา
+  if (isPercentUnit(unit) && min < 100) {
+    return { min, max: 100, isEstimated: false };
   }
   const span = Math.max(value - min, 1);
   const step = 10 ** Math.floor(Math.log10(span));

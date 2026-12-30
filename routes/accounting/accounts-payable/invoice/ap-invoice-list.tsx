@@ -169,7 +169,7 @@ export default function ApInvoiceList() {
     ...params,
     filter: apDocumentFilter(lf.filterParam, page.docType),
   };
-  const { data, isLoading, error, refetch } = useApInvoices(queryParams, {
+  const listQuery = useApInvoices(queryParams, {
     enabled: !useInfiniteScroll,
   });
   const grid = useGridPagination<ApInvoice>({
@@ -177,6 +177,9 @@ export default function ApInvoiceList() {
     params: queryParams,
     enabled: useInfiniteScroll,
   });
+  // โหมดการ์ดใช้ query ของ grid — อ่าน error จาก query ที่ปิดอยู่จะไม่มีวันเห็นว่าโหลดพลาด
+  const { data, isLoading } = listQuery;
+  const { error, refetch } = useInfiniteScroll ? grid : listQuery;
   const invoices = useInfiniteScroll ? grid.items : (data?.data ?? []);
   const totalRecords = useInfiniteScroll
     ? grid.totalRecords
@@ -229,7 +232,7 @@ export default function ApInvoiceList() {
       <ErrorState
         error={error}
         message={t("loadError")}
-        onRetry={() => refetch()}
+        onRetry={() => refetch?.()}
       />
     );
 
@@ -260,7 +263,7 @@ export default function ApInvoiceList() {
             <Button
               variant="ghost"
               size="icon-sm"
-              onClick={() => (useInfiniteScroll ? grid.refetch?.() : refetch())}
+              onClick={() => refetch?.()}
               aria-label={tc("refresh")}
               title={tc("refresh")}
             >

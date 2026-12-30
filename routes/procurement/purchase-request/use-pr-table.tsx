@@ -1,8 +1,10 @@
 import type React from "react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type {
+  CellContext,
   ColumnDef,
   DisplayColumnDef,
+  HeaderContext,
   OnChangeFn,
   RowSelectionState,
   VisibilityState,
@@ -42,6 +44,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useProfile } from "@/hooks/use-profile";
+import { cn } from "@/lib/utils";
 import { formatDate } from "@/lib/date-utils";
 import { formatAmount } from "@/lib/currency-utils";
 import { StatusChip } from "@/components/ui/status-chip";
@@ -63,6 +66,8 @@ import type { useDataGridState } from "@/hooks/use-data-grid-state";
  * — กล่องที่จอ 768 = 660 · จุดเปลี่ยนสูงกว่าผลรวมของขั้นนั้น 5px
  * `#` แสดงตลอดทุกขั้น (2026-11-18 ผู้ใช้ใช้เลขอ้างอิงแถวเวลาคุยกัน) — My pending ที่ tablet
  * จึงย้ายสถานะลงใต้เลขที่ (All documents ที่ tablet ยังมีคอลัมน์สถานะ)
+ * กล่องที่มีที่เหลือ (≥1080 หลังหัก) ผู้ขอ 110→170 — ชื่อเคยถูกตัด ("Admin Ferna…") ทั้งที่
+ * แผนกว่างข้าง ๆ หลายร้อยพิกเซล (ผลรวม 1008 แผนกยังได้อย่างน้อย ~195)
  * กล่องกว้างมาก (≥1400 หลังหัก) ผู้ขอ 110→200 — ผลรวมครบ 1038 ยังต่ำกว่าจุดเปลี่ยน
  * ยุบวันที่ลงใต้เลขที่**ก่อน**ซ่อนผู้ขอ — คอลัมน์เลขที่ 210 ใช้จริงแค่ ~90px (ที่ 1024
  * กางเมนู แผนกเหลือ 177 ถูกตัด ทั้งที่ยุบวันที่แล้วได้คอลัมน์ผู้ขอคืนมาด้วย)
@@ -72,7 +77,7 @@ function columnTier(width: number | undefined, isMyPending: boolean) {
   const w = (width ?? Number.POSITIVE_INFINITY) - (isMyPending ? 115 : 0);
   return {
     showWorkflow: w >= 953,
-    roomy: w >= 1400,
+    requesterSize: w >= 1400 ? 200 : w >= 1080 ? 170 : 110,
     wide: w >= 853,
     showRequester: w >= 698,
     showStatus: w >= 588,
@@ -93,6 +98,62 @@ function PrStatusStack({ pr }: { readonly pr: PurchaseRequest }) {
       )}
       <SlaStatus dueAt={pr.sla_due_at} minutes={pr.sla_minutes} />
     </div>
+  );
+}
+
+interface PrTableMeta {
+  onEdit: (item: PurchaseRequest) => void;
+  onDelete: (item: PurchaseRequest) => void;
+  onApprove?: (item: PurchaseRequest) => void;
+  onReject?: (item: PurchaseRequest) => void;
+  onDuplicate: (item: PurchaseRequest) => void;
+  onRowSelect?: (item: PurchaseRequest, next: boolean) => void;
+  onSelectAll?: () => void;
+}
+
+/**
+ * ฟังก์ชัน header/cell ทุกตัวต้องคงที่ข้าม render และรับ handler ผ่าน `table.options.meta`
+ * (ช่องติ๊กอยู่นอก `usePrTable` คอลัมน์ที่เหลืออยู่ใน useMemo) — flexRender ถือฟังก์ชัน
+ * เหล่านี้เป็น component ถ้าสร้างใหม่ทุก render React จะ mount ใหม่ทุกครั้งที่เลือก แล้ว
+ * โฟกัสคีย์บอร์ดตกไปที่ body ติ๊กใบถัดไปไม่ได้
+ * · "use no memo" เพราะ table/row เป็นตัวเดิมแต่ค่าข้างในเปลี่ยน
+ */
+function PrSelectHeader({ table }: HeaderContext<PurchaseRequest, unknown>) {
+  "use no memo";
+  const tc = useTranslations("common");
+  const meta = table.options.meta as PrTableMeta | undefined;
+  const isAllSelected = table.getIsAllPageRowsSelected();
+  return (
+    <Checkbox
+      checked={
+        table.getIsSomePageRowsSelected() && !isAllSelected
+          ? "indeterminate"
+          : isAllSelected
+      }
+      disabled={table.options.data.length === 0}
+      onCheckedChange={() => meta?.onSelectAll?.()}
+      aria-label={tc("aria.selectAll")}
+      className="align-[inherit]"
+    />
+  );
+}
+
+function PrSelectCell({ row, table }: CellContext<PurchaseRequest, unknown>) {
+  "use no memo";
+  const tc = useTranslations("common");
+  const meta = table.options.meta as PrTableMeta | undefined;
+  return (
+    <>
+      {row.getIsSelected() && (
+        <div className="bg-primary absolute inset-s-0 top-0 bottom-0 w-0.5 rounded-full" />
+      )}
+      <Checkbox
+        checked={row.getIsSelected()}
+        onCheckedChange={(value) => meta?.onRowSelect?.(row.original, !!value)}
+        aria-label={`${tc("aria.selectRow")} ${row.original.pr_no}`}
+        className="align-[inherit]"
+      />
+    </>
   );
 }
 
@@ -131,10 +192,8 @@ export function usePrTable({
   containerWidth,
 }: UsePurchaseRequestTableOptions) {
   "use no memo";
-  const { showStatus, showWorkflow, showRequester, wide, roomy } = columnTier(
-    containerWidth,
-    isMyPending,
-  );
+  const { showStatus, showWorkflow, showRequester, wide, requesterSize } =
+    columnTier(containerWidth, isMyPending);
   // คอลัมน์ที่ผู้ใช้เปิด/ปิดเองจากเมนู Toggle Columns — audit ซ่อนเป็น default
   // ขั้นตามความกว้างกล่องทับเฉพาะคอลัมน์ที่บังคับซ่อน
   const [userVisibility, setUserVisibility] = useState<VisibilityState>({
@@ -159,251 +218,284 @@ export function usePrTable({
     );
   };
 
-  const dataColumns: ColumnDef<PurchaseRequest>[] = [
-    {
-      accessorKey: "pr_no",
-      header: ({ column }) => (
-        <DataGridColumnHeader column={column} title={tfl("prNo")} />
-      ),
-      // ป้าย "ส่งกลับ" ต่อท้ายเลขที่แทนคอลัมน์ของตัวเอง — ใบที่ถูกตีกลับมีไม่กี่ใบ
-      // คอลัมน์แยกจึงว่างเกือบทุกแถวแต่กินที่ 110px · hover ป้ายเพื่อดูเหตุผล
-      // data-slot ให้ rowClamp ของ DataGrid ข้ามกล่องนี้ ไม่งั้นลูกถูกแปลงเป็น -webkit-box
-      cell: ({ row }) => {
-        const sendBack = (
-          <PrSendBackHint
-            prId={row.original.id}
-            lastAction={row.original.last_action}
-          />
-        );
-        if (wide)
+  // useMemo ไม่ใช่เรื่องความเร็ว — คอลัมน์ใหม่ = หัวตารางและปุ่มในแถวถูก mount ใหม่
+  // โฟกัสจึงหลุดตอนกดเรียง และตอนปิดกล่องยืนยัน (ดู PrTableMeta) · handler จากหน้า
+  // เปลี่ยนตัวทุก render ห้ามอ้างในนี้ตรง ๆ ให้ผ่าน meta
+  const dataColumns = useMemo<ColumnDef<PurchaseRequest>[]>(
+    () => [
+      {
+        accessorKey: "pr_no",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title={tfl("prNo")} />
+        ),
+        // ป้าย "ส่งกลับ" ต่อท้ายเลขที่แทนคอลัมน์ของตัวเอง — ใบที่ถูกตีกลับมีไม่กี่ใบ
+        // คอลัมน์แยกจึงว่างเกือบทุกแถวแต่กินที่ 110px · hover ป้ายเพื่อดูเหตุผล
+        // data-slot ให้ rowClamp ของ DataGrid ข้ามกล่องนี้ ไม่งั้นลูกถูกแปลงเป็น -webkit-box
+        cell: ({ row, table }) => {
+          const { onEdit } = table.options.meta as PrTableMeta;
+          const sendBack = (
+            <PrSendBackHint
+              prId={row.original.id}
+              lastAction={row.original.last_action}
+            />
+          );
+          if (wide)
+            return (
+              <div data-slot="cell-stack" className="flex items-center gap-2">
+                <CellAction onClick={() => onEdit(row.original)}>
+                  {row.original.pr_no}
+                </CellAction>
+                {sendBack}
+              </div>
+            );
+          // กล่องแคบ: คอลัมน์วันที่ถูกซ่อน — วันที่ + ป้ายส่งกลับลงบรรทัดรองใต้เลขที่
           return (
-            <div data-slot="cell-stack" className="flex items-center gap-2">
+            <div data-slot="cell-stack" className="flex flex-col items-start">
               <CellAction onClick={() => onEdit(row.original)}>
                 {row.original.pr_no}
               </CellAction>
-              {sendBack}
+              <div className="flex items-center gap-1.5">
+                <span className="text-muted-foreground text-xs whitespace-nowrap tabular-nums">
+                  {formatDate(row.original.pr_date, dateFormat)}
+                </span>
+                {sendBack}
+              </div>
+              {/* คอลัมน์สถานะถูกซ่อนในกล่องแคบสุด — ชิปย้ายมาเป็นบรรทัดรอง */}
+              {!showStatus && <PrStatusStack pr={row.original} />}
             </div>
           );
-        // กล่องแคบ: คอลัมน์วันที่ถูกซ่อน — วันที่ + ป้ายส่งกลับลงบรรทัดรองใต้เลขที่
-        return (
-          <div data-slot="cell-stack" className="flex flex-col items-start">
-            <CellAction onClick={() => onEdit(row.original)}>
-              {row.original.pr_no}
-            </CellAction>
-            <div className="flex items-center gap-1.5">
-              <span className="text-muted-foreground text-xs whitespace-nowrap tabular-nums">
-                {formatDate(row.original.pr_date, dateFormat)}
-              </span>
-              {sendBack}
-            </div>
-            {/* คอลัมน์สถานะถูกซ่อนในกล่องแคบสุด — ชิปย้ายมาเป็นบรรทัดรอง */}
-            {!showStatus && <PrStatusStack pr={row.original} />}
-          </div>
-        );
+        },
+        // 210 = เลขที่ยาว (PR20260400051) + ป้าย SEND BACK ไม่ถูกตัดที่ 1366px
+        // (200 ขาดไป 2px — เซลล์มี padding 12px สองข้าง) · กล่องแคบป้ายลงบรรทัดรอง เหลือ 150
+        size: wide ? 210 : 150,
+        meta: { headerTitle: tfl("prNo"), skeleton: columnSkeletons.text },
       },
-      // 210 = เลขที่ยาว (PR20260400051) + ป้าย SEND BACK ไม่ถูกตัดที่ 1366px
-      // (200 ขาดไป 2px — เซลล์มี padding 12px สองข้าง) · กล่องแคบป้ายลงบรรทัดรอง เหลือ 150
-      size: wide ? 210 : 150,
-      meta: { headerTitle: tfl("prNo"), skeleton: columnSkeletons.text },
-    },
-    {
-      accessorKey: "pr_date",
-      header: ({ column }) => (
-        <DataGridColumnHeader
-          column={column}
-          title={tfl("date")}
-          className="justify-center"
-        />
-      ),
-      cell: ({ row }) => formatDate(row.original.pr_date, dateFormat),
-      size: 95,
-      meta: {
-        headerTitle: tfl("date"),
-        skeleton: columnSkeletons.text,
-        cellClassName: "text-center",
+      {
+        accessorKey: "pr_date",
+        header: ({ column }) => (
+          <DataGridColumnHeader
+            column={column}
+            title={tfl("date")}
+            className="justify-center"
+          />
+        ),
+        cell: ({ row }) => formatDate(row.original.pr_date, dateFormat),
+        size: 95,
+        meta: {
+          headerTitle: tfl("date"),
+          skeleton: columnSkeletons.text,
+          cellClassName: "text-center",
+        },
       },
-    },
-    {
-      accessorKey: "workflow_name",
-      header: ({ column }) => (
-        <DataGridColumnHeader column={column} title={tfl("workflow")} />
-      ),
-      cell: ({ row }) => (
-        <span
-          className="wrap-break-word whitespace-normal"
-          title={row.original.workflow_name ?? undefined}
-        >
-          {row.original.workflow_name}
-        </span>
-      ),
-      meta: {
-        headerTitle: tfl("workflow"),
-        skeleton: columnSkeletons.text,
+      {
+        accessorKey: "workflow_name",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title={tfl("workflow")} />
+        ),
+        cell: ({ row }) => (
+          <span
+            className="wrap-break-word whitespace-normal"
+            title={row.original.workflow_name ?? undefined}
+          >
+            {row.original.workflow_name}
+          </span>
+        ),
+        meta: {
+          headerTitle: tfl("workflow"),
+          skeleton: columnSkeletons.text,
+        },
+        size: 100,
       },
-      size: 100,
-    },
-    {
-      accessorKey: "pr_status",
-      header: ({ column }) => (
-        <DataGridColumnHeader column={column} title={tfl("status")} />
-      ),
-      // ชื่อ stage เป็นบรรทัดรองของสถานะ แทนคอลัมน์ Stage แยก — สองคอลัมน์นั้นพูด
-      // เรื่องเดียวกันซ้ำ (Create Request คู่ DRAFT, Completed คู่ COMPLETED)
-      cell: ({ row }) => <PrStatusStack pr={row.original} />,
-      meta: {
-        headerTitle: tfl("status"),
-        skeleton: columnSkeletons.badge,
+      {
+        accessorKey: "pr_status",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title={tfl("status")} />
+        ),
+        // ชื่อ stage เป็นบรรทัดรองของสถานะ แทนคอลัมน์ Stage แยก — สองคอลัมน์นั้นพูด
+        // เรื่องเดียวกันซ้ำ (Create Request คู่ DRAFT, Completed คู่ COMPLETED)
+        cell: ({ row }) => <PrStatusStack pr={row.original} />,
+        meta: {
+          headerTitle: tfl("status"),
+          skeleton: columnSkeletons.badge,
+        },
+        size: 140,
       },
-      size: 140,
-    },
-    {
-      accessorKey: "requestor_name",
-      header: ({ column }) => (
-        <DataGridColumnHeader column={column} title={tfl("requester")} />
-      ),
-      cell: ({ row }) => (
-        <span
-          className="block truncate"
-          title={row.original.requestor_name ?? undefined}
-        >
-          {row.original.requestor_name}
-        </span>
-      ),
-      meta: { headerTitle: tfl("requester"), skeleton: columnSkeletons.text },
-      // กล่องกว้างมาก (4K) ชื่อเต็มไม่ถูกตัด — แผนกยืดอยู่แล้ว ไม่เสียอะไร
-      size: roomy ? 200 : 110,
-    },
-    {
-      // ก่อนแผนก (คอลัมน์ยืด) — วางหลังแผนกแล้วที่ 4K ยอดเงินห่างจากข้อมูลอื่น ~2,700px
-      accessorKey: "base_total_amount",
-      header: ({ column }) => (
-        <DataGridColumnHeader
-          column={column}
-          title={tfl("amount")}
-          className="justify-end"
-        />
-      ),
-      cell: ({ row }) => {
-        if (isPriceHidden(row.original.hidden_fields, "total_price"))
-          return <HiddenValue />;
-        const amount = row.original.base_total_amount;
-        if (amount == null) return <span></span>;
-        return (
-          <p className="font-medium whitespace-nowrap tabular-nums">
-            {formatAmount(amount, amountFormat)}
-            <span className="text-muted-foreground ms-1 text-xs font-normal">
-              {defaultCurrencyCode}
-            </span>
-          </p>
-        );
-      },
-      meta: {
-        headerTitle: tfl("amount"),
-        skeleton: columnSkeletons.text,
-        cellClassName: "text-right",
-        headerClassName: "text-right",
-      },
-      size: 120,
-    },
-    {
-      accessorKey: "department_name",
-      header: ({ column }) => (
-        <DataGridColumnHeader column={column} title={tfl("department")} />
-      ),
-      // คอลัมน์ข้อความที่ยาวได้ — รับที่เหลือ ไม่ให้คอลัมน์สั้นห่างกันเป็นร้อยพิกเซลที่ 4K
-      // size = ความกว้างขั้นต่ำ
-      size: 125,
-      cell: ({ row }) => (
-        <div data-slot="cell-stack" className="flex min-w-0 flex-col">
+      {
+        accessorKey: "requestor_name",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title={tfl("requester")} />
+        ),
+        cell: ({ row }) => (
           <span
             className="block truncate"
-            title={row.original.department_name ?? undefined}
+            title={row.original.requestor_name ?? undefined}
           >
-            {row.original.department_name}
+            {row.original.requestor_name}
           </span>
-          {/* คอลัมน์ผู้ขอถูกซ่อนในกล่องแคบ — ย้ายมาเป็นบรรทัดรอง */}
-          {!showRequester && row.original.requestor_name && (
-            <span
-              className="text-muted-foreground block truncate text-xs"
-              title={row.original.requestor_name}
-            >
-              {row.original.requestor_name}
-            </span>
-          )}
-        </div>
-      ),
-      meta: {
-        headerTitle: tfl("department"),
-        skeleton: columnSkeletons.text,
-        grow: true,
+        ),
+        meta: { headerTitle: tfl("requester"), skeleton: columnSkeletons.text },
+        // กล่องกว้างมาก (4K) ชื่อเต็มไม่ถูกตัด — แผนกยืดอยู่แล้ว ไม่เสียอะไร
+        size: requesterSize,
       },
-    },
-    ...auditColumns<PurchaseRequest>(tfl, dateTimeFormat),
-  ];
-
-  const prActionColumn = customActionColumn<PurchaseRequest>(({ row }) => {
-    const item = row.original;
-    const isDraft = item.pr_status === PR_STATUS.DRAFT;
-    const isPendingApproval = item.pr_status === PR_STATUS.IN_PROGRESS;
-
-    return (
-      <div className="flex justify-end">
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon-xs" aria-label="Actions">
-              <MoreHorizontal aria-hidden="true" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            {onApprove && isPendingApproval && (
-              <DropdownMenuItem
-                className="cursor-pointer font-semibold tracking-wide"
-                onClick={() => onApprove(item)}
+      {
+        // ก่อนแผนก (คอลัมน์ยืด) — วางหลังแผนกแล้วที่ 4K ยอดเงินห่างจากข้อมูลอื่น ~2,700px
+        accessorKey: "base_total_amount",
+        header: ({ column }) => (
+          <DataGridColumnHeader
+            column={column}
+            title={tfl("amount")}
+            className="justify-end"
+          />
+        ),
+        cell: ({ row }) => {
+          if (isPriceHidden(row.original.hidden_fields, "total_price"))
+            return <HiddenValue />;
+          const amount = row.original.base_total_amount;
+          if (amount == null) return <span></span>;
+          return (
+            <p
+              className={cn(
+                "whitespace-nowrap tabular-nums",
+                // ใบที่ยังไม่มียอดจางลง ให้ใบที่มีเงินจริงเด่นกว่า
+                Number(amount) ? "font-medium" : "text-muted-foreground",
+              )}
+            >
+              {formatAmount(amount, amountFormat)}
+              <span className="text-muted-foreground ms-1 text-xs font-normal">
+                {defaultCurrencyCode}
+              </span>
+            </p>
+          );
+        },
+        meta: {
+          headerTitle: tfl("amount"),
+          skeleton: columnSkeletons.text,
+          cellClassName: "text-right",
+          headerClassName: "text-right",
+        },
+        size: 120,
+      },
+      {
+        accessorKey: "department_name",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title={tfl("department")} />
+        ),
+        // คอลัมน์ข้อความที่ยาวได้ — รับที่เหลือ ไม่ให้คอลัมน์สั้นห่างกันเป็นร้อยพิกเซลที่ 4K
+        // size = ความกว้างขั้นต่ำ
+        size: 125,
+        cell: ({ row }) => (
+          <div data-slot="cell-stack" className="flex min-w-0 flex-col">
+            <span
+              className="block truncate"
+              title={row.original.department_name ?? undefined}
+            >
+              {row.original.department_name}
+            </span>
+            {/* คอลัมน์ผู้ขอถูกซ่อนในกล่องแคบ — ย้ายมาเป็นบรรทัดรอง */}
+            {!showRequester && row.original.requestor_name && (
+              <span
+                className="text-muted-foreground block truncate text-xs"
+                title={row.original.requestor_name}
               >
-                <CheckCircle2
-                  className="text-success-ink size-3"
-                  aria-hidden="true"
-                />
-                {tc("approve")}
-              </DropdownMenuItem>
+                {row.original.requestor_name}
+              </span>
             )}
+          </div>
+        ),
+        meta: {
+          headerTitle: tfl("department"),
+          skeleton: columnSkeletons.text,
+          grow: true,
+        },
+      },
+      ...auditColumns<PurchaseRequest>(tfl, dateTimeFormat),
+    ],
+    [
+      tfl,
+      wide,
+      showStatus,
+      showRequester,
+      requesterSize,
+      dateFormat,
+      dateTimeFormat,
+      amountFormat,
+      defaultCurrencyCode,
+    ],
+  );
 
-            {onReject && isPendingApproval && (
-              <DropdownMenuItem
-                className="cursor-pointer font-semibold tracking-wide"
-                onClick={() => onReject(item)}
-              >
-                <XCircle
-                  className="text-destructive size-3"
-                  aria-hidden="true"
-                />
-                {tc("reject")}
-              </DropdownMenuItem>
-            )}
+  const prActionColumn = useMemo(
+    () =>
+      customActionColumn<PurchaseRequest>(({ row, table }) => {
+        const item = row.original;
+        const { onApprove, onReject, onDelete, onDuplicate } = table.options
+          .meta as PrTableMeta;
+        const isDraft = item.pr_status === PR_STATUS.DRAFT;
+        const isPendingApproval = item.pr_status === PR_STATUS.IN_PROGRESS;
 
-            {(onApprove || onReject) && isPendingApproval && (
-              <DropdownMenuSeparator />
-            )}
+        return (
+          <div className="flex justify-end">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  aria-label={`${tc("aria.moreActions")} ${item.pr_no}`}
+                >
+                  <MoreHorizontal aria-hidden="true" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {onApprove && isPendingApproval && (
+                  <DropdownMenuItem
+                    className="cursor-pointer font-semibold tracking-wide"
+                    onClick={() => onApprove(item)}
+                  >
+                    <CheckCircle2
+                      className="text-success-ink size-3"
+                      aria-hidden="true"
+                    />
+                    {tc("approve")}
+                  </DropdownMenuItem>
+                )}
 
-            <DropdownMenuItem onClick={() => handleDuplicate(item)}>
-              <Copy aria-hidden="true" />
-              {tc("duplicate")}
-            </DropdownMenuItem>
+                {onReject && isPendingApproval && (
+                  <DropdownMenuItem
+                    className="cursor-pointer font-semibold tracking-wide"
+                    onClick={() => onReject(item)}
+                  >
+                    <XCircle
+                      className="text-destructive size-3"
+                      aria-hidden="true"
+                    />
+                    {tc("reject")}
+                  </DropdownMenuItem>
+                )}
 
-            {isDraft && (
-              <DropdownMenuItem
-                onClick={() => onDelete(item)}
-                variant={"destructive"}
-              >
-                <Trash2 className="text-destructive" aria-hidden="true" />
-                {tc("delete")}
-              </DropdownMenuItem>
-            )}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
-    );
-  });
+                {(onApprove || onReject) && isPendingApproval && (
+                  <DropdownMenuSeparator />
+                )}
+
+                <DropdownMenuItem onClick={() => onDuplicate(item)}>
+                  <Copy aria-hidden="true" />
+                  {tc("duplicate")}
+                </DropdownMenuItem>
+
+                {isDraft && (
+                  <DropdownMenuItem
+                    onClick={() => onDelete(item)}
+                    variant={"destructive"}
+                  >
+                    <Trash2 className="text-destructive" aria-hidden="true" />
+                    {tc("delete")}
+                  </DropdownMenuItem>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        );
+      }),
+    [tc],
+  );
 
   const prSelectColumn: DisplayColumnDef<PurchaseRequest> = {
     id: "select",
@@ -416,34 +508,8 @@ export function usePrTable({
       cellClassName: "text-center print:hidden",
       skeleton: columnSkeletons.checkbox,
     },
-    header: ({ table }) => {
-      const isAllSelected = table.getIsAllPageRowsSelected();
-      const isSomeSelected = table.getIsSomePageRowsSelected();
-      return (
-        <Checkbox
-          checked={
-            isSomeSelected && !isAllSelected ? "indeterminate" : isAllSelected
-          }
-          disabled={items.length === 0}
-          onCheckedChange={() => onSelectAll?.()}
-          aria-label={tc("aria.selectAll")}
-          className="align-[inherit]"
-        />
-      );
-    },
-    cell: ({ row }) => (
-      <>
-        {row.getIsSelected() && (
-          <div className="bg-primary absolute inset-s-0 top-0 bottom-0 w-0.5 rounded-full" />
-        )}
-        <Checkbox
-          checked={row.getIsSelected()}
-          onCheckedChange={(value) => onRowSelect?.(row.original, !!value)}
-          aria-label={tc("aria.selectRow")}
-          className="align-[inherit]"
-        />
-      </>
-    ),
+    header: PrSelectHeader,
+    cell: PrSelectCell,
   };
 
   const allColumns: ColumnDef<PurchaseRequest>[] = [
@@ -459,6 +525,15 @@ export function usePrTable({
     columns: allColumns,
     getCoreRowModel: getCoreRowModel(),
     enableRowSelection: isMyPending,
+    meta: {
+      onEdit,
+      onDelete,
+      onApprove,
+      onReject,
+      onDuplicate: handleDuplicate,
+      onRowSelect,
+      onSelectAll,
+    } satisfies PrTableMeta,
     ...tableConfig,
     // key ของ selection เป็น pr id ไม่ใช่เลข index แถว — ข้อมูลถูกลบ/เรียงใหม่แล้ว
     // ที่ติ๊กไว้ยังชี้ใบเดิม

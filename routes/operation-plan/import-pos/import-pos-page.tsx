@@ -5,6 +5,7 @@ import { useCan } from "@/hooks/use-can";
 import { useInterfaceEntitlement } from "@/hooks/use-interface-entitlement";
 import { usePosStatus } from "@/hooks/use-pos-status";
 import { useURL } from "@/hooks/use-url";
+import { PERMISSIONS } from "@/constant/permissions";
 import { PosImportHistory } from "./pos-import-history";
 import { PosImportLines } from "./pos-import-lines";
 import { PosMicros3700UploadButton } from "./pos-micros3700-upload-button";
@@ -21,13 +22,16 @@ export function ImportPosPage() {
   const tm = useTranslations("modules");
   const t = useTranslations("operationPlan.importPos");
   const { enabledBrands } = usePosStatus();
-  const { canWrite } = useCan();
+  const { canWrite, can } = useCan();
+  // นำเข้าไฟล์ใช้สิทธิ์เดียวกับการผูก Outlet/เมนู และการ post — backend บังคับ `stock_out.create` ที่ POST imports/*
+  const canImport =
+    canWrite && can(PERMISSIONS.inventory_management.stock_out.create);
   const { entitlementOf } = useInterfaceEntitlement();
   const [importId] = useURL("import");
 
   const writable = (b: "simphony" | "micros3700") =>
     enabledBrands.includes(b) &&
-    canWrite &&
+    canImport &&
     entitlementOf("pos", b) !== "expired";
 
   return (

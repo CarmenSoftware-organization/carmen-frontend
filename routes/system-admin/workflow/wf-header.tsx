@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useListReturn } from "@/hooks/use-list-return";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -16,11 +16,16 @@ import {
 import { DeleteDialog } from "@/components/ui/delete-dialog";
 import { WarningDialog } from "@/components/ui/warning-dialog";
 import { FormToolbar, ToolbarLabel } from "@/components/share/form-toolbar";
+import { DOC_HEADER_CARD } from "@/components/loader/doc-page-skeleton";
 import { openActivity } from "@/components/share/activity-sheet-host";
 import { dispatchPermissionDenied } from "@/components/permission-denied-dialog";
 import { useCan } from "@/hooks/use-can";
-import { usePermissionPrefix } from "@/hooks/use-permission-prefix";
 import { buildPermissionKey, isKnownPermission } from "@/constant/permissions";
+import {
+  WORKFLOW_PERMISSION_PREFIX,
+  workflowDetailPath,
+  workflowListPath,
+} from "./wf-list-path";
 import { useDeleteWorkflow } from "./use-wf-mutations";
 import { useWorkflowEditAvailability } from "./use-wf-availability";
 import { useWfRowMutations } from "./use-wf-row-mutations";
@@ -34,6 +39,8 @@ interface WfHeaderProps {
   readonly onEdit: () => void;
   readonly onCancel: () => void;
   readonly formId: string;
+  /** ช่องข้อมูลหลักตอนแก้ (`WfGeneral`) — อยู่ใต้ชื่อในการ์ดหัวเดียวกัน */
+  readonly ribbon?: ReactNode;
 }
 
 export function WfHeader({
@@ -43,14 +50,16 @@ export function WfHeader({
   onEdit,
   onCancel,
   formId,
+  ribbon,
 }: WfHeaderProps) {
-  const { toList } = useListReturn("/system-admin/workflow");
+  const { toList, returnState } = useListReturn(
+    workflowListPath(workflow.workflow_type),
+  );
   const navigate = useNavigate();
   const deleteWorkflow = useDeleteWorkflow();
   const { pendingId, duplicate } = useWfRowMutations();
   const isDuplicating = pendingId === workflow.id;
   const { can, isAdmin, canWrite } = useCan();
-  const prefix = usePermissionPrefix();
   const [showDelete, setShowDelete] = useState(false);
   const [showBlocked, setShowBlocked] = useState(false);
   const t = useTranslations("systemAdmin.workflow");
@@ -137,7 +146,15 @@ export function WfHeader({
     ) : null;
 
   // status + type-label (คั่นด้วย separator) แสดงข้าง title
-  const badges = !isEditing ? (
+  // โหมดแก้: สถานะเป็นสวิตช์ใน ribbon และจำนวนเอกสารอยู่ในแถบเตือนล็อกแล้ว เหลือแค่ชนิด
+  const typeLabel = (
+    <span className="text-muted-foreground text-xs whitespace-nowrap">
+      {typeLabels[workflow.workflow_type] ?? workflow.workflow_type}
+    </span>
+  );
+  const badges = isEditing ? (
+    typeLabel
+  ) : (
     <>
       <StatusBadge active={workflow.is_active} />
       {/* หัวแคบ (มือถือ): ตัดเส้นคั่นและลดชนิดเป็น text-xs — ชื่อ + สถานะ + ชนิดต้องอยู่บรรทัดเดียวกัน
@@ -146,12 +163,10 @@ export function WfHeader({
         orientation="vertical"
         className="mx-0.5 h-3.5 @max-xl/doc-header:hidden"
       />
-      <span className="text-muted-foreground text-xs whitespace-nowrap @max-xl/doc-header:text-xs">
-        {typeLabels[workflow.workflow_type] ?? workflow.workflow_type}
-      </span>
+      {typeLabel}
       {docBadges}
     </>
-  ) : undefined;
+  );
 
   const subtitle =
     workflow.description && !isEditing ? (
@@ -175,25 +190,29 @@ export function WfHeader({
 
   // ทำสำเนา = สร้างรายการใหม่ จึงผูกสิทธิ์ create ทางเดียวกับปุ่มใน FormToolbar:
   // license หมดปิดปุ่มจริง ส่วนไม่มีสิทธิ์ยังกดได้แล้วเด้ง dialog ขอสิทธิ์
-  const createKey = prefix ? buildPermissionKey(prefix, "create") : undefined;
-  const createPermission =
-    createKey && isKnownPermission(createKey) ? createKey : undefined;
+  const createKey = buildPermissionKey(WORKFLOW_PERMISSION_PREFIX, "create");
+  const createPermission = isKnownPermission(createKey) ? createKey : undefined;
   const createDenied = !!createPermission && !isAdmin && !can(createPermission);
   const handleDuplicate = () => {
     if (createDenied) {
       dispatchPermissionDenied(createPermission);
       return;
     }
-    void duplicate(workflow, (id) => navigate(`/system-admin/workflow/${id}`));
+    void duplicate(workflow, (id) =>
+      navigate(workflowDetailPath(workflow.workflow_type, id), returnState),
+    );
   };
 
   return (
-    <>
+    <div className={DOC_HEADER_CARD}>
       <FormToolbar
+        inlineBack
+        permissionPrefix={WORKFLOW_PERMISSION_PREFIX}
         mode={isEditing ? "edit" : "view"}
         formId={formId}
         isPending={isPending}
-        title={isEditing ? t("editWorkflow") : workflow.name}
+        title={workflow.name}
+        ribbon={ribbon}
         subtitle={subtitle}
         badges={badges}
         // หัวแคบกว่า 768px + มีป้ายจำนวนเอกสาร: กล่องชื่อกินทั้งบรรทัด ปุ่มลงบรรทัดถัดไป — ไม่งั้นที่หัว
@@ -265,6 +284,6 @@ export function WfHeader({
           });
         }}
       />
-    </>
+    </div>
   );
 }

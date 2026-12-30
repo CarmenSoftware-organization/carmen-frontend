@@ -741,4 +741,21 @@
   [data-slot="data-grid-table"] thead {
     display: table-header-group;
   }
+
+  /* แผ่นป้าย QR (asset-qr-print-dialog) — พิมพ์เฉพาะป้าย ไม่เอาตารางหลังฉาก */
+  [data-slot="qr-label-sheet"],
+  [data-slot="qr-label-sheet"] * {
+    visibility: visible !important;
+  }
+
+  [data-slot="qr-label-sheet"] {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+  }
+
+  body:has([data-slot="qr-label-sheet"]) [data-slot="data-grid-table"] {
+    display: none !important;
+  }
 }

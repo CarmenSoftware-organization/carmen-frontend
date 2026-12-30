@@ -257,6 +257,7 @@ export function usePrFormActions({
         values.items,
         purchaseRequest.id,
         purchaseRequest.hidden_fields,
+        { withDraftStatus: true },
       ) as unknown as CreatePurchaseRequestDto["details"];
     }
     return buildCreateDetails(values, docVersion, freshDetails);

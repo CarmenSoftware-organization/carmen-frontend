@@ -15,6 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Badge } from "@/components/ui/badge";
 import EmptyComponent from "@/components/empty-component";
 import { NameWithSubtext } from "./name-with-sub-text";
 import { LastPriceChip } from "./last-price-chip";
@@ -28,6 +29,8 @@ import {
   useProductOnHand,
   type OnHandLocationRow,
 } from "@/hooks/use-product-on-hand";
+import { useLookupResource } from "@/hooks/use-lookup-resource";
+import type { LocationLookup } from "@/types/lookup";
 import { INVENTORY_TYPE, inventoryTypeLabelKey } from "@/constant/location";
 
 const LOCATION_TYPE_ICON = {
@@ -45,9 +48,22 @@ interface Props {
    * ของหน้านั้น ตัวเลขรวมจึงตรงกัน ไม่ส่ง = งวดปัจจุบันแบบเดิม
    */
   readonly atDate?: string;
+  /**
+   * คลังต้นทาง/ปลายทางของใบ (SR) — สองแถวนี้อยู่บนสุดพร้อมป้ายบอกเสมอ
+   * แม้ยอดเป็น 0 หรือ backend ไม่ส่งมา (คลังแบบ direct ไม่ถือสต็อก)
+   */
+  readonly fromLocationId?: string;
+  readonly toLocationId?: string;
 }
 
-export function OnHandDialog({ open, onOpenChange, productId, atDate }: Props) {
+export function OnHandDialog({
+  open,
+  onOpenChange,
+  productId,
+  atDate,
+  fromLocationId,
+  toLocationId,
+}: Props) {
   const t = useTranslations("procurement.purchaseRequest");
   const tfl = useTranslations("field");
   const tc = useTranslations("common");
@@ -59,7 +75,57 @@ export function OnHandDialog({ open, onOpenChange, productId, atDate }: Props) {
     atDate || undefined,
   );
 
-  const rows: OnHandLocationRow[] = data?.locations ?? [];
+  // ชื่อของต้นทาง/ปลายทางที่ backend ไม่ส่งมากับยอดคงเหลือ — ดึงเฉพาะตัวที่ขาด
+  // ตัว item มาจาก cache ของ query จึงเป็น reference เดิม ใส่ deps ของ memo ได้
+  const missingIds = data
+    ? [fromLocationId, toLocationId].filter(
+        (id): id is string =>
+          !!id && !data.locations?.some((l) => l.location_id === id),
+      )
+    : [];
+  const { selectedItems } = useLookupResource<LocationLookup>("location", {
+    search: "",
+    scope: "all",
+    enabled: false,
+    selectedIds: missingIds,
+  });
+  const fromInfo = selectedItems.find((l) => l.id === fromLocationId);
+  const toInfo = selectedItems.find((l) => l.id === toLocationId);
+
+  // **ต้อง memo** — ตอนกดปิด query ถูกปิด `data` กลายเป็น undefined ขณะ dialog
+  // ยังเล่น animation ปิดอยู่ `?? []` เปล่า ๆ ได้ array ใหม่ทุก render แล้ว
+  // useReactTable สั่ง reset หน้า → setState → render → array ใหม่อีก วนไม่จบ
+  // animation ปิดไม่เคยจบ หน้าค้าง CPU เต็ม (React Compiler ไม่ช่วย — มันข้าม
+  // คอมโพเนนต์ที่เรียก useReactTable)
+  // โชว์เฉพาะคลังที่มีของ — คลังที่ยอดเป็น 0 ไม่ช่วยตอบว่า "ของอยู่ที่ไหนบ้าง"
+  // ยกเว้นต้นทาง/ปลายทางของใบ ซึ่งต้องเห็นเสมอ
+  const rows = useMemo<OnHandLocationRow[]>(() => {
+    if (!data) return [];
+    const locations = data.locations ?? [];
+    const pinnedIds = [...new Set([fromLocationId, toLocationId])].filter(
+      (id): id is string => !!id,
+    );
+    const pinned = pinnedIds.map((id): OnHandLocationRow => {
+      const found = locations.find((l) => l.location_id === id);
+      if (found) return found;
+      const info = id === fromLocationId ? fromInfo : toInfo;
+      return {
+        location_id: id,
+        location_code: info?.code ?? null,
+        location_name: info?.name ?? null,
+        location_type: info?.location_type ?? null,
+        on_hand_qty: 0,
+        max_qty: 0,
+        min_qty: 0,
+        last_counted_date: null,
+      };
+    });
+    const others = locations.filter(
+      (l) =>
+        Number(l.on_hand_qty) > 0 && !pinnedIds.includes(l.location_id ?? ""),
+    );
+    return [...pinned, ...others];
+  }, [data, fromLocationId, toLocationId, fromInfo, toInfo]);
   const totalQty = Number(data?.total_on_hand ?? 0);
   const summaryUnit = data?.inventory_unit_name ?? "";
 
@@ -87,15 +153,30 @@ export function OnHandDialog({ open, onOpenChange, productId, atDate }: Props) {
               secondary={row.original.location_code ?? undefined}
             />
           );
-          if (!row.original.location_id) return label;
-          return (
+          const id = row.original.location_id;
+          if (!id) return label;
+          const link = (
             <Link
-              to={`/config/location/${row.original.location_id}`}
+              to={`/config/location/${id}`}
               onClick={() => onOpenChange(false)}
-              className="hover:text-primary focus-visible:text-primary block hover:underline focus-visible:underline"
+              className="hover:text-primary focus-visible:text-primary block min-w-0 hover:underline focus-visible:underline"
             >
               {label}
             </Link>
+          );
+          const isFrom = id === fromLocationId;
+          if (!isFrom && id !== toLocationId) return link;
+          return (
+            // data-slot กัน `rowClamp` ทับ flex — เหตุผลเดียวกับคอลัมน์ประเภทคลัง
+            <div data-slot="location-name" className="flex items-center gap-2">
+              {link}
+              <Badge
+                variant={isFrom ? "info-light" : "success-light"}
+                size="xs"
+              >
+                {tfl(isFrom ? "locationFrom" : "locationTo")}
+              </Badge>
+            </div>
           );
         },
         size: 300,
@@ -148,7 +229,7 @@ export function OnHandDialog({ open, onOpenChange, productId, atDate }: Props) {
         },
       },
     ],
-    [tfl, tloc, onOpenChange],
+    [tfl, tloc, onOpenChange, fromLocationId, toLocationId],
   );
 
   const table = useReactTable({

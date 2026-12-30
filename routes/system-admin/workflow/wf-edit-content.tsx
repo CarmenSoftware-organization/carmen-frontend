@@ -1,3 +1,10 @@
+import { Navigate, useLocation } from "react-router";
+import { resolveListPath } from "@/hooks/use-list-return";
+import {
+  WORKFLOW_LIST_PATHS,
+  workflowDetailPath,
+  workflowListPath,
+} from "./wf-list-path";
 import { useTranslations } from "use-intl";
 import { useWorkflowById } from "@/hooks/use-workflow";
 import { useUserAll } from "@/hooks/use-user";
@@ -17,6 +24,7 @@ export function WfEditContent({ id }: { id: string }) {
   } = useWorkflowById(id);
   // ต้องได้ user/product ครบ — picker ของ workflow ยังเลือกจากทะเบียนทั้งก้อน
   // (ต้นไม้สินค้า / assign all) ช่วง 4b จะเปลี่ยนเป็นแบบโหลดทีละหน้า
+  const { pathname, state } = useLocation();
   const { data: userData, isLoading: userLoading } = useUserAll();
   const { data: productData, isLoading: productLoading } = useProductAll();
 
@@ -57,15 +65,23 @@ export function WfEditContent({ id }: { id: string }) {
         error={wfError}
         notFoundMessage={t("notFound")}
         onRetry={() => wfRefetch()}
-        backTo="/system-admin/workflow"
+        backTo={resolveListPath(WORKFLOW_LIST_PATHS, state)}
       />
     );
+  // ลิงก์เก่าที่ไม่มีชนิดใน URL (bookmark, "เพิ่งเปิด" ของ ⌘K) หรือชนิดใน URL ไม่ตรงกับตัวจริง —
+  // พาไป path ที่ถูก เมนูซ้ายจึงชี้ชนิดที่เปิดอยู่จริงเสมอ
+  const canonicalPath = workflowDetailPath(workflow.workflow_type, id);
+  if (pathname.replace(/\/+$/, "") !== canonicalPath)
+    return <Navigate to={canonicalPath} replace state={state} />;
   // อ่าน data ไม่ได้ = ห้ามเปิดฟอร์ม ไม่งั้นกด Save แล้วทับ stages จริงด้วยของว่าง
   if (!parseWorkflowData(workflow.data).success)
     return (
       <ErrorState
         message={t("incompatibleData")}
-        backTo="/system-admin/workflow"
+        backTo={resolveListPath(
+          workflowListPath(workflow.workflow_type),
+          state,
+        )}
       />
     );
 

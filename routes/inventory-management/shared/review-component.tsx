@@ -27,6 +27,8 @@ interface ReviewComponentProps<T extends VarianceGridItem> {
   readonly onBack: () => void;
   readonly onSubmit: () => void;
   readonly isSubmitting: boolean;
+  /** ไม่มีสิทธิ์ส่งผล — ปุ่มจาง (ผู้เรียกเด้ง dialog ไม่มีสิทธิ์เองใน `onSubmit`) */
+  readonly submitDenied?: boolean;
   readonly submitLabel: string;
   readonly submittingLabel: string;
 }
@@ -47,6 +49,7 @@ export function ReviewComponent<T extends VarianceGridItem>({
   onBack,
   onSubmit,
   isSubmitting,
+  submitDenied = false,
   submitLabel,
   submittingLabel,
 }: ReviewComponentProps<T>) {
@@ -147,7 +150,13 @@ export function ReviewComponent<T extends VarianceGridItem>({
             ต้องเผื่อ padding ล่างไว้ให้เนื้อหาไม่จม · mt-auto ดันลงล่างตอนเนื้อสั้น */}
         <div className="glass-bar bg-background/95 supports-backdrop-filter:bg-background/80 sticky bottom-0 z-20 -mx-4 mt-auto border-t px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur">
           <div className="flex flex-wrap items-center justify-end gap-2">
-            <Button size="sm" onClick={onSubmit} disabled={isSubmitting}>
+            <Button
+              size="sm"
+              onClick={onSubmit}
+              disabled={isSubmitting}
+              aria-disabled={submitDenied || undefined}
+              className={submitDenied ? "opacity-50" : undefined}
+            >
               <SendHorizontal aria-hidden="true" />
               {isSubmitting ? submittingLabel : submitLabel}
             </Button>

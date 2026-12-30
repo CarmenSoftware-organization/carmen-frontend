@@ -3,13 +3,14 @@ import { HiddenValue } from "@/components/share/hidden-value";
 import { isPriceHidden } from "@/types/workflows";
 import { getCoreRowModel, useReactTable } from "@tanstack/react-table";
 import { useTranslations } from "use-intl";
-import { Clock } from "lucide-react";
+import { Clock, SearchX } from "lucide-react";
 import { StatusChip } from "@/components/ui/status-chip";
 import { PR_STATUS_CONFIG } from "@/constant/purchase-request";
 import type { ApprovalItem } from "@/types/approval";
 import { SlaStatus } from "@/components/share/sla-status";
 import { formatDate } from "@/lib/date-utils";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Link, useNavigate } from "react-router";
 import {
   columnSkeletons,
@@ -38,6 +39,7 @@ import {
   ListCardSkeleton,
 } from "@/components/share/list-card";
 import { rowNumber } from "@/lib/row-number";
+import { isSentBack } from "@/constant/last-action";
 
 /**
  * ขั้นของคอลัมน์ตามความกว้างของกล่องตาราง (ไม่ใช่ของจอ — sidebar พับ/กางได้)
@@ -73,7 +75,13 @@ function ApprovalAmount({ item }: { readonly item: ApprovalItem }) {
     return <HiddenValue />;
   }
   return (
-    <span className="text-xs whitespace-nowrap tabular-nums">
+    <span
+      className={cn(
+        "text-xs whitespace-nowrap tabular-nums",
+        // ร่างที่ยังไม่มียอด — จางลงให้ใบที่มีเงินจริงเด่นกว่า
+        !item.total_amount && "text-muted-foreground",
+      )}
+    >
       {formatAmount(item.total_amount)}
       <span className="text-muted-foreground ml-1">{item.currency_code}</span>
     </span>
@@ -81,7 +89,12 @@ function ApprovalAmount({ item }: { readonly item: ApprovalItem }) {
 }
 
 /**
- * จำนวนวันที่รอ (สีตามความเร่ง) + วันที่เอกสาร + SLA ของ stage ที่รออยู่ — ใช้ทั้งตารางและการ์ด
+ * จำนวนวันที่รอ + วันที่เอกสาร + SLA ของ stage ที่รออยู่ — ใช้ทั้งตารางและการ์ด
+ *
+ * จำนวนวันเน้นด้วยน้ำหนัก ไม่ใช้สี: คิวเรียงใบที่รอนานสุดขึ้นก่อน เกณฑ์ "เกิน 7 วัน = แดง" เดิม
+ * จึงแดงทั้งหน้าและใบที่เกิน SLA จริงกลืนหาย · สีแดง/ส้มในช่องนี้เป็นของ SLA อย่างเดียว
+ * `inline` (การ์ด) วางวันกับวันที่บรรทัดเดียว
+ *
  * SLA อยู่ในช่องนี้เพราะช่อง "รอมาแล้ว" แสดงทุกขนาดกล่อง (คอลัมน์ · ใต้ยอดเมื่อกล่องแคบ · แถวในการ์ด)
  */
 function WaitingDays({
@@ -89,11 +102,13 @@ function WaitingDays({
   dateFormat,
   today,
   now,
+  inline = false,
 }: {
   readonly item: ApprovalItem;
   readonly dateFormat: string;
   readonly today: Date;
   readonly now: Date;
+  readonly inline?: boolean;
 }) {
   const t = useTranslations("procurement.approval");
   const docDate = item.doc_date;
@@ -116,21 +131,26 @@ function WaitingDays({
   const days = Math.max(0, differenceInCalendarDays(today, new Date(docDate)));
   return (
     <div data-slot="cell-stack" className="flex flex-col items-end">
-      <span
+      <div
         className={cn(
-          "text-xs font-semibold tabular-nums",
-          days > 7
-            ? "text-destructive"
-            : days > 3
-              ? "text-warning-ink"
-              : "text-muted-foreground",
+          "flex",
+          inline
+            ? "flex-row-reverse flex-wrap items-baseline justify-start gap-x-2"
+            : "flex-col items-end",
         )}
       >
-        {t("daysWaiting", { count: days })}
-      </span>
-      <span className="text-muted-foreground text-xs whitespace-nowrap tabular-nums">
-        {formatDate(docDate, dateFormat)}
-      </span>
+        <span
+          className={cn(
+            "text-xs whitespace-nowrap tabular-nums",
+            days > 7 ? "font-semibold" : "text-muted-foreground",
+          )}
+        >
+          {t("daysWaiting", { count: days })}
+        </span>
+        <span className="text-muted-foreground text-xs font-normal whitespace-nowrap tabular-nums">
+          {formatDate(docDate, dateFormat)}
+        </span>
+      </div>
       {sla}
     </div>
   );
@@ -148,22 +168,29 @@ interface ApprovalQueueListProps {
   readonly items: ApprovalItem[];
   readonly totalRecords: number;
   readonly isLoading: boolean;
+  /** กำลังโหลดชุดใหม่ แถวที่เห็นยังเป็นชุดเดิม — จางลงให้รู้ว่ายังไม่ใช่ผลล่าสุด */
+  readonly isRefreshing: boolean;
   readonly dateFormat: string;
   readonly params: ParamsDto;
   readonly tableConfig: ReturnType<typeof useDataGridState>["tableConfig"];
+  /** ส่งมาเมื่อมีคำค้นหรือตัวกรองอยู่ — ตารางว่างจะบอกว่า "ไม่ตรงเงื่อนไข" พร้อมปุ่มล้าง */
+  readonly onClearFilters?: () => void;
 }
 
 export default function ApprovalQueueList({
   items,
   totalRecords,
   isLoading,
+  isRefreshing,
   dateFormat,
   params,
   tableConfig,
+  onClearFilters,
 }: ApprovalQueueListProps) {
   "use no memo";
   const t = useTranslations("procurement.approval");
   const tfl = useTranslations("field");
+  const tc = useTranslations("common");
 
   const navigate = useNavigate();
   // ลบขอบ 1px สองข้างของ DataGridContainer ออก ได้ความกว้างที่ตารางใช้จริง
@@ -176,23 +203,23 @@ export default function ApprovalQueueList({
     string,
     {
       label: string;
-      variant: "info" | "warning" | "success";
+      variant: "info-light" | "warning-light" | "success-light";
       href: (id: string) => string;
     }
   > = {
     pr: {
       label: t("pr"),
-      variant: "info",
+      variant: "info-light",
       href: (id) => `/procurement/purchase-request/${id}`,
     },
     po: {
       label: t("po"),
-      variant: "warning",
+      variant: "warning-light",
       href: (id) => `/procurement/purchase-order/${id}`,
     },
     sr: {
       label: t("sr"),
-      variant: "success",
+      variant: "success-light",
       href: (id) => `/store-operation/store-requisition/${id}`,
     },
   };
@@ -376,7 +403,18 @@ export default function ApprovalQueueList({
     },
   });
 
-  const emptyMessage = (
+  const emptyMessage = onClearFilters ? (
+    <EmptyComponent
+      icon={SearchX}
+      title={t("noMatch")}
+      description={t("noMatchDesc")}
+      content={
+        <Button variant="outline" size="sm" onClick={onClearFilters}>
+          {tc("clear")}
+        </Button>
+      }
+    />
+  ) : (
     <EmptyComponent
       icon={Clock}
       title={t("noPendingApprovals")}
@@ -386,10 +424,15 @@ export default function ApprovalQueueList({
 
   // กล่องที่ผูก ref วัดความกว้างต้องอยู่ทั้งสองโหมด ไม่งั้นสลับกลับเป็นตารางไม่ได้
   return (
-    <div ref={setGridBox}>
+    <div
+      ref={setGridBox}
+      aria-busy={isRefreshing || undefined}
+      className={cn("transition-opacity", isRefreshing && "opacity-60")}
+    >
       <DataGrid
         table={table}
         recordCount={totalRecords}
+        ariaLabel={t("title")}
         isLoading={isLoading}
         emptyMessage={emptyMessage}
         tableLayout={{ headerSticky: true }}
@@ -457,9 +500,14 @@ export default function ApprovalQueueList({
                             dateFormat={dateFormat}
                             today={today}
                             now={now}
+                            inline
                           />
                         </ListCardRow>
-                        <ListCardSendBackRow lastAction={item.last_action} />
+                        {/* การ์ดเรียงคอลัมน์เดียว ไม่มีใบข้าง ๆ ให้เทียบระดับแถว
+                            จึงโผล่เฉพาะใบที่ถูกตีกลับ ไม่ใช้แถวที่ขึ้นขีดตลอด */}
+                        {isSentBack(item.last_action) && (
+                          <ListCardSendBackRow lastAction={item.last_action} />
+                        )}
                       </ListCard>
                     );
                   })}

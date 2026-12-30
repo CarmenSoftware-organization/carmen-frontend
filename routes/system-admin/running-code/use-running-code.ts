@@ -53,6 +53,8 @@ export function useInitRunningCode() {
 interface ExportRunningCodeArgs {
   params?: ParamsDto;
   columns: XlsxColumn<RunningCode>[];
+  /** กรองให้ตรงกับแถวที่หน้าแสดง (หน้านี้ค้นเอง ไม่ได้ส่งคำค้นให้ backend) */
+  filter: (row: RunningCode) => boolean;
 }
 
 export function useExportRunningCode() {
@@ -62,15 +64,25 @@ export function useExportRunningCode() {
   const exportRunningCode = async ({
     params,
     columns,
+    filter,
   }: ExportRunningCodeArgs) => {
     if (!buCode) throw new Error("Missing buCode");
     return exportToXlsx<RunningCode>({
       fetch: async () => {
-        const url = buildUrl(API_ENDPOINTS.RUNNING_CODES(buCode), params);
-        const res = await httpClient.get(url);
-        if (!res.ok) throw new Error("Failed to fetch running codes");
-        const json = await res.json();
-        return json.data ?? [];
+        const rows: RunningCode[] = [];
+        let pages = 1;
+        for (let page = 1; page <= pages; page++) {
+          const url = buildUrl(API_ENDPOINTS.RUNNING_CODES(buCode), {
+            ...params,
+            page,
+          });
+          const res = await httpClient.get(url);
+          if (!res.ok) throw new Error("Failed to fetch running codes");
+          const json = await res.json();
+          rows.push(...(json.data ?? []));
+          pages = json.paginate?.pages ?? 1;
+        }
+        return rows.filter(filter);
       },
       columns,
       sheetName: "Running Codes",

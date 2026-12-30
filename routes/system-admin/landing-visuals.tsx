@@ -12,8 +12,8 @@ export function ModuleVisual({ visualKey }: { readonly visualKey: VisualKey }) {
       return <RolesViz />;
     case "assign":
       return <AssignViz />;
-    case "inventoryPeriod":
-      return <InventoryPeriodViz />;
+    case "period":
+      return <PeriodViz />;
     case "workflows":
       return <WorkflowsViz />;
     case "docs":
@@ -91,89 +91,6 @@ function RolesViz() {
             ))}
           </div>
         ))}
-      </div>
-    </div>
-  );
-}
-
-function InventoryPeriodViz() {
-  const months = [
-    "Jan",
-    "Feb",
-    "Mar",
-    "Apr",
-    "May",
-    "Jun",
-    "Jul",
-    "Aug",
-    "Sep",
-    "Oct",
-    "Nov",
-    "Dec",
-  ];
-  const status: ReadonlyArray<"c" | "o" | "f"> = [
-    "c",
-    "c",
-    "c",
-    "c",
-    "o",
-    "o",
-    "f",
-    "f",
-    "f",
-    "f",
-    "f",
-    "f",
-  ];
-  return (
-    <div className={VIZ_WRAP}>
-      <div className="bg-card border-border rounded-sm border p-2">
-        <div className="text-muted-foreground text-micro-eyebrow mb-1.5 font-semibold tracking-wider uppercase">
-          Months
-        </div>
-        <div className="grid grid-cols-12 gap-0.5">
-          {months.map((m, i) => {
-            const s = status[i];
-            const style =
-              s === "c"
-                ? {
-                    background: "var(--border-subtle)",
-                    color: "var(--muted-foreground)",
-                  }
-                : s === "o"
-                  ? {
-                      background: ACCENT,
-                      color: "var(--primary-foreground)",
-                    }
-                  : {
-                      background: "transparent",
-                      color: "var(--muted-foreground)",
-                      border: "1px dashed var(--border)",
-                    };
-            return (
-              <div
-                key={m}
-                className="text-micro-floor rounded-[1px] py-1 text-center font-semibold"
-                style={style}
-              >
-                {m}
-              </div>
-            );
-          })}
-        </div>
-        <div className="text-muted-foreground text-micro-floor mt-1.5 flex gap-2">
-          <span className="inline-flex items-center gap-1">
-            <span
-              className="inline-block size-2 rounded-[1px]"
-              style={{ background: ACCENT }}
-            />
-            Open
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <span className="bg-border-subtle inline-block size-2 rounded-[1px]" />
-            Closed
-          </span>
-        </div>
       </div>
     </div>
   );
@@ -265,22 +182,89 @@ function WorkflowsViz() {
   );
 }
 
+/** ระบบภายนอกสามระบบต่อเข้าระบบเดียว — ไม่ใส่ชื่อยี่ห้อ เพราะแต่ละ BU ต่อไม่เหมือนกัน */
 function InterfaceViz() {
   return (
-    <div className={VIZ_WRAP}>
-      <div className="flex items-center gap-1.5">
-        {[0, 1, 2].map((i) => (
-          <div
-            key={i}
-            className="h-1.5 flex-1 rounded-full"
-            style={{ background: ACCENT, opacity: 0.3 + i * 0.25 }}
-          />
+    <div className="absolute inset-0 flex items-center justify-center py-3 pr-2 pl-11">
+      <svg viewBox="0 0 200 84" className="h-full w-full">
+        {[14, 42, 70].map((y) => (
+          <g key={y}>
+            <path
+              d={`M64 ${y} H92 V42 H128`}
+              fill="none"
+              stroke={ACCENT}
+              strokeWidth="1.5"
+              strokeLinejoin="round"
+            />
+            <rect
+              x="8"
+              y={y - 10}
+              width="56"
+              height="20"
+              rx="3"
+              fill="var(--card)"
+              stroke="var(--border)"
+            />
+            <rect
+              x="17"
+              y={y - 2.5}
+              width="38"
+              height="5"
+              rx="2.5"
+              fill="var(--muted-foreground)"
+              opacity="0.35"
+            />
+          </g>
         ))}
+        <rect x="128" y="18" width="64" height="48" rx="4" fill={ACCENT} />
+        <rect
+          x="140"
+          y="34"
+          width="40"
+          height="5"
+          rx="2.5"
+          fill="var(--primary-foreground)"
+          opacity="0.9"
+        />
+        <rect
+          x="140"
+          y="45"
+          width="26"
+          height="5"
+          rx="2.5"
+          fill="var(--primary-foreground)"
+          opacity="0.5"
+        />
+      </svg>
+    </div>
+  );
+}
+
+/** Period = 12 งวดของปี: ปิดแล้ว (เทา) · เปิดอยู่ (accent) · ยังไม่ถึง (กรอบเปล่า) */
+function PeriodViz() {
+  const OPEN = 4;
+  return (
+    <div className={VIZ_WRAP}>
+      <div className="bg-card border-border flex flex-col gap-2 rounded-sm border p-2">
+        <Line w="30%" strong />
+        <div className="grid grid-cols-6 gap-1">
+          {Array.from({ length: 12 }, (_, i) => (
+            <span
+              key={i}
+              className={`block h-4 rounded-[2px] border ${
+                i < OPEN
+                  ? "bg-muted-foreground/30 border-transparent"
+                  : "border-border"
+              }`}
+              style={
+                i === OPEN
+                  ? { background: ACCENT, borderColor: ACCENT }
+                  : undefined
+              }
+            />
+          ))}
+        </div>
       </div>
-      <div
-        className="mt-1.5 h-5 w-10 rounded"
-        style={{ background: ACCENT, opacity: 0.75 }}
-      />
     </div>
   );
 }
@@ -306,7 +290,7 @@ function NotifyViz() {
               className="inline-flex size-4 shrink-0 items-center justify-center rounded-full"
               style={{
                 background:
-                  "color-mix(in oklch, var(--primary), var(--card) 80%)",
+                  "color-mix(in oklab, var(--primary), var(--card) 80%)",
               }}
               aria-hidden
             >
@@ -325,7 +309,7 @@ function NotifyViz() {
               className="text-micro-floor rounded-sm px-1 py-0.5 font-semibold"
               style={{
                 background:
-                  "color-mix(in oklch, var(--primary), var(--card) 80%)",
+                  "color-mix(in oklab, var(--primary), var(--card) 80%)",
                 color: ACCENT,
               }}
             >
@@ -510,7 +494,7 @@ function CodeViz() {
                     }
                   : {
                       background:
-                        "color-mix(in oklch, var(--primary), var(--card) 80%)",
+                        "color-mix(in oklab, var(--primary), var(--card) 80%)",
                       color: ACCENT,
                     }
               }

@@ -1,5 +1,5 @@
 import { useElementWidth } from "@/hooks/use-element-width";
-import { useConfigTableLayout } from "./use-config-list-table";
+import { useConfigTableLayout } from "@/hooks/use-config-list-table";
 import { useMemo, useState, type ReactNode } from "react";
 import { useTranslations } from "use-intl";
 import type { ColumnDef } from "@tanstack/react-table";

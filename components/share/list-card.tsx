@@ -253,8 +253,9 @@ export function ListCardSendBackRow({
  * การ์ด 1 รายการในหน้า list (โหมด grid/mobile) — โครงกลางของ PR/SR/IA
  *
  * ตัวนี้ถือเฉพาะ "เปลือก" ที่ทุกโมดูลเหมือนกันและเป็นที่ที่พลาดกันซ้ำ ๆ:
- * - chrome ของการ์ด + `role="button"`/tabIndex/Enter-Space และ guard
- *   `closest("button")` (กดปุ่มใน footer แล้วไม่เด้งเข้าหน้ารายละเอียด)
+ * - กดเปิดได้ทั้งใบด้วยเมาส์/นิ้ว ส่วนคีย์บอร์ดและ screen reader ใช้ปุ่มที่ชื่อการ์ด —
+ *   ตัวการ์ดเองไม่เป็น `role="button"` เพราะมีปุ่มลบอยู่ข้างใน (ปุ่มซ้อนปุ่ม) และเคย
+ *   ดักคีย์ Enter ของปุ่มลบไปเปิดหน้ารายละเอียดแทน
  * - header: title `min-w-0 truncate` + badge ชิดขวา — ฝั่งซ้ายยุบเองเวลาการ์ด
  *   แคบ badge จึงไม่ทะลุขอบ (เคยเป็นบั๊กในการ์ด SR)
  * - body: `flex-1 content-start` ให้เนื้ออมที่ว่างของการ์ดที่ถูกกริดยืดสูงเท่า
@@ -292,26 +293,16 @@ export function ListCard({
     onOpen?.();
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      onOpen?.();
-    }
-  };
-
   const hasFooter = !!actions || !!onDelete;
   const deleteDisabled = writeDisabled || !!deleteDisabledTitle;
+  const deleteText = deleteLabel ?? tc("delete");
 
   return (
     <Card
-      role={onOpen ? "button" : undefined}
-      tabIndex={onOpen ? 0 : undefined}
       onClick={onOpen ? handleClick : undefined}
-      onKeyDown={onOpen ? handleKeyDown : undefined}
       className={cn(
         "gap-0 overflow-hidden py-0",
-        onOpen &&
-          "hover:border-primary/40 focus-visible:ring-ring cursor-pointer transition-colors focus-visible:ring-2 focus-visible:outline-none",
+        onOpen && "hover:border-primary/40 cursor-pointer transition-colors",
       )}
     >
       {media}
@@ -329,10 +320,20 @@ export function ListCard({
           <div className="flex min-w-0 items-baseline gap-1.5">
             <ListCardRowNo rowNo={rowNo} />
             <CardTitle
-              className="min-w-0 truncate text-sm"
+              className={cn("min-w-0 text-sm", !onOpen && "truncate")}
               title={typeof title === "string" ? title : undefined}
             >
-              {title}
+              {onOpen ? (
+                <button
+                  type="button"
+                  onClick={onOpen}
+                  className="focus-visible:ring-ring block max-w-full cursor-pointer truncate rounded-sm text-left focus-visible:ring-2 focus-visible:outline-none"
+                >
+                  {title || "—"}
+                </button>
+              ) : (
+                title
+              )}
             </CardTitle>
           </div>
           {badge}
@@ -364,9 +365,13 @@ export function ListCard({
                 title={
                   writeDisabled
                     ? writeDisabledTitle
-                    : (deleteDisabledTitle ?? deleteLabel ?? tc("delete"))
+                    : (deleteDisabledTitle ?? deleteText)
                 }
-                aria-label={deleteLabel ?? tc("delete")}
+                aria-label={
+                  typeof title === "string" && title
+                    ? `${deleteText}: ${title}`
+                    : deleteText
+                }
                 aria-disabled={
                   !deleteDisabled && deleteDenied ? true : undefined
                 }

@@ -18,6 +18,8 @@ type AnyTable = any;
 interface ListToolbarProps {
   readonly search: string;
   readonly onSearch: (value: string) => void;
+  /** บอกว่าค้นด้วยอะไรได้ — ใช้เมื่อ backend ค้นได้แคบกว่าที่คนคาด */
+  readonly searchPlaceholder?: string;
   readonly lf: ReturnType<typeof useListFilters>;
   readonly fields: readonly FilterFieldDef[];
   readonly onSaveViewClick: () => void;
@@ -69,6 +71,7 @@ interface ListToolbarProps {
 export function ListToolbar({
   search,
   onSearch,
+  searchPlaceholder,
   lf,
   fields,
   onSaveViewClick,
@@ -141,7 +144,11 @@ export function ListToolbar({
         <div className="@container/list-toolbar">
           <div className="flex flex-wrap items-center gap-2">
             <div className="w-full sm:w-auto">
-              <SearchInput defaultValue={search} onSearch={onSearch} />
+              <SearchInput
+                defaultValue={search}
+                onSearch={onSearch}
+                placeholder={searchPlaceholder}
+              />
             </div>
             <span className="bg-border hidden h-4 w-px sm:block" />
             <div className="order-first w-full @4xl/list-toolbar:order-none @4xl/list-toolbar:w-auto">
@@ -184,7 +191,11 @@ export function ListToolbar({
                 : "w-full sm:w-auto sm:flex-initial"
             }
           >
-            <SearchInput defaultValue={search} onSearch={onSearch} />
+            <SearchInput
+              defaultValue={search}
+              onSearch={onSearch}
+              placeholder={searchPlaceholder}
+            />
           </div>
           <span className="bg-border hidden h-4 w-px sm:block" />
           {viewAndFilter}

@@ -24,6 +24,8 @@ import PrInventoryRow from "./pr-inventory-row";
 import { PrItemSummary } from "./pr-item-summary";
 import { PrLastReceivingInfo } from "./pr-last-receiving-info";
 import { PrDiscountInput, PrTaxInput } from "./pr-money-fields";
+import { useIsBaseCurrency } from "@/hooks/use-is-base-currency";
+import { BaseAmountLine } from "../shared/base-amount-line";
 
 type ItemField = FieldArrayWithId<PrFormValues, "items", "id">;
 
@@ -121,6 +123,14 @@ export function PrItemExpand({
   const exchangeRate = watchExchangeRate ?? 1;
   const isForeignCurrency =
     !!baseCurrencyCode && !!currencyCode && currencyCode !== baseCurrencyCode;
+  // เรตของบรรทัดล็อกเป็น 1 เมื่อสกุลเงินบรรทัดคือสกุลหลักของ BU (ตั้งค่าเรตจริงที่
+  // effect ใน CurrencyCell ซึ่ง render ทุกแถว แม้แถวนี้ยังไม่กาง)
+  const isBaseCurrency = useIsBaseCurrency();
+  const watchLineCurrencyId = useWatch({
+    control: form.control,
+    name: `items.${i}.currency_id`,
+  });
+  const isBase = isBaseCurrency(watchLineCurrencyId);
 
   const computed = computePrItemAmounts({
     price,
@@ -338,36 +348,45 @@ export function PrItemExpand({
               />
             )}
           </FieldLabel>
-          {isFieldDisabled ? (
-            <p className="flex min-h-6 items-center justify-end gap-1.5 text-xs font-semibold tabular-nums">
-              {hidePrice ? (
-                <HiddenValue />
-              ) : (
-                <PriceWithIncVat isTaxIncluded={isTaxIncluded}>
-                  {formatCurrency(price)}
-                </PriceWithIncVat>
-              )}
-            </p>
-          ) : (
-            <InputAmount
-              id={`items-${index}-pricelist-price`}
-              decimals={watchCurrencyDecimals}
-              className={`h-8 text-right text-xs ${priceError ? "pl-7" : ""}`}
-              error={priceError}
-              errorIconAlign="left"
-              value={price}
-              onValueChange={(n) => {
-                form.setValue(`items.${index}.pricelist_price`, n, {
-                  shouldDirty: true,
-                  shouldValidate: true,
-                });
-                form.setValue(
-                  `items.${index}.pricelist_type`,
-                  PR_ITEM_PRICELIST_COMPARE_TYPE.MANUAL_INPUT,
-                );
-              }}
-            />
-          )}
+          <div>
+            {isFieldDisabled ? (
+              <p className="flex min-h-6 items-center justify-end gap-1.5 text-xs font-semibold tabular-nums">
+                {hidePrice ? (
+                  <HiddenValue />
+                ) : (
+                  <PriceWithIncVat isTaxIncluded={isTaxIncluded}>
+                    {formatCurrency(price)}
+                  </PriceWithIncVat>
+                )}
+              </p>
+            ) : (
+              <InputAmount
+                id={`items-${index}-pricelist-price`}
+                decimals={watchCurrencyDecimals}
+                className={`h-8 text-right text-xs ${priceError ? "pl-7" : ""}`}
+                error={priceError}
+                errorIconAlign="left"
+                value={price}
+                onValueChange={(n) => {
+                  form.setValue(`items.${index}.pricelist_price`, n, {
+                    shouldDirty: true,
+                    shouldValidate: true,
+                  });
+                  form.setValue(
+                    `items.${index}.pricelist_type`,
+                    PR_ITEM_PRICELIST_COMPARE_TYPE.MANUAL_INPUT,
+                  );
+                }}
+              />
+            )}
+            {!hidePrice && (
+              <BaseAmountLine
+                amount={price}
+                rate={exchangeRate}
+                currencyId={watchLineCurrencyId}
+              />
+            )}
+          </div>
         </Field>
 
         {/* Exchange rate — แก้ไขได้ (มีผลจริงเมื่อเป็นสกุลต่างประเทศ) */}
@@ -378,9 +397,12 @@ export function PrItemExpand({
           >
             {tfl("exchangeRate")}
           </FieldLabel>
-          {isFieldDisabled ? (
-            <p className="flex min-h-6 items-center justify-end text-xs font-medium tabular-nums">
-              {exchangeRate.toFixed(EXCHANGE_RATE_DECIMALS)}
+          {isFieldDisabled || isBase ? (
+            <p
+              className="flex min-h-6 items-center justify-end text-xs font-medium tabular-nums"
+              title={isBase ? tfl("baseCurrencyRateLocked") : undefined}
+            >
+              {(isBase ? 1 : exchangeRate).toFixed(EXCHANGE_RATE_DECIMALS)}
             </p>
           ) : (
             // exchange rate: fix 5 ทศนิยมตายตัว (เช่น 32.09500) ต่างจาก amount ที่

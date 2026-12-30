@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { JournalVoucher } from "@/types/journal-voucher";
 import {
   canUseAccountForManualJournal,
+  isAmendablePostedJournal,
   isSourceGenerated,
   journalVoucherCapabilities,
   sourceDocumentHref,
@@ -75,6 +76,44 @@ describe("Journal Voucher source policy", () => {
     expect(
       journalVoucherCapabilities(journal({ jv_status: "posted" })).can_reverse,
     ).toBe(true);
+  });
+
+  it("lets a posted journal be edited only when the backend says it can be amended", () => {
+    const posted = journal({ jv_status: "posted" });
+    expect(journalVoucherCapabilities(posted).can_edit_accounting_fields).toBe(
+      false,
+    );
+
+    const amendable = journal({ jv_status: "posted", can_amend: true });
+    expect(isAmendablePostedJournal(amendable)).toBe(true);
+    const capabilities = journalVoucherCapabilities(amendable);
+    expect(capabilities.can_edit_accounting_fields).toBe(true);
+    // ใบยังเป็น posted: ไม่มี Submit ไม่ลบ แต่ยัง void / กลับรายการได้ตามเดิม
+    expect(capabilities.can_submit).toBe(false);
+    expect(capabilities.can_delete).toBe(false);
+    expect(capabilities.can_void).toBe(true);
+    expect(capabilities.can_reverse).toBe(true);
+  });
+
+  it("ignores can_amend on a journal that is not posted or is subledger-generated", () => {
+    expect(
+      isAmendablePostedJournal(journal({ jv_status: "void", can_amend: true })),
+    ).toBe(false);
+    expect(
+      journalVoucherCapabilities(
+        journal({ jv_status: "void", can_amend: true }),
+      ).can_edit_accounting_fields,
+    ).toBe(false);
+    expect(
+      journalVoucherCapabilities(
+        journal({
+          jv_status: "posted",
+          can_amend: true,
+          source_type: "ap_invoice",
+          is_source_generated: true,
+        }),
+      ).can_edit_accounting_fields,
+    ).toBe(false);
   });
 
   it("keeps a subledger-generated journal immutable in GL", () => {

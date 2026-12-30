@@ -13,6 +13,8 @@ interface LookupDepartmentProps {
   readonly size?: "xs" | "sm" | "default";
   readonly error?: string;
   readonly readOnly?: boolean;
+  /** ชื่อช่องสำหรับ screen reader เมื่อไม่มี label */
+  readonly ariaLabel?: string;
 }
 
 /**
@@ -48,6 +50,7 @@ export function LookupDepartment({
   size,
   error,
   readOnly,
+  ariaLabel,
 }: LookupDepartmentProps) {
   const tl = useTranslations("lookup");
   const tfl = useTranslations("field");
@@ -89,6 +92,7 @@ export function LookupDepartment({
       isLoading={isLoading}
       error={error}
       readOnly={readOnly}
+      ariaLabel={ariaLabel}
     />
   );
 }

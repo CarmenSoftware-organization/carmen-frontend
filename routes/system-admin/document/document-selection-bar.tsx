@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { Trash2, X } from "lucide-react";
 import { useTranslations } from "use-intl";
 import { Button } from "@/components/ui/button";
@@ -18,6 +19,8 @@ interface DocumentSelectionBarProps {
   readonly onDelete: () => void;
   readonly deleteDisabled?: boolean;
   readonly deleteDisabledTitle?: string;
+  /** กำลังนับไฟล์ก่อนเปิดกล่องยืนยัน — ปุ่มยังโฟกัสได้ ปิดกล่องแล้วโฟกัสจะได้กลับมาที่เดิม */
+  readonly isChecking?: boolean;
 }
 
 /**
@@ -35,17 +38,21 @@ export function DocumentSelectionBar({
   onDelete,
   deleteDisabled,
   deleteDisabledTitle,
+  isChecking,
 }: DocumentSelectionBarProps) {
   const t = useTranslations("systemAdmin.document");
+  const clearRef = useRef<HTMLButtonElement>(null);
   const tooMany = matchingCount > BULK_DELETE_MAX;
   const canOfferAll = !allMatching && matchingCount > selectedCount;
 
   return (
     <div
-      role="status"
+      role="group"
+      aria-label={t("selectionActions")}
       className="bg-muted/60 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border px-3 py-2 text-xs"
     >
-      <span className="font-medium">
+      {/* เฉพาะข้อความ — ปุ่มในแถบไม่ต้องถูกอ่านซ้ำทุกครั้งที่ติ๊ก */}
+      <span role="status" className="font-medium">
         {allMatching
           ? t("allMatchingSelected", {
               count: matchingCount,
@@ -68,7 +75,11 @@ export function DocumentSelectionBar({
             variant="link"
             size="sm"
             className="h-auto p-0"
-            onClick={onSelectAllMatching}
+            onClick={() => {
+              // ปุ่มนี้หายไปหลังกด — ย้ายโฟกัสก่อน
+              clearRef.current?.focus();
+              onSelectAllMatching();
+            }}
           >
             {t("selectAllMatching", {
               count: matchingCount,
@@ -78,7 +89,13 @@ export function DocumentSelectionBar({
         ))}
 
       <div className="ml-auto flex items-center gap-2">
-        <Button type="button" variant="ghost" size="sm" onClick={onClear}>
+        <Button
+          ref={clearRef}
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={onClear}
+        >
           <X />
           {t("clearSelection")}
         </Button>
@@ -86,8 +103,9 @@ export function DocumentSelectionBar({
           type="button"
           variant="outline"
           size="sm"
-          className="text-destructive"
-          onClick={onDelete}
+          className="text-destructive aria-disabled:opacity-50"
+          aria-disabled={isChecking || undefined}
+          onClick={() => !isChecking && onDelete()}
           disabled={deleteDisabled}
           title={deleteDisabled ? deleteDisabledTitle : undefined}
         >

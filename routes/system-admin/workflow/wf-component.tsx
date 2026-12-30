@@ -25,12 +25,14 @@ import WfCard from "./wf-card";
 import { DeleteDialog } from "@/components/ui/delete-dialog";
 import { ErrorState } from "@/components/ui/error-state";
 import EmptyComponent from "@/components/empty-component";
+import { WfListActionsContext } from "./wf-list-actions";
 import { useWfTable } from "./use-wf-table";
 import { useWfRowMutations } from "./use-wf-row-mutations";
 import { ListPageShell } from "@/components/share/list-page-shell";
 import { listGridMaxH } from "@/components/share/list-grid-max-h";
 import { cn } from "@/lib/utils";
 import { DocumentListActions } from "@/components/share/document-list-actions";
+import { useWriteGate } from "../shared/use-write-gate";
 import SearchInput from "@/components/search-input";
 import { rowNumber } from "@/lib/row-number";
 
@@ -47,6 +49,8 @@ const TITLE_KEY: Record<WorkflowDocType, string> = {
   "ap-payment": "titleApPayment",
   "ar-invoice": "titleArInvoice",
   "ar-receipt": "titleArReceipt",
+  "asset-register": "titleAssetRegister",
+  "asset-disposal": "titleAssetDisposal",
 };
 
 export default function WorkflowComponent({ docType }: WorkflowComponentProps) {
@@ -58,6 +62,8 @@ export default function WorkflowComponent({ docType }: WorkflowComponentProps) {
   const tt = useTranslations("toast");
   const { params, search, setSearch, tableConfig } = useDataGridState();
   const { pendingId, toggleActive, duplicate } = useWfRowMutations();
+  // POST config/workflows ตรวจ `system_admin.workflow.create` — คีย์ย่อยรายชนิดเอกสารมีแค่ view
+  const gate = useWriteGate("system_admin.workflow");
 
   const combinedParams = params;
 
@@ -85,13 +91,18 @@ export default function WorkflowComponent({ docType }: WorkflowComponentProps) {
     totalRecords,
     params,
     tableConfig,
-    onEdit: (workflow) =>
-      navigate(`/system-admin/workflow/${workflow.id}`, listReturnState()),
+  });
+  const listActions = {
+    onEdit: (workflow: WorkflowDto) =>
+      navigate(
+        `/system-admin/workflow/${docType}/${workflow.id}`,
+        listReturnState(),
+      ),
     onDelete: setDeleteTarget,
     onToggleActive: toggleActive,
-    onDuplicate: duplicate,
+    onDuplicate: (workflow: WorkflowDto) => duplicate(workflow),
     pendingId,
-  });
+  };
 
   if (error) return <ErrorState error={error} onRetry={() => refetch()} />;
 
@@ -102,12 +113,14 @@ export default function WorkflowComponent({ docType }: WorkflowComponentProps) {
       count={totalRecords}
       actions={
         <DocumentListActions
-          onAdd={() =>
+          onAdd={() => {
+            if (!gate.pass("create")) return;
             navigate(
-              `/system-admin/workflow/new?type=${docType}`,
+              `/system-admin/workflow/${docType}/new`,
               listReturnState(),
-            )
-          }
+            );
+          }}
+          addDisabled={!gate.allowed("create")}
           addLabel={t("newWorkflow")}
           hideExportPrint
         />
@@ -133,7 +146,10 @@ export default function WorkflowComponent({ docType }: WorkflowComponentProps) {
                 item={wf}
                 rowNo={rowNumber(useInfiniteScroll ? undefined : params, i)}
                 onEdit={(w) =>
-                  navigate(`/system-admin/workflow/${w.id}`, listReturnState())
+                  navigate(
+                    `/system-admin/workflow/${docType}/${w.id}`,
+                    listReturnState(),
+                  )
                 }
                 onToggleActive={toggleActive}
                 onDuplicate={duplicate}
@@ -152,22 +168,25 @@ export default function WorkflowComponent({ docType }: WorkflowComponentProps) {
         </>
       )}
       {!isMobile && (
-        <DataGrid
-          table={table}
-          recordCount={totalRecords}
-          isLoading={isLoading}
-          tableLayout={{ headerSticky: true }}
-          emptyMessage={<EmptyComponent />}
-        >
-          <DataGridContainer
-            className={cn("flex flex-col", listGridMaxH(false))}
+        <WfListActionsContext value={listActions}>
+          <DataGrid
+            table={table}
+            recordCount={totalRecords}
+            ariaLabel={t(TITLE_KEY[docType])}
+            isLoading={isLoading}
+            tableLayout={{ headerSticky: true }}
+            emptyMessage={<EmptyComponent />}
           >
-            <DataGridScrollArea>
-              <DataGridTable />
-            </DataGridScrollArea>
-            <DataGridPagination />
-          </DataGridContainer>
-        </DataGrid>
+            <DataGridContainer
+              className={cn("flex flex-col", listGridMaxH(false))}
+            >
+              <DataGridScrollArea>
+                <DataGridTable />
+              </DataGridScrollArea>
+              <DataGridPagination />
+            </DataGridContainer>
+          </DataGrid>
+        </WfListActionsContext>
       )}
 
       <DeleteDialog

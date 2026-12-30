@@ -76,6 +76,9 @@ function DropdownMenuItem({
         className,
       )}
       {...props}
+      // Radix ใส่ aria-disabled ให้เองเมื่อ disabled แต่ผู้เรียกที่ส่ง undefined มาจะทับทิ้ง
+      // screen reader จึงไม่รู้ว่ากดไม่ได้ — เติมกลับที่นี่ที่เดียวให้ทุกเมนู
+      aria-disabled={props["aria-disabled"] ?? (props.disabled || undefined)}
     />
   );
 }

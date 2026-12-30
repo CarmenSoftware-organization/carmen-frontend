@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useTranslations } from "use-intl";
 import { KeySquare, Search, X } from "lucide-react";
 
@@ -7,11 +7,14 @@ import { Toggle } from "@/components/ui/toggle";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
+import { ErrorState } from "@/components/ui/error-state";
 import { usePermissionAll } from "./use-permission";
 import { usePermissionLabels } from "./use-permission-labels";
+import { useJvPermissionLayout } from "@/hooks/use-jv-permission-layout";
 import {
   CATEGORY_META,
   DEFAULT_CATEGORY_META,
+  MODULE_RESOURCE_KEY,
   getCategoryIds,
   getResourceIds,
   groupPermissions,
@@ -64,17 +67,29 @@ export function PermissionPicker({
     resourceLabel: getResourceLabel,
     actionLabel,
   } = usePermissionLabels();
-  const { data: permData, isLoading } = usePermissionAll();
+  const { data: permData, isLoading, error, refetch } = usePermissionAll();
   const permissions = (permData ?? []) as PermissionRecord[];
 
   const getCategoryMeta = (cat: string) =>
     CATEGORY_META[cat] ?? DEFAULT_CATEGORY_META;
 
-  const grouped = groupPermissions(permissions, getResourceLabel);
+  // สิทธิ์ของ JV แสดงตามแบบของ BU: เปิด workflow → ระดับการมองเห็น · ไม่เปิด → create/update/delete
+  const jvLayout = useJvPermissionLayout();
+  const grouped = groupPermissions(permissions, getResourceLabel, jvLayout);
 
   const selectedSet = new Set(value);
   const [search, setSearch] = useState("");
   const [filterMode, setFilterMode] = useState<FilterMode>("all");
+
+  // ระหว่างแก้ ตัวกรอง Granted / Missing ตัดสินจากสิทธิ์ ณ ตอนที่กดตัวกรอง ไม่ใช่ค่าสด —
+  // ไม่งั้นปลดสิทธิ์ตัวสุดท้ายของแถวแล้วแถวหายคามือ โฟกัสหลุดออกจากหน้าและกดคืนไม่ได้
+  const [filterBasis, setFilterBasis] = useState(value);
+  const [wasDisabled, setWasDisabled] = useState(disabled);
+  if (disabled !== wasDisabled) {
+    setWasDisabled(disabled);
+    setFilterBasis(value);
+  }
+  const basisSet = disabled ? selectedSet : new Set(filterBasis);
 
   const q = search.trim().toLowerCase();
   const filteredGroups = grouped
@@ -86,13 +101,19 @@ export function PermissionPicker({
         if (!labelMatch) return false;
         if (filterMode === "all") return true;
         const ids = getResourceIds(r);
-        const selectedCount = ids.filter((id) => selectedSet.has(id)).length;
+        const selectedCount = ids.filter((id) => basisSet.has(id)).length;
         if (filterMode === "granted") return selectedCount > 0;
         return selectedCount < ids.length;
       });
       return { ...g, resources };
     })
     .filter((g) => g.resources.length > 0);
+
+  const shownCount = filteredGroups.reduce(
+    (sum, g) => sum + g.resources.length,
+    0,
+  );
+  const isFiltering = !!q || filterMode !== "all";
 
   const addIds = (ids: string[]) => {
     const next = new Set(value);
@@ -119,12 +140,17 @@ export function PermissionPicker({
   };
   if (isLoading) {
     return (
-      <div className="space-y-3">
+      <div className="space-y-3" role="status">
+        <span className="sr-only">{tc("loading")}</span>
         {[0, 1, 2].map((i) => (
           <Skeleton key={i} className="h-48 w-full rounded-xl" />
         ))}
       </div>
     );
+  }
+
+  if (error && permissions.length === 0) {
+    return <ErrorState error={error} onRetry={() => refetch()} />;
   }
 
   if (permissions.length === 0) {
@@ -170,7 +196,7 @@ export function PermissionPicker({
         </div>
         <div
           className="border-border/60 bg-muted/40 inline-flex items-center gap-0.5 rounded-full border p-0.5"
-          role="tablist"
+          role="group"
           aria-label={tc("filter")}
         >
           {(["all", "granted", "missing"] as FilterMode[]).map((m) => {
@@ -185,11 +211,13 @@ export function PermissionPicker({
               <button
                 key={m}
                 type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setFilterMode(m)}
+                aria-pressed={active}
+                onClick={() => {
+                  setFilterMode(m);
+                  setFilterBasis(value);
+                }}
                 className={cn(
-                  "text-micro rounded-full px-2 py-1 font-semibold transition-colors",
+                  "text-micro focus-visible:ring-ring min-h-6 rounded-full px-2 py-1 font-semibold transition-colors outline-none focus-visible:ring-2",
                   active
                     ? "bg-foreground text-background"
                     : "text-muted-foreground hover:text-foreground",
@@ -202,12 +230,16 @@ export function PermissionPicker({
         </div>
       </div>
 
+      <p role="status" className="sr-only">
+        {isFiltering ? t("resourcesShown", { count: shownCount }) : ""}
+      </p>
+
       {/* Matrices */}
       {filteredGroups.length === 0 ? (
         <EmptyState
           icon={Search}
           title={t("noMatch")}
-          desc={t("noMatchDesc", { query: search })}
+          desc={q ? t("noMatchDesc", { query: search }) : t("noMatchFilter")}
         />
       ) : (
         // โมดูลไหลเป็นคอลัมน์ (CSS multi-column) — การ์ดโมดูลสูงไม่เท่ากัน (4–30 แถว) กริดจะเหลือ
@@ -267,6 +299,7 @@ function ModuleMatrix({
   onTogglePermission,
 }: ModuleMatrixProps) {
   const t = useTranslations("systemAdmin.role");
+  const headingId = useId();
   const Icon = categoryMeta.icon;
   const allIds = getCategoryIds(group);
   const total = allIds.length;
@@ -275,7 +308,10 @@ function ModuleMatrix({
   const someChecked = selected > 0 && selected < total;
 
   return (
-    <section className="bg-card @container mb-5 break-inside-avoid overflow-hidden rounded-xl border shadow-sm">
+    <section
+      aria-labelledby={headingId}
+      className="bg-card @container mb-5 break-inside-avoid overflow-hidden rounded-xl border shadow-sm"
+    >
       {/* Module header — neutral chrome; wayfinding by icon shape + name (single
           accent reserved for interactive/selected state, per DESIGN.md) */}
       <header className="bg-muted/30 flex items-center gap-3 border-b px-4 py-3">
@@ -284,19 +320,23 @@ function ModuleMatrix({
           aria-hidden="true"
         />
         <h3
+          id={headingId}
           className="text-foreground min-w-0 flex-1 truncate text-sm font-semibold tracking-tight"
           title={categoryLabel}
         >
           {categoryLabel}
         </h3>
         <span className="text-muted-foreground text-micro tabular-nums">
-          {selected}/{total}
+          <span aria-hidden="true">
+            {selected}/{total}
+          </span>
+          <span className="sr-only">{t("grantedOf", { selected, total })}</span>
         </span>
         <label
           className={cn(
             "bg-card text-foreground border-border/60 text-micro inline-flex items-center gap-1.5 rounded-full border px-2 py-1 font-semibold transition-colors",
             disabled
-              ? "cursor-not-allowed opacity-60"
+              ? "cursor-not-allowed"
               : "hover:border-primary/40 cursor-pointer",
           )}
         >
@@ -304,6 +344,7 @@ function ModuleMatrix({
             checked={getCheckedState(allChecked, someChecked)}
             onCheckedChange={(c) => onToggleCategory(!!c)}
             disabled={disabled}
+            className="disabled:opacity-90"
             aria-label={t("selectAllCategory", { category: categoryLabel })}
           />
           {/* การ์ดแคบกว่า 320px (มือถือ): เหลือแค่ช่องติ๊ก ไม่งั้นชื่อโมดูลถูกตัดเหลือครึ่งคำ —
@@ -321,6 +362,7 @@ function ModuleMatrix({
             key={r.resource}
             resource={r}
             label={getResourceLabel(r)}
+            categoryLabel={categoryLabel}
             actionLabel={actionLabel}
             selectedSet={selectedSet}
             disabled={disabled}
@@ -340,6 +382,7 @@ function ModuleMatrix({
 interface ResourceRowProps {
   readonly resource: GroupedResource;
   readonly label: string;
+  readonly categoryLabel: string;
   readonly actionLabel: (action: string) => string;
   readonly selectedSet: Set<string>;
   readonly disabled?: boolean;
@@ -350,6 +393,7 @@ interface ResourceRowProps {
 function ResourceRow({
   resource,
   label,
+  categoryLabel,
   actionLabel,
   selectedSet,
   disabled,
@@ -357,6 +401,11 @@ function ResourceRow({
   onTogglePermission,
 }: ResourceRowProps) {
   const t = useTranslations("systemAdmin.role");
+  // "Module access" ซ้ำทุกโมดูล — ชื่อที่ screen reader อ่านต้องบอกด้วยว่าโมดูลไหน
+  const spokenLabel =
+    resource.resourceKey === MODULE_RESOURCE_KEY
+      ? `${label} (${categoryLabel})`
+      : label;
   const ids = getResourceIds(resource);
   const rowSelected = ids.filter((id) => selectedSet.has(id)).length;
   const allOn = rowSelected === ids.length;
@@ -376,8 +425,8 @@ function ResourceRow({
           checked={getCheckedState(allOn, someOn)}
           onCheckedChange={(c) => onToggleResource(!!c)}
           disabled={disabled}
-          className="size-3.5"
-          aria-label={t("selectAllResource", { resource: label })}
+          className="size-3.5 disabled:opacity-90"
+          aria-label={t("selectAllResource", { resource: spokenLabel })}
         />
         <p
           className="text-foreground min-w-0 truncate text-xs font-semibold"
@@ -397,9 +446,13 @@ function ResourceRow({
               key={a}
               variant="pill"
               size="xs"
+              // โหมดดูคือที่อ่านว่า role ทำอะไรได้ — จาง 50% ตามค่าตั้งต้นแล้วตัวหนังสือตก AA
+              className="disabled:opacity-90"
               pressed={selectedSet.has(id)}
               onPressedChange={(pressed) => onTogglePermission(id, pressed)}
               disabled={disabled}
+              // ปุ่มทุกแถวเขียนว่า View / Create / … เหมือนกันหมด
+              aria-label={`${actionLabel(a)}: ${spokenLabel}`}
             >
               {actionLabel(a)}
             </Toggle>

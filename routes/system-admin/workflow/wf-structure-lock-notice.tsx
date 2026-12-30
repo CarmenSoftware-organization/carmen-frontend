@@ -11,9 +11,9 @@ import { cn } from "@/lib/utils";
 
 // หน้ารายการเอกสารของแต่ละชนิด กับคอลัมน์สถานะที่ backend ใช้นับ in_progress
 // (workflows.service.ts → countDocumentsByStatus) — ต้องตรงกันไม่งั้นลิงก์พาไปเจอจำนวนไม่เท่าแบนเนอร์
-const DOCUMENT_LIST: Record<
-  WORKFLOW_TYPE,
-  { path: string; status: string; value?: string }
+// Asset Register / Asset Disposal ยังไม่มีหน้ารายการเอกสาร — ไม่มี entry จึงไม่มีลิงก์ (TODO(asset-doc))
+const DOCUMENT_LIST: Partial<
+  Record<WORKFLOW_TYPE, { path: string; status: string; value?: string }>
 > = {
   [WORKFLOW_TYPE.PR]: {
     path: "/procurement/purchase-request",

@@ -8,6 +8,8 @@ import type {
   PhysicalCountDetail,
 } from "@/types/physical-count";
 import { ReviewComponent } from "../shared/review-component";
+import { PERMISSIONS } from "@/constant/permissions";
+import { useWriteGate } from "../shared/use-write-gate";
 
 interface PcReviewComponentProps {
   readonly physicalCountReview: PhysicalCountData;
@@ -19,6 +21,10 @@ export function PcReviewComponent({
   const t = useTranslations("inventoryManagement.physicalCount");
   const { toList } = useListReturn("/inventory-management/physical-count");
   const submitPhysicalCount = useSubmitPhysicalCount(physicalCountReview.id);
+  // ส่งผลการนับ = PATCH …/submit → ต้องมี update
+  const submitGate = useWriteGate(
+    PERMISSIONS.inventory_management.physical_count.update,
+  );
 
   const { matches, variances, overages, shortages, varianceItems } =
     summarizeVariance(physicalCountReview.details, {
@@ -28,6 +34,7 @@ export function PcReviewComponent({
     });
 
   const handleSubmit = () => {
+    if (submitGate.block()) return;
     submitPhysicalCount.mutate(
       { doc_version: physicalCountReview.doc_version },
       {
@@ -56,6 +63,7 @@ export function PcReviewComponent({
       onBack={() => toList()}
       onSubmit={handleSubmit}
       isSubmitting={submitPhysicalCount.isPending}
+      submitDenied={submitGate.denied}
       submitLabel={t("submitPhysicalCount")}
       submittingLabel={t("reviewSubmitting")}
     />

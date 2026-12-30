@@ -32,13 +32,25 @@ export const PERMISSIONS = {
     /** app-config (`tb_application_config`) — gateway ตรวจคีย์นี้ตอน PUT `/app-config/:key` */
     app_config: crud("configuration.app_config"),
     business_type: crud("configuration.business_type"),
+    // master บัญชีใต้เมนู Configuration — คีย์เดียวกับที่ gateway ตรวจตอนเขียน
+    // (config_chart-of-accounts · application/account-mapping · config_dimensions)
+    chart_of_accounts: crud("configuration.chart_of_accounts"),
+    /** ไม่มี `delete` ใน catalog — backend ไม่มีเส้นลบแถว mapping */
+    chart_of_account_mapping: {
+      view: "configuration.chart_of_account_mapping.view",
+      create: "configuration.chart_of_account_mapping.create",
+      update: "configuration.chart_of_account_mapping.update",
+    },
     cost_center: crud("configuration.cost_center"),
     cost_center_group: crud("configuration.cost_center_group"),
     credit_note_reason: crud("configuration.credit_note_reason"),
     credit_term: crud("configuration.credit_term"),
     currency: crud("configuration.currency"),
+    /** ลูกค้า (AR Profile) — gateway `config_customers` ตรวจคีย์นี้ตอนเขียน */
+    customer: crud("configuration.customer"),
     delivery_point: crud("configuration.delivery_point"),
     department: crud("configuration.department"),
+    dimension: crud("configuration.dimension"),
     exchange_rate: crud("configuration.exchange_rate"),
     // backend สะกดว่า `extra_cost_type` (คีย์ `configuration.extra_cost` เป็นของ
     // โมดูล Procurement คนละตัวกัน) — ตรงกับ licenseFeature ของ leaf อยู่แล้ว
@@ -59,12 +71,25 @@ export const PERMISSIONS = {
     view: "product_management.view",
     product: crud("product_management.product"),
     category: crud("product_management.category"),
+    /**
+     * แถวชั้น 2 / 3 ของหน้า /product-management/category — หน้าเดียวกัน แต่ API
+     * ตรวจคีย์แยกตามชั้น (product-sub-categories / product-item-groups)
+     */
+    sub_category: crud("product_management.sub_category"),
+    item_group: crud("product_management.item_group"),
     /** หน้า /product-management/eco ใช้ endpoint product-master-eco-labels */
     master_eco_label: crud("product_management.master_eco_label"),
+    /**
+     * แท็บใบรับรองสิ่งแวดล้อมในหน้าสินค้า (endpoint product-eco-labels) —
+     * คนละคีย์กับ `master_eco_label` ที่เป็นรายการฉลากกลาง
+     */
+    eco_label: crud("product_management.eco_label"),
   },
   vendor_management: {
     view: "vendor_management.view",
     vendor: crud("vendor_management.vendor"),
+    /** ใบรับรองของผู้ขายแต่ละราย (หมวดท้ายหน้าผู้ขาย) — API `vendor-certificates` ตรวจคีย์นี้ ไม่ใช่ `vendor.*` */
+    vendor_certificate: crud("vendor_management.vendor_certificate"),
     price_list: crud("vendor_management.price_list"),
     price_list_template: crud("vendor_management.price_list_template"),
     request_price_list: crud("vendor_management.request_price_list"),
@@ -80,7 +105,13 @@ export const PERMISSIONS = {
       view_all: "procurement.purchase_request.view_all",
     },
     purchase_request_template: crud("procurement.purchase_request_template"),
-    purchase_order: viewOnly("procurement.purchase_order"),
+    purchase_order: {
+      ...viewOnly("procurement.purchase_order"),
+      /** ส่ง PO ถึงผู้ขาย — ส่งอีเมล และ Mark as sent (approved → sent_or_print) */
+      send: "procurement.purchase_order.send",
+      /** ปิด PO (รับไม่ครบแต่ไม่รอแล้ว) — ปุ่ม Close ทั้งที่หัวใบและที่รายการ */
+      close: "procurement.purchase_order.close",
+    },
     goods_received_note: {
       view: "procurement.goods_received_note.view",
       create: "procurement.goods_received_note.create",
@@ -115,6 +146,10 @@ export const PERMISSIONS = {
       view_department: "store_operations.store_requisition.view_department",
       view_all: "store_operations.store_requisition.view_all",
     },
+    // สองหน้านี้มี resource ของตัวเองใน tb_permission (view/create/update/delete) และ role
+    // เริ่มต้นถือคีย์ชุดนี้ — เมนูต้องอ่านคีย์ชุดนี้ ไม่ใช่ของ Stock In / Stock Out
+    stock_replenishment: crud("store_operations.stock_replenishment"),
+    wastage_reporting: crud("store_operations.wastage_reporting"),
   },
   /**
    * System Admin — คีย์ทุกตัวในบล็อกนี้ยืนยันแล้วว่ามีแถวจริงใน
@@ -197,6 +232,39 @@ export const PERMISSIONS = {
     history: viewOnly("report.history"),
   },
   accounting: {
+    // งวดบัญชี: GL ปิด/เปิดงวด · AP/AR/Asset ปิด/เปิดงวดของโมดูลตัวเอง (seed ใน backend)
+    config: {
+      /** หน้า master บัญชีที่ยังไม่มี resource ของตัวเอง (`/config/title-master`) */
+      view: "accounting.config.view",
+      // create/update/delete ของ gl = JV prefix · บัญชีธนาคาร · กลุ่มบัญชี (gl-account-groups)
+      gl: {
+        view: "accounting.config.gl.view",
+        create: "accounting.config.gl.create",
+        update: "accounting.config.gl.update",
+        delete: "accounting.config.gl.delete",
+        close: "accounting.config.gl.close",
+        reopen: "accounting.config.gl.reopen",
+      },
+      ap: {
+        view: "accounting.config.ap.view",
+        close: "accounting.config.ap.close",
+        reopen: "accounting.config.ap.reopen",
+      },
+      ar: {
+        view: "accounting.config.ar.view",
+        close: "accounting.config.ar.close",
+        reopen: "accounting.config.ar.reopen",
+      },
+      // create/update/delete ของ asset = หมวด / สถานที่ / แผนก ของสินทรัพย์
+      asset: {
+        view: "accounting.config.asset.view",
+        create: "accounting.config.asset.create",
+        update: "accounting.config.asset.update",
+        delete: "accounting.config.asset.delete",
+        close: "accounting.config.asset.close",
+        reopen: "accounting.config.asset.reopen",
+      },
+    },
     // gateway ap-invoice / ap-payment: submit needs view, void needs void (resource `accounting.ap`)
     ap: {
       view: "accounting.ap.view",
@@ -207,10 +275,43 @@ export const PERMISSIONS = {
       view: "accounting.ar.view",
       void: "accounting.ar.void",
     },
+    // gateway asset-register / asset-disposal (resource `accounting.asset`): create + copy + submit need create, update needs update,
+    // delete needs delete, disposal preview needs view, void needs void, transfer needs transfer; approve/review/reject are workflow-gated
+    // gateway asset-depreciation: reads need view, post needs post, void needs void
+    asset: {
+      view: "accounting.asset.view",
+      create: "accounting.asset.create",
+      update: "accounting.asset.update",
+      delete: "accounting.asset.delete",
+      post: "accounting.asset.post",
+      void: "accounting.asset.void",
+      transfer: "accounting.asset.transfer",
+    },
+    // gateway asset-pre-register: reads need view, import needs import, register needs create, void/unvoid need void
+    asset_pre_register: {
+      view: "accounting.asset.pre_register.view",
+      import: "accounting.asset.pre_register.import",
+      create: "accounting.asset.pre_register.create",
+      void: "accounting.asset.pre_register.void",
+    },
+    // gateway asset-group: reads need view (incl. available-units), update also covers add/remove members
+    asset_group: crud("accounting.asset.group"),
+    // resource `accounting.gl` ของใบสำคัญ (JV) — สิทธิ์วางสองแบบตาม BU (ดู hooks/use-jv-permission-layout.ts):
+    // BU ที่เปิด workflow ของ gl_jv ใช้ view / view_department / view_all · BU ที่ไม่เปิดใช้ create / update /
+    // delete คุมใบร่าง และ submit (ลงบัญชีทันที) ต้องมี post · void / reverse ใช้ทั้งสองแบบ (gateway gl-posting)
+    gl: {
+      ...crud("accounting.gl"),
+      view_department: "accounting.gl.view_department",
+      view_all: "accounting.gl.view_all",
+      post: "accounting.gl.post",
+      void: "accounting.gl.void",
+      reverse: "accounting.gl.reverse",
+    },
     gl_jv_template: {
       ...crud("accounting.gl.jv_template"),
       generate: "accounting.gl.jv_template.generate",
     },
+    gl_budget: crud("accounting.gl.budget"),
   },
   operation_plan: {
     view: "operation_plan.view",

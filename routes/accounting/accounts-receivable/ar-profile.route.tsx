@@ -16,6 +16,7 @@ import { CellAction } from "@/components/ui/cell-action";
 import { DataGridColumnHeader } from "@/components/ui/data-grid/data-grid-column-header";
 import { useConfigTable } from "@/components/ui/data-grid/use-config-table";
 import { LIST_PAGE_KEYS } from "@/constant/list-page-keys";
+import { PERMISSIONS } from "@/constant/permissions";
 import { QUERY_KEYS } from "@/constant/query-keys";
 import { useBuCode } from "@/hooks/use-bu-code";
 import { useCan } from "@/hooks/use-can";
@@ -113,7 +114,8 @@ export function Component() {
 function useArProfileTable(options: ConfigTableHookOptions<ArCustomer>) {
   "use no memo";
   const t = useTranslations("accounting.arProfile");
-  const { canWrite } = useCan();
+  const { can, canWrite } = useCan();
+  const canEdit = canWrite && can(PERMISSIONS.configuration.customer.update);
   const bu = useBuCode() ?? "";
   const columns = useMemo<ColumnDef<ArCustomer>[]>(
     () =>
@@ -174,7 +176,7 @@ function useArProfileTable(options: ConfigTableHookOptions<ArCustomer>) {
   return useConfigTable({
     ...options,
     columns,
-    edit: canWrite ? { onClick: options.onEdit } : undefined,
+    edit: canEdit ? { onClick: options.onEdit } : undefined,
   });
 }
 

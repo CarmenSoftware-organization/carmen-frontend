@@ -1,6 +1,5 @@
 import { useQuery, type UseQueryOptions } from "@tanstack/react-query";
 import { useBuCode } from "@/hooks/use-bu-code";
-import { useXlsxExport, type XlsxColumn } from "@/hooks/use-xlsx-export";
 import { httpClient } from "@/lib/http-client";
 import { buildUrl } from "@/lib/build-query-string";
 import { API_ENDPOINTS } from "@/constant/api-endpoints";
@@ -41,37 +40,4 @@ export function useUserActivity(
     ...options,
     enabled: !!buCode && (options?.enabled ?? true),
   });
-}
-
-// --- Export ---
-
-interface ExportUserActivityArgs {
-  params?: ParamsDto;
-  columns: XlsxColumn<ActivityLog>[];
-}
-
-export function useExportUserActivity() {
-  const buCode = useBuCode();
-  const { exportToXlsx, isExporting } = useXlsxExport();
-
-  const exportUserActivity = async ({
-    params,
-    columns,
-  }: ExportUserActivityArgs) => {
-    if (!buCode) throw new Error("Missing buCode");
-    return exportToXlsx<ActivityLog>({
-      fetch: async () => {
-        const url = buildUrl(API_ENDPOINTS.ACTIVITY_LOGS(buCode), params);
-        const res = await httpClient.get(url);
-        if (!res.ok) throw new Error("Failed to fetch user activity");
-        const json = await res.json();
-        return json.data ?? [];
-      },
-      columns,
-      sheetName: "User Activity",
-      fileNamePrefix: "user-activity",
-    });
-  };
-
-  return { exportUserActivity, isExporting };
 }

@@ -31,6 +31,9 @@ import EmptyComponent from "@/components/empty-component";
 import { ListPageShell } from "@/components/share/list-page-shell";
 import { listGridMaxH } from "@/components/share/list-grid-max-h";
 import { DocumentListActions } from "@/components/share/document-list-actions";
+import { useCan } from "@/hooks/use-can";
+import { PERMISSIONS } from "@/constant/permissions";
+import { dispatchPermissionDenied } from "@/components/permission-denied-dialog";
 import { CardSkeletonGrid } from "@/components/loader/card-skeleton";
 import { usePriceListTable } from "./use-pl-table";
 import PriceListCard from "./pl-card";
@@ -47,6 +50,10 @@ import { encodeFilterParam, clauseTokens } from "@/lib/list-filter-encode";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { format, subDays } from "date-fns";
 import { rowNumber } from "@/lib/row-number";
+import {
+  productFilterField,
+  productFilterParam,
+} from "@/components/filter/product-filter-field";
 
 // "current" ไม่ใช่ "active" — คำว่า active เป็นสถานะเอกสารอยู่แล้ว (ใบ DRAFT ก็ยังอยู่ในช่วงราคาได้)
 const VALIDITY_TABS = ["current", "expired", "all"] as const;
@@ -124,6 +131,14 @@ const CURRENCY_ENTITY = defineEntitySource<Currency>({
 
 export default function PriceListComponent() {
   const navigate = useNavigate();
+  // ปุ่มเพิ่ม: ไม่มีสิทธิ์สร้าง → จาง + กล่องไม่มีสิทธิ์ ตั้งแต่หน้ารายการ (ไม่พาไปหน้าใหม่ที่ปุ่มสร้างถูกกันอยู่แล้ว)
+  const { can } = useCan();
+  const createPermission = PERMISSIONS.vendor_management.price_list.create;
+  const canCreate = can(createPermission);
+  const handleAdd = () => {
+    if (!canCreate) return dispatchPermissionDenied(createPermission);
+    navigate("/vendor-management/price-list/new", listReturnState());
+  };
   const t = useTranslations("vendorManagement.priceList");
   const tc = useTranslations("common");
   const exportErrorToast = useExportErrorToast();
@@ -196,6 +211,7 @@ export default function PriceListComponent() {
         labelKey: "field.currency",
         section: "listView.sectionDocument",
       },
+      productFilterField(),
       {
         // ทะเบียน vendor ใหญ่หลักร้อย KB — control "entity" ยิงรายการเองตอนเปิด
         // popover ทีละหน้า ส่วนชื่อบน chip ดึงเฉพาะ id ที่เลือก (EntityChipValue)
@@ -230,11 +246,11 @@ export default function PriceListComponent() {
     validity,
     new Date(),
   );
-  const queryParams = { ...params, filter };
+  const queryParams = { ...params, filter, ...productFilterParam(lf.values) };
 
   const isGridMode = isMobile || displayMode === "grid";
 
-  const { data, isLoading, error, refetch } = usePriceList(queryParams, {
+  const listQuery = usePriceList(queryParams, {
     enabled: !isGridMode && !matchesNothing,
   });
 
@@ -243,6 +259,9 @@ export default function PriceListComponent() {
     params: queryParams,
     enabled: isGridMode && !matchesNothing,
   });
+  // โหมดการ์ดใช้ query ของ grid — อ่าน error จาก query ที่ปิดอยู่จะไม่มีวันเห็นว่าโหลดพลาด
+  const { data, isLoading } = listQuery;
+  const { error, refetch } = isGridMode ? grid : listQuery;
 
   const priceLists = isGridMode ? grid.items : (data?.data ?? []);
   const totalRecords = isGridMode
@@ -311,7 +330,7 @@ export default function PriceListComponent() {
     quietExpired: validity === "expired",
   });
 
-  if (error) return <ErrorState error={error} onRetry={() => refetch()} />;
+  if (error) return <ErrorState error={error} onRetry={() => refetch?.()} />;
 
   return (
     <ListPageShell
@@ -322,9 +341,8 @@ export default function PriceListComponent() {
         <DocumentListActions
           onExport={handleExport}
           isExporting={isExporting}
-          onAdd={() =>
-            navigate("/vendor-management/price-list/new", listReturnState())
-          }
+          onAdd={handleAdd}
+          addDisabled={!canCreate}
           addLabel={t("add")}
         />
       }

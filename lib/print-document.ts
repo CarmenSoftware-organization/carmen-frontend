@@ -43,7 +43,11 @@ export type PrintDocumentType =
   // the recipe page passes the BU's print form for Recipe (Default Setting → Print Forms, a template the platform
   // admin made in report_group "Recipe") — or RECIPE_CARD_PORTRAIT_TEMPLATE_ID when none is picked — with the
   // recipe's own code as the range
-  | "RECIPE";
+  | "RECIPE"
+  // Fixed Asset — dedicated `asset-*/:id/print-viewer` endpoints, forms in report_group of the same name
+  | "ASSET_REGISTER"
+  | "ASSET_DISPOSAL"
+  | "ASSET_GROUP";
 
 /**
  * Vendor Detail Report — a form template (micro-report seed, id fixed across environments) printed from the
@@ -121,6 +125,12 @@ const DEDICATED_PRINT_ENDPOINTS: Partial<
     `/api/proxy/api/${encodeURIComponent(bu)}/spot-checks/${encodeURIComponent(id)}/print-viewer`,
   RFP: (bu, id) =>
     `/api/proxy/api/${encodeURIComponent(bu)}/request-for-pricings/${encodeURIComponent(id)}/print-viewer`,
+  ASSET_REGISTER: (bu, id) =>
+    `/api/proxy/api/${encodeURIComponent(bu)}/asset-register/${encodeURIComponent(id)}/print-viewer`,
+  ASSET_DISPOSAL: (bu, id) =>
+    `/api/proxy/api/${encodeURIComponent(bu)}/asset-disposal/${encodeURIComponent(id)}/print-viewer`,
+  ASSET_GROUP: (bu, id) =>
+    `/api/proxy/api/${encodeURIComponent(bu)}/asset-group/${encodeURIComponent(id)}/print-viewer`,
 };
 
 export interface PrintDocumentResult {

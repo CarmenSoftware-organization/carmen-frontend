@@ -8,6 +8,7 @@ import type { SrFormValues } from "./sr-form-schema";
 import { SrSubmitDialog } from "./sr-submit-dialog";
 import { SrActionDialog } from "./sr-action-dialog";
 import { SrDatePatternDialog } from "./sr-date-pattern-dialog";
+import { SrReceiveDialog } from "./sr-receive-dialog";
 import type { UseSrFormActionsReturn } from "./use-sr-form-actions";
 import { srCommentCrud, useSrPreviousStages } from "./use-sr";
 
@@ -35,24 +36,15 @@ export function SrFormDialogs({
   const t = useTranslations("storeOperation.storeRequisition");
   const tc = useTranslations("common");
 
-  // previous-stages list สำหรับ send-back — fetch เฉพาะตอน review dialog เปิด
-  const { data: previousStages } = useSrPreviousStages(
-    storeRequisition?.id,
-    actions.actionDialog === "review",
-  );
-
-  // ใช้ list จริงจาก API; ถ้ายังไม่มี (loading/ไม่รองรับ) fallback stage เดียว
-  const sendBackStages =
-    previousStages && previousStages.length > 0
-      ? previousStages
-      : storeRequisition?.workflow_previous_stage
-        ? [
-            {
-              key: storeRequisition.workflow_previous_stage,
-              name: storeRequisition.workflow_previous_stage,
-            },
-          ]
-        : undefined;
+  // stage ที่ส่งกลับได้ — fetch เฉพาะตอน review dialog เปิด
+  // ห้าม fallback เป็น workflow_previous_stage: หลังถูกส่งกลับ ค่านั้นคือ stage ที่ใบเพิ่งออกมา
+  // (อยู่ข้างหน้า) เคส SR261100001 HOD เลือกได้แค่ "Issue" แล้วใบเดินหน้าข้ามการอนุมัติ
+  const { data: previousStages, isLoading: stagesLoading } =
+    useSrPreviousStages(
+      storeRequisition?.id,
+      storeRequisition?.workflow_current_stage,
+      actions.actionDialog === "review",
+    );
 
   const closeActionDialog = () => actions.setActionDialog(null);
 
@@ -85,6 +77,18 @@ export function SrFormDialogs({
         onDatePatternChange={actions.setSubmitDatePattern}
       />
 
+      {/* ต้องอยู่ก่อน SrDatePatternDialog — กล่องเลือกวันที่เปิดทับแผ่นนี้ */}
+      <SrReceiveDialog
+        open={
+          actions.actionDialog === "issue" && actions.needsReceiverSignature
+        }
+        onOpenChange={(o) => !o && closeActionDialog()}
+        srNo={storeRequisition?.sr_no}
+        items={items}
+        isPending={actions.issueIsPending}
+        onConfirm={actions.handleIssueSigned}
+      />
+
       <SrDatePatternDialog
         open={!!actions.datePattern}
         field={actions.datePattern?.field ?? "sr_date_pattern"}
@@ -110,7 +114,9 @@ export function SrFormDialogs({
       />
 
       <SrActionDialog
-        open={actions.actionDialog === "issue"}
+        open={
+          actions.actionDialog === "issue" && !actions.needsReceiverSignature
+        }
         onOpenChange={(o) => !o && closeActionDialog()}
         title={t("issueTitle")}
         description={t("issueConfirm")}
@@ -158,7 +164,8 @@ export function SrFormDialogs({
             productName: item.product_name ?? "",
             locationName: item.unit_name ?? "",
           }))}
-        stages={sendBackStages}
+        stages={previousStages ?? []}
+        stagesLoading={stagesLoading}
         onConfirm={(messages, desStage) => {
           for (const [idxStr, msg] of Object.entries(messages)) {
             const idx = Number(idxStr);

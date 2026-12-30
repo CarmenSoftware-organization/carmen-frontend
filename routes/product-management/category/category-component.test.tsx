@@ -26,6 +26,12 @@ vi.mock("@/hooks/use-item-group", () => ({
   useUpdateItemGroup: () => mutation,
   useDeleteItemGroup: () => mutation,
 }));
+// หน้าเช็คสิทธิ์ของปุ่มเพิ่ม/แก้ไข/ลบแล้ว (เทสของเรื่องนั้นอยู่ที่
+// category-component.permission.test.tsx) — ที่นี่ให้ผ่านหมด ไม่งั้น useCan จริง
+// จะเรียก useProfile ซึ่งต้องมี QueryClient
+vi.mock("@/hooks/use-can", () => ({
+  useCan: () => ({ can: () => true, isAdmin: false, canWrite: true }),
+}));
 vi.mock("./use-category-dialog", () => ({
   useCategoryDialog: () => ({
     dialogOpen: false,

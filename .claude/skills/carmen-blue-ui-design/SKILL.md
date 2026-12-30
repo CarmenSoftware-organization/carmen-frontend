@@ -94,12 +94,12 @@ Finished pages to open as examples, one per kind (all under `routes/`):
 | form with paired sections | `system-admin/company-profile/` |
 | settings list as `FieldGrid` cells | `system-admin/default-setting/` |
 | expandable items | `system-admin/ask-ai/` |
-| groups as columns | `system-admin/interface/` (list) |
+| groups as columns | `system-admin/interface/` (list), `system-admin/email-template/` |
 | grid of cards, view mode as text | `vendor-management/vendor/` |
 | view-only page | `profile/` |
 | `DataGrid` with few columns | `system-admin/role/` |
 | `DataGrid` picking columns by box width | `system-admin/document/`, `system-admin/user/` |
-| plain `<table>` that stacks | `system-admin/email-profile/`, `system-admin/email-template/` |
+| plain `<table>` that stacks | `system-admin/email-profile/` |
 | editor and preview split by card width | `system-admin/notification-template/` |
 | landing page | `system-admin/` (`wf-landing.tsx` for an API-backed number) |
 | shell bar | `components/footer/status-bar.tsx` |

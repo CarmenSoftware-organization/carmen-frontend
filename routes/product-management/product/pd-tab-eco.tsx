@@ -16,6 +16,10 @@ import { DataGridTable } from "@/components/ui/data-grid/data-grid-table";
 import { DeleteDialog } from "@/components/ui/delete-dialog";
 import { CompactSection } from "@/components/share/compact-section";
 import { useElementWidth } from "@/hooks/use-element-width";
+import { useCan } from "@/hooks/use-can";
+import { PERMISSIONS } from "@/constant/permissions";
+import { dispatchPermissionDenied } from "@/components/permission-denied-dialog";
+import { cn } from "@/lib/utils";
 import {
   ROW_CARDS_BELOW,
   RowCard,
@@ -35,6 +39,13 @@ import {
 } from "./use-product-eco-label";
 import type { ProductEcoLabel } from "@/types/product-eco-label";
 import { ProductEcoLabelDialog } from "./pd-eco-label-dialog";
+
+// แท็บนี้เป็น CRUD อิสระที่ยิง product-eco-labels เอง — API ตรวจคีย์ชุดนี้ ไม่ใช่คีย์ของสินค้า
+const ECO_LABEL = PERMISSIONS.product_management.eco_label;
+// ปุ่มที่ไม่มีสิทธิ์กดแล้วเด้ง dialog — อยู่นอกคอมโพเนนต์ให้ reference นิ่ง (ใช้ในเซลล์ของตาราง)
+const denyCreate = () => dispatchPermissionDenied(ECO_LABEL.create);
+const denyUpdate = () => dispatchPermissionDenied(ECO_LABEL.update);
+const denyDelete = () => dispatchPermissionDenied(ECO_LABEL.delete);
 
 interface PdTabEcoProps {
   readonly productId: string;
@@ -74,6 +85,13 @@ export function PdTabEco({ productId, readOnly }: PdTabEcoProps) {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editItem, setEditItem] = useState<ProductEcoLabel | null>(null);
   const [deleteItem, setDeleteItem] = useState<ProductEcoLabel | null>(null);
+
+  // โหมดแก้ของสินค้าต้องการแค่ product.update — ปุ่มในแท็บนี้จึงเช็คคีย์ของตัวเองอีกชั้น
+  // ไม่มีสิทธิ์ = จาง + กดแล้วเด้ง dialog (เดิมเปิดฟอร์ม/หน้าต่างยืนยันแล้วไปตายที่ 403)
+  const { can } = useCan();
+  const addDenied = !can(ECO_LABEL.create);
+  const editDenied = !can(ECO_LABEL.update);
+  const deleteDenied = !can(ECO_LABEL.delete);
 
   const handleAdd = () => {
     setEditItem(null);
@@ -179,7 +197,11 @@ export function PdTabEco({ productId, readOnly }: PdTabEcoProps) {
                     variant="ghost"
                     size="icon-xs"
                     aria-label={tc("edit")}
-                    onClick={() => handleEdit(row.original)}
+                    aria-disabled={editDenied || undefined}
+                    className={cn(editDenied && "opacity-50")}
+                    onClick={
+                      editDenied ? denyUpdate : () => handleEdit(row.original)
+                    }
                   >
                     <Pencil />
                   </Button>
@@ -188,7 +210,13 @@ export function PdTabEco({ productId, readOnly }: PdTabEcoProps) {
                     variant="ghost"
                     size="icon-xs"
                     aria-label={tc("delete")}
-                    onClick={() => setDeleteItem(row.original)}
+                    aria-disabled={deleteDenied || undefined}
+                    className={cn(deleteDenied && "opacity-50")}
+                    onClick={
+                      deleteDenied
+                        ? denyDelete
+                        : () => setDeleteItem(row.original)
+                    }
                   >
                     <Trash2 />
                   </Button>
@@ -204,7 +232,17 @@ export function PdTabEco({ productId, readOnly }: PdTabEcoProps) {
             } as ColumnDef<ProductEcoLabel>,
           ]),
     ],
-    [readOnly, dateFormat, tfl, tc, ts, masterMap, fixedColumns],
+    [
+      readOnly,
+      dateFormat,
+      tfl,
+      tc,
+      ts,
+      masterMap,
+      fixedColumns,
+      editDenied,
+      deleteDenied,
+    ],
   );
 
   const table = useReactTable({
@@ -226,7 +264,9 @@ export function PdTabEco({ productId, readOnly }: PdTabEcoProps) {
             type="button"
             size="sm"
             variant="secondary"
-            onClick={handleAdd}
+            onClick={addDenied ? denyCreate : handleAdd}
+            aria-disabled={addDenied || undefined}
+            className={cn(addDenied && "opacity-50")}
           >
             <Plus />
             {t("addEcoLabel")}
@@ -262,7 +302,11 @@ export function PdTabEco({ productId, readOnly }: PdTabEcoProps) {
                           variant="ghost"
                           size="icon-sm"
                           aria-label={tc("edit")}
-                          onClick={() => handleEdit(item)}
+                          aria-disabled={editDenied || undefined}
+                          className={cn(editDenied && "opacity-50")}
+                          onClick={
+                            editDenied ? denyUpdate : () => handleEdit(item)
+                          }
                         >
                           <Pencil />
                         </Button>
@@ -271,7 +315,13 @@ export function PdTabEco({ productId, readOnly }: PdTabEcoProps) {
                           variant="ghost"
                           size="icon-sm"
                           aria-label={tc("delete")}
-                          onClick={() => setDeleteItem(item)}
+                          aria-disabled={deleteDenied || undefined}
+                          className={cn(deleteDenied && "opacity-50")}
+                          onClick={
+                            deleteDenied
+                              ? denyDelete
+                              : () => setDeleteItem(item)
+                          }
                         >
                           <Trash2 />
                         </Button>

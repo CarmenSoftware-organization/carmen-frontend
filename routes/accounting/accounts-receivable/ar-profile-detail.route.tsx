@@ -10,7 +10,7 @@ import { toast } from "sonner";
 import { Paperclip, Power } from "lucide-react";
 import { FormPageShell } from "@/components/share/form-page-shell";
 import { FormToolbar, ToolbarLabel } from "@/components/share/form-toolbar";
-import { CompactSection, FieldGrid } from "@/components/share/compact-section";
+import { CompactSection } from "@/components/share/compact-section";
 import {
   Field,
   FieldInput,
@@ -36,6 +36,7 @@ import {
 import { LookupCreditTerm } from "@/components/lookup/lookup-credit-term";
 import { LookupTaxProfile } from "@/components/lookup/lookup-tax-profile";
 import { LookupChartOfAccountById } from "@/components/lookup/lookup-chart-of-account-by-id";
+import { PERMISSIONS } from "@/constant/permissions";
 import { useBuCode } from "@/hooks/use-bu-code";
 import { useCan } from "@/hooks/use-can";
 import { useCreditTerm } from "@/hooks/use-credit-term";
@@ -109,7 +110,11 @@ function ProfileDetail({
 }) {
   const t = useTranslations("accounting.arProfile");
   const navigate = useNavigate();
-  const { canWrite } = useCan();
+  const { can, canWrite: licenseWritable } = useCan();
+  // คีย์เดียวกับที่ gateway ตรวจ: ลูกค้าใหม่ = create · ลูกค้าเดิม (รวมเปิด/ปิดใช้งาน) = update
+  const canWrite =
+    licenseWritable &&
+    can(PERMISSIONS.configuration.customer[customer ? "update" : "create"]);
   const initial = profileDraft(
     customer,
     customer ? readProfileExtension(bu, customer.id) : {},
@@ -321,20 +326,27 @@ function ProfileDetail({
             </Field>
           </div>
         )}
-        <Tabs value={tab} onValueChange={setTab}>
-          <TabsList variant="line">
-            <TabsTrigger value="information">{t("information")}</TabsTrigger>
-            <TabsTrigger value="contract" disabled={!customer || editing}>
-              {t("contract")}
-            </TabsTrigger>
-          </TabsList>
+        <Tabs
+          value={tab}
+          onValueChange={setTab}
+          className="flex min-h-0 min-w-0 flex-col"
+        >
+          <div className="shrink-0 overflow-x-auto overflow-y-hidden border-b">
+            <TabsList variant="line" className="w-max min-w-full justify-start">
+              <TabsTrigger value="information">{t("information")}</TabsTrigger>
+              <TabsTrigger value="contract" disabled={!customer || editing}>
+                {t("contract")}
+              </TabsTrigger>
+            </TabsList>
+          </div>
           <TabsContent
             value="information"
             forceMount
             hidden={tab !== "information"}
+            className="mt-3 min-w-0"
           >
             <form id="ar-profile-form" onSubmit={save} className="space-y-4">
-              <CompactSection title={t("general")} first frameless>
+              <CompactSection title={t("general")} first>
                 <div className="grid gap-x-4 gap-y-3 @md/ar-profile:grid-cols-2 @3xl/ar-profile:grid-cols-3 @5xl/ar-profile:grid-cols-6">
                   {field("code", true, {
                     maxLength: 15,
@@ -374,12 +386,13 @@ function ProfileDetail({
                     "@5xl/ar-profile:col-span-2",
                   )}
                 </div>
-                <div className="mt-3 grid gap-x-4 gap-y-3 @md/ar-profile:grid-cols-3 @5xl/ar-profile:grid-cols-6">
+                <div className="mt-3 grid gap-x-4 gap-y-3 @md/ar-profile:grid-cols-2 @3xl/ar-profile:grid-cols-3 @5xl/ar-profile:grid-cols-6">
                   <Field>
                     <FieldLabel required={editing}>
                       {t("registerDate")}
                     </FieldLabel>
                     <DatePicker
+                      className="w-full"
                       value={draft.registerDate}
                       onValueChange={(v) =>
                         set("registerDate", isoToDateInput(v))
@@ -393,12 +406,12 @@ function ProfileDetail({
                     "note",
                     false,
                     { maxLength: 500 },
-                    "@md/ar-profile:col-span-2 @5xl/ar-profile:col-span-5",
+                    "@3xl/ar-profile:col-span-2 @5xl/ar-profile:col-span-5",
                   )}
                 </div>
               </CompactSection>
-              <CompactSection title={t("financial")} first frameless>
-                <FieldGrid>
+              <CompactSection title={t("financial")} first>
+                <div className="grid gap-x-4 gap-y-3 @md/ar-profile:grid-cols-2 @3xl/ar-profile:grid-cols-3 @5xl/ar-profile:grid-cols-6">
                   {select("paymentType", ["BANK", "CHQ", "CASH", "CC"], (v) =>
                     t(`payment${v}`),
                   )}
@@ -464,17 +477,22 @@ function ProfileDetail({
                       />
                     )}
                   </Field>
-                </FieldGrid>
+                </div>
               </CompactSection>
-              <CompactSection title={t("taxEntity")} first frameless>
-                <FieldGrid>
+              <CompactSection title={t("taxEntity")} first>
+                <div className="grid gap-x-4 gap-y-3 @md/ar-profile:grid-cols-2 @3xl/ar-profile:grid-cols-3 @5xl/ar-profile:grid-cols-6">
                   {select("entityType", ["corporate", "individual"], (v) =>
                     t(v),
                   )}
                   {draft.entityType === "corporate" ? (
-                    field("registeredName", true, { maxLength: 255 })
+                    field(
+                      "registeredName",
+                      true,
+                      { maxLength: 255 },
+                      "@5xl/ar-profile:col-span-2",
+                    )
                   ) : (
-                    <Field>
+                    <Field className="@5xl/ar-profile:col-span-2">
                       <FieldLabel>{t("registeredName")}</FieldLabel>
                       <FieldPlainText>
                         {[draft.title, draft.firstName, draft.lastName]
@@ -483,7 +501,7 @@ function ProfileDetail({
                       </FieldPlainText>
                     </Field>
                   )}
-                  <Field>
+                  <Field className="@5xl/ar-profile:col-span-2">
                     <FieldLabel htmlFor="arp-taxId" required={editing}>
                       {t(
                         draft.entityType === "individual"
@@ -499,6 +517,7 @@ function ProfileDetail({
                         required
                         pattern="[0-9]{13}"
                         maxLength={13}
+                        hideCounter
                         inputMode="numeric"
                         disabled={disabled}
                       />
@@ -509,31 +528,31 @@ function ProfileDetail({
                   {field("branch", true, {
                     pattern: "[0-9]{5}",
                     maxLength: 5,
+                    hideCounter: true,
                     inputMode: "numeric",
                   })}
-                </FieldGrid>
-                <div className="mt-3">
-                  <FieldGrid>
-                    {field("addressLine1", true, { maxLength: 255 })}
-                    {field("subDistrict", true, { maxLength: 100 })}
-                    {field("district", true, { maxLength: 100 })}
-                    {field("province", true, { maxLength: 100 })}
-                    {field("postalCode", true, {
-                      maxLength: 5,
-                      pattern: "[0-9]{5}",
-                      inputMode: "numeric",
-                    })}
-                  </FieldGrid>
+                </div>
+                <div className="mt-3 grid gap-x-4 gap-y-3 @md/ar-profile:grid-cols-2 @3xl/ar-profile:grid-cols-3 @5xl/ar-profile:grid-cols-6">
+                  {field(
+                    "addressLine1",
+                    true,
+                    { maxLength: 255 },
+                    "@5xl/ar-profile:col-span-2",
+                  )}
+                  {field("subDistrict", true, { maxLength: 100 })}
+                  {field("district", true, { maxLength: 100 })}
+                  {field("province", true, { maxLength: 100 })}
+                  {field("postalCode", true, {
+                    maxLength: 5,
+                    hideCounter: true,
+                    pattern: "[0-9]{5}",
+                    inputMode: "numeric",
+                  })}
                 </div>
               </CompactSection>
               <div className="grid gap-4 @3xl/ar-profile:grid-cols-2">
                 {(["billing", "mailing"] as const).map((kind) => (
-                  <CompactSection
-                    key={kind}
-                    title={t(`${kind}Address`)}
-                    first
-                    frameless
-                  >
+                  <CompactSection key={kind} title={t(`${kind}Address`)} first>
                     <div className="mb-3 flex items-center gap-2">
                       <Checkbox
                         id={`arp-${kind}-same`}
@@ -545,7 +564,7 @@ function ProfileDetail({
                         {t("sameAsTax")}
                       </FieldLabel>
                     </div>
-                    <div className="grid gap-3 @md:grid-cols-2">
+                    <div className="grid gap-x-4 gap-y-3 @md:grid-cols-2">
                       {field(`${kind}Contact`, false, { maxLength: 150 })}
                       {field(`${kind}Email`, kind === "billing", {
                         type: "email",
@@ -588,7 +607,7 @@ function ProfileDetail({
               </div>
             </form>
           </TabsContent>
-          <TabsContent value="contract">
+          <TabsContent value="contract" className="mt-3 min-w-0">
             {customer && <ContractList customer={customer} embedded />}
           </TabsContent>
         </Tabs>

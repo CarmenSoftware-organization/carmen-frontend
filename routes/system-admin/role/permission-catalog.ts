@@ -1,3 +1,4 @@
+import type { JvPermissionLayout } from "@/hooks/use-jv-permission-layout";
 import {
   ChefHat,
   Files,
@@ -65,6 +66,48 @@ export const CATEGORY_META: Record<string, CategoryMeta> = {
 export const DEFAULT_CATEGORY_META: CategoryMeta = CATEGORY_META.configuration;
 
 const CATEGORY_ORDER = Object.keys(CATEGORY_META);
+
+/**
+ * resource ที่ซ่อนจากหน้าจอสิทธิ์ไว้ก่อน — ยังไม่มีจุดไหนเช็กสิทธิ์ชุดนี้เลย (gateway ไม่มี
+ * `@Permission` และ frontend ไม่มี call site) ติ๊กหรือไม่ติ๊กจึงได้ผลเท่ากัน: หน้า
+ * `/dashboard` กับ widget ส่วนตัวคุมด้วย license `dashboard.widget` อย่างเดียว
+ * ส่วน `dashboard.bu_widget` ยังแสดงอยู่ เพราะปุ่มเพิ่ม/แก้/ลบ widget ของ BU เช็กจริง
+ *
+ * ซ่อน ≠ ถอนสิทธิ์ — id ที่ role ถืออยู่แล้วยังอยู่ในค่าของฟอร์มและไม่ถูกส่งไปลบ
+ * backend เริ่มเช็กตัวไหนเมื่อไร ให้เอาตัวนั้นออกจากชุดนี้
+ */
+export const HIDDEN_RESOURCES: ReadonlySet<string> = new Set([
+  "dashboard",
+  "dashboard.widget",
+  "dashboard.dataset",
+]);
+
+/** resource ของใบสำคัญลงบัญชี (JV) — ตัวเดียวที่สิทธิ์วางได้สองแบบตาม BU */
+export const JV_RESOURCE = "accounting.gl";
+
+// action ของ JV ที่ไม่ใช้ในแต่ละแบบ: BU ที่เปิด workflow ของ gl_jv ให้ workflow ตัดสินการร่าง
+// จึงเหลือแค่ระดับการมองเห็น · BU ที่ไม่เปิดเป็น CRUD ธรรมดา ระดับการมองเห็นรายแผนก/ทั้งหมดจึงไม่ใช้
+// (post / void / reverse / recalculate / close_year ใช้ทั้งสองแบบ ไม่อยู่ในชุดไหนเลย)
+const JV_HIDDEN_ACTIONS: Record<JvPermissionLayout, ReadonlySet<string>> = {
+  workflow: new Set(["create", "update", "delete"]),
+  crud: new Set(["view_department", "view_all"]),
+};
+
+/**
+ * action นี้ของ resource นี้ถูกซ่อนในแบบการวางสิทธิ์ของ BU หรือไม่
+ *
+ * ซ่อน ≠ ถอนสิทธิ์ (กติกาเดียวกับ `HIDDEN_RESOURCES`) — id ที่ role ถืออยู่ยังอยู่ในค่าของฟอร์ม
+ * BU สลับแบบกลับไปมาแล้วสิทธิ์ที่เคยตั้งไว้จึงไม่หาย · `layout` เป็น `undefined` (ยังโหลดไม่เสร็จ
+ * หรือโหลดไม่ได้) = ไม่ซ่อนอะไร เพื่อไม่ให้มีสิทธิ์ที่ตั้งไม่ได้เลย
+ */
+export function isActionHidden(
+  resource: string,
+  action: string,
+  layout: JvPermissionLayout | undefined,
+): boolean {
+  if (resource !== JV_RESOURCE || !layout) return false;
+  return JV_HIDDEN_ACTIONS[layout].has(action);
+}
 
 /**
  * สิทธิ์ที่ผูกกับตัวโมดูลเอง ไม่ใช่ resource ย่อย (`resource: "procurement"`) —
@@ -139,21 +182,29 @@ function categoryRank(category: string): number {
  *
  * - **ข้ามสิทธิ์ที่ถูกลบไปแล้ว** (`audit.deleted`) — backend ยังส่งมาด้วย ปล่อยไว้
  *   จะได้ทั้งหมวดที่กดติ๊กแล้วไม่มีผลอะไร (เช่น widget) และของซ้ำที่ id ผิดตัว
+ * - **ข้าม resource ใน `HIDDEN_RESOURCES`** — ยังไม่มีจุดไหนเช็ก จึงยังไม่ให้ตั้ง
+ * - **ข้าม action ของ JV ที่ไม่ใช้ในแบบของ BU** (`isActionHidden`) — BU ที่เปิด workflow
+ *   เห็นแค่ระดับการมองเห็น BU ที่ไม่เปิดเห็น create / update / delete
  * - **เก็บสิทธิ์ระดับโมดูล** (resource ไม่มีจุด) ไว้เป็นแถวแรกของหมวดนั้น
  * - เรียงหมวดตาม `CATEGORY_META` และเรียง resource ตามชื่อ เพื่อให้หน้าจอนิ่ง
  *   ไม่ขึ้นกับลำดับที่ API ส่งมา
  *
  * @param permissions - ทุกแถวของ `GET /permissions` (ดึงครบผ่าน `usePermissionAll`)
  * @param labelOf - ตัวแปลงชื่อ resource เป็นข้อความที่แสดง (ใช้เรียงลำดับ)
+ * @param jvLayout - แบบการวางสิทธิ์ของ JV ใน BU นี้ (`useJvPermissionLayout`) —
+ *   `undefined` = แสดงทุก action
  */
 export function groupPermissions(
   permissions: readonly PermissionRecord[],
   labelOf: (r: GroupedResource) => string,
+  jvLayout?: JvPermissionLayout,
 ): PermissionGroup[] {
   const byCategory = new Map<string, Map<string, Map<string, string>>>();
 
   for (const perm of permissions) {
     if (perm.audit?.deleted) continue;
+    if (HIDDEN_RESOURCES.has(perm.resource)) continue;
+    if (isActionHidden(perm.resource, perm.action, jvLayout)) continue;
     const dot = perm.resource.indexOf(".");
     const category = dot === -1 ? perm.resource : perm.resource.slice(0, dot);
     const resourceKey =

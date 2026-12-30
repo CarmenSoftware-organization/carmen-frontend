@@ -134,6 +134,13 @@ bun run build                                        # ✓ built
 - **enum `defaultValue`** must be an always-visible option (not a conditional one like `average`).
 - The seeded item is NOT sent to the backend until the user actually changes it (untouched →
   `buildPatch` omits `config`).
+- **Section `unit` is the one registry section Default Setting does NOT render**
+  (`UNIT_CONFIG_SECTION_ID`). Its item `unit.default-decimal-place` (what the new-unit dialog
+  starts at) is set on the Company Profile page, Number Formats card, through
+  `ConfigNumberField` — so its `titleKey` / `labelKey` / `descKey` live under the
+  `companyProfile` namespace, not `defaultSetting`. A config meant for Default Setting must not
+  go into that section. `integer: true` on a `number` item makes the form schema reject
+  fractions (`validation.integerRange`).
 - `bun run build` in a clean checkout / CI needs `BUILD_CONFIG_FILE=config.sample.json` because
   `public/config.prod.json` is gitignored (see the CI `verify` job / `vite.config.ts`).
 

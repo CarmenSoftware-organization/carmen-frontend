@@ -72,10 +72,7 @@ interface LookupComboboxProps<T> {
   readonly isLoading?: boolean;
   readonly getSearchValue?: (item: T) => string;
   /** `ctx.query` = คำค้นหลัง debounce (ตัวเดียวกับที่ใช้กรอง) — ส่งต่อให้ `HighlightText` */
-  readonly renderItem?: (
-    item: T,
-    ctx: { readonly query: string },
-  ) => ReactNode;
+  readonly renderItem?: (item: T, ctx: { readonly query: string }) => ReactNode;
   readonly defaultLabel?: string;
   readonly renderSelected?: (item: T) => string;
   readonly emptyIcon?: LucideIcon;
@@ -134,6 +131,12 @@ interface LookupComboboxProps<T> {
    * `w-max` ของ CSS จึงมองไม่เห็นความกว้างของแถว · ใช้ไม่ได้กับ `renderItem`
    */
   readonly fitContent?: boolean;
+  /** id ของปุ่ม trigger — ให้ `<FieldLabel htmlFor>` ผูกป้ายกับช่องได้ (screen reader อ่านชื่อช่อง) */
+  readonly id?: string;
+  /** id ของข้อความ error/คำอธิบายใต้ช่อง — ผูกเป็น `aria-describedby` ของ trigger */
+  readonly ariaDescribedBy?: string;
+  /** ชื่อช่องเมื่อไม่มี label ให้ผูกด้วย `id` — ปุ่มอ่านเป็น "ชื่อช่อง: ค่าที่เลือก" */
+  readonly ariaLabel?: string;
 }
 
 export function LookupCombobox<T>({
@@ -178,6 +181,9 @@ export function LookupCombobox<T>({
   estimateSize,
   maxHeight,
   resizeKey,
+  id,
+  ariaDescribedBy,
+  ariaLabel,
   fitContent = false,
 }: LookupComboboxProps<T>) {
   const [uncontrolledOpen, setUncontrolledOpen] = useState(
@@ -294,7 +300,14 @@ export function LookupCombobox<T>({
             <PopoverTrigger asChild>
               <Button
                 ref={triggerRef}
+                id={id}
                 variant="outline"
+                aria-label={
+                  ariaLabel
+                    ? `${ariaLabel}: ${selectedLabel ?? resolvedPlaceholder}`
+                    : undefined
+                }
+                aria-describedby={ariaDescribedBy}
                 aria-expanded={open}
                 aria-invalid={!!error}
                 className={cn(

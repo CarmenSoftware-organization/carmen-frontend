@@ -1,3 +1,14 @@
 [mcp_servers.graft]
 command = "graft"
 args = ["mcp"]
+
+[mcp_servers.responsively]
+command = "npx"
+args = [
+    "-y",
+    "@responsively/mcp",
+]
+
+[mcp_servers.trail]
+command = "trail"
+args = ["mcp"]

@@ -1,10 +1,15 @@
 import { useEffect } from "react";
 import { useWatch, Controller, type UseFormReturn } from "react-hook-form";
-import { Banknote } from "lucide-react";
+import { Banknote, Lock } from "lucide-react";
 import { useTranslations } from "use-intl";
 import { StatusSwitch } from "@/components/ui/status-switch";
 import { LookupCurrencyIso } from "@/components/lookup/lookup-currency-iso";
-import { Field, FieldInput, FieldLabel } from "@/components/ui/field";
+import {
+  Field,
+  FieldDescription,
+  FieldInput,
+  FieldLabel,
+} from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 import { ConfigEntityDialog } from "@/components/templates/config-entity-dialog";
 import { useCreateCurrency, useUpdateCurrency } from "@/hooks/use-currency";
@@ -23,6 +28,8 @@ interface CurrencyDialogProps {
   readonly onOpenChange: (open: boolean) => void;
   readonly currency?: Currency | null;
   readonly readOnly?: boolean;
+  /** สกุลเงินหลักของ BU — เปิดดูได้อย่างเดียว (ผู้เรียกส่ง readOnly มาด้วย) แสดงเหตุผลให้ผู้ใช้เห็น */
+  readonly isBase?: boolean;
 }
 
 type CurrencyPayload = {
@@ -44,10 +51,12 @@ function CurrencyFields({
   form,
   disabled,
   isEdit,
+  isBase,
 }: {
   readonly form: UseFormReturn<CurrencyFormValues>;
   readonly disabled: boolean;
   readonly isEdit: boolean;
+  readonly isBase: boolean;
 }) {
   const t = useTranslations("config.currency");
   const tfl = useTranslations("field");
@@ -73,6 +82,13 @@ function CurrencyFields({
 
   return (
     <>
+      {isBase && (
+        <FieldDescription className="flex items-center gap-1.5">
+          <Lock aria-hidden className="size-3.5 shrink-0" />
+          {t("baseLocked")}
+        </FieldDescription>
+      )}
+
       <Field>
         <FieldLabel required>{tfl("code")}</FieldLabel>
         <Controller
@@ -174,6 +190,7 @@ export function CurrencyDialog({
   onOpenChange,
   currency,
   readOnly,
+  isBase = false,
 }: CurrencyDialogProps) {
   return (
     <ConfigEntityDialog<Currency, CurrencyFormValues, CurrencyPayload>
@@ -211,7 +228,12 @@ export function CurrencyDialog({
       })}
     >
       {({ form, disabled }) => (
-        <CurrencyFields form={form} disabled={disabled} isEdit={!!currency} />
+        <CurrencyFields
+          form={form}
+          disabled={disabled}
+          isEdit={!!currency}
+          isBase={isBase}
+        />
       )}
     </ConfigEntityDialog>
   );

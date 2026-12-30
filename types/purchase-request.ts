@@ -36,6 +36,14 @@ export enum PR_ITEM_STAGE_STATUS {
   REVIEW = "review",
 }
 
+/** หนึ่งรายการใน `stages_status` ของบรรทัด PR */
+export interface PrItemStageEntry {
+  seq?: number;
+  name: string;
+  status: string;
+  message?: string;
+}
+
 interface PurchaseRequestDetail
   extends TaxFields, DiscountFields, ItemMoneyFields {
   id: string;
@@ -71,6 +79,8 @@ interface PurchaseRequestDetail
   unit_price: number;
   state_status: string;
   current_stage_status: string;
+  /** คำตัดสินที่ commit แล้วราย stage (เขียนตอน submit/approve/reject/review เท่านั้น — Save ไม่แตะ) */
+  stages_status?: PrItemStageEntry[] | null;
   state_message: string | null;
   info: Record<string, unknown>;
   /** dimension ระดับบรรทัด — `[]` เมื่อไม่มี */
@@ -322,6 +332,8 @@ export interface ApproveDetail {
   purchase_request_id?: string;
   stage_status: string;
   stage_message: string;
+  /** ส่งเฉพาะ /save — คำตัดสินรายบรรทัดที่ผู้อนุมัติติ๊กไว้เป็นร่าง */
+  current_stage_status?: string;
   approved_qty: number;
   approved_unit_id: string | null;
   vendor_id?: string | null;

@@ -2,6 +2,7 @@ import type { LucideIcon } from "lucide-react";
 import { PERMISSIONS, type Permission } from "@/constant/permissions";
 import {
   Boxes,
+  TrendingDown,
   Link2,
   BookText,
   LayoutDashboard,
@@ -38,6 +39,7 @@ import {
   Eye,
   ClipboardCheck,
   Calendar,
+  CalendarRange,
   Shield,
   Network,
   Cable,
@@ -46,6 +48,7 @@ import {
   ChefHat,
   UtensilsCrossed,
   Layers,
+  ScanLine,
   Group,
   Crosshair,
   BookOpen,
@@ -68,6 +71,7 @@ import {
   MailOpen,
   FileUp,
   ClipboardList,
+  Wallet,
 } from "lucide-react";
 
 export interface ModuleDto {
@@ -110,6 +114,13 @@ export interface ModuleDto {
    * แปลว่า key ที่ได้ไม่มีใน catalog — แก้ที่นี่ ห้ามแก้ fixture
    */
   licenseFeature?: string;
+  /**
+   * ชุดสิทธิ์สำรอง (license + permission คู่กัน) — leaf เข้าได้เมื่อผ่าน "ชุดหลัก"
+   * (`licenseFeature`/`permission` ด้านบน) **หรือชุดใดชุดหนึ่งในนี้** ใช้เมื่อหน้าเดียวรวม
+   * เนื้อหาของหลาย feature (เช่น Accounting Period มีแท็บ Inventory) · แต่ละชุดต้องผ่าน
+   * ทั้ง license และ permission ของชุดนั้นเอง · ตัดสินที่ `leafAccess()` จุดเดียว
+   */
+  alsoAllow?: { permission: Permission; licenseFeature: string }[];
   /**
    * เปิดหน้านี้ได้แม้ license feature **หมดอายุ** (อยู่ใน `expired_features`) — ไม่เคยซื้อ
    * ยังล็อกตามปกติ ใช้กับหน้าที่อธิบายสถานะหมดอายุเองได้ (เช่น interface ที่ขึ้นป้ายรายแบรนด์)
@@ -200,6 +211,20 @@ const accountingModuleSections: ModuleDto[] = [
         icon: ArrowLeftRight,
       },
       {
+        name: "glBudget",
+        path: "/general-ledger/budget",
+        permission: PERMISSIONS.accounting.gl_budget.view,
+        licenseFeature: "accounting.gl.budget",
+        icon: Wallet,
+      },
+      {
+        name: "closePeriod",
+        path: "/general-ledger/close-period",
+        permission: PERMISSIONS.accounting.config.gl.view,
+        licenseFeature: "accounting.config.gl",
+        icon: CalendarRange,
+      },
+      {
         name: "accountingSettings",
         path: "/general-ledger/settings",
         // การอ่าน gl_setting ต้องมี configuration.app_config.view — role Accounting ที่ seed ไว้ไม่มี
@@ -258,6 +283,13 @@ const accountingModuleSections: ModuleDto[] = [
         licenseFeature: "accounting.ap",
         icon: FileInput,
       },
+      {
+        name: "closePeriod",
+        path: "/accounts-payable/close-period",
+        permission: PERMISSIONS.accounting.config.ap.view,
+        licenseFeature: "accounting.config.ap",
+        icon: CalendarRange,
+      },
     ],
   },
   {
@@ -275,12 +307,22 @@ const accountingModuleSections: ModuleDto[] = [
       {
         name: "arProfile",
         path: "/accounts-receivable/profile",
+        // ปุ่มเพิ่ม/แก้/ลบ derive จากคีย์นี้ (คีย์เดียวกับที่ API ลูกค้าตรวจ) ส่วนคนที่ถือแค่
+        // accounting.ar.view (role Accounting ที่ seed ไว้) ยังเปิดดูได้เหมือนเดิม
+        permission: PERMISSIONS.configuration.customer.view,
+        alsoAllow: [
+          {
+            permission: PERMISSIONS.accounting.ar.view,
+            licenseFeature: "accounting.ar",
+          },
+        ],
         licenseFeature: "accounting.ar",
         icon: UserCheck,
       },
       {
         name: "arFolio",
         path: "/accounts-receivable/folio",
+        permission: PERMISSIONS.accounting.ar.view,
         licenseFeature: "accounting.ar",
         icon: BookText,
       },
@@ -299,20 +341,30 @@ const accountingModuleSections: ModuleDto[] = [
       {
         name: "arAdvanceDeposit",
         path: "/accounts-receivable/advance-deposit",
+        permission: PERMISSIONS.accounting.ar.view,
         licenseFeature: "accounting.ar",
         icon: Coins,
       },
       {
         name: "chequeReconciliation",
         path: "/accounts-receivable/cheque-reconciliation",
+        permission: PERMISSIONS.accounting.ar.view,
         licenseFeature: "accounting.ar",
         icon: Landmark,
       },
       {
         name: "outputTax",
         path: "/accounts-receivable/output-tax",
+        permission: PERMISSIONS.accounting.ar.view,
         licenseFeature: "accounting.ar",
         icon: Percent,
+      },
+      {
+        name: "closePeriod",
+        path: "/accounts-receivable/close-period",
+        permission: PERMISSIONS.accounting.config.ar.view,
+        licenseFeature: "accounting.config.ar",
+        icon: CalendarRange,
       },
     ],
   },
@@ -329,16 +381,51 @@ const accountingModuleSections: ModuleDto[] = [
         icon: LayoutDashboard,
       },
       {
+        name: "assetPreRegister",
+        path: "/asset/pre-register",
+        permission: PERMISSIONS.accounting.asset_pre_register.view,
+        licenseFeature: "accounting.asset",
+        icon: ClipboardList,
+      },
+      {
         name: "assetRegister",
         path: "/asset/register",
         licenseFeature: "accounting.asset",
         icon: Boxes,
       },
       {
+        name: "assetDepreciation",
+        path: "/asset/depreciation",
+        permission: PERMISSIONS.accounting.asset.view,
+        licenseFeature: "accounting.asset",
+        icon: TrendingDown,
+      },
+      {
         name: "assetDisposal",
         path: "/asset/disposal",
         licenseFeature: "accounting.asset",
         icon: FileInput,
+      },
+      {
+        name: "assetGroup",
+        path: "/asset/group",
+        permission: PERMISSIONS.accounting.asset_group.view,
+        licenseFeature: "accounting.asset",
+        icon: Layers,
+      },
+      {
+        name: "assetCounting",
+        path: "/asset/counting",
+        permission: PERMISSIONS.accounting.asset.view,
+        licenseFeature: "accounting.asset",
+        icon: ScanLine,
+      },
+      {
+        name: "closePeriod",
+        path: "/asset/close-period",
+        permission: PERMISSIONS.accounting.config.asset.view,
+        licenseFeature: "accounting.config.asset",
+        icon: CalendarRange,
       },
     ],
   },
@@ -496,14 +583,14 @@ export const moduleList: ModuleDto[] = [
         path: "/store-operation/stock-replenishment",
         licenseFeature: "store_operations.stock_replenishment", // app:stock-replenishment
         icon: PackagePlus,
-        permission: PERMISSIONS.inventory_management.stock_in.view,
+        permission: PERMISSIONS.store_operations.stock_replenishment.view,
       },
       {
         name: "wastageReporting",
         path: "/store-operation/wastage-reporting",
         licenseFeature: "store_operations.wastage_reporting", // app:wastage-reporting
         icon: AlertTriangle,
-        permission: PERMISSIONS.inventory_management.stock_out.view,
+        permission: PERMISSIONS.store_operations.wastage_reporting.view,
       },
     ],
   },
@@ -594,7 +681,8 @@ export const moduleList: ModuleDto[] = [
         icon: FileUp,
         separatorBefore: true,
         requiresPosInterface: true,
-        // ไม่ระบุ permission — สิทธิ์จริงตรวจที่ backend
+        // ไม่ระบุ permission — หน้านี้อ่านได้ทุกคนใน BU (เส้นอ่านของ pos-sales ไม่มี permission)
+        // ปุ่มอัปโหลดและยกเลิกการนำเข้าตรวจ `stock_out.create` ทั้งที่หน้าและที่ backend
       },
       {
         name: "salesConsumption",
@@ -659,12 +747,14 @@ export const moduleList: ModuleDto[] = [
         path: "/config/chart-of-accounts",
         licenseFeature: "configuration.chart_of_accounts", // config:chart-of-accounts
         icon: BookText,
+        permission: PERMISSIONS.configuration.chart_of_accounts.view,
       },
       {
         name: "accountGrouping",
         path: "/config/account-grouping",
         licenseFeature: "configuration.chart_of_accounts", // จัดกลุ่มผังบัญชี — ใช้คีย์เดียวกับหน้า chart-of-accounts
         icon: FolderTree,
+        permission: PERMISSIONS.configuration.chart_of_accounts.view,
       },
       {
         // คีย์ license นี้ผูกกับ endpoint จริงแล้ว (api/:bu_code/account-mapping) — LicenseInterceptor + permission configuration.chart_of_account_mapping
@@ -672,12 +762,14 @@ export const moduleList: ModuleDto[] = [
         path: "/config/chart-of-account-mapping",
         licenseFeature: "configuration.chart_of_account_mapping",
         icon: Link2,
+        permission: PERMISSIONS.configuration.chart_of_account_mapping.view,
       },
       {
         name: "jvPrefix",
         path: "/config/jv-prefix",
         licenseFeature: "accounting.config.gl", // config:prefix-jv
         icon: Bookmark,
+        permission: PERMISSIONS.accounting.config.gl.view,
         separatorBefore: true,
       },
       {
@@ -685,48 +777,63 @@ export const moduleList: ModuleDto[] = [
         path: "/config/dimension",
         licenseFeature: "configuration.dimension",
         icon: Layers,
+        permission: PERMISSIONS.configuration.dimension.view,
       },
       {
         name: "bankAccount",
         path: "/config/bank-account",
         licenseFeature: "accounting.config.gl",
         icon: Landmark,
-      },
-      {
-        name: "glPeriod",
-        path: "/config/gl-period",
-        licenseFeature: "accounting.config.gl",
-        icon: Calendar,
+        permission: PERMISSIONS.accounting.config.gl.view,
       },
       {
         name: "paymentType",
         path: "/config/payment-type",
         licenseFeature: "accounting.config.ap",
         icon: CreditCard,
+        permission: PERMISSIONS.accounting.config.ap.view,
       },
       {
         name: "whtServiceType",
         path: "/config/wht-service-type",
         licenseFeature: "accounting.config.ap",
         icon: Percent,
+        permission: PERMISSIONS.accounting.config.ap.view,
       },
       {
         name: "whtForm",
         path: "/config/wht-form",
         licenseFeature: "accounting.config.ap",
         icon: FileSpreadsheet,
+        permission: PERMISSIONS.accounting.config.ap.view,
       },
       {
         name: "assetCategory",
         path: "/config/asset-category",
         licenseFeature: "accounting.config.asset",
         icon: Building2,
+        permission: PERMISSIONS.accounting.config.asset.view,
+      },
+      {
+        name: "assetLocation",
+        path: "/config/asset-location",
+        licenseFeature: "accounting.config.asset",
+        icon: MapPin,
+        permission: PERMISSIONS.accounting.config.asset.view,
+      },
+      {
+        name: "assetDepartment",
+        path: "/config/asset-department",
+        licenseFeature: "accounting.config.asset",
+        icon: Warehouse,
+        permission: PERMISSIONS.accounting.config.asset.view,
       },
       {
         name: "titleMaster",
         path: "/config/title-master",
         licenseFeature: "accounting.config", // master ของงานบัญชี (อ่านจาก accounting-master-mock)
         icon: UserRoundSearch,
+        permission: PERMISSIONS.accounting.config.view,
       },
       {
         name: "storeLocation",
@@ -847,12 +954,18 @@ export const moduleList: ModuleDto[] = [
         permission: PERMISSIONS.system_admin.business_unit.view,
       },
       {
-        name: "inventoryPeriod",
-        path: "/system-admin/inventory-period",
-        licenseFeature: "system_admin.inventory_period", // app:inventory-periods
-        icon: Calendar,
+        name: "accountingPeriod",
+        path: "/system-admin/period",
+        licenseFeature: "accounting.config.gl",
+        icon: CalendarRange,
         separatorBefore: true,
-        permission: PERMISSIONS.system_admin.inventory_period.view,
+        permission: PERMISSIONS.accounting.config.gl.view,
+        alsoAllow: [
+          {
+            licenseFeature: "system_admin.inventory_period",
+            permission: PERMISSIONS.system_admin.inventory_period.view,
+          },
+        ],
       },
       {
         name: "workflow",
@@ -925,6 +1038,20 @@ export const moduleList: ModuleDto[] = [
             path: "/system-admin/workflow/ar-receipt",
             licenseFeature: "system_admin.workflow",
             icon: Receipt,
+            permission: PERMISSIONS.system_admin.workflow.view,
+          },
+          {
+            name: "workflowAssetRegister",
+            path: "/system-admin/workflow/asset-register",
+            licenseFeature: "system_admin.workflow",
+            icon: Boxes,
+            permission: PERMISSIONS.system_admin.workflow.view,
+          },
+          {
+            name: "workflowAssetDisposal",
+            path: "/system-admin/workflow/asset-disposal",
+            licenseFeature: "system_admin.workflow",
+            icon: FileInput,
             permission: PERMISSIONS.system_admin.workflow.view,
           },
           {

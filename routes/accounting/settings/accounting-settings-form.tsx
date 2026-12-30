@@ -154,9 +154,12 @@ function PrefixField({
             <FieldLabel>{label}</FieldLabel>
             <FieldSelect
               value={current ?? PREFIX_NONE}
-              onValueChange={(v) =>
-                field.onChange(v === PREFIX_NONE ? null : v)
-              }
+              onValueChange={(v) => {
+                // Radix ยิง "" จาก native select ตอนค่าเข้ามาก่อน option โหลดครบ — ไม่ใช่ผู้ใช้เลือก
+                // ถ้ารับไว้ค่า prefix ที่บันทึกไว้จะกลายเป็น "" แล้วบันทึกไม่ผ่าน (backend ตรวจ uuid)
+                if (!v) return;
+                field.onChange(v === PREFIX_NONE ? null : v);
+              }}
               disabled={!editing || isLoading}
             >
               <SelectContent>
@@ -179,8 +182,8 @@ function PrefixField({
 }
 
 /**
- * หน้าตั้งค่า Accounting — อ่าน/เขียน app-config key `gl_setting` ของ BU ครบทั้ง 15 ช่อง
- * (ระบบบัญชีของเราเองใช้ตอนลง AP Invoice / AP Payment / AR และงวดบัญชี GL)
+ * หน้าตั้งค่า Accounting — อ่าน/เขียน app-config key `gl_setting` ของ BU ครบทุกช่อง
+ * (ระบบบัญชีของเราเองใช้ตอนลง AP Invoice / AP Payment / AR / ทะเบียนสินทรัพย์ และงวดบัญชี GL)
  *
  * บันทึก: PUT **แทนที่ทั้งก้อน** จึงดึงค่าล่าสุดจาก server ใหม่ (`staleTime: 0`) ทุกครั้ง
  * ก่อน merge — cache อาจเก่าถึง 30 นาที (`CACHE_STATIC`) และ key ที่ฟอร์มไม่รู้จักต้องอยู่ครบ
@@ -346,7 +349,10 @@ export function AccountingSettingsForm() {
                   </FieldLabel>
                   <FieldSelect
                     value={String(field.value)}
-                    onValueChange={(v) => field.onChange(Number(v))}
+                    onValueChange={(v) => {
+                      // "" จาก native select ของ Radix (ดู PrefixField) — Number("") = 0 ทำให้ฟอร์มว่าเดือนว่าง
+                      if (v) field.onChange(Number(v));
+                    }}
                     disabled={!editing}
                     error={monthError}
                   >
@@ -523,6 +529,26 @@ export function AccountingSettingsForm() {
               control={control}
               name="ar_jv_prefix_id"
               label={t("fields.arJvPrefix")}
+              editing={editing}
+              {...prefixProps}
+            />
+          </SettingSection>
+
+          <SettingSection
+            title={t("sections.asset")}
+            description={t("sections.assetDesc")}
+          >
+            <AccountField
+              control={control}
+              name="asset_clearing_account_id"
+              label={t("fields.assetClearingAccount")}
+              hint={t("hints.assetClearing")}
+              editing={editing}
+            />
+            <PrefixField
+              control={control}
+              name="asset_jv_prefix_id"
+              label={t("fields.assetJvPrefix")}
               editing={editing}
               {...prefixProps}
             />

@@ -6,6 +6,9 @@ import { PersonAvatar } from "@/components/share/person-avatar";
 import { Button } from "@/components/ui/button";
 import { DocActions } from "@/components/share/doc-actions";
 import { useGoodsReceiveNoteComments } from "@/hooks/use-goods-receive-note";
+import { useCan } from "@/hooks/use-can";
+import { PERMISSIONS } from "@/constant/permissions";
+import { dispatchPermissionDenied } from "@/components/permission-denied-dialog";
 import type { FormMode } from "@/types/form";
 import type { GoodsReceiveNote } from "@/types/goods-receive-note";
 import { StatusChip } from "@/components/ui/status-chip";
@@ -63,6 +66,7 @@ export function GrnHeader({
   const { total: commentCount } = useGoodsReceiveNoteComments(
     goodsReceiveNote?.id,
   );
+  const { can } = useCan();
 
   const isView = mode === "view";
   const isEdit = mode === "edit";
@@ -149,6 +153,15 @@ export function GrnHeader({
   //
   // Save ของ GRN เป็น handler (ส่งสถานะเอง) ไม่ใช่ submit ของ <form> และมี Save draft
   // นำหน้าสำหรับใบร่าง — จึงเป็น submitSlot (ไม่ผ่าน gate license เหมือนเดิม)
+  //
+  // submitSlot ข้ามด่านสิทธิ์ของ FormToolbar ไปด้วย จึงต้องเช็คเองตรงนี้ — หน้าตา
+  // เดียวกับปุ่ม Save ของ FormToolbar: จาง + กดแล้วเด้ง dialog ไม่มีสิทธิ์
+  // (ใบใหม่ใช้ create · ใบที่มีอยู่ใช้ update)
+  const savePermission = isEdit
+    ? PERMISSIONS.procurement.goods_received_note.update
+    : PERMISSIONS.procurement.goods_received_note.create;
+  const saveDenied = !can(savePermission);
+  const denySave = () => dispatchPermissionDenied(savePermission);
   const submitSlot = (
     <>
       {!isPastDraft && (
@@ -156,8 +169,10 @@ export function GrnHeader({
           type="button"
           variant="outline"
           size="sm"
-          disabled={isPending}
-          onClick={onSaveDraft}
+          disabled={!saveDenied && isPending}
+          onClick={saveDenied ? denySave : onSaveDraft}
+          aria-disabled={saveDenied ? true : undefined}
+          className={saveDenied ? "opacity-50" : undefined}
           title={tc("saveDraft")}
         >
           <FileText aria-hidden="true" />
@@ -165,7 +180,14 @@ export function GrnHeader({
           <ToolbarLabel>{tc("saveDraft")}</ToolbarLabel>
         </Button>
       )}
-      <Button type="button" size="sm" disabled={isPending} onClick={onSave}>
+      <Button
+        type="button"
+        size="sm"
+        disabled={!saveDenied && isPending}
+        onClick={saveDenied ? denySave : onSave}
+        aria-disabled={saveDenied ? true : undefined}
+        className={saveDenied ? "opacity-50" : undefined}
+      >
         <Save aria-hidden="true" />
         {isEdit ? tc("save") : tc("create")}
       </Button>

@@ -108,6 +108,11 @@ export interface JournalVoucher extends JournalVoucherInput {
   stage_actions?: StageActionFlags | null;
   /** backend ตัดสินแล้วว่าผู้ใช้ทำอะไรได้ที่ขั้นนี้ — `[]` เมื่อไม่ใช่ in_review */
   allowed_actions?: ("approve" | "reject" | "sendback")[];
+  /**
+   * backend ตัดสินแล้วว่าผู้ใช้คนนี้แก้ใบที่ลงบัญชีแล้วใบนี้ได้ — BU ที่ไม่เปิด workflow ของ gl_jv,
+   * ผู้ใช้มีสิทธิ์ update และเป็นใบ manual ที่ยังไม่ถูกกลับรายการ
+   */
+  can_amend?: boolean;
   workflow_id?: string | null;
   workflow_name?: string | null;
   workflow_current_stage?: string | null;
