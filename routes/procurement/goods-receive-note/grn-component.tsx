@@ -181,9 +181,11 @@ export default function GrnComponent() {
     ...productFilterParam(lf.values),
   };
 
-  const { data, isLoading, error, refetch } = useGoodsReceiveNote(queryParams, {
+  const listQuery = useGoodsReceiveNote(queryParams, {
     enabled: !useInfiniteScroll,
+    keepPrevious: true,
   });
+  const { data, isPlaceholderData } = listQuery;
 
   const grid = useGridPagination<GoodsReceiveNote>({
     useListHook: useGoodsReceiveNote,
@@ -191,11 +193,29 @@ export default function GrnComponent() {
     enabled: useInfiniteScroll,
   });
 
+  // มือถือใช้ query ของ grid — อ่าน error จาก query ที่ปิดอยู่จะไม่มีวันเห็นว่าโหลดพลาด
+  const { error, refetch } = useInfiniteScroll ? grid : listQuery;
+
   const goodsReceiveNotes = useInfiniteScroll ? grid.items : (data?.data ?? []);
 
   const totalRecords = useInfiniteScroll
     ? grid.totalRecords
     : (data?.paginate?.total ?? 0);
+
+  // ผลเดิมว่างแล้วกำลังโหลดชุดใหม่ — โชว์ skeleton ไม่ใช่ข้อความว่างของเงื่อนไขเก่า
+  const isLoading = useInfiniteScroll
+    ? grid.isLoading
+    : listQuery.isLoading ||
+      (isPlaceholderData && goodsReceiveNotes.length === 0);
+
+  // ว่างระหว่างโหลด แล้วค่อยใส่ผล screen reader จึงอ่านทุกครั้งที่กรอง แม้จำนวนเท่าเดิม
+  const resultStatus = (() => {
+    if (isLoading || isPlaceholderData) return "";
+    if (totalRecords > 0) return t("resultCount", { count: totalRecords });
+    return search || lf.filterParam || lf.activeFilters.length > 0
+      ? tc("noSearchResult")
+      : tc("noDataFound");
+  })();
 
   const handleExport = async () => {
     try {
@@ -282,7 +302,7 @@ export default function GrnComponent() {
     onDelete: setDeleteTarget,
   });
 
-  if (error) return <ErrorState error={error} onRetry={() => refetch()} />;
+  if (error) return <ErrorState error={error} onRetry={() => refetch?.()} />;
 
   return (
     <ListPageShell
@@ -315,10 +335,21 @@ export default function GrnComponent() {
         />
       }
     >
+      <p role="status" className="sr-only">
+        {resultStatus}
+      </p>
       {!isGridMode && (
-        <div ref={setGridBox}>
+        <div
+          ref={setGridBox}
+          aria-busy={isPlaceholderData || undefined}
+          className={cn(
+            "transition-opacity motion-reduce:transition-none",
+            isPlaceholderData && "opacity-60",
+          )}
+        >
           <DataGrid
             table={table}
+            ariaLabel={t("title")}
             recordCount={totalRecords}
             isLoading={isLoading}
             tableLayout={{ headerSticky: true }}
@@ -344,7 +375,7 @@ export default function GrnComponent() {
           <GrnCardList
             pageParams={useInfiniteScroll ? undefined : params}
             items={goodsReceiveNotes}
-            isLoading={grid.isLoading}
+            isLoading={isLoading}
             onEdit={(grn) =>
               navigate(
                 `/procurement/goods-receive-note/${grn.id}`,
@@ -381,7 +412,13 @@ export default function GrnComponent() {
               listGridMaxH(lf.activeFilters.length > 0),
             )}
           >
-            <div className="flex-1 overflow-auto">
+            <div
+              aria-busy={isPlaceholderData || undefined}
+              className={cn(
+                "flex-1 overflow-auto transition-opacity motion-reduce:transition-none",
+                isPlaceholderData && "opacity-60",
+              )}
+            >
               <GrnCardList
                 items={goodsReceiveNotes}
                 isLoading={isLoading}

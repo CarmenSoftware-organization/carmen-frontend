@@ -8354,6 +8354,7 @@
       "deliveryOn": "Delivery {date}"
     },
     "creditNote": {
+      "resultCount": "{count, plural, one {# credit note} other {# credit notes}}",
       "tabItems": "Items",
       "tabStock": "Stock Movement",
       "stockNeedsCompleted": "Stock movement shows after this credit note is completed",
@@ -8418,6 +8419,7 @@
       "stockReturnQty": "Returned"
     },
     "goodsReceiveNote": {
+      "resultCount": "{count, plural, one {# goods receive note} other {# goods receive notes}}",
       "entity": "Goods Receive Note",
       "title": "Goods Receive Note",
       "desc": "What actually arrived from the vendor, checked against the order.",

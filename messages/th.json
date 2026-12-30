@@ -8354,6 +8354,7 @@
       "deliveryOn": "ส่ง {date}"
     },
     "creditNote": {
+      "resultCount": "ใบลดหนี้ {count} ใบ",
       "tabItems": "รายการ",
       "tabStock": "ความเคลื่อนไหวสต๊อก",
       "stockNeedsCompleted": "ความเคลื่อนไหวสต๊อกจะขึ้นเมื่อใบลดหนี้ปิดจบแล้ว",
@@ -8418,6 +8419,7 @@
       "stockReturnQty": "คืน"
     },
     "goodsReceiveNote": {
+      "resultCount": "ใบรับสินค้า {count} ใบ",
       "entity": "ใบรับสินค้า",
       "title": "ใบรับสินค้า",
       "desc": "ของที่มาถึงจริงจากผู้ขาย ตรวจเทียบกับใบสั่งซื้อ",

@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import type { ColumnDef, VisibilityState } from "@tanstack/react-table";
 import { useTranslations } from "use-intl";
 import { DataGridColumnHeader } from "@/components/ui/data-grid/data-grid-column-header";
@@ -68,6 +68,16 @@ function GrnStatusChip({ status: raw }: { readonly status?: string | null }) {
   );
 }
 
+interface GrnTableMeta {
+  onEdit: (item: GoodsReceiveNote) => void;
+}
+
+// นอก hook เพื่อให้เป็นตัวเดิมทุก render (คอลัมน์ปุ่มแถวของ useConfigTable จึงคงที่)
+const GRN_ACTIVITY = {
+  id: (r: GoodsReceiveNote) => r.id,
+  label: (r: GoodsReceiveNote) => r.grn_no,
+};
+
 export function useGrnTable({
   goodsReceiveNotes,
   totalRecords,
@@ -106,222 +116,238 @@ export function useGrnTable({
   const invoiceDateColumn =
     showInvoiceDate && userVisibility.invoice_date !== false;
 
-  const columns: ColumnDef<GoodsReceiveNote>[] = [
-    {
-      accessorKey: "grn_no",
-      header: ({ column }) => (
-        <DataGridColumnHeader column={column} title={tfl("grnNo")} />
-      ),
-      // คอลัมน์ชนิดใบ/วันที่ถูกซ่อนในกล่องแคบ — ลงเป็นบรรทัดรองใต้เลขที่ บรรทัดละอย่าง
-      cell: ({ row }) => {
-        const no = (
-          <CellAction
-            onClick={() => onEdit(row.original)}
-            className="whitespace-nowrap"
-          >
-            {row.original.grn_no}
-          </CellAction>
-        );
-        if (showType) return no;
-        return (
-          <div data-slot="cell-stack" className="flex flex-col items-start">
-            {no}
-            <span className="text-muted-foreground text-xs">
-              {getGrnDocTypeLabel(tfl, row.original.doc_type)}
-            </span>
-            {!wide && (
-              <span className="text-muted-foreground text-xs whitespace-nowrap tabular-nums">
-                {formatDate(row.original.grn_date, dateFormat)}
-              </span>
-            )}
-          </div>
-        );
-      },
-      // กล่องแคบเหลือ 140 (เลขที่ยาว ~110px + padding)
-      size: wide ? 180 : 140,
-      meta: { headerTitle: tfl("grnNo") },
-    },
-    {
-      accessorKey: "vendor_name",
-      header: ({ column }) => (
-        <DataGridColumnHeader column={column} title={tfl("vendor")} />
-      ),
-      cell: ({ row }) => (
-        <div data-slot="cell-stack" className="flex min-w-0 flex-col">
-          <span
-            className="block truncate"
-            title={row.original.vendor_name || undefined}
-          >
-            {row.original.vendor_name}
-          </span>
-          {/* คอลัมน์สถานะถูกซ่อนในกล่องแคบสุด — ชิปย้ายมาเป็นบรรทัดรอง */}
-          {!showStatus && <GrnStatusChip status={row.original.doc_status} />}
-          {/* คอลัมน์ผู้รับถูกซ่อนในกล่องแคบ — ย้ายมาเป็นบรรทัดรอง */}
-          {!showReceivedBy && row.original.audit?.created?.name && (
-            <span
-              className="text-muted-foreground block truncate text-xs"
-              title={row.original.audit.created.name}
+  // useMemo ไม่ใช่เรื่องความเร็ว — คอลัมน์ใหม่ = หัวตารางและปุ่มในแถวถูก mount ใหม่ โฟกัสจึง
+  // หลุดตอนกดเรียงและตอนปิดกล่องยืนยัน · onEdit เปลี่ยนตัวทุก render ให้อ่านผ่าน meta
+  const columns = useMemo<ColumnDef<GoodsReceiveNote>[]>(
+    () => [
+      {
+        accessorKey: "grn_no",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title={tfl("grnNo")} />
+        ),
+        // คอลัมน์ชนิดใบ/วันที่ถูกซ่อนในกล่องแคบ — ลงเป็นบรรทัดรองใต้เลขที่ บรรทัดละอย่าง
+        cell: ({ row, table }) => {
+          const { onEdit } = table.options.meta as GrnTableMeta;
+          const no = (
+            <CellAction
+              onClick={() => onEdit(row.original)}
+              className="whitespace-nowrap"
             >
-              {row.original.audit.created.name}
-            </span>
-          )}
-        </div>
-      ),
-      // ข้อความยาวได้ — รับที่เหลือ ไม่ให้คอลัมน์สั้นห่างกันเป็นร้อยพิกเซลที่ 4K · size = ขั้นต่ำ
-      size: wide ? 150 : 115,
-      meta: { headerTitle: tfl("vendor"), grow: true },
-    },
-    {
-      accessorKey: "grn_date",
-      header: ({ column }) => (
-        <DataGridColumnHeader
-          column={column}
-          title={tfl("grnDate")}
-          className="justify-center"
-        />
-      ),
-      cell: ({ row }) => formatDate(row.getValue("grn_date"), dateFormat),
-      size: 125,
-      meta: {
-        headerTitle: tfl("grnDate"),
-        cellClassName: "text-center whitespace-nowrap tabular-nums",
+              {row.original.grn_no}
+            </CellAction>
+          );
+          if (showType) return no;
+          return (
+            <div data-slot="cell-stack" className="flex flex-col items-start">
+              {no}
+              <span className="text-muted-foreground text-xs">
+                {getGrnDocTypeLabel(tfl, row.original.doc_type)}
+              </span>
+              {!wide && (
+                <span className="text-muted-foreground text-xs whitespace-nowrap tabular-nums">
+                  {formatDate(row.original.grn_date, dateFormat)}
+                </span>
+              )}
+            </div>
+          );
+        },
+        // กล่องแคบเหลือ 140 (เลขที่ยาว ~110px + padding)
+        size: wide ? 180 : 140,
+        meta: { headerTitle: tfl("grnNo") },
       },
-    },
-    {
-      accessorKey: "invoice_no",
-      header: ({ column }) => (
-        <DataGridColumnHeader column={column} title={tfl("invoiceNo")} />
-      ),
-      // วันที่ใบแจ้งหนี้ซ้อนใต้เลขเฉพาะเมื่อคอลัมน์ของมันถูกซ่อน (กล่องแคบ / ผู้ใช้ปิด)
-      cell: ({ row }) => {
-        const invoiceNo = row.original.invoice_no;
-        const invoiceDate = invoiceDateColumn
-          ? ""
-          : formatDate(row.original.invoice_date, dateFormat);
-        if (!invoiceNo && !invoiceDate) return null;
-        return (
-          <div className="min-w-0">
-            <span className="block truncate" title={invoiceNo || undefined}>
-              {invoiceNo || "—"}
+      {
+        accessorKey: "vendor_name",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title={tfl("vendor")} />
+        ),
+        cell: ({ row }) => (
+          <div data-slot="cell-stack" className="flex min-w-0 flex-col">
+            <span
+              className="block truncate"
+              title={row.original.vendor_name || undefined}
+            >
+              {row.original.vendor_name}
             </span>
-            {invoiceDate && (
-              <span className="text-muted-foreground block text-xs tabular-nums">
-                {invoiceDate}
+            {/* คอลัมน์สถานะถูกซ่อนในกล่องแคบสุด — ชิปย้ายมาเป็นบรรทัดรอง */}
+            {!showStatus && <GrnStatusChip status={row.original.doc_status} />}
+            {/* คอลัมน์ผู้รับถูกซ่อนในกล่องแคบ — ย้ายมาเป็นบรรทัดรอง */}
+            {!showReceivedBy && row.original.audit?.created?.name && (
+              <span
+                className="text-muted-foreground block truncate text-xs"
+                title={row.original.audit.created.name}
+              >
+                {row.original.audit.created.name}
               </span>
             )}
           </div>
-        );
+        ),
+        // ข้อความยาวได้ — รับที่เหลือ ไม่ให้คอลัมน์สั้นห่างกันเป็นร้อยพิกเซลที่ 4K · size = ขั้นต่ำ
+        size: wide ? 150 : 115,
+        meta: { headerTitle: tfl("vendor"), grow: true },
       },
-      size: 160,
-      meta: { headerTitle: tfl("invoiceNo") },
-    },
-    {
-      accessorKey: "invoice_date",
-      header: ({ column }) => (
-        <DataGridColumnHeader
-          column={column}
-          title={tfl("invoiceDate")}
-          className="justify-center"
-        />
-      ),
-      cell: ({ row }) => formatDate(row.getValue("invoice_date"), dateFormat),
-      size: 125,
-      meta: {
-        headerTitle: tfl("invoiceDate"),
-        cellClassName: "text-center whitespace-nowrap tabular-nums",
-      },
-    },
-    {
-      accessorKey: "doc_status",
-      header: ({ column }) => (
-        <DataGridColumnHeader column={column} title={tfl("status")} />
-      ),
-      cell: ({ row }) => (
-        <GrnStatusChip status={row.getValue<string>("doc_status")} />
-      ),
-      // กว้างพอให้ COMMITTED ไม่ถูกตัด — สถานะเป็นสิ่งเดียวในแถวที่คนกวาดตาหา
-      size: 140,
-      meta: {
-        headerTitle: tfl("status"),
-      },
-    },
-    {
-      accessorKey: "doc_type",
-      header: ({ column }) => (
-        <DataGridColumnHeader column={column} title={tfl("type")} />
-      ),
-      cell: ({ row }) => {
-        const docType = row.original.doc_type;
-        return (
-          <StatusIconLabel
-            status={docType}
-            label={getGrnDocTypeLabel(tfl, docType)}
-            // ชนิดใบไม่มีสี — สีสงวนไว้ให้สถานะซึ่งเป็นสิ่งที่คนกวาดตาหาจริง ๆ
-            className="text-muted-foreground"
+      {
+        accessorKey: "grn_date",
+        header: ({ column }) => (
+          <DataGridColumnHeader
+            column={column}
+            title={tfl("grnDate")}
+            className="justify-center"
           />
-        );
+        ),
+        cell: ({ row }) => formatDate(row.getValue("grn_date"), dateFormat),
+        size: 125,
+        meta: {
+          headerTitle: tfl("grnDate"),
+          cellClassName: "text-center whitespace-nowrap tabular-nums",
+        },
       },
-      // พอสำหรับ "Purchase Order" ซึ่งยาวกว่า Manual
-      size: 130,
-      meta: {
-        headerTitle: tfl("type"),
-      },
-    },
-    {
-      // คนที่รับของเข้าและคีย์ใบ — ของขาด/ของเสียต้องย้อนไปถามคนที่ยืนรับตอนนั้น
-      // หัวคอลัมน์ใช้คำว่า "ผู้รับ" ตามที่หัวเอกสารเรียก ไม่ใช่ "ผู้สร้าง" กลาง ๆ
-      // ไม่เรียงลำดับเพราะ audit เป็น object ซ้อน backend เรียงให้ไม่ได้
-      id: "created_by",
-      accessorFn: (row) => row.audit?.created?.name ?? "",
-      // 140 ให้ชื่อ-นามสกุลผู้รับอ่านออก (115 ตัดเหลือ "Admin Fernan…") · กล่องกว้างมาก
-      // 200 ชื่อเต็ม (140 ยังตัด "Admin Fernando Tor…" ที่ Full HD/4K)
-      size: roomy ? 200 : 140,
-      header: tfl("receivedBy"),
-      cell: ({ row }) => (
-        <span
-          className="text-muted-foreground block truncate"
-          title={row.original.audit?.created?.name || undefined}
-        >
-          {row.original.audit?.created?.name || "—"}
-        </span>
-      ),
-      enableSorting: false,
-      meta: { headerTitle: tfl("receivedBy") },
-    },
-    {
-      accessorKey: "total_amount",
-      header: ({ column }) => (
-        <DataGridColumnHeader
-          column={column}
-          title={tfl("totalAmount")}
-          className="justify-end"
-        />
-      ),
-      cell: ({ row }) => {
-        const amount = row.getValue<number>("total_amount");
-        const currency = row.original.currency?.code;
-        if (amount == null) return <span></span>;
-        return (
-          <span className="font-medium tabular-nums">
-            {formatCurrency(amount)}
-            {currency && (
-              <span className="text-muted-foreground ms-1 text-xs font-normal">
-                {currency}
+      {
+        accessorKey: "invoice_no",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title={tfl("invoiceNo")} />
+        ),
+        // วันที่ใบแจ้งหนี้ซ้อนใต้เลขเฉพาะเมื่อคอลัมน์ของมันถูกซ่อน (กล่องแคบ / ผู้ใช้ปิด)
+        cell: ({ row }) => {
+          const invoiceNo = row.original.invoice_no;
+          const invoiceDate = invoiceDateColumn
+            ? ""
+            : formatDate(row.original.invoice_date, dateFormat);
+          if (!invoiceNo && !invoiceDate) return null;
+          return (
+            <div className="min-w-0">
+              <span className="block truncate" title={invoiceNo || undefined}>
+                {invoiceNo || "—"}
               </span>
-            )}
+              {invoiceDate && (
+                <span className="text-muted-foreground block text-xs tabular-nums">
+                  {invoiceDate}
+                </span>
+              )}
+            </div>
+          );
+        },
+        size: 160,
+        meta: { headerTitle: tfl("invoiceNo") },
+      },
+      {
+        accessorKey: "invoice_date",
+        header: ({ column }) => (
+          <DataGridColumnHeader
+            column={column}
+            title={tfl("invoiceDate")}
+            className="justify-center"
+          />
+        ),
+        cell: ({ row }) => formatDate(row.getValue("invoice_date"), dateFormat),
+        size: 125,
+        meta: {
+          headerTitle: tfl("invoiceDate"),
+          cellClassName: "text-center whitespace-nowrap tabular-nums",
+        },
+      },
+      {
+        accessorKey: "doc_status",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title={tfl("status")} />
+        ),
+        cell: ({ row }) => (
+          <GrnStatusChip status={row.getValue<string>("doc_status")} />
+        ),
+        // กว้างพอให้ COMMITTED ไม่ถูกตัด — สถานะเป็นสิ่งเดียวในแถวที่คนกวาดตาหา
+        size: 140,
+        meta: {
+          headerTitle: tfl("status"),
+        },
+      },
+      {
+        accessorKey: "doc_type",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title={tfl("type")} />
+        ),
+        cell: ({ row }) => {
+          const docType = row.original.doc_type;
+          return (
+            <StatusIconLabel
+              status={docType}
+              label={getGrnDocTypeLabel(tfl, docType)}
+              // ชนิดใบไม่มีสี — สีสงวนไว้ให้สถานะซึ่งเป็นสิ่งที่คนกวาดตาหาจริง ๆ
+              className="text-muted-foreground"
+            />
+          );
+        },
+        // พอสำหรับ "Purchase Order" ซึ่งยาวกว่า Manual
+        size: 130,
+        meta: {
+          headerTitle: tfl("type"),
+        },
+      },
+      {
+        // คนที่รับของเข้าและคีย์ใบ — ของขาด/ของเสียต้องย้อนไปถามคนที่ยืนรับตอนนั้น
+        // หัวคอลัมน์ใช้คำว่า "ผู้รับ" ตามที่หัวเอกสารเรียก ไม่ใช่ "ผู้สร้าง" กลาง ๆ
+        // ไม่เรียงลำดับเพราะ audit เป็น object ซ้อน backend เรียงให้ไม่ได้
+        id: "created_by",
+        accessorFn: (row) => row.audit?.created?.name ?? "",
+        // 140 ให้ชื่อ-นามสกุลผู้รับอ่านออก (115 ตัดเหลือ "Admin Fernan…") · กล่องกว้างมาก
+        // 200 ชื่อเต็ม (140 ยังตัด "Admin Fernando Tor…" ที่ Full HD/4K)
+        size: roomy ? 200 : 140,
+        header: tfl("receivedBy"),
+        cell: ({ row }) => (
+          <span
+            className="text-muted-foreground block truncate"
+            title={row.original.audit?.created?.name || undefined}
+          >
+            {row.original.audit?.created?.name || "—"}
           </span>
-        );
+        ),
+        enableSorting: false,
+        meta: { headerTitle: tfl("receivedBy") },
       },
-      meta: {
-        headerTitle: tfl("totalAmount"),
-        cellClassName: "text-right",
+      {
+        accessorKey: "total_amount",
+        header: ({ column }) => (
+          <DataGridColumnHeader
+            column={column}
+            title={tfl("totalAmount")}
+            className="justify-end"
+          />
+        ),
+        cell: ({ row }) => {
+          const amount = row.getValue<number>("total_amount");
+          const currency = row.original.currency?.code;
+          if (amount == null) return <span></span>;
+          return (
+            <span className="font-medium tabular-nums">
+              {formatCurrency(amount)}
+              {currency && (
+                <span className="text-muted-foreground ms-1 text-xs font-normal">
+                  {currency}
+                </span>
+              )}
+            </span>
+          );
+        },
+        meta: {
+          headerTitle: tfl("totalAmount"),
+          cellClassName: "text-right",
+        },
+        // 150 = ยอด 6 หลัก + สกุลเงิน (~121px) + padding 24
+        size: 150,
       },
-      // 150 = ยอด 6 หลัก + สกุลเงิน (~121px) + padding 24
-      size: 150,
-    },
 
-    ...auditColumns<GoodsReceiveNote>(tfl, dateTimeFormat),
-  ];
+      ...auditColumns<GoodsReceiveNote>(tfl, dateTimeFormat),
+    ],
+    [
+      tfl,
+      wide,
+      roomy,
+      showStatus,
+      showType,
+      showReceivedBy,
+      invoiceDateColumn,
+      dateFormat,
+      dateTimeFormat,
+    ],
+  );
 
   // ส่งเป็นตัวแปร (ไม่ใช่ literal) — type ของ tableConfig ประกาศ state แค่ pagination/sorting
   const responsiveTableConfig = {
@@ -339,6 +365,7 @@ export function useGrnTable({
       },
     },
     onColumnVisibilityChange: setUserVisibility,
+    meta: { onEdit } satisfies GrnTableMeta,
   };
 
   return useConfigTable<GoodsReceiveNote>({
@@ -350,6 +377,7 @@ export function useGrnTable({
     onDelete,
     hideStatus: true,
     deleteDisabledTitle,
-    activity: { id: (r) => r.id, label: (r) => r.grn_no },
+    activity: GRN_ACTIVITY,
+    rowLabel: GRN_ACTIVITY.label,
   });
 }
