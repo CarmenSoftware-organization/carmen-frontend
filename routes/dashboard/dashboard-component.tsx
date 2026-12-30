@@ -60,6 +60,7 @@ import {
   GROUP_DATASETS,
   GROUP_PREFIX,
   groupCreateParams,
+  groupDocLabel,
   groupStatusesOfPreset,
   groupVisibilityOfPreset,
   isGroupDatasetId,
@@ -407,9 +408,17 @@ const SavedWidgetsSection = () => {
     });
   };
 
-  const deleteTitleText = pendingDelete
+  // ชื่อในกล่องยืนยันลบต้องตรงกับชื่อที่เห็นบนการ์ด (group ประกอบชื่อเองตามภาษา)
+  const pendingDeleteDoc =
+    pendingDelete && isGroupWidget(pendingDelete)
+      ? groupDocLabel(parseGroupWidget(pendingDelete).baseDatasetId)
+      : null;
+  const storedDeleteTitle = pendingDelete
     ? titleOf(pendingDelete, datasetById.get(pendingDelete.dataset_id)?.name)
     : "";
+  const deleteTitleText = pendingDeleteDoc
+    ? t("groupTitle", { doc: pendingDeleteDoc })
+    : storedDeleteTitle;
   // dataset ที่ไม่อยู่ใน catalogue (ถูกถอดออกไปแล้ว) เปิด dialog ไม่ได้ เพราะฟอร์ม
   // param สร้างจาก descriptor ของมัน
   const configDataset = pendingConfig

@@ -8686,6 +8686,8 @@
       "titleEn": "English",
       "titleTh": "Thai (optional)",
       "titleEnRequired": "Enter the English title before the Thai one",
+      "reorderAria": "Drag to reorder {title}",
+      "groupTitle": "{doc} by status",
       "configureAria": "Configure widget {title}",
       "paramsAll": "All",
       "previewError": "Preview failed: {message}",

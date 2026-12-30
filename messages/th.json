@@ -8686,6 +8686,8 @@
       "titleEn": "อังกฤษ",
       "titleTh": "ไทย (ไม่บังคับ)",
       "titleEnRequired": "กรอกชื่ออังกฤษก่อนจึงจะใส่ชื่อไทยได้",
+      "reorderAria": "ลากเพื่อจัดลำดับ {title}",
+      "groupTitle": "{doc} ตามสถานะ",
       "configureAria": "ตั้งค่าวิดเจ็ต {title}",
       "paramsAll": "ทั้งหมด",
       "previewError": "แสดงตัวอย่างไม่สำเร็จ: {message}",
