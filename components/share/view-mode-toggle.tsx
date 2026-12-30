@@ -31,6 +31,7 @@ export function ViewModeToggle({
       <Button
         size="sm"
         variant={value === "my-pending" ? "default" : "outline"}
+        aria-pressed={value === "my-pending"}
         onClick={() => onChange("my-pending")}
       >
         <Inbox aria-hidden="true" />
@@ -41,6 +42,7 @@ export function ViewModeToggle({
       <Button
         size="sm"
         variant={value === "all-document" ? "default" : "outline"}
+        aria-pressed={value === "all-document"}
         onClick={() => onChange("all-document")}
       >
         <Files aria-hidden="true" />

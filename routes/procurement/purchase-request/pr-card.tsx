@@ -90,6 +90,7 @@ export default function PrCard({
           type="button"
           size="xs"
           variant="success"
+          aria-label={`${tc("approve")} ${item.pr_no}`}
           onClick={(e) => {
             e.stopPropagation();
             onApprove(item);
@@ -104,6 +105,7 @@ export default function PrCard({
           type="button"
           size="xs"
           variant="destructive"
+          aria-label={`${tc("reject")} ${item.pr_no}`}
           onClick={(e) => {
             e.stopPropagation();
             onReject(item);

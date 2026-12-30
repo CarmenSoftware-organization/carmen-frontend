@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, type Query } from "@tanstack/react-query";
 import { useBuCode } from "@/hooks/use-bu-code";
 import { useApiMutation, removeFromListById } from "@/hooks/use-api-mutation";
 import { useXlsxExport, type XlsxColumn } from "@/hooks/use-xlsx-export";
@@ -60,9 +60,23 @@ function reportSchemaMismatch(
     });
 }
 
+type PrListPage = PaginatedResponse<PurchaseRequest>;
+
+/**
+ * คงแถวเดิมไว้ระหว่างโหลดหน้า/ตัวกรองใหม่ — ถ้ากลับเป็น skeleton แถบแบ่งหน้าจะถูกถอด
+ * แล้วโฟกัสของปุ่มที่เพิ่งกดหลุดไปต้นหน้า · สลับ BU ไม่คง (ห้ามเห็นเอกสารของ BU เดิม)
+ * · ห้ามเปิดกับ infinite scroll: useGridPagination ใช้ isLoading กันโหลดหน้าซ้อน
+ */
+const keepSameBu =
+  (buCode: string | undefined) =>
+  (
+    previous: PrListPage | undefined,
+    previousQuery: Query<PrListPage> | undefined,
+  ) => (previousQuery?.queryKey[1] === buCode ? previous : undefined);
+
 export function usePurchaseRequest(
   params?: ParamsDto,
-  options?: { enabled?: boolean },
+  options?: { enabled?: boolean; keepPrevious?: boolean },
 ) {
   const buCode = useBuCode();
 
@@ -97,12 +111,13 @@ export function usePurchaseRequest(
     },
     ...CACHE_DYNAMIC,
     enabled: !!buCode && (options?.enabled ?? true),
+    placeholderData: options?.keepPrevious ? keepSameBu(buCode) : undefined,
   });
 }
 
 export function useMyPendingPurchaseRequest(
   params?: ParamsDto,
-  options?: { enabled?: boolean },
+  options?: { enabled?: boolean; keepPrevious?: boolean },
 ) {
   const buCode = useBuCode();
 
@@ -143,6 +158,7 @@ export function useMyPendingPurchaseRequest(
     },
     ...CACHE_DYNAMIC,
     enabled: !!buCode && (options?.enabled ?? true),
+    placeholderData: options?.keepPrevious ? keepSameBu(buCode) : undefined,
   });
 }
 

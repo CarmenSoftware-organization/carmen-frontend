@@ -7985,6 +7985,7 @@
       "emptyPending": "Nothing is waiting on you",
       "emptyPendingDesc": "Requests that need your action show up here.",
       "emptyAll": "No purchase requests yet",
+      "resultCount": "{count, plural, one {# purchase request} other {# purchase requests}}",
       "selectStatusTitle": "What do you want to select?",
       "selectStatusDesc": "Drafts and documents waiting for approval do different things, so pick one kind at a time.",
       "selectDraft": "Drafts",

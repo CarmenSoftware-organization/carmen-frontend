@@ -178,13 +178,16 @@ export default function PurchaseRequestComponent() {
   // (ข้อมูลที่เคยโหลดยังอยู่ใน cache สลับกลับมาจึงไม่ยิงซ้ำ)
   const myPendingQuery = useMyPendingPurchaseRequest(queryParams, {
     enabled: !useInfiniteScroll && viewMode === "my-pending",
+    keepPrevious: true,
   });
   const allDocumentQuery = usePurchaseRequest(queryParams, {
     enabled: !useInfiniteScroll && viewMode === "all-document",
+    keepPrevious: true,
   });
 
-  const { data, isLoading, error, refetch } =
+  const listQuery =
     viewMode === "my-pending" ? myPendingQuery : allDocumentQuery;
+  const { data, isPlaceholderData } = listQuery;
 
   const activeListHook =
     viewMode === "my-pending"
@@ -197,11 +200,19 @@ export default function PurchaseRequestComponent() {
     enabled: useInfiniteScroll,
   });
 
+  // มือถือใช้ query ของ grid — อ่าน error จาก query ที่ปิดอยู่จะไม่มีวันเห็นว่าโหลดพลาด
+  const { error, refetch } = useInfiniteScroll ? grid : listQuery;
+
   const items = useInfiniteScroll ? grid.items : (data?.data ?? []);
 
   const totalRecords = useInfiniteScroll
     ? grid.totalRecords
     : (data?.paginate?.total ?? 0);
+
+  // ผลเดิมว่างแล้วกำลังโหลดชุดใหม่ — โชว์ skeleton ไม่ใช่ข้อความว่างของเงื่อนไขเก่า
+  const isLoading = useInfiniteScroll
+    ? grid.isLoading
+    : listQuery.isLoading || (isPlaceholderData && items.length === 0);
 
   const selection = usePrSelection(items);
   const { selectedItems, hasSelection, selectedGroup } = selection;
@@ -250,49 +261,62 @@ export default function PurchaseRequestComponent() {
   const toolbarRef = useRef<HTMLDivElement>(null);
   // ปุ่มที่กดหายไปพร้อมข้อความว่าง — พาโฟกัสไปช่องค้นหา ไม่ให้ตกไปที่ body
   const focusSearch = () => toolbarRef.current?.querySelector("input")?.focus();
-  const emptyMessage =
-    search || lf.filterParam || lf.activeFilters.length > 0 ? (
-      <EmptyComponent
-        icon={SearchX}
-        title={t("noMatch")}
-        description={t("noMatchDesc")}
-        content={
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => {
-              focusSearch();
-              setSearch("");
-              lf.clearAll();
-            }}
-          >
-            {tc("clear")}
-          </Button>
-        }
-      />
-    ) : isMyPending ? (
-      <EmptyComponent
-        icon={Inbox}
-        title={t("emptyPending")}
-        description={t("emptyPendingDesc")}
-        content={
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => {
-              focusSearch();
-              handleViewModeChange("all-document");
-            }}
-          >
-            {t("allDocuments")}
-          </Button>
-        }
-      />
-    ) : (
-      <EmptyComponent title={t("emptyAll")} />
-    );
+  const hasFilters = !!(
+    search ||
+    lf.filterParam ||
+    lf.activeFilters.length > 0
+  );
 
-  if (error) return <ErrorState error={error} onRetry={() => refetch()} />;
+  // ว่างระหว่างโหลด แล้วค่อยใส่ผล screen reader จึงอ่านทุกครั้งที่กรอง แม้จำนวนเท่าเดิม
+  const resultStatus = (() => {
+    if (isLoading || isPlaceholderData) return "";
+    if (totalRecords > 0) return t("resultCount", { count: totalRecords });
+    if (hasFilters) return t("noMatch");
+    return isMyPending ? t("emptyPending") : t("emptyAll");
+  })();
+
+  const emptyMessage = hasFilters ? (
+    <EmptyComponent
+      icon={SearchX}
+      title={t("noMatch")}
+      description={t("noMatchDesc")}
+      content={
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => {
+            focusSearch();
+            setSearch("");
+            lf.clearAll();
+          }}
+        >
+          {tc("clear")}
+        </Button>
+      }
+    />
+  ) : isMyPending ? (
+    <EmptyComponent
+      icon={Inbox}
+      title={t("emptyPending")}
+      description={t("emptyPendingDesc")}
+      content={
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => {
+            focusSearch();
+            handleViewModeChange("all-document");
+          }}
+        >
+          {t("allDocuments")}
+        </Button>
+      }
+    />
+  ) : (
+    <EmptyComponent title={t("emptyAll")} />
+  );
+
+  if (error) return <ErrorState error={error} onRetry={() => refetch?.()} />;
 
   return (
     <ListPageShell
@@ -332,10 +356,27 @@ export default function PurchaseRequestComponent() {
         </div>
       }
     >
+      <p role="status" className="sr-only">
+        {resultStatus}
+      </p>
+      <p role="status" className="sr-only">
+        {hasSelection && isMyPending
+          ? t("selectedCount", { count: selectedItems.length })
+          : ""}
+      </p>
+
       {!isGridMode && (
-        <div ref={setGridBox}>
+        <div
+          ref={setGridBox}
+          aria-busy={isPlaceholderData || undefined}
+          className={cn(
+            "transition-opacity motion-reduce:transition-none",
+            isPlaceholderData && "opacity-60",
+          )}
+        >
           <DataGrid
             table={table}
+            ariaLabel={t("title")}
             recordCount={totalRecords}
             isLoading={isLoading}
             tableLayout={{
@@ -367,7 +408,7 @@ export default function PurchaseRequestComponent() {
           <PrCardList
             pageParams={useInfiniteScroll ? undefined : params}
             items={items}
-            isLoading={useInfiniteScroll ? grid.isLoading : isLoading}
+            isLoading={isLoading}
             onEdit={(item) =>
               navigate(
                 `/procurement/purchase-request/${item.id}`,
