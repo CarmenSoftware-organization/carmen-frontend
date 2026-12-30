@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import { useTranslations } from "use-intl";
 import { useDataGrid } from "@/components/ui/data-grid/data-grid";
 import { cn } from "@/lib/utils";
@@ -128,12 +128,31 @@ function DataGridPagination({
   // `use-config-table.ts` opts out.
   "use no memo";
 
-  const { table, recordCount, isLoading } = useDataGrid();
+  const { table, recordCount: currentCount, isLoading } = useDataGrid();
   const t = useTranslations("pagination");
 
   const pageIndex = table.getState().pagination.pageIndex;
   const pageSize = table.getState().pagination.pageSize;
-  const pageCount = table.getPageCount();
+  const currentPages = table.getPageCount();
+
+  // ระหว่างโหลด หน้ารายการส่วนใหญ่ส่งจำนวนมาเป็น 0 — ถ้าถอดแถบนี้ไปโชว์ skeleton โฟกัสของปุ่ม
+  // ที่เพิ่งกดหลุดไปต้นหน้า จึงคงแถบเดิมด้วยจำนวนล่าสุดไว้จนข้อมูลใหม่มา
+  const [settled, setSettled] = useState({ count: 0, pages: 0 });
+  if (
+    !isLoading &&
+    (settled.count !== currentCount || settled.pages !== currentPages)
+  ) {
+    setSettled({ count: currentCount, pages: currentPages });
+  }
+  const recordCount = isLoading ? settled.count : currentCount;
+  const pageCount = isLoading ? settled.pages : currentPages;
+
+  // ระหว่างโหลด table ยังรู้ว่ามี 0 หน้า — setPageIndex จะบีบกลับไปหน้าแรก จึงไม่รับการกด
+  const goTo = (page: number) => {
+    if (!isLoading) table.setPageIndex(page);
+  };
+  const atFirst = pageIndex <= 0;
+  const atLast = pageIndex >= pageCount - 1;
   const from = pageIndex * pageSize + 1;
   const to = Math.min((pageIndex + 1) * pageSize, recordCount);
 
@@ -144,7 +163,7 @@ function DataGridPagination({
 
   if (!isLoading && recordCount <= 0) return <></>;
 
-  if (isLoading) {
+  if (isLoading && recordCount <= 0) {
     return (
       <div
         className={cn(
@@ -163,8 +182,10 @@ function DataGridPagination({
       data-slot="data-grid-pagination"
       role="navigation"
       aria-label={t("label")}
+      aria-busy={isLoading || undefined}
       className={cn(
-        "border-border/50 bg-muted/10 flex flex-col items-center gap-2 border-t px-3 py-1.5 sm:flex-row sm:justify-between",
+        "border-border/50 bg-muted/10 flex flex-col items-center gap-2 border-t px-3 py-1.5 transition-opacity motion-reduce:transition-none sm:flex-row sm:justify-between",
+        isLoading && "opacity-60",
         className,
       )}
     >
@@ -217,15 +238,15 @@ function DataGridPagination({
           <PageStepButton
             label={t("firstPage")}
             icon={ChevronsLeftIcon}
-            atEdge={!table.getCanPreviousPage()}
-            onClick={() => table.setPageIndex(0)}
+            atEdge={atFirst}
+            onClick={() => goTo(0)}
           />
 
           <PageStepButton
             label={t("previousPage")}
             icon={ChevronLeftIcon}
-            atEdge={!table.getCanPreviousPage()}
-            onClick={() => table.previousPage()}
+            atEdge={atFirst}
+            onClick={() => goTo(pageIndex - 1)}
           />
 
           <div className="flex items-center gap-1">
@@ -255,7 +276,7 @@ function DataGridPagination({
                   )}
                   aria-current={isActive ? "page" : undefined}
                   aria-label={t("page", { page: page + 1 })}
-                  onClick={() => table.setPageIndex(page)}
+                  onClick={() => goTo(page)}
                 >
                   {page + 1}
                 </button>
@@ -266,25 +287,26 @@ function DataGridPagination({
           <PageStepButton
             label={t("nextPage")}
             icon={ChevronRightIcon}
-            atEdge={!table.getCanNextPage()}
-            onClick={() => table.nextPage()}
+            atEdge={atLast}
+            onClick={() => goTo(pageIndex + 1)}
           />
 
           <PageStepButton
             label={t("lastPage")}
             icon={ChevronsRightIcon}
-            atEdge={!table.getCanNextPage()}
-            onClick={() => table.setPageIndex(pageCount - 1)}
+            atEdge={atLast}
+            onClick={() => goTo(pageCount - 1)}
           />
         </div>
       )}
 
       <div aria-live="polite" className="sr-only">
-        {t("status", {
-          page: pageIndex + 1,
-          total: pageCount,
-          count: table.getRowModel().rows.length,
-        })}
+        {!isLoading &&
+          t("status", {
+            page: pageIndex + 1,
+            total: pageCount,
+            count: table.getRowModel().rows.length,
+          })}
       </div>
     </div>
   );

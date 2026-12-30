@@ -3,7 +3,7 @@ import type { Query } from "@tanstack/react-query";
 /**
  * `placeholderData` ของหน้ารายการแบบแบ่งหน้า — คงแถวเดิมไว้ระหว่างโหลดหน้า/ตัวกรองใหม่
  *
- * ถ้ากลับเป็น skeleton แถบแบ่งหน้าจะถูกถอด แล้วโฟกัสของปุ่มที่เพิ่งกดหลุดไปต้นหน้า
+ * ไม่ให้ตารางวูบเป็น skeleton ทุกครั้งที่เปลี่ยนหน้า (โฟกัสของปุ่มแบ่งหน้า `DataGridPagination` คงให้เองแล้ว)
  * · สลับ BU ไม่คง (ห้ามเห็นเอกสารของ BU เดิม) — query key ต้องเป็น `[ชื่อ, buCode, …]`
  * · ห้ามใช้กับ infinite scroll: `useGridPagination` ใช้ isLoading กันโหลดหน้าซ้อน
  */
