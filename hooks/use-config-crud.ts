@@ -8,6 +8,7 @@ import { useBuCode } from "@/hooks/use-bu-code";
 import { useApiMutation } from "@/hooks/use-api-mutation";
 import { createConfigApi } from "@/lib/config-crud";
 import { fetchAllPages } from "@/lib/fetch-all-pages";
+import { keepSameBu } from "@/lib/keep-same-bu";
 import { CACHE_STATIC, type CacheProfile } from "@/lib/cache-config";
 import type { ParamsDto, PaginatedResponse } from "@/types/params";
 import type { ApiErrorMeta } from "@/lib/api-error-handler";
@@ -26,6 +27,14 @@ interface ConfigCrudOptions {
    */
   extraInvalidateKeys?: readonly unknown[];
 }
+
+type ConfigListOptions<T> = Omit<
+  UseQueryOptions<PaginatedResponse<T>>,
+  "queryKey" | "queryFn"
+> & {
+  /** คงแถวเดิมระหว่างโหลดหน้าใหม่ (BU เดียวกัน) — ห้ามใช้กับ infinite scroll */
+  keepPrevious?: boolean;
+};
 
 interface ConfigMutationOptions {
   invalidateRefetchType?: "active" | "none";
@@ -63,10 +72,7 @@ export function createConfigCrud<T, TCreate>({
 }: ConfigCrudOptions): {
   useList: (
     params?: ParamsDto,
-    options?: Omit<
-      UseQueryOptions<PaginatedResponse<T>>,
-      "queryKey" | "queryFn"
-    >,
+    options?: ConfigListOptions<T>,
   ) => UseQueryResult<PaginatedResponse<T>>;
   useListAll: (
     params?: Omit<ParamsDto, "page" | "perpage">,
@@ -109,10 +115,7 @@ export function createConfigCrud<T, TCreate>({
    */
   function useList(
     params?: ParamsDto,
-    options?: Omit<
-      UseQueryOptions<PaginatedResponse<T>>,
-      "queryKey" | "queryFn"
-    >,
+    { keepPrevious, ...options }: ConfigListOptions<T> = {},
   ) {
     const buCode = useBuCode();
 
@@ -120,8 +123,11 @@ export function createConfigCrud<T, TCreate>({
       queryKey: [queryKey, buCode, params],
       queryFn: () => api.getList(buCode!, params),
       ...cacheProfile,
+      ...(keepPrevious && {
+        placeholderData: keepSameBu<PaginatedResponse<T>>(buCode),
+      }),
       ...options,
-      enabled: (options?.enabled ?? true) && !!buCode,
+      enabled: (options.enabled ?? true) && !!buCode,
     });
   }
 

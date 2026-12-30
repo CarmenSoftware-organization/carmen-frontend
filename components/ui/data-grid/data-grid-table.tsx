@@ -1,15 +1,9 @@
 import { CSSProperties, Fragment, ReactNode } from "react";
 import { useDataGrid } from "@/components/ui/data-grid/data-grid";
-import {
-  Cell,
-  Column,
-  flexRender,
-  Header,
-  HeaderGroup,
-  Row,
-} from "@tanstack/react-table";
+import { Cell, Column, Header, HeaderGroup, Row } from "@tanstack/react-table";
 import { cva } from "class-variance-authority";
 
+import { DataGridSlot } from "@/components/ui/data-grid/data-grid-slot";
 import { cn } from "@/lib/utils";
 import { useTranslations } from "use-intl";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -776,12 +770,12 @@ function DataGridTable<TData>() {
                     key={header.id}
                     widthPercent={widthPercentOf(header)}
                   >
-                    {header.isPlaceholder
-                      ? null
-                      : flexRender(
-                          header.column.columnDef.header,
-                          header.getContext(),
-                        )}
+                    {header.isPlaceholder ? null : (
+                      <DataGridSlot
+                        def={header.column.columnDef.header}
+                        context={header.getContext()}
+                      />
+                    )}
                     {props.tableLayout?.columnsResizable &&
                       column.getCanResize() && (
                         <DataGridTableHeadRowCellResize header={header} />
@@ -838,10 +832,17 @@ function DataGridTable<TData>() {
                     .map((cell: Cell<TData, unknown>) => {
                       return (
                         <DataGridTableBodyRowCell cell={cell} key={cell.id}>
-                          {flexRender(
-                            cell.column.columnDef.cell,
-                            cell.getContext(),
-                          )}
+                          <DataGridSlot
+                            // แบ่งหน้าฝั่ง server: row.id คือลำดับในหน้า — ผูกกับ id ของข้อมูล
+                            // state ในเซลล์ของแถวเดิมจะได้ไม่ค้างไปแถวของหน้าถัดไป
+                            key={
+                              table.options.manualPagination
+                                ? (row.original as { id?: string }).id
+                                : undefined
+                            }
+                            def={cell.column.columnDef.cell}
+                            context={cell.getContext()}
+                          />
                         </DataGridTableBodyRowCell>
                       );
                     })}

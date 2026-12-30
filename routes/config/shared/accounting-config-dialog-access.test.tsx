@@ -227,7 +227,7 @@ describe.each(pages)(
       renderPage(Page);
       await screen.findByRole("button", { name: code });
       await userEvent.click(
-        screen.getAllByRole("button", { name: "Row actions" })[0],
+        screen.getAllByRole("button", { name: /^Row actions/ })[0],
       );
       expect(screen.queryByRole("menuitem", { name: "Edit" })).toBeNull();
       await userEvent.keyboard("{Escape}");
