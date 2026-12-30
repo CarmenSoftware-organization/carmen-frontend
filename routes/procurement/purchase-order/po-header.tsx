@@ -39,7 +39,6 @@ interface PoHeaderProps {
   readonly mode: FormMode;
   readonly canEdit: boolean;
   readonly canClose: boolean;
-  readonly terminalStatus: boolean;
   readonly isPending: boolean;
   readonly deletePoIsPending: boolean;
   readonly departmentName: string;
@@ -62,7 +61,6 @@ export function PoHeader({
   mode,
   canEdit,
   canClose,
-  terminalStatus,
   isPending,
   deletePoIsPending,
   departmentName,
@@ -225,9 +223,9 @@ export function PoHeader({
           onBack={onBack}
           onCancel={onCancel}
           onEdit={purchaseOrder && canEdit ? onEnterEdit : undefined}
-          // view + edit เหมือนเดิม — PO ลบได้ทั้งสองโหมดตราบที่ยังไม่ถึงสถานะปลายทาง
+          // ลบได้ทั้งโหมด view และ edit แต่เฉพาะ draft ตาม backend (PO_ONLY_DRAFT_DELETABLE)
           onDelete={
-            purchaseOrder && canEdit && !terminalStatus
+            purchaseOrder?.po_status === PO_STATUS.DRAFT && canEdit
               ? onShowDelete
               : undefined
           }

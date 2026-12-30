@@ -285,7 +285,6 @@ export default function PoForm({ purchaseOrder }: PoFormProps) {
             mode={mode}
             canEdit={canEdit}
             canClose={canClose}
-            terminalStatus={terminalStatus}
             isPending={isPending}
             deletePoIsPending={deletePo.isPending}
             departmentName={departmentName}

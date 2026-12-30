@@ -61,7 +61,6 @@ function renderHeader(
   flags: {
     canEdit?: boolean;
     canClose?: boolean;
-    terminalStatus?: boolean;
     isPending?: boolean;
   } = {},
 ) {
@@ -79,7 +78,6 @@ function renderHeader(
       mode={mode}
       canEdit={flags.canEdit ?? true}
       canClose={flags.canClose ?? false}
-      terminalStatus={flags.terminalStatus ?? false}
       isPending={flags.isPending ?? false}
       deletePoIsPending={false}
       departmentName="Kitchen"
@@ -135,11 +133,10 @@ describe("PoHeader — characterization", () => {
     expect(h.onShowDelete).toHaveBeenCalledTimes(1);
   });
 
-  it("[view, approved + canClose] Edit · Delete · Close · Send · Mark sent · Actions", async () => {
+  it("[view, approved + canClose] ไม่มี Delete (ลบได้เฉพาะ draft) — Edit · Close · Send · Mark sent · Actions", async () => {
     const h = renderHeader("view", APPROVED, { canClose: true });
     expect(headerButtons()).toEqual([
       en.common.edit,
-      en.common.delete,
       en.common.close,
       SEND,
       MARK_SENT,
@@ -156,8 +153,8 @@ describe("PoHeader — characterization", () => {
     expect(headerButtons()).toEqual([...VIEW_ACTIONS]);
   });
 
-  it("[view, completed + terminal] Send · Actions — ไม่มี Edit/Delete", () => {
-    renderHeader("view", COMPLETED, { canEdit: false, terminalStatus: true });
+  it("[view, completed] Send · Actions — ไม่มี Edit/Delete", () => {
+    renderHeader("view", COMPLETED, { canEdit: false });
     expect(headerButtons()).toEqual([SEND, ...VIEW_ACTIONS]);
   });
 
@@ -201,14 +198,19 @@ describe("PoHeader — characterization", () => {
     expect(dispatchPermissionDenied).not.toHaveBeenCalled();
   });
 
-  it("[view, license หมดอายุ] Edit/Delete ถูกปิดพร้อมเหตุผล — Close ไม่ถูกปิด", () => {
+  it("[view, license หมดอายุ] Edit/Delete ถูกปิดพร้อมเหตุผล", () => {
     can.canWrite = false;
-    renderHeader("view", APPROVED, { canClose: true });
+    renderHeader("view", DRAFT);
     for (const name of [en.common.edit, en.common.delete]) {
       const b = screen.getByRole("button", { name });
       expect(b).toBeDisabled();
       expect(b).toHaveAttribute("title", en.license.writeDisabledTitle);
     }
+  });
+
+  it("[view, license หมดอายุ] Close ไม่ถูกปิด", () => {
+    can.canWrite = false;
+    renderHeader("view", APPROVED, { canClose: true });
     expect(screen.getByRole("button", { name: en.common.close })).toBeEnabled();
   });
 });

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslations } from "use-intl";
 import { HiddenValue } from "@/components/share/hidden-value";
 import { SlaStatus } from "@/components/share/sla-status";
@@ -7,7 +7,7 @@ import type { ColumnDef, VisibilityState } from "@tanstack/react-table";
 import { DataGridColumnHeader } from "@/components/ui/data-grid/data-grid-column-header";
 import { CellAction } from "@/components/ui/cell-action";
 import { useConfigTable } from "@/components/ui/data-grid/use-config-table";
-import { PO_TYPE, type PurchaseOrder } from "@/types/purchase-order";
+import { PO_STATUS, PO_TYPE, type PurchaseOrder } from "@/types/purchase-order";
 import type { ParamsDto } from "@/types/params";
 import type { useDataGridState } from "@/hooks/use-data-grid-state";
 import { useProfile } from "@/hooks/use-profile";
@@ -107,6 +107,14 @@ export function usePoTable({
   });
   const tfl = useTranslations("field");
   const t = useTranslations("procurement.purchaseOrder");
+  const tc = useTranslations("common");
+  // backend ลบให้เฉพาะ draft (PO_ONLY_DRAFT_DELETABLE) — ปิดปุ่มตั้งแต่ต้น ดีกว่าให้ยืนยัน
+  // แล้วค่อยเด้ง error · useCallback เพราะตัวใหม่ทุก render ทำให้ปุ่มแถวถูก mount ใหม่
+  const deleteDisabledTitle = useCallback(
+    (po: PurchaseOrder) =>
+      po.po_status === PO_STATUS.DRAFT ? undefined : tc("deleteOnlyDraft"),
+    [tc],
+  );
   const { dateFormat, dateTimeFormat } = useProfile();
 
   // useMemo ไม่ใช่เรื่องความเร็ว — คอลัมน์ใหม่ = หัวตารางและปุ่มในแถวถูก mount ใหม่ โฟกัสจึง
@@ -385,5 +393,6 @@ export function usePoTable({
     tableConfig: responsiveTableConfig,
     activity: PO_ACTIVITY,
     rowLabel: PO_ACTIVITY.label,
+    deleteDisabledTitle,
   });
 }
