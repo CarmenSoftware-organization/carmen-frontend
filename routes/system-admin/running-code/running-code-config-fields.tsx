@@ -13,11 +13,13 @@ import {
 } from "@/components/ui/select";
 import {
   parseConfig,
-  previewCode,
+  previewSegments,
+  restartRule,
   serializeConfig,
   type CodePart,
   type PartKind,
 } from "./running-code-config";
+import { RunningCodeExample, useRestartText } from "./running-code-cells";
 
 const DATE_PATTERNS = ["yyMM", "yyyyMM", "yy", "yyyy", "yyMMdd", "yyyyMMdd"];
 
@@ -44,6 +46,7 @@ interface Props {
 export function RunningCodeConfigFields({ value, onChange, disabled }: Props) {
   const t = useTranslations("systemAdmin.runningCode");
   const tc = useTranslations("common");
+  const restartText = useRestartText();
   const now = useMemo(() => new Date(), []);
 
   const parsed = useMemo(() => {
@@ -71,6 +74,8 @@ export function RunningCodeConfigFields({ value, onChange, disabled }: Props) {
     commit(next);
   };
 
+  const restart = restartText(restartRule(serializeConfig(parts)));
+
   const KIND_LABEL: Record<PartKind, string> = {
     text: t("partText"),
     date: t("partDate"),
@@ -79,16 +84,24 @@ export function RunningCodeConfigFields({ value, onChange, disabled }: Props) {
   };
 
   return (
-    <div className="space-y-3">
+    // text-foreground กันสีแดงของ Field ที่ผิดไหลลงมาทุกช่อง — ที่ผิดคือทั้งรูปแบบ
+    // (ขาดเลขลำดับ) ไม่ใช่คำนำหน้าหรือวันที่ที่กรอกไว้ถูกแล้ว
+    <div className="text-foreground space-y-3">
       {/* ตัวอย่างมาก่อนช่องกรอก — คนอ่านจากบนลงล่าง เห็นผลลัพธ์ก่อนแล้วค่อยเห็น
           ว่าอะไรทำให้เป็นแบบนั้น ไม่ใช่กรอกจนจบแล้วค่อยรู้ว่าได้อะไร */}
       <div className="bg-muted/40 border-border/60 rounded-lg border px-3 py-2">
         <div className="text-muted-foreground text-micro">
           {t("previewLabel")}
         </div>
-        <div className="text-foreground font-mono text-sm font-semibold">
-          {parts.length > 0 ? previewCode(parts, now) : "—"}
-        </div>
+        <RunningCodeExample
+          segments={parts.length > 0 ? previewSegments(parts, now) : null}
+          className="text-lg"
+        />
+        {restart && (
+          <div className="text-muted-foreground text-micro">
+            {t("restartLabel")}: {restart}
+          </div>
+        )}
       </div>
 
       <div className="space-y-2">
@@ -104,7 +117,11 @@ export function RunningCodeConfigFields({ value, onChange, disabled }: Props) {
               onValueChange={(kind) => patch(index, { kind: kind as PartKind })}
               disabled={disabled}
             >
-              <SelectTrigger size="xs" className="w-32">
+              <SelectTrigger
+                size="xs"
+                className="w-32"
+                aria-label={t("partKind", { no: index + 1 })}
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -121,6 +138,7 @@ export function RunningCodeConfigFields({ value, onChange, disabled }: Props) {
                 value={part.text ?? ""}
                 onChange={(e) => patch(index, { text: e.target.value })}
                 placeholder={t("partTextPlaceholder")}
+                aria-label={KIND_LABEL.text}
                 disabled={disabled}
                 className="h-6 w-28 text-xs"
                 maxLength={20}
@@ -133,7 +151,11 @@ export function RunningCodeConfigFields({ value, onChange, disabled }: Props) {
                 onValueChange={(pattern) => patch(index, { pattern })}
                 disabled={disabled}
               >
-                <SelectTrigger size="xs" className="w-40">
+                <SelectTrigger
+                  size="xs"
+                  className="w-40"
+                  aria-label={KIND_LABEL.date}
+                >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -172,6 +194,7 @@ export function RunningCodeConfigFields({ value, onChange, disabled }: Props) {
                   type="number"
                   min={1}
                   max={10}
+                  aria-label={t("partRunningDigits")}
                   value={part.digits ?? 4}
                   onChange={(e) =>
                     patch(index, { digits: Number(e.target.value) || 1 })
@@ -190,6 +213,7 @@ export function RunningCodeConfigFields({ value, onChange, disabled }: Props) {
                 value={part.token ?? ""}
                 onChange={(e) => patch(index, { token: e.target.value })}
                 placeholder={t("partTokenPlaceholder")}
+                aria-label={KIND_LABEL.token}
                 disabled={disabled}
                 className="h-6 w-44 text-xs"
               />
